@@ -75,6 +75,11 @@ def test_structured_data_parses_and_repeats_the_visible_description():
     assert data["@type"] == "SoftwareApplication"
     assert data["description"] == description
     assert data["url"] == PUBLISHED_URL
+    assert data["license"] == "https://www.gnu.org/licenses/agpl-3.0.html"
+    assert data["offers"] == {"@type": "Offer", "price": 0, "priceCurrency": "USD"}
+    assert data["publisher"]["name"] == "BGASoft"
+    assert data["operatingSystem"] and data["applicationCategory"]
+    assert data["sameAs"] == ["https://github.com/openbga/biorepository"]
     assert "aggregateRating" not in data and "review" not in data
 
 
