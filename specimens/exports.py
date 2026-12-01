@@ -11,14 +11,16 @@ from datetime import UTC
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.roles import require_role
 from core.audit import record_event
 from storage import queries as storage_queries
 
+from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
 from .models import OutputRecord
 from .queries import catalogue_queryset, specimen_queryset
-from .services import CATALOGUE_FIELDS, READ_ROLES
+from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
@@ -40,6 +42,15 @@ def _csv(header, rows):
     for row in rows:
         writer.writerow([safe_cell(cell) for cell in row])
     return buffer.getvalue().encode("utf-8")
+
+
+def _bounded_rows(queryset):
+    rows = list(queryset[: MAX_ROWS + 1])
+    if len(rows) > MAX_ROWS:
+        raise ValidationError(
+            f"To export {MAX_ROWS:,} rows or fewer, narrow the filters.", code="invalid"
+        )
+    return rows
 
 
 def _quantity(value):
@@ -75,13 +86,7 @@ SPECIMEN_HEADER = (
 def export_specimens(*, actor, filters, sort="accession"):
     require_role(actor, *READ_ROLES)
     queryset = specimen_queryset(filters, sort).select_related("parent")
-    count = queryset.count()
-    if count > MAX_ROWS:
-        raise ValidationError(
-            f"{count} specimens match. Export at most {MAX_ROWS}: narrow the filters.",
-            code="invalid",
-        )
-    specimens = list(queryset)
+    specimens = _bounded_rows(queryset)
     paths = storage_queries.locations(
         actor=actor, occupancy_ids=[s.occupancy_id for s in specimens]
     )
@@ -117,17 +122,89 @@ def export_specimens(*, actor, filters, sort="accession"):
     return data
 
 
+def export_disposals(*, actor, params):
+    require_role(actor, *READ_ROLES)
+    try:
+        grid, form, rows = disposal_selection(actor, params)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    if not form.is_valid():
+        raise ValidationError("These disposal request filters or sort order cannot be applied.")
+
+    header = ("Request", "State", "Specimen", "Method", "Destination", "Requested by", "Decided by")
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    count = 0
+    for row in rows[: MAX_ROWS + 1].iterator(chunk_size=100):
+        if count == MAX_ROWS:
+            raise ValidationError(f"Narrow the filters to {MAX_ROWS:,} disposal requests or fewer.")
+        decision = getattr(row, "decision", None)
+        state = request_state(row, row.specimen, row.specimen.occupancy)
+        values = (
+            row.recorded_at,
+            DISPOSAL_STATE_LABELS[state],
+            row.specimen.accession,
+            row.method,
+            row.destination,
+            row.requested_by.get_full_name() or row.requested_by.get_username(),
+            (decision.actor.get_full_name() or decision.actor.get_username()) if decision else "",
+        )
+        writer.writerow(safe_cell(value) for value in values)
+        count += 1
+    content = buffer.getvalue().encode("utf-8")
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        count,
+        {"list": "disposal", "filters": form.filters(), "sort": grid.sort},
+    )
+    return content
+
+
+def export_imports(*, actor, params):
+    require_role(actor, *OPERATE_ROLES)
+    try:
+        grid, form, rows = import_selection(params)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    if not form.is_valid():
+        raise ValidationError("These import filters or sort order cannot be applied.")
+
+    batches = list(rows[: MAX_ROWS + 1])
+    if len(batches) > MAX_ROWS:
+        raise ValidationError(f"Narrow the filters to {MAX_ROWS:,} imports or fewer.")
+    now = timezone.now()
+    content = _csv(
+        ("Import", "State", "Rows", "Errors", "Validated by", "Validated"),
+        (
+            (
+                batch.name,
+                batch.state_at(now, error_total=batch.error_total).label,
+                batch.row_count,
+                batch.error_total,
+                batch.actor.get_full_name() or batch.actor.get_username(),
+                batch.recorded_at,
+            )
+            for batch in batches
+        ),
+    )
+    filters = {"q": grid.query} if grid.query else {}
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        len(batches),
+        {"list": "imports", "filters": filters, "sort": grid.sort},
+    )
+    return content
+
+
 def export_catalogue(*, actor, kind, filters, sort="code"):
     require_role(actor, *READ_ROLES)
     queryset = catalogue_queryset(kind, filters, sort)
-    count = queryset.count()
-    if count > MAX_ROWS:
-        raise ValidationError(
-            f"Export at most {MAX_ROWS} rows: narrow the filters.", code="invalid"
-        )
     fields = CATALOGUE_FIELDS[kind]
     rows = []
-    for obj in queryset:
+    for obj in _bounded_rows(queryset):
         row = []
         for name in fields:
             value = getattr(obj, name)

@@ -1,9 +1,12 @@
 """Manual observations retain discrepancies without changing the specimen's recorded position."""
 
+import csv
+import io
 import re
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from helpers import field, sign_in, sign_out
+from helpers import field, native_select, nav, pick, save_download, sign_in, sign_out
 from playwright.sync_api import expect
 
 from specimens.tests import conftest as specimen_fixtures
@@ -20,16 +23,18 @@ def dialog(page):
     return form
 
 
-def test_inventory_audit_records_discrepancies_and_viewer_reads_the_evidence(page, people, world):
+def test_inventory_audit_records_discrepancies_and_viewer_reads_the_evidence(
+    page, people, world, tmp_path
+):
     from quality.models import InventoryAudit
 
     specimen = register(people["technician"], world, position=world.position("A1"))
     original_position = specimen.occupancy.position_id
     sign_in(page, people["technician"].username, PASSWORD)
-    page.get_by_role("link", name="Inventory audits", exact=True).click()
+    nav(page, "Inventory audits")
     page.get_by_role("link", name="New inventory audit", exact=True).first.click()
     form = dialog(page)
-    field(form, "Box").select_option(str(world.box.pk))
+    pick(field(form, "Box"), label=world.box.code)  # a remote select: search, then choose
     field(form, "Reason for the audit").fill("Synthetic scheduled box check")
     form.get_by_role("button", name="Create audit", exact=True).click()
     expect(page.get_by_role("heading", level=1)).to_have_text(re.compile(r"AUD-\d+"))
@@ -39,10 +44,10 @@ def test_inventory_audit_records_discrepancies_and_viewer_reads_the_evidence(pag
     page.get_by_role("link", name="Complete audit", exact=True).click()
     form = dialog(page)
     # Expected contents never become purported observations without an operator entering them.
-    expect(field(form, "A1: observed contents")).to_have_value("")
+    expect(native_select(field(form, "A1: observed contents"))).to_have_value("")
     for position in audit.positions:
-        field(form, f"{position['label']}: observed contents").select_option("empty")
-    field(form, "A2: observed contents").select_option("accession")
+        pick(field(form, f"{position['label']}: observed contents"), "empty")
+    pick(field(form, "A2: observed contents"), "accession")
     field(form, "A2: observed accession").fill("EXAMPLE-UNKNOWN-001")
     field(form, "Completion reason").fill("Synthetic physical inspection completed")
     form.get_by_role("button", name="Complete audit", exact=True).click()
@@ -73,4 +78,28 @@ def test_inventory_audit_records_discrepancies_and_viewer_reads_the_evidence(pag
     expect(page.locator("main")).to_contain_text("EXAMPLE-UNKNOWN-001")
     expect(page.get_by_role("link", name="Complete audit", exact=True)).to_have_count(0)
     expect(page.get_by_role("link", name="Cancel audit", exact=True)).to_have_count(0)
+    page.get_by_role("link", name="Inventory audits", exact=True).first.click()
+    toolbar = page.get_by_role("search", name="Filter inventory audits")
+    search = toolbar.get_by_role("searchbox")
+    search.fill("Synthetic scheduled")
+    toolbar.locator('[name="status"]').select_option("completed")
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    page.get_by_role("link", name="Audit", exact=True).click()
+    expect(page.get_by_role("link", name=audit.number, exact=True)).to_be_visible()
+
+    search.fill("Unsaved synthetic search")
+    export = page.get_by_role("link", name="Export CSV", exact=True)
+    assert parse_qs(urlsplit(export.get_attribute("href")).query) == {
+        "q": ["Synthetic scheduled"],
+        "status": ["completed"],
+        "sort": ["number"],
+    }
+    download = save_download(page, export.click, tmp_path / "inventory-audits.csv")
+    records = csv.DictReader(io.StringIO(download.decode(), newline=""))
+    assert [(record["Audit"], record["Status"]) for record in records] == [
+        (audit.number, "Completed"),
+    ]
+    page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+    # Reference sections are closed groups under the friendly help: the group names the export.
+    expect(help_panel.locator("summary", has_text="Export CSV")).to_be_visible()
     assert page.console_errors == []

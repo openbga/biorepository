@@ -5,6 +5,27 @@
   ],
   "title": "Withdrawals",
   "purpose": "See every recorded withdrawal of consent and which still need follow-up.",
+  "summary": "Every recorded withdrawal of consent, and which still need follow-up.",
+  "tasks": [
+    {
+      "title": "Find withdrawals needing follow-up",
+      "steps": [
+        "Open [[More filters]], choose Needs follow-up and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Record a withdrawal",
+      "steps": [
+        "Open the consent and select Withdraw consent there."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Needs follow-up means specimens without its hold, or a shipment without a recorded follow-up.",
+    "Held, Allocations released and Distributed are counts from when it was recorded.",
+    "Withdrawals are recorded on consent pages, so this tab has no New button.",
+    "If more than 10,000 rows match, narrow the filters to see [[Export CSV]]."
+  ],
   "sections": [
     {
       "title": "Tabs",
@@ -24,12 +45,12 @@
           "description": "In effect (use stopped), Do not contact (contact only) or Reinstated."
         },
         {
-          "label": "Withdrawal",
-          "description": "No further contact, No further use, or No further use and destroy."
+          "label": "Effective withdrawal",
+          "description": "No further contact, No further use, or No further use and destroy. For an escalated withdrawal the row shows the destruction instruction followed by the original kind."
         },
         {
-          "label": "Effective, Received",
-          "description": "The effective date, and when it reached the repository."
+          "label": "Original effective, Original received",
+          "description": "The original withdrawal's effective date and when it reached the repository. Open the consent for the escalation dates."
         },
         {
           "label": "Held (specimens), Allocations released (count), Distributed (specimens)",
@@ -41,7 +62,7 @@
         },
         {
           "label": "Recorded by",
-          "description": "Who recorded it."
+          "description": "Who recorded the original withdrawal and any escalation."
         }
       ]
     },
@@ -53,8 +74,8 @@
           "description": "Participant code or study code."
         },
         {
-          "label": "Withdrawal, Study, State",
-          "description": "Filters; default all."
+          "label": "Effective withdrawal, Study, State",
+          "description": "Filters, initially all. Choose No further use and destroy to include escalated withdrawals."
         },
         {
           "label": "More filters: Needs follow-up",
@@ -74,7 +95,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads the rows matching the current filters and sort as UTF-8 CSV (up to 10,000 rows; a larger selection is refused, narrow the filters). Cells a spreadsheet would read as a formula are prefixed with an apostrophe. Each export is recorded with who exported which selection and how many rows, never the file itself."
+          "description": "Downloads all matching rows across pages as UTF-8 CSV, using the current filters and sort. The Withdrawal column keeps the original kind. Effective withdrawal shows the current instruction. Escalated entries include the escalation's effective date, receipt time and channel, recording time, recorder and reason. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         }
       ]
     },
@@ -86,13 +107,16 @@
     }
   ],
   "sources": [
+    "distribution/export_views.py",
     "distribution/urls.py",
     "accounts/roles.py",
     "distribution/governance_views.py",
     "distribution/models.py",
     "distribution/governance_lists.py",
+    "distribution/exports.py",
     "core/grids.py",
     "distribution/templates/distribution/governance/withdrawal_list.html",
-    "distribution/templatetags/distribution_governance.py"
+    "distribution/templatetags/distribution_governance.py",
+    "distribution/tests/test_views_governance.py"
   ]
 }

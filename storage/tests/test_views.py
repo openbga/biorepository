@@ -4,13 +4,25 @@ services, denied roles get 403, and CSV exports are filtered, safe and audited."
 import csv
 import io
 import re
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
 
 import pytest
 from django.urls import reverse
+from django.utils.html import escape, strip_tags
 
 from core.models import AuditEvent
 from storage import services
-from storage.models import Box, LayoutNode, MoveEvent, Position, StorageGate, StorageUnit
+from storage.models import (
+    Box,
+    ContainerType,
+    LayoutNode,
+    MoveEvent,
+    Position,
+    StorageClass,
+    StorageGate,
+    StorageUnit,
+)
 
 from .conftest import new_item, place
 from .test_occupancy import cell
@@ -127,6 +139,73 @@ def test_every_page_renders_for_its_roles(client, tree, people, template):
     )
 
 
+def test_viewer_opens_all_units_of_a_class_including_retired_units_beyond_preview(
+    client, tree, people
+):
+    manager = people["manager"]
+    storage_class = services.save_storage_catalogue(
+        actor=manager,
+        kind="class",
+        object_id=None,
+        expected_revision=None,
+        values={"code": "EXAMPLE-CLASS", "name": "Example class"},
+        reason="",
+    )
+    client.force_login(people["viewer"])
+    detail = reverse("storage:class-detail", args=[storage_class.pk])
+    register = reverse(
+        "storage:unit-list", query={"storage_class": storage_class.pk, "status": "all"}
+    )
+    register_link = f'href="{escape(register)}">All units in this class</a>'
+    empty = client.get(detail)
+    assert b"No storage units use this class" in empty.content
+    assert register_link not in empty.content.decode()
+
+    StorageUnit.objects.bulk_create(
+        [
+            StorageUnit(
+                code=f"EXAMPLE-{number:03d}",
+                name=f"Example freezer {number}",
+                room=tree.room,
+                storage_class=storage_class,
+                technology=tree.other_unit.technology,
+                nominal_temperature=tree.other_unit.nominal_temperature,
+                created_by=manager,
+            )
+            for number in range(1, 101)
+        ]
+    )
+    full = client.get(detail)
+    assert len(full.context["units"]) == 100
+    assert b'<span class="vr-count">100</span>' in full.content
+    assert register_link in full.content.decode()
+
+    last = services.create_unit(
+        actor=manager,
+        code="EXAMPLE-101",
+        name="Example retired freezer",
+        room_id=tree.room.pk,
+        storage_class_id=storage_class.pk,
+        technology=tree.other_unit.technology,
+        nominal_temperature=tree.other_unit.nominal_temperature,
+    )
+    services.retire_storage(
+        actor=manager,
+        kind="unit",
+        object_id=last.pk,
+        expected_revision=last.revision,
+        reason="Example freezer replaced",
+    )
+    preview = client.get(detail)
+    assert len(preview.context["units"]) == 100
+    assert b'<span class="vr-count">First 100 shown</span>' in preview.content
+    assert last.code.encode() not in preview.content
+    assert register_link in preview.content.decode()
+    final_page = client.get(register + "&per_page=100&page=2").context["page_obj"]
+    assert final_page.paginator.count == 101
+    assert [unit.pk for unit in final_page] == [last.pk]
+
+
 def test_box_page_shows_grid_states(client, tree, people):
     t = people["technician"]
     item = new_item(t)
@@ -135,6 +214,61 @@ def test_box_page_shows_grid_states(client, tree, people):
     content = client.get(reverse("storage:box-detail", args=[tree.box.pk])).content.decode()
     assert "Occupied" in content and str(item.pk)[:8] in content
     assert content.count('id="position-') == 81
+    zero = '<dd class="vr-id"><span class="vr-muted">0</span></dd>'
+    blocked = 'data-state="blocked"></span>Blocked</dt>' + zero
+    assert blocked in content  # zero is shown, not left blank
+
+
+def test_retired_box_keeps_its_positions_and_block_reason_without_offering_storage(
+    client, tree, people
+):
+    manager = people["manager"]
+    original = {str(pk): label for pk, label in tree.box.positions.values_list("pk", "label")}
+    blocked = cell(tree.box, "B2")
+    services.set_position_blocked(
+        actor=manager,
+        position_id=blocked.pk,
+        expected_revision=blocked.revision,
+        blocked=True,
+        reason="Cracked base",
+    )
+    services.retire_storage(
+        actor=manager,
+        kind="box",
+        object_id=tree.box.pk,
+        expected_revision=tree.box.revision,
+        reason="Box replaced",
+    )
+
+    for actor in (people["viewer"], manager):
+        client.force_login(actor)
+        response = client.get(reverse("storage:box-detail", args=[tree.box.pk]))
+        assert response.status_code == 200
+        content = response.content.decode()
+        cells = re.findall(
+            r'<td id="position-([^"]+)" data-state="([^"]+)"[^>]*>(.*?)</td>', content, re.S
+        )
+        assert len(cells) == len(original)
+        assert {pk for pk, _, _ in cells} == original.keys()
+        for pk, state, body in cells:
+            assert state == "unavailable"
+            assert f">{original[pk]}</span>" in body
+            assert ", unavailable" in body and "<a " not in body
+        description_id = f"prior-block-{blocked.pk}"
+        assert (
+            f'id="position-{blocked.pk}" data-state="unavailable" '
+            f'aria-describedby="{description_id}"' in content
+        )
+        assert re.search(
+            rf'<p id="{description_id}"[^>]*><a[^>]*href="#position-{blocked.pk}">'
+            r"B2</a> was blocked at retirement\. Cracked base</p>",
+            content,
+        )
+        assert reverse("storage:free-position-list", query={"box": tree.box.pk}) not in content
+        assert (
+            'data-state="unavailable"></span>Unavailable</dt><dd class="vr-id">81</dd>' in content
+        )
+        assert "Specimens are stored in its positions" not in content
 
 
 def test_manager_defines_storage_through_the_forms(client, tree, people):
@@ -258,6 +392,278 @@ def test_list_filters_sorts_and_states(client, tree, people):
     assert free.context["page_obj"].paginator.count == 81
 
 
+def displayed_path(html):
+    return re.sub(r"\s*/\s*", "/", strip_tags(html).strip())
+
+
+def test_node_register_locations_match_full_paths_in_the_sorted_csv(client, tree, people):
+    client.force_login(people["viewer"])
+    register = client.get(reverse("storage:node-list"), {"unit": tree.unit.pk, "sort": "-path"})
+    assert register.status_code == 200
+    content = register.content.decode()
+    headers = re.findall(r'<th\b[^>]*data-vr-col="([^"]+)"', content)
+    location_column = headers.index("path")
+    rows = re.findall(r'<tr>(\s*<th scope="row".*?)</tr>', content, re.S)
+    displayed = []
+    for row in rows:
+        cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.S)
+        displayed.append((strip_tags(cells[0]).strip(), displayed_path(cells[location_column])))
+
+    assert displayed == [
+        (tree.shelf2.code, f"{tree.tower.code}/{tree.shelf2.code}"),
+        (tree.shelf1.code, f"{tree.tower.code}/{tree.shelf1.code}"),
+        (tree.tower.code, tree.tower.code),
+    ]
+    export = client.get(register.context["export_url"])
+    assert export.status_code == 200
+    exported = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+    assert [(row["Code"], row["Path"]) for row in exported] == displayed
+
+
+def test_box_register_links_the_complete_rack_or_shelf_path(client, tree, people):
+    rack_box = services.create_box(
+        actor=people["manager"],
+        node_id=tree.rack.pk,
+        code="BOX-ON-RACK",
+        name="Box on rack",
+        slot=1,
+        container_type_id=tree.grid.pk,
+    )
+    client.force_login(people["viewer"])
+    register = client.get(reverse("storage:box-list"))
+    assert register.status_code == 200
+    rows = re.findall(r"<tr>(.*?)</tr>", register.content.decode(), re.S)
+    locations = (
+        (tree.box, tree.shelf1, f"{tree.tower.code}/{tree.shelf1.code}"),
+        (rack_box, tree.rack, tree.rack.code),
+    )
+    for box, node, path in locations:
+        box_url = reverse("storage:box-detail", args=[box.pk])
+        node_url = reverse("storage:node-detail", args=[node.pk])
+        row = next(row for row in rows if f'href="{box_url}"' in row)
+        location = re.search(rf'<a\b[^>]*href="{re.escape(node_url)}"[^>]*>(.*?)</a>', row)
+        assert location, row
+        assert displayed_path(location[1]) == path
+
+    export = client.get(register.context["export_url"])
+    assert export.status_code == 200
+    exported = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+    assert {row["Code"]: row["Rack or shelf"] for row in exported} == {
+        box.code: path for box, _, path in locations
+    }
+
+
+def test_box_register_and_csv_order_container_codes_and_versions_across_pages(client, tree, people):
+    manager = people["manager"]
+    rack = services.create_node(
+        actor=manager,
+        unit_id=tree.other_unit.pk,
+        parent_id=None,
+        code="R-ORDER",
+        name="Sort test rack",
+        kind="rack",
+        slot=2,
+        child_slots=0,
+        box_slots=26,
+    )
+    codes_and_versions = (("ORDER-A", 2), ("ORDER-A", 10), ("ORDER-Z", 1))
+    v2, v10, other = (
+        ContainerType.objects.create(
+            code=code,
+            version=version,
+            name="Sort test container",
+            rows=1,
+            columns=1,
+            label_scheme=ContainerType.LabelScheme.NUMERIC,
+            fill_order=ContainerType.FillOrder.ROW_MAJOR,
+            created_by=manager,
+        )
+        for code, version in codes_and_versions
+    )
+    boxes = [
+        services.create_box(
+            actor=manager,
+            node_id=rack.pk,
+            code=f"SORT-BOX-{slot:02d}",
+            name="Sort test box",
+            slot=slot,
+            container_type_id=container_type.pk,
+        )
+        for slot, container_type in enumerate((v10, other, *([v2] * 24)), start=1)
+    ]
+    v10_box, other_box, *v2_boxes = boxes
+    tied_codes = [box.code for box in sorted(v2_boxes, key=lambda box: box.pk)]
+
+    client.force_login(people["viewer"])
+    register_url = reverse("storage:box-list")
+    for sort, expected in (
+        ("grid", [*tied_codes, v10_box.code, other_box.code]),
+        ("-grid", [other_box.code, v10_box.code, *tied_codes]),
+    ):
+        params = {"unit": tree.other_unit.pk, "sort": sort, "per_page": 25}
+        first = client.get(register_url, params)
+        second = client.get(register_url, {**params, "page": 2, "unrelated": "ignored"})
+        assert first.status_code == second.status_code == 200
+        assert [box.code for box in first.context["page_obj"]] == expected[:25]
+        assert [box.code for box in second.context["page_obj"]] == expected[25:]
+
+        download_url = second.context["export_url"]
+        query = parse_qs(urlsplit(download_url).query)
+        assert query == {"unit": [str(tree.other_unit.pk)], "sort": [sort]}
+        assert f'href="{escape(download_url)}"' in second.content.decode()
+        export = client.get(download_url)
+        assert export.status_code == 200
+        rows = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+        assert [row["Code"] for row in rows] == expected
+
+
+def test_catalogue_csv_preserves_the_filtered_sort_across_pages(client, people, monkeypatch):
+    codes = [f"EXAMPLE-CLASS-{number:02d}" for number in range(1, 27)]
+    StorageClass.objects.bulk_create(
+        [
+            StorageClass(code=code, name=code, created_by=people["manager"])
+            for code in [*codes, "OTHER-CLASS"]
+        ]
+        + [
+            StorageClass(
+                code="EXAMPLE-CLASS-INACTIVE",
+                name="Inactive test class",
+                is_active=False,
+                created_by=people["manager"],
+            )
+        ]
+    )
+    expected = codes[::-1]
+    client.force_login(people["viewer"])
+    list_url = reverse("storage:class-list")
+    params = {
+        "q": " EXAMPLE-CLASS ",
+        "active": "true",
+        "sort": "-name",
+        "page": 2,
+        "per_page": 25,
+        "unrelated": "ignored",
+    }
+    monkeypatch.setattr("storage.exports.EXPORT_CAP", 25)
+    oversized = client.get(list_url, params)
+    assert oversized.status_code == 200
+    assert len(oversized.context["page_obj"]) == 1
+    assert not oversized.context["export_url"]
+
+    monkeypatch.setattr("storage.exports.EXPORT_CAP", len(expected))
+    response = client.get(list_url, params)
+    assert response.status_code == 200
+    assert [row.code for row in response.context["page_obj"]] == expected[25:]
+    download_url = response.context["export_url"]
+    query = parse_qs(urlsplit(download_url).query)
+    assert query == {"q": ["EXAMPLE-CLASS"], "active": ["true"], "sort": ["-name"]}
+    assert f'href="{escape(download_url)}"' in response.content.decode()
+    export = client.get(download_url)
+    assert export.status_code == 200
+    rows = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+    assert [row["Code"] for row in rows] == expected
+
+
+def test_storage_registers_link_free_counts_to_the_location_in_each_row(client, tree, people):
+    client.force_login(people["viewer"])
+    for scope, locations in (
+        ("room", [(tree.room, 81)]),
+        ("unit", [(tree.unit, 81), (tree.other_unit, 0)]),
+        ("node", [(tree.tower, 81), (tree.shelf1, 81), (tree.shelf2, 0)]),
+        ("box", [(tree.box, 81)]),
+    ):
+        response = client.get(reverse(f"storage:{scope}-list"))
+        assert response.status_code == 200
+        content = response.content.decode()
+        headers = re.findall(r'<th\b[^>]*data-vr-col="([^"]+)"', content)
+        free_column = headers.index("free")
+        rows = re.findall(r"<tr>(.*?)</tr>", content, re.S)
+        for location, count in locations:
+            detail = reverse(f"storage:{scope}-detail", args=[location.pk])
+            row = next(row for row in rows if f'href="{detail}"' in row)
+            cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.S)
+            free_cell = cells[free_column]
+            if count:
+                url = reverse("storage:free-position-list", query={scope: location.pk})
+                assert f'href="{url}"' in free_cell
+                assert strip_tags(free_cell).strip() == f"{count} free positions in {location.code}"
+            else:
+                assert strip_tags(free_cell).strip() == "0"
+                assert "<a " not in free_cell
+
+
+def test_location_records_link_only_positive_free_counts_to_the_counted_scope(client, tree, people):
+    client.force_login(people["viewer"])
+    register = reverse("storage:free-position-list")
+    room = f"{register}?room={tree.room.pk}"
+    unit = f"{register}?unit={tree.unit.pk}"
+    tower = f"{register}?node={tree.tower.pk}"
+    shelf = f"{register}?node={tree.shelf1.pk}"
+    box = f"{register}?box={tree.box.pk}"
+
+    for kind, record, expected in (
+        ("site", tree.site, {room}),
+        ("room", tree.room, {room, unit}),
+        ("unit", tree.unit, {unit, tower, shelf, box}),
+        ("node", tree.tower, {tower, shelf}),
+        ("node", tree.shelf1, {shelf, box}),
+        ("box", tree.box, {box}),
+    ):
+        response = client.get(reverse(f"storage:{kind}-detail", args=[record.pk]))
+        assert response.status_code == 200
+        links = re.findall(rf'href="({re.escape(register)}\?[^"]+)"', response.content.decode())
+        assert set(links) == expected, (kind, record.code)
+
+    empty = client.get(reverse("storage:unit-detail", args=[tree.other_unit.pk])).content.decode()
+    assert f'href="{register}?' not in empty
+    assert re.search(r">Free</dt>\s*<dd\b[^>]*>\s*(?:<span\b[^>]*>)?0\b", empty)
+
+
+def test_viewer_follows_tower_free_count_to_available_box_position(client, tree, people):
+    manager, technician = people["manager"], people["technician"]
+    services.create_box(
+        actor=manager,
+        node_id=tree.rack.pk,
+        code="OTHER-BOX",
+        name="Other box",
+        slot=1,
+        container_type_id=tree.grid.pk,
+    )
+    place(technician, new_item(technician), cell(tree.box, "A1"))
+    services.set_position_blocked(
+        actor=manager,
+        position_id=cell(tree.box, "A2").pk,
+        expected_revision=1,
+        blocked=True,
+        reason="Damaged position",
+    )
+    gate = StorageGate.objects.get(pk=1).revision
+    client.force_login(people["viewer"])
+    tower = client.get(reverse("storage:node-detail", args=[tree.tower.pk]))
+    scoped = reverse("storage:free-position-list", query={"node": tree.tower.pk})
+    assert re.search(rf'<a\b[^>]*href="{re.escape(scoped)}"[^>]*>\s*79\b', tower.content.decode())
+    positions = client.get(scoped)
+    page = positions.context["page_obj"]
+    assert page.paginator.count == 79
+    assert page[0].pk == cell(tree.box, "A3").pk
+    box = reverse("storage:box-detail", args=[tree.box.pk])
+    anchor = f"position-{page[0].pk}"
+    rows = re.findall(r"<tr>(.*?)</tr>", positions.content.decode(), re.S)
+    row = next(row for row in rows if f'href="{box}#{anchor}"' in row)
+    shelf = reverse("storage:node-detail", args=[tree.shelf1.pk])
+    location = re.search(rf'<a\b[^>]*href="{re.escape(shelf)}"[^>]*>(.*?)</a>', row, re.S)
+    assert location, row
+    path = displayed_path(location[1])
+    assert path == f"{tree.tower.code}/{tree.shelf1.code}"
+    assert f'id="{anchor}" data-state="free"' in client.get(box).content.decode()
+    export = client.get(positions.context["export_url"])
+    assert export.status_code == 200
+    exported = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+    first = next(exported)
+    assert (first["Box"], first["Position"], first["Rack or shelf"]) == (tree.box.code, "A3", path)
+    assert StorageGate.objects.get(pk=1).revision == gate
+
+
 def test_exports_match_filters_neutralize_formulas_and_are_audited(client, tree, people):
     services.edit_storage_definition(
         actor=people["manager"],
@@ -285,8 +691,110 @@ def test_exports_match_filters_neutralize_formulas_and_are_audited(client, tree,
     assert client.get(reverse("storage:export", args=["nope"])).status_code == 404
     catalogue = client.get(reverse("storage:catalogue-export", args=["container-type"]))
     assert b"GRID-9X9" in catalogue.content
+    empty = client.get(reverse("storage:catalogue-export", args=["class"]), {"q": "ABSENT"})
+    assert empty.status_code == 200
+    assert len(list(csv.reader(io.StringIO(empty.content.decode())))) == 1  # Header only.
+    audit = AuditEvent.objects.get(action="storage.exported", object_id="class")
+    assert audit.after["rows"] == 0
     client.force_login(people["nobody"])
     assert client.get(reverse("storage:export", args=["unit"])).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("kind", "export_name", "code", "invalid_filter"),
+    [
+        ("unit", "export", "VP-01", {"room": "not-a-uuid"}),
+        ("class", "catalogue-export", "CRYOGENIC", {"active": "unknown"}),
+    ],
+    ids=["register", "catalogue"],
+)
+def test_csv_availability_matches_valid_filter_results(
+    client, tree, people, monkeypatch, kind, export_name, code, invalid_filter
+):
+    if kind == "class":
+        StorageClass.objects.create(
+            code="OTHER-CLASS", name="Other class", created_by=people["manager"]
+        )
+    monkeypatch.setattr("storage.exports.EXPORT_CAP", 1)
+    client.force_login(people["viewer"])
+    list_url = reverse(f"storage:{kind}-list")
+    export_path = reverse(f"storage:{export_name}", args=[kind])
+    audits = AuditEvent.objects.filter(action="storage.exported", object_id=kind)
+
+    oversized = client.get(list_url)
+    assert oversized.status_code == 200
+    assert b"Narrow the filters to export CSV. The row limit is 1." in oversized.content
+    assert not oversized.context["export_url"]
+    assert f'href="{export_path}' not in oversized.content.decode()
+
+    refused = client.get(export_path)
+    assert refused.status_code == 302
+    assert urlsplit(refused.url).path == list_url
+    assert "Content-Disposition" not in refused
+    assert not audits.exists()
+
+    assert client.get(export_path, invalid_filter).status_code == 400
+    invalid = client.get(list_url, invalid_filter)
+    assert invalid.status_code == 200
+    assert b"cannot be applied" in invalid.content
+    assert not invalid.context["export_url"]
+    assert f'href="{export_path}' not in invalid.content.decode()
+    assert not audits.exists()
+
+    for search, expected_codes in ((code, [code]), ("NO-MATCH-EXAMPLE", [])):
+        register = client.get(list_url, {"q": search})
+        assert register.status_code == 200
+        download_url = register.context["export_url"]
+        assert download_url.startswith(export_path)
+        assert f'href="{escape(download_url)}"' in register.content.decode()
+        downloaded = client.get(download_url)
+        assert downloaded.status_code == 200
+        rows = list(csv.reader(io.StringIO(downloaded.content.decode(), newline="")))
+        assert rows[0][0] == "Code"
+        assert [row[0] for row in rows[1:]] == expected_codes
+    assert sorted(audit.after["rows"] for audit in audits) == [0, 1]
+
+
+@pytest.mark.parametrize(
+    ("register", "filters"),
+    [
+        ("unit", {"q": "Tank VP-01", "status": "all", "sort": "-name"}),
+        ("node", {"q": "Shelf", "kind": "shelf", "sort": "-path"}),
+        ("box", {"q": "BOX-001", "free": "yes", "sort": "-location"}),
+        ("free-position", {"q": "BOX-001"}),
+        ("site", {"q": "Example", "sort": "-timezone"}),
+        ("room", {"q": "CRYO", "sort": "-occupied"}),
+        ("class", {"q": "CRYOGENIC", "active": "true", "sort": "-units"}),
+        ("container-type", {"q": "GRID-9X9", "active": "true", "sort": "-boxes"}),
+        ("template", {"q": "TANK", "active": "true", "sort": "-units"}),
+    ],
+)
+def test_csv_limit_returns_to_filtered_storage_register(
+    client, template, people, monkeypatch, register, filters
+):
+    client.force_login(people["viewer"])
+    list_url = reverse(f"storage:{register}-list")
+    page = client.get(list_url, filters)
+    link = page.context["export_url"]
+    matches = page.context["page_obj"].paginator.count
+    assert matches > 0
+    href = re.escape(str(escape(link)))
+    anchor = re.search(rf'<a\b[^>]*href="{href}"[^>]*>', page.content.decode())
+    assert anchor and " download" not in anchor[0]  # The cap refusal navigates to HTML.
+
+    # Exercise every return route at a small limit. The concurrent site test grows a
+    # selection between opening the register and reading the rows for download.
+    monkeypatch.setattr("storage.exports.EXPORT_CAP", matches - 1)
+    refused = client.get(link, follow=True)
+    assert len(refused.redirect_chain) == 1 and refused.redirect_chain[0][1] == 302
+    target = urlsplit(refused.redirect_chain[0][0])
+    assert target.path == list_url
+    assert parse_qs(target.query) == {name: [value] for name, value in filters.items()}
+    assert refused.status_code == 200
+    assert b"Narrow the filters and export again." in refused.content
+    assert not refused.context["export_url"]
+    assert "Content-Disposition" not in refused
+    assert not AuditEvent.objects.filter(action="storage.exported").exists()
 
 
 def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people):
@@ -341,6 +849,157 @@ def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people)
     assert f"?corrects={fixed.pk}" in client.get(detail).content.decode()
 
 
+def record_change(obj, actor, number):
+    return AuditEvent(
+        id=UUID(int=number),
+        actor=actor,
+        action="storage.record_updated",
+        object_type=obj._meta.label_lower,
+        object_id=str(obj.pk),
+        reason=f"Example record change {number:02d}",
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "tree_attr"),
+    [
+        ("site", "site"),
+        ("room", "room"),
+        ("unit", "unit"),
+        ("node", "tower"),
+        ("box", "box"),
+        ("class", "cryogenic"),
+        ("container-type", "grid"),
+        ("template", None),
+    ],
+)
+def test_record_history_pages(client, tree, people, template, monkeypatch, kind, tree_attr):
+    from django.utils import timezone
+
+    obj = getattr(tree, tree_attr) if tree_attr else template
+    actor = people["manager"]
+    detail = reverse(f"storage:{kind}-detail", args=[obj.pk])
+    client.force_login(people["viewer"])
+
+    # All 49 changes are newer than the creation event and share one timestamp.
+    timestamp = timezone.now()
+    same_time = [record_change(obj, actor, number) for number in range(49, 0, -1)]
+    other_type = record_change(obj, actor, 52)
+    other_type.object_type = "storage.unrelated"
+    other_record = record_change(obj, actor, 53)
+    other_record.object_id = str(UUID(int=0))
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: timestamp)
+        AuditEvent.objects.bulk_create([*same_time, other_type, other_record])
+    boundary = client.get(detail).content.decode()
+    assert boundary.count('class="vr-history-item"') == 50
+    assert re.findall(r"Example record change (\d{2})", boundary) == [
+        f"{n:02d}" for n in range(1, 50)
+    ]
+    assert "?history_page=" not in boundary
+
+    # UUID orders equal-time changes across the page boundary. Time still takes precedence.
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: timestamp)
+        record_change(obj, actor, 50).save()
+        clock.setattr(timezone, "now", lambda: timestamp + timezone.timedelta(seconds=1))
+        newest = record_change(obj, actor, 51)
+        newest.pk = UUID(int=0)
+        newest.save()
+
+    first = client.get(detail).content.decode()
+    assert re.findall(r"Example record change (\d{2})", first) == [f"{n:02d}" for n in range(2, 52)]
+    assert 'id="history-heading"' in first
+    assert 'aria-labelledby="history-heading">' in first
+    assert 'href="?history_page=2#history-heading"' in first
+
+    older = client.get(detail, {"history_page": 2}).content.decode()
+    assert older.count('class="vr-history-item"') == 2
+    assert "Initial definition" in older
+    assert re.findall(r"Example record change (\d{2})", older) == ["01"]
+    assert 'href="?history_page=1#history-heading"' in older
+
+    latest = client.get(detail, {"history_page": 1}).content.decode()
+    assert 'aria-labelledby="history-heading" open>' in latest
+
+
+@pytest.mark.parametrize("kind", ["box", "node"])
+def test_container_move_history_pages(client, tree, people, kind):
+    from django.utils import timezone
+
+    if kind == "box":
+        container = tree.box
+        other = services.create_box(
+            actor=people["manager"],
+            node_id=tree.rack.pk,
+            code="EXAMPLE-OTHER",
+            name="Other box",
+            slot=1,
+            container_type_id=tree.grid.pk,
+        )
+    else:
+        container, other = tree.tower, tree.rack
+    detail = reverse(f"storage:{kind}-detail", args=[container.pk])
+    timestamp = timezone.now()
+    common = {
+        "kind": MoveEvent.Kind.CONTAINER_MOVE,
+        "actor": people["technician"],
+        "occurred_at": timestamp,
+        "recorded_at": timestamp,
+    }
+    # Identical event times straddle the page boundary. UUIDs break the tie.
+    moves = [
+        MoveEvent(
+            id=UUID(int=number),
+            reason=f"Example move {number:02d}",
+            from_path={"unit": {"code": "EXAMPLE-FROM"}},
+            to_path={"unit": {"code": "EXAMPLE-TO"}},
+            **{kind: container},
+            **common,
+        )
+        for number in range(1, 22)
+    ]
+    MoveEvent.objects.bulk_create(moves[:20])
+    MoveEvent.objects.create(reason="Other container move", **{kind: other}, **common)
+    client.force_login(people["viewer"])
+    assert b'href="?page=2' not in client.get(detail).content
+
+    moves[-1].save()
+    first = client.get(detail).content.decode()
+    assert re.findall(r"Example move (\d{2})", first) == [f"{n:02d}" for n in range(21, 1, -1)]
+    assert 'href="?page=2' in first
+    assert "Other container move" not in first and "?corrects=" not in first
+    older = client.get(detail, {"page": 2}).content.decode()
+    assert re.findall(r"Example move (\d{2})", older) == ["01"]
+    assert "EXAMPLE-FROM" in older and "EXAMPLE-TO" in older and "Other container move" not in older
+    assert 'href="?page=1' in older
+
+    AuditEvent.objects.bulk_create(
+        [record_change(container, people["manager"], number) for number in range(1, 51)]
+    )
+    moves_page_two = client.get(detail, {"page": 2}).content.decode()
+    assert 'href="?page=2&amp;history_page=2#history-heading"' in moves_page_two
+    assert "Example record change 50" in moves_page_two
+    both_older = client.get(detail, {"page": 2, "history_page": 2}).content.decode()
+    assert re.findall(r"Example move (\d{2})", both_older) == ["01"]
+    assert "Initial definition" in both_older and "Example record change" not in both_older
+    assert 'href="?page=1&amp;history_page=2#moves-heading"' in both_older
+    assert 'href="?page=2&amp;history_page=1#history-heading"' in both_older
+    for value, expected_page in (("invalid", 1), ("999", 2)):
+        fallback = client.get(detail, {"page": 2, "history_page": value})
+        assert fallback.status_code == 200
+        assert fallback.context["history"].number == expected_page
+        assert fallback.context["moves"].number == 2
+
+    client.force_login(people["manager"])
+    assert re.findall(r"\?corrects=([\w-]+)", client.get(detail).content.decode()) == [
+        str(moves[-1].pk)
+    ]
+    assert b"?corrects=" not in client.get(detail, {"page": 2}).content
+    client.force_login(people["nobody"])
+    assert client.get(detail, {"page": 2, "history_page": 2}).status_code == 403
+
+
 def test_box_page_links_its_occupants_to_the_specimen_list(client, tree, people):
     from .conftest import ago
 
@@ -389,6 +1048,27 @@ def test_box_wells_and_table_name_specimens_through_the_specimens_tag(client, pe
     # A reader without a staff role cannot open the page at all.
     client.force_login(people["nobody"])
     assert client.get(detail).status_code == 403
+    # A specimen under an active hold shows as held, and the key counts it.
+    from django.utils import timezone
+
+    from specimens import services as specimen_services
+
+    zero = '<dd class="vr-id"><span class="vr-muted">0</span></dd>'
+    assert 'data-state="held"></span>On hold</dt>' + zero in page
+    held = sum(1 for _ in re.finditer(r'<td id="position-[^"]+" data-state="held"', page))
+    assert held == 0
+    specimen_services.place_hold(
+        actor=m,
+        specimen_id=specimen.pk,
+        expected_revision=specimen.revision,
+        scope="use",
+        occurred_at=timezone.now(),
+        reason="Synthetic quality check",
+    )
+    client.force_login(people["viewer"])
+    page = client.get(detail).content.decode()
+    assert re.search(rf'<td id="position-{position.pk}" data-state="held"', page)
+    assert 'data-state="held"></span>On hold</dt><dd class="vr-id">1</dd>' in page
 
 
 def test_box_and_unit_pages_render_without_the_specimens_and_equipment_apps(
@@ -433,3 +1113,35 @@ def test_storage_python_does_not_import_specimens_or_equipment():
         text = path.read_text()
         for app in ("specimens", "equipment"):
             assert f"from {app}" not in text and f"import {app}" not in text, path
+
+
+def test_record_pages_carry_the_path_bar_and_the_overview_its_census(client, tree, people):
+    client.force_login(people["viewer"])
+    box = client.get(reverse("storage:box-detail", args=[tree.box.pk])).context["storage_path"]
+    assert [level["kind"] for level in box][:3] == ["Site", "Room", "Tank"]
+    assert box[-1] == {
+        "kind": "Box",
+        "code": tree.box.code,
+        "url": "",
+        "here": True,
+        "freed": False,
+    }
+    assert box[2]["temp"] == "\N{MINUS SIGN}160 °C" and box[2]["cold"]
+    unit = client.get(reverse("storage:unit-detail", args=[tree.unit.pk])).context
+    assert unit["storage_path"][-1]["code"] == tree.unit.code and unit["storage_path"][-1]["here"]
+    census = client.get(reverse("storage:overview")).context["storage_census"]
+    row = next(entry for entry in census if entry["code"] == tree.unit.code)
+    assert row["ln2"] and not row["fridge"] and 0 <= row["fill_step"] <= 10
+    assert row["positions"] >= 81 and row["occupied"] == 0
+
+
+def test_overview_names_sites_and_rooms_and_flags_open_excursions(
+    client, tree, people, monkeypatch
+):
+    from storage import pathbar
+
+    monkeypatch.setattr(pathbar, "EXCURSION_SOURCES", [lambda: [tree.unit.pk]])
+    client.force_login(people["viewer"])
+    page = client.get(reverse("storage:overview")).content.decode()
+    assert f"{tree.unit.room.site.name} / {tree.unit.room.name}" in page
+    assert "Excursion open" in page and "\N{MINUS SIGN}160 °C" in page

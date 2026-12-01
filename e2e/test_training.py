@@ -1,11 +1,17 @@
-"""Training assignment, evidence correction and cancellation retain readable history."""
+"""Training history and filtered register downloads through the staff workspace."""
 
+import csv
+import io
+from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from helpers import field, sign_in, sign_out
+from django.utils import timezone
+from helpers import field, nav, pick, save_download, sign_in, sign_out
 from playwright.sync_api import expect
 
+from core.lookups import staff_label
 from specimens.tests import conftest as specimen_fixtures
 from specimens.tests.conftest import PASSWORD
 
@@ -24,11 +30,11 @@ def test_training_record_completion_correction_cancellation_and_read_only(page, 
     from quality.models import TrainingEvent, TrainingRecord
 
     sign_in(page, people["manager"].username, PASSWORD)
-    page.get_by_role("link", name="Training records", exact=True).click()
+    nav(page, "Training records")
     expect(page.locator("main")).to_contain_text("No training records yet")
     page.get_by_role("link", name="New training record", exact=True).first.click()
     form = ready_dialog(page)
-    field(form, "Trainee").select_option(str(people["technician"].pk))
+    pick(field(form, "Trainee"), label=staff_label(people["technician"]))  # a remote select
     field(form, "Topic").fill("Synthetic LN2 observation training")
     field(form, "Procedure / version reference").fill("SYN-LN2 v1")
     field(form, "Assignment due").fill("2026-01-02")
@@ -103,9 +109,66 @@ def test_training_record_completion_correction_cancellation_and_read_only(page, 
     page.goto(detail_url)
     expect(page.locator("main")).to_contain_text("Read-only access")
     expect(page.get_by_role("link", name="Cancel training record", exact=True)).to_have_count(0)
-    page.get_by_role("link", name="Training records", exact=True).first.click()
+    nav(page, "Training records")
     page.locator('main input[name="q"]').fill("SYN-LN2 v2")
     page.get_by_role("button", name="Apply", exact=True).click()
     expect(page.get_by_role("link", name=record.number, exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="New training record", exact=True)).to_have_count(0)
+    assert page.console_errors == []
+
+
+def test_viewer_downloads_the_applied_training_selection(page, people, tmp_path):
+    from quality.training_services import create_training
+
+    overdue = timezone.localdate() - timedelta(days=2)
+
+    def create(topic, due_on):
+        return create_training(
+            actor=people["manager"],
+            trainee_id=people["technician"].pk,
+            values={"topic": topic, "due_on": due_on},
+            reason="Synthetic assignment",
+        )
+
+    first = create("Synthetic CSV refresher A", overdue)
+    second = create("Synthetic CSV refresher B", overdue)
+    upcoming = create("Synthetic CSV refresher C", overdue + timedelta(days=10))
+    unrelated = create("Synthetic other course", overdue)
+    sign_in(page, people["viewer"].username, PASSWORD)
+    nav(page, "Training records")
+    toolbar = page.get_by_role("search", name="Filter training records")
+    search = toolbar.get_by_role("searchbox")
+    search.fill("CSV refresher")
+    pick(toolbar.locator('[name="status"]'), "assigned")
+    pick(toolbar.locator('[name="due"]'), "assignment_overdue")
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    sort = page.get_by_role("link", name="Training record", exact=True)
+    sort.click()
+    sort.click()
+    expect(page.get_by_role("link", name=first.number, exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name=second.number, exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name=upcoming.number, exact=True)).to_have_count(0)
+    expect(page.get_by_role("link", name=unrelated.number, exact=True)).to_have_count(0)
+
+    search.fill("Unsaved synthetic search")
+    export = page.get_by_role("link", name="Export CSV", exact=True)
+    assert parse_qs(urlsplit(export.get_attribute("href")).query) == {
+        "q": ["CSV refresher"],
+        "status": ["assigned"],
+        "due": ["assignment_overdue"],
+        "sort": ["-number"],
+    }
+    download = save_download(page, export.click, tmp_path / "training-records.csv")
+
+    records = list(csv.DictReader(io.StringIO(download.decode(), newline="")))
+    assert [row["Training record"] for row in records] == [second.number, first.number]
+    page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+    help_panel = page.locator("#vr-documentation")
+    # The reference is collapsed; "Find a field or action" opens the section that explains it.
+    help_panel.get_by_label("Find a field or action").fill("Export CSV")
+    export_help = help_panel.locator("details[data-vr-help-section][open]").filter(
+        has=page.locator("summary", has_text="Export CSV")
+    )
+    expect(export_help).to_be_visible()
+    expect(help_panel).to_contain_text("10,000 records")
     assert page.console_errors == []

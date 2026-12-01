@@ -5,20 +5,22 @@ its errors. Every rule is enforced again by the service.
 """
 
 import uuid
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, require_role, staff_role_required
-from core.grids import GridRequest, active_filters
+from core.grids import GridRequest, active_filters, export_error_response
 from core.models import AuditEvent
 
-from . import exports, lists, queries, recipes, services
+from . import exports, lists, pathbar, queries, recipes, services
 from .forms import (
     BlockForm,
     BoxForm,
@@ -59,13 +61,27 @@ def flags(user):
     return {"can_manage": has_role(user, *MANAGE), "can_operate": has_role(user, *OPERATE)}
 
 
-def history(obj, limit=50):
-    """Audit events of one record, newest first (the template shows them newest last)."""
-    return list(
+def _history_page(request, obj):
+    """Start with the latest changes. The history panel reverses each page for display."""
+    events = (
         AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
         .select_related("actor")
-        .order_by("-occurred_at", "-id")[:limit]
+        .order_by("-occurred_at", "-id")
     )
+    return Paginator(events, 50).get_page(request.GET.get("history_page"))
+
+
+def _move_page(request, container):
+    moves = container.moves.order_by("-occurred_at", "-recorded_at", "-id")
+    page = Paginator(moves, 20).get_page(request.GET.get("page"))
+    # Limit the moves first so older pages do not make us count every item ever carried.
+    page_ids = page.object_list.values("pk")
+    page.object_list = (
+        moves.filter(pk__in=page_ids)
+        .select_related("actor", "corrects")
+        .annotate(item_count=Count("members"))
+    )
+    return page
 
 
 def _status(obj):
@@ -88,8 +104,13 @@ def grid_response(request, spec, template, *, list_url, export_url=None, extra=N
     )
     chips = active_filters(request, form) if form.is_valid() else []
     cleaned = getattr(form, "cleaned_data", {})
-    query = request.GET.copy()
-    query.pop("page", None)
+    over_limit = page_obj.paginator.count > exports.EXPORT_CAP
+    download_url = None
+    if export_url and form.is_valid() and not over_limit:
+        query = {k: data[k] for k in form.fields if k not in ("per_page", "sort") and data.get(k)}
+        if grid.sort:
+            query["sort"] = grid.sort
+        download_url = f"{export_url}?{urlencode(query)}" if query else export_url
     return render(
         request,
         template,
@@ -106,7 +127,8 @@ def grid_response(request, spec, template, *, list_url, export_url=None, extra=N
             "more_open": any(cleaned.get(name) for name in spec.more),
             "noun": spec.noun,
             "list_url": list_url,
-            "export_url": f"{export_url}?{query.urlencode()}" if export_url else None,
+            "export_url": download_url,
+            "exceeded_export_limit": f"{exports.EXPORT_CAP:,}" if over_limit else "",
             **flags(request.user),
             **(extra or {}),
         },
@@ -212,7 +234,6 @@ def template_list(request):
     return _catalogue_list(request, "template")
 
 
-EXPORT_KINDS = {"unit", "node", "box", "position", "site", "room"}
 CATALOGUE_SLUGS = {"class": "class", "container-type": "container_type", "template": "template"}
 
 
@@ -226,7 +247,7 @@ def _csv(content, name):
 @staff_role_required(*READ)
 @require_GET
 def export(request, kind):
-    if kind not in EXPORT_KINDS:
+    if kind not in lists.SPECS:
         raise Http404
     params = request.GET.copy()
     sort = params.pop("sort", [""])[-1]
@@ -235,23 +256,25 @@ def export(request, kind):
             actor=request.user, kind=kind, filters=params, sort=sort or "code"
         )
     except ValidationError as exc:
-        return HttpResponseBadRequest(" ".join(exc.messages))
+        prefix = "free-position" if kind == "position" else kind
+        return export_error_response(request, exc, list_route=f"storage:{prefix}-list")
     return _csv(content, f"storage-{kind}s")
 
 
 @staff_role_required(*READ)
 @require_GET
 def catalogue_export(request, kind):
-    if kind not in CATALOGUE_SLUGS:
+    catalogue = CATALOGUE_SLUGS.get(kind)
+    if catalogue is None:
         raise Http404
     params = request.GET.copy()
     sort = params.pop("sort", [""])[-1]
     try:
         content = exports.export_catalogue(
-            actor=request.user, kind=CATALOGUE_SLUGS[kind], filters=params, sort=sort or "code"
+            actor=request.user, kind=catalogue, filters=params, sort=sort or "code"
         )
     except ValidationError as exc:
-        return HttpResponseBadRequest(" ".join(exc.messages))
+        return export_error_response(request, exc, list_route=CATALOGUE_URLS[catalogue][0])
     return _csv(content, f"storage-{kind}")
 
 
@@ -263,6 +286,10 @@ def overview(request):
     units = list(
         lists.units().filter(is_active=True).order_by("room__site__code", "room__code", "code")
     )
+    flagged = pathbar.units_with_open_excursions()
+    for unit in units:
+        unit.excursion = unit.pk in flagged
+        unit.temperature = pathbar.temperature(unit.nominal_temperature)
     totals = queries.capacity_of(Position.objects.filter(lists.ACTIVE_POSITIONS))
     recent = list(
         MoveEvent.objects.filter(kind__in=("container_move", "correction"))
@@ -274,6 +301,7 @@ def overview(request):
         request,
         "storage/overview.html",
         {
+            "storage_census": pathbar.census(actor=request.user),
             "page_title": "Storage overview",
             "units": units,
             "totals": totals,
@@ -368,12 +396,13 @@ def site_detail(request, pk):
         request,
         "storage/site_detail.html",
         {
+            "storage_path": pathbar.for_record(actor=request.user, site=site),
             "page_title": site.code,
             "site": site,
             "rooms": rooms,
             "status_label": label,
             "status_tone": tone,
-            "history": history(site),
+            "history": _history_page(request, site),
             **flags(request.user),
         },
     )
@@ -440,13 +469,14 @@ def room_detail(request, pk):
         request,
         "storage/room_detail.html",
         {
+            "storage_path": pathbar.for_record(actor=request.user, room=room),
             "page_title": f"{room.site.code} / {room.code}",
             "room": room,
             "units": units,
             "capacity": capacity,
             "status_label": label,
             "status_tone": tone,
-            "history": history(room),
+            "history": _history_page(request, room),
             **flags(request.user),
         },
     )
@@ -516,6 +546,7 @@ def unit_detail(request, pk):
         request,
         "storage/unit_detail.html",
         {
+            "storage_path": pathbar.for_record(actor=request.user, unit=unit),
             "page_title": unit.code,
             "unit": unit,
             "nodes": nodes,
@@ -525,7 +556,7 @@ def unit_detail(request, pk):
             "retire_blocked": "Retire or move its racks, towers and shelves first."
             if active_nodes
             else "",
-            "history": history(unit),
+            "history": _history_page(request, unit),
             **flags(request.user),
         },
     )
@@ -612,6 +643,7 @@ def node_detail(request, pk):
         request,
         "storage/node_detail.html",
         {
+            "storage_path": pathbar.for_record(actor=request.user, node=node),
             "page_title": node.code,
             "node": node,
             "chain": chain,
@@ -621,10 +653,8 @@ def node_detail(request, pk):
             "status_tone": tone,
             "retire_blocked": retire_blocked,
             "correctable": correctable_move(node),
-            "moves": MoveEvent.objects.filter(node=node)
-            .select_related("actor", "corrects")
-            .order_by("-occurred_at", "-recorded_at")[:20],
-            "history": history(node),
+            "moves": _move_page(request, node),
+            "history": _history_page(request, node),
             **flags(request.user),
         },
     )
@@ -732,6 +762,7 @@ def box_detail(request, pk):
         request,
         "storage/box_detail.html",
         {
+            "storage_path": pathbar.for_record(actor=request.user, box=box),
             "page_title": box.code,
             "box": box,
             "chain": chain,
@@ -742,10 +773,8 @@ def box_detail(request, pk):
             "status_tone": tone,
             "retire_blocked": "Move or dispose of the items in it first." if claims else "",
             "correctable": correctable_move(box),
-            "moves": MoveEvent.objects.filter(box=box)
-            .select_related("actor", "corrects")
-            .order_by("-occurred_at", "-recorded_at")[:20],
-            "history": history(box),
+            "moves": _move_page(request, box),
+            "history": _history_page(request, box),
             **flags(request.user),
         },
     )
@@ -844,6 +873,8 @@ def _catalogue_save(request, kind, obj, form, values, success):
 @staff_role_required(*READ)
 def class_detail(request, pk):
     obj = get_object_or_404(lists.classes(), pk=pk)
+    preview_limit = 100
+    units = list(obj.units.select_related("room__site").order_by("code")[: preview_limit + 1])
     return render(
         request,
         "storage/class_detail.html",
@@ -851,10 +882,9 @@ def class_detail(request, pk):
             "page_title": obj.code,
             "obj": obj,
             "crumbs": _catalogue_crumbs("class", None, (obj.code, None)),
-            "units": StorageUnit.objects.filter(storage_class=obj)
-            .select_related("room__site")
-            .order_by("code")[:100],
-            "history": history(obj),
+            "units": units[:preview_limit],
+            "has_more_units": len(units) > preview_limit,
+            "history": _history_page(request, obj),
             **flags(request.user),
         },
     )
@@ -904,7 +934,7 @@ def container_type_detail(request, pk):
             "preview_rows": preview_rows,
             "preview_columns": range(1, min(obj.columns, 12) + 1),
             "preview_cut": obj.rows > 12 or obj.columns > 12,
-            "history": history(obj),
+            "history": _history_page(request, obj),
             **flags(request.user),
         },
     )
@@ -996,7 +1026,7 @@ def template_detail(request, pk):
             ).first(),
             "units": obj.units.select_related("room__site").order_by("code"),
             "versions": StorageTemplate.objects.filter(code=obj.code).order_by("version"),
-            "history": history(obj),
+            "history": _history_page(request, obj),
             **flags(request.user),
         },
     )

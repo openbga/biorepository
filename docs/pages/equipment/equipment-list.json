@@ -5,6 +5,34 @@
   ],
   "title": "Equipment",
   "purpose": "See every tank, freezer, supply dewar and temperature monitor your repository has registered, with its latest reading and level, next due date and open excursions, and open one to work with it.",
+  "summary": "Every tank, freezer, supply dewar and temperature monitor your repository registered, with its latest reading and level, next due date and open excursions.",
+  "tasks": [
+    {
+      "title": "Find a piece of equipment",
+      "steps": [
+        "Type part of the asset ID or name in [[Search]], or choose the [[Kind]] or [[Storage unit]], then select [[Apply]].",
+        "Select the asset ID to open the record."
+      ]
+    },
+    {
+      "title": "Find tanks that need filling",
+      "steps": [
+        "Open [[More filters]], tick [[Below the low level]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Register equipment",
+      "steps": [
+        "Managers and administrators: select [[New equipment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retired equipment is hidden until you change [[Status]].",
+    "Latest reading ignores readings that were corrected or withdrawn.",
+    "Next due is the date your repository entered. The application never calculates it.",
+    "Critical marks your repository's own list. It changes no rule."
+  ],
   "sections": [
     {
       "title": "What the page is for",
@@ -93,7 +121,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads the rows that match the current search, filters and sort as a UTF-8 CSV file, with exact decimal values and times in the repository's time zone. Every role that can read the list can download it. A selection of more than 10,000 rows is refused rather than cut short: narrow the filters and export again. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe. Each download is recorded in the audit trail with who exported which selection and how many rows, never the file itself."
+          "description": "Downloads the rows that match the current search, filters and sort as a UTF-8 CSV file, with exact decimal values and times in the repository's time zone. Every role that can read the list can download it. Correct any invalid filters to enable the download. If more than 10,000 rows match, the page shows the row limit. Narrow the filters to export. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe. Each download is recorded in the audit trail with who exported which selection and how many rows, never the file itself."
         }
       ]
     },

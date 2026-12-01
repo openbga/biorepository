@@ -3,7 +3,7 @@
 from django import template
 
 from equipment import queries
-from equipment.models import Equipment, Excursion
+from equipment.models import Equipment, Excursion, ReadingImport
 
 register = template.Library()
 
@@ -17,13 +17,12 @@ EXCURSION_TONES = {
     Excursion.Status.REVIEW: "progress",
     Excursion.Status.CLOSED: "success",
 }
-IMPORT_STATES = {
-    "validated": ("Ready to commit", "info"),
-    "rejected": ("Rejected", "danger"),
-    "committed": ("Committed", "success"),
-    "expired": ("Expired", "neutral"),
+IMPORT_TONES = {
+    ReadingImport.State.VALIDATED: "info",
+    ReadingImport.State.REJECTED: "danger",
+    ReadingImport.State.COMMITTED: "success",
+    ReadingImport.State.EXPIRED: "neutral",
 }
-OUTSIDE = {"above": "Above upper limit", "below": "Below lower limit"}
 
 
 def _status(label, tone, plain):
@@ -41,8 +40,20 @@ def excursion_status(status, plain=False):
 
 
 @register.inclusion_tag("includes/status.html")
-def import_status(state, plain=False):
-    return _status(*IMPORT_STATES[state], plain)
+def equipment_import_status(state, plain=False):
+    return _status(ReadingImport.State(state).label, IMPORT_TONES[state], plain)
+
+
+@register.simple_tag
+def equipment_status_parts(kind, value):
+    """{% equipment_status_parts "excursion" excursion.status as st %}: the label and tone the
+    matching status tag shows, for a {% notice tone=st.tone label=st.label %} opening with the
+    record's status."""
+    if kind == "equipment":
+        return {"label": Equipment.Status(value).label, "tone": EQUIPMENT_TONES[value]}
+    if kind == "excursion":
+        return {"label": Excursion.Status(value).label, "tone": EXCURSION_TONES[value]}
+    return {"label": ReadingImport.State(value).label, "tone": IMPORT_TONES[value]}
 
 
 @register.inclusion_tag("includes/status.html")
@@ -52,8 +63,9 @@ def due_status(event, plain=True):
 
 
 @register.inclusion_tag("includes/status.html")
-def outside_status(reading, plain=True):
-    return _status(OUTSIDE[reading.outside_limits], "danger", plain)
+def reading_limit_status(reading, plain=True):
+    assessment = reading.limit_assessment
+    return _status(assessment.label, "danger" if assessment.is_outside else "neutral", plain)
 
 
 @register.inclusion_tag("includes/status.html")
@@ -76,11 +88,6 @@ def due_days(event):
 @register.filter
 def level_change(entry):
     return queries.level_change(entry)
-
-
-@register.filter
-def person(user):
-    return (user.get_full_name() or user.get_username()) if user else ""
 
 
 @register.filter

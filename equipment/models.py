@@ -426,6 +426,12 @@ class LN2Entry(Correctable):
 class ReadingImport(models.Model):
     """An immutable validation result for a readings CSV: normalized rows and errors only."""
 
+    class State(models.TextChoices):
+        VALIDATED = "validated", "Ready to commit"
+        REJECTED = "rejected", "Rejected"
+        COMMITTED = "committed", "Committed"
+        EXPIRED = "expired", "Expired"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor = _actor()
     recorded_at = models.DateTimeField(default=timezone.now)
@@ -443,6 +449,10 @@ class ReadingImport(models.Model):
     class Meta:
         ordering = ["-recorded_at", "id"]
         indexes = [models.Index(fields=["sha256"], name="equipment_import_sha")]
+
+    @property
+    def name(self):
+        return self.filename or f"Import {timezone.localtime(self.recorded_at):%Y-%m-%d %H:%M}"
 
     @property
     def is_valid(self):
@@ -469,6 +479,16 @@ class TemperatureReading(Correctable):
     One effective reading per equipment, time and probe position: checked by the services while
     holding the equipment row lock (a database constraint on originals would wrongly block a slot
     that a correction moved away from)."""
+
+    class Assessment(models.TextChoices):
+        ABOVE = "above", "Above upper limit"
+        BELOW = "below", "Below lower limit"
+        WITHIN = "within", "Within recorded limits"
+        NONE = "none", "No limits recorded"
+
+        @property
+        def is_outside(self):
+            return self in (self.ABOVE, self.BELOW)
 
     class Source(models.TextChoices):
         MANUAL = "manual", "Entered"
@@ -516,13 +536,20 @@ class TemperatureReading(Correctable):
         ]
 
     @property
-    def outside_limits(self):
-        """'above', 'below' or '' against the limits recorded with the reading."""
+    def limit_assessment(self):
+        if self.upper_limit is None and self.lower_limit is None:
+            return self.Assessment.NONE
         if self.upper_limit is not None and self.value > self.upper_limit:
-            return "above"
+            return self.Assessment.ABOVE
         if self.lower_limit is not None and self.value < self.lower_limit:
-            return "below"
-        return ""
+            return self.Assessment.BELOW
+        return self.Assessment.WITHIN
+
+    @property
+    def outside_limits(self):
+        """Direction of an actual breach, or an empty string for the other readings."""
+        assessment = self.limit_assessment
+        return assessment.value if assessment.is_outside else ""
 
 
 # ------------------------------------------------------------------ excursions

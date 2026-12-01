@@ -25,8 +25,10 @@ def assert_no_inline_code(page, html):
     """``html`` is the served markup: script may set style properties through the CSSOM at run
     time (allowed), but the server must not send style attributes or inline handlers."""
     assert not re.search(r"<[^>]+\s(style|on[a-z]+)\s*=", html), "inline style or handler"
-    # json_script data blocks are inert data, not executable script.
-    executable = page.locator('script:not([src]):not([type="application/json"])')
+    # json_script data blocks and the presentation's structured data are inert, not script.
+    executable = page.locator(
+        'script:not([src]):not([type="application/json"]):not([type="application/ld+json"])'
+    )
     assert executable.count() == 0, "inline script element"
     assert page.locator("style").count() == 0, "inline style element"
 
@@ -62,7 +64,9 @@ def test_staff_pages_dialogs_and_help_load_under_the_policy(page, demo):
         response = page.goto(route)
         assert_policy(response)
         expect(page.locator("body")).to_be_visible()
-        assert_no_inline_code(page, response.text())
+        # A form route opened by address replaces itself with the page it belongs to, so its
+        # served HTML is read through a request with the same session.
+        assert_no_inline_code(page, page.request.get(route).text())
         assert page.console_errors == [], f"{route}: {page.console_errors}"
     # Dialog, help panel and confirm dialog run entirely from external scripts.
     page.goto(reverse("announcement-list"))

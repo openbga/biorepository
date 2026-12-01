@@ -44,12 +44,14 @@ application's page help and in [workflows](workflows.md).
 | Consent basis per study | Either individual consent records, or a recorded study-level determination (for example a waiver) that covers material without a record. A recorded refusal or withdrawal blocks in both cases |
 | Material without a consent basis | No participant, no collection, or a collection no study governs: cannot be requested, allocated or sent. There is no override; a wrong record is corrected with a reason |
 | Who records consent and withdrawal | Administrator and repository manager |
+| Withdrawal escalation | A manager can append a destruction instruction to an active no-further-use withdrawal without reinstating consent or releasing holds. Disposal still requires ordinary requests and separate approval; nothing is disposed of, recalled or contacted automatically. Whoever recorded the withdrawal, the escalation or the new consent cannot reinstate it; any new consent used for reinstatement must be recorded after the escalation |
 | Withdrawal kinds | No further contact; no further use; no further use and destroy. The last two place a use hold on the participant's specimens in custody and release their allocations; destroy offers ordinary disposal requests, each approved by another person. Nothing is deleted or anonymized, and material already distributed is listed for recorded follow-up, not recalled |
 | Agreements | Every shipment needs a valid executed agreement (MTA or DUA) with the request's institution. Valid from its effective date through the day before it expires or is terminated; dates are shown and nothing ends automatically |
 | Allocation | Whole containers; send part of a specimen by deriving an aliquot first. Allocation reserves the specimen, not its position. Remaining stock is shown, not gated |
 | Shipping declarations | Classification, refrigerant, dry-ice weight, emergency contact and the packer's training confirmation are recorded as the shipper declares them; nothing classifies a shipment or blocks on them. A second person at packing is optional and must differ from the packer |
 | Manifest contents | Accession, type, container, quantity and unit, study, frozen at dispatch. Participant codes only when chosen for the shipment and the agreement's data level is coded or limited; collection dates never |
 | Returns from a shipment | Accepted only from the original shipment; the specimen comes back under a use hold until a manager reviews it and releases or keeps the hold |
+| Temperature reading assessment | Compare the exact reading with the lower and upper bounds saved with it. Equality is within the recorded limits. When only one bound exists, use that bound. When both are absent, show “No limits recorded” in the register, equipment record, excursion and CSV. Staff can filter readings by this assessment |
 | Excursion review | A technician, manager or administrator opens and submits an excursion; a manager or administrator other than the person who submitted it closes or returns it |
 | Holds from excursions | Operators explicitly select up to 200 affected specimens and a disposal, use or all-use hold, with a reason. The affected list is computed while open or awaiting review and frozen at closure. Holds keep the excursion reference in their reason and are released individually by a manager from the specimen record. Closing or reopening an excursion never places or releases holds automatically. This is a working product default |
 | Inventory audits | One active box of at most 400 positions per audit. Operators submit all observations together; each position is explicitly empty or has an observed identifier. Unknown identifiers remain discrepancies. Completion requires an explanation for discrepancies and an unchanged storage snapshot. Audits never change inventory; corrections use a new audit linked to the previous one. These are working defaults, not repository policy |
@@ -73,8 +75,7 @@ in code.
 
 ## The journey
 
-The product was built one complete path at a time, each working end to end before breadth was
-added. The synthetic demonstration (`seed_demo --full`) walks the journey below. Staff can
+The synthetic demonstration (`seed_demo --full`) walks the journey below. Staff can
 create inventory audits for its seeded boxes.
 
 ```
@@ -92,8 +93,23 @@ Acceptance outcomes:
 
 1. A manager defines storage: site, room, unit (with storage class, technology and nominal
    temperature), racks, towers, canisters or shelves, boxes, and positions from a container type
-   with a grid and a numbering scheme. Templates build a unit like an existing one.
-2. Occupancy is visible per unit, rack and box; a technician can find free positions.
+   with a grid and a numbering scheme. A manager can save an active layout as a template and apply it to a new unit.
+   Within the template size limits, all four levels, top-level slot numbers and box grid versions
+   carry over. The manager can review and edit the unique code suffixes before saving.
+   Staff can open the complete register of active and retired units from their storage class,
+   including units beyond the first 100 shown on the class record. Staff can review the full
+   change history for sites, rooms, units, racks and shelves, boxes, storage classes, container
+   types and templates. The first History page shows the latest changes. Each page lists up to
+   50 entries in chronological order. Staff can follow older pages without losing their place
+   in Moves on a box or rack record.
+2. Occupancy is visible per unit, rack and box. From a storage list or a location record, staff
+   can select a positive Free count to see available positions in that room, unit, rack, shelf or
+   box. Selecting a position opens its cell in the box grid. A retired
+   box retains its grid and recorded block reasons. Every position is shown as unavailable.
+   The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
+   Free positions show the path to the rack or shelf holding each box. These paths match the
+   CSV exports. Sorting Boxes by container type orders the rows by grid code and numeric
+   version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection
    are recorded.
@@ -105,11 +121,24 @@ Acceptance outcomes:
 7. Check-out and check-in are recorded events with who, when and why. Time out of storage is
    computed, never typed. A thaw is recorded when it is observed; an unknown thaw history stays
    marked unknown.
-8. A box or rack moves with all its contents in one recorded event.
+8. A box or rack moves with all its contents in one recorded event. Staff can page through
+   all moves recorded for that container, with the original route, item count, actor and reason.
 9. Disposal records reason, method, who and when, needs approval by a different person holding
    that permission, frees the position and keeps the electronic history. A hold blocks disposal.
+   Staff can download the seven disposal request register columns across all matching pages in
+   the selected order, including requests they made or those awaiting their approval.
 10. Specimens import in bulk from CSV with a validation pass before anything is committed.
-11. Lists filter, sort, paginate and export to CSV.
+    Administrators, managers and technicians can download the six import register columns for
+    all files matching their search, in the selected order. Each validation has its own row.
+    From a committed import, they can preview and download labels for every registered specimen
+    in file order, in groups of up to 200 per PDF.
+11. Lists filter, sort, paginate and export to CSV. Storage, specimen and distribution lists and
+    catalogues show Export CSV for valid filters with zero to 10,000 matches. Larger selections
+    show the row limit so staff can refine their filters, and invalid filters show errors. The
+    export uses the matching rows across all pages at download time in the selected order. Each
+    successful export records the number of data rows in the file, including zero. If a storage
+    or distribution selection grows past the limit before download, staff return to the originating
+    list with their filters and sort order so they can narrow the selection and retry.
 12. Every change to a specimen, position, status or storage definition is traceable: who, when,
     old value, new value, reason. Controlled fields require a reason to change.
 13. Sign-in, optional two-factor authentication, roles, announcements on the sign-in page,
@@ -119,7 +148,9 @@ Acceptance outcomes:
     events and the due dates the repository enters, an LN2 level and fill log, temperature
     readings entered or imported, and excursions reviewed by a second person that capture the
     specimens in the unit when closed. Operators can place manual holds on selected affected
-    specimens, with an attributed reason and excursion history.
+    specimens, with an attributed reason and excursion history. All staff can export the seven
+    temperature-reading import register columns across pages for the selected file name search,
+    validation state and sort.
 15. A study governs collections; consent records and withdrawals are recorded per coded participant
     and study; a request is decided by a second person; allocation, picking, packing and dispatch
     each pass one gate that quotes the recorded fact behind any refusal; the manifest is frozen at
@@ -127,13 +158,18 @@ Acceptance outcomes:
 16. Staff can audit a box against a frozen expected inventory, record observed contents and
     discrepancies, and retain completed or cancelled audits without changing custody or stock.
     Observations can be entered manually or loaded from the normalized scanner CSV format for
-    one box, then reviewed before completion.
+    one box, then reviewed before completion. Staff can export the six register columns for
+    all matching audits, including each frozen box code and full creation reason.
 17. Staff can report a deviation, record investigation, corrective action and effectiveness
     evidence, and submit it for a separate manager's review. Corrections, returns and reopening
-    keep the earlier record and reason without changing inventory or holds.
+    keep the earlier record and reason without changing inventory or holds. Staff can export the
+    six deviation register columns for a search and status in the selected sort order. The
+    individual report holds the investigation, review and history.
 18. Managers assign staff training with an optional deadline, record completion and assessment
     evidence, and retain corrections and cancellation. Staff can find assignments and renewal
-    dates that need attention without changing operational permissions.
+    dates that need attention and export the filtered register in its displayed order. The CSV
+    includes register columns only. Completion evidence, assessment and history remain on the
+    individual record. Training does not change operational permissions.
 
 The demonstration uses clearly fake names such as "Example Biorepository" and participant codes
 like "P-000123".
@@ -193,10 +229,10 @@ rule" means no source read states it; it is a design choice.
 | 1. Storage | Storage tree, container types and grids, templates, occupancy views, free-position search, blocked positions, box and rack moves | Built |
 | 2. Specimens | Registration, aliquots and derivatives, placement, check-out and check-in, freeze-thaw, holds, disposal with approval, custody history | Built |
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
-| 4. Governance and distribution | Studies and collections, consent records and withdrawal, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
+| 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
-| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, escalating a withdrawal without reinstating consent, spatial storage maps | Not committed |
+| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 No further milestone is currently committed. Later and exploring items need a demonstrated
 repository need or the dependencies described below.
@@ -257,8 +293,16 @@ for its intended use.
 | 2026-11-12 | Equipment defaults: the repository enters every limit, low level and due date; second-person excursion close | Working default |
 | 2026-11-15 | Deviation defaults: open, awaiting review and closed states; investigation/action/effectiveness narratives before submission; review by a manager other than the creator and latest submitter; retained history on return and reopening | Working default |
 | 2026-11-15 | Training defaults: manager-managed assignments and evidence, optional competency assessment and dates, staff read access, retained corrections/cancellation; no automatic qualification or access gates | Working default |
+| 2026-11-17 | Withdrawal escalation: retain an active no-use withdrawal and its holds while appending a destruction instruction; ordinary disposal approval remains separate; reinstatement excludes both instruction recorders | Working default |
 
 ## Evidence and limits
+
+- Rechecked NCI B.5.7, pp. 16–17, directly on 2026-11-17 for withdrawal escalation. This
+  voluntary guidance recommends documenting discontinuation actions, stopping further
+  distribution when withdrawal applies to stored material, and respecting requests to destroy
+  unused specimens whenever possible. It leaves the repository's response procedures to the
+  repository; the append-only escalation and separate-person reinstatement checks are product
+  choices. See the January 2026 primary source below.
 
 - Rechecked NCI C.1.2 and C.3.2 directly on 2026-11-15 for training records. These recommend
   periodic training and documentation of training and competency assessments. Assignment states,

@@ -5,6 +5,48 @@
   ],
   "title": "Box",
   "purpose": "Review one box: its facts, the grid of positions with their state and counts, the specimen IDs and storage keys of what is stored, recorded moves and history.",
+  "summary": "One box: its grid of positions, the specimens stored in it, recorded moves and history.",
+  "tasks": [
+    {
+      "title": "See what is in a position",
+      "steps": [
+        "Hover over a filled well, or select it to open the specimen record."
+      ]
+    },
+    {
+      "title": "Find an available position",
+      "steps": [
+        "In an active box, select the [[Free]] count above the grid.",
+        "Select a position in the list to open its cell in the box grid."
+      ]
+    },
+    {
+      "title": "Take a position out of use",
+      "steps": [
+        "Admin and manager: select an empty position in the grid and block it with a reason."
+      ]
+    },
+    {
+      "title": "Move the box",
+      "steps": [
+        "Select [[Move box]], choose the rack or shelf and slot, and give a reason.",
+        "Find the recorded move under [[Moves]]. Use Next page to look further back."
+      ]
+    },
+    {
+      "title": "List the specimens in the box",
+      "steps": [
+        "Select [[Specimens in this box]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The grid is seen from the labelled top-left corner.",
+    "A checked-out item's position counts as free. Free positions are not reserved.",
+    "An occupied position cannot be blocked. Move the item out first.",
+    "Only an empty box can be retired. Its grid remains available for reference, with every position marked unavailable.",
+    "Open [[History]] and use [[Next page]] if you need to see older changes."
+  ],
   "sections": [
     {
       "title": "Box",
@@ -30,7 +72,7 @@
         },
         {
           "label": "Container type",
-          "description": "Grid code and version, with rows × columns and the labelling scheme; opens the container type."
+          "description": "Container type name, then its code and version, with rows × columns and the labelling scheme; opens the container type."
         },
         {
           "label": "Unit conditions",
@@ -41,16 +83,18 @@
     {
       "title": "Positions",
       "paragraphs": [
-        "The grid shows the box as seen from its labelled top-left corner: column numbers across the top, row labels down the side, one well per position with its label. A filled well is occupied, an open ring is free, and a hatched, dashed ring is blocked (the block reason appears on hover). The key above the grid counts occupied, free and blocked positions and the total. The grid is created in full with the box and never changes.",
-        "Counts cover positions in active boxes; a retired box offers no free capacity. A checked-out item's position counts as free, and free positions are not reserved: a position is claimed only when an item is stored in it.",
-        "Admin and manager roles can select any position that is not occupied to Block position or Unblock position while the box is active. An occupied position cannot be selected: move the item out first.",
-        "An occupied well that holds a specimen links to that specimen's record; hover shows its specimen ID and type, and screen readers hear the specimen ID after the position. Where no specimen can be shown, hover shows the storage key instead."
+        "The grid shows the box as seen from its labelled top-left corner: column numbers across the top, row labels down the side, one well per position with its label. In an active box, a filled well is occupied, an open ring is free, and a hatched, dashed ring is blocked (the block reason appears on hover); with the specimens module, a well whose specimen has an unreleased hold is marked as on hold. The key above the grid counts occupied, free, on hold and blocked positions and the total; a count of zero is muted. The grid is created in full with the box and never changes.",
+        "In a retired box, Grid positions gives the original grid size. Unavailable counts every position. Below the grid, each position that was blocked at retirement links to its cell and shows the recorded reason.",
+        "In an active box, administrators and managers can select a free or blocked position to block or unblock it. Move an occupying item out before blocking its position.",
+        "An occupied well that holds a specimen links to that specimen's record; hover shows its specimen ID and type, and screen readers hear the specimen ID after the position. Where no specimen can be shown, hover shows the storage key instead.",
+        "A positive Free count opens the available positions in filling order. A zero count has no link. Checking out an item frees its position. Storing an item claims the position."
       ]
     },
     {
       "title": "Occupied positions",
       "paragraphs": [
-        "One row per occupied position, with the specimen stored there and its opaque storage key. Specimens in this box (shown while the box holds items) opens the specimen list filtered to this box."
+        "One row per occupied position, with the specimen stored there and its opaque storage key. Specimens in this box (shown while the box holds items) opens the specimen list filtered to this box.",
+        "For a retired box, this section confirms that the box was empty at retirement."
       ],
       "items": [
         {
@@ -59,7 +103,7 @@
         },
         {
           "label": "Specimen",
-          "description": "Specimen ID, linked to the specimen record, with its specimen type code. A dash means no specimen could be shown for that key."
+          "description": "Specimen ID, linked to the specimen record, with its specimen type name. A dash means no specimen could be shown for that key."
         },
         {
           "label": "Storage key",
@@ -74,7 +118,8 @@
     {
       "title": "Moves",
       "paragraphs": [
-        "Recorded moves of this box, newest first, up to 20, with the number of items carried and the reason. A Correction tag marks a record that corrects an earlier move."
+        "All moves recorded directly for this box, newest first. Each row shows when the move happened, its original and destination locations, how many items it carried, who moved it and why. Correction marks a move that corrects an earlier one.",
+        "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest."
       ],
       "items": [
         {
@@ -103,7 +148,9 @@
     {
       "title": "History",
       "paragraphs": [
-        "The newest 50 recorded changes to this record, shown oldest to newest, each with its time, the person and the reason given. Setup entries carry no reason. History cannot be edited or deleted."
+        "Each entry shows the action, its time, who made the change and any reason given. History cannot be edited or deleted. If there are no entries, the panel shows No recorded changes yet.",
+        "History shows the latest changes first, with up to 50 entries per page. Within each page, entries run from oldest to newest. If there are more than 50 changes, the heading shows the total. Next page shows older changes and Previous page shows newer ones. First page returns to the latest changes and Last page opens the oldest.",
+        "On opening the record, History starts collapsed if it has more than five entries. Select the heading to open or close it. Using a History page link keeps History open. Paging through History keeps your place in Moves, and paging through Moves keeps your place in History."
       ]
     }
   ],
@@ -117,6 +164,10 @@
     "storage/templates/storage/_capacity.html",
     "storage/templates/storage/_moves.html",
     "storage/templates/storage/_history.html",
-    "storage/tests/test_views.py"
+    "templates/includes/pagination.html",
+    "templates/includes/history_panel.html",
+    "storage/tests/test_views.py",
+    "storage/templates/storage/_free_count.html",
+    "storage/templates/storage/free_position_list.html"
   ]
 }

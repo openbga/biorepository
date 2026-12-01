@@ -4,17 +4,27 @@ Smoke and contract tests for specimens.views; the rules themselves are tested at
 level. All data is synthetic.
 """
 
+import csv
+import io
 import re
+from datetime import timedelta
+from decimal import Decimal
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import escape
 
+from core.models import AuditEvent
 from specimens import importing, services
 from specimens.dashboard import queues
-from specimens.models import ImportBatch, Specimen
+from specimens.models import ImportBatch, ImportCommit, OutputRecord, Specimen
+from storage.models import Occupancy
 
-from .conftest import check_out, place, register
+from .conftest import catalogue, check_out, place, register
 
 pytestmark = pytest.mark.django_db
 
@@ -132,7 +142,11 @@ def test_record_primary_follows_the_state(client, people, specimens):
     assert "Record check-out" in stored
     assert "A disposal request is already open." in stored  # blocked with the reason
     out = detail(specimens["out"])
-    assert "Record check-in" in out and "Time out of storage is running" in out
+    assert "Record check-in" in out
+    # The header's warm cell: the time out of storage clock, running.
+    assert 'class="is-warm"><span class="vr-meta-label">Out of storage</span>' in out
+    assert '<span class="vr-clock" data-state="running">' in out
+    assert '<span class="vr-clock"' not in stored
     assert "Place in storage" in detail(specimens["loose"])
     assert "Unknown before registration" not in stored  # baseline 0 is known
 
@@ -202,6 +216,104 @@ def test_export_csv_matches_the_filters(client, people, specimens):
     assert len(lines) == 2 and lines[1].startswith(specimens["out"].accession)
 
 
+def csv_from_list_action(client, response, export_path):
+    url = response.context["export_url"]
+    assert urlsplit(url).path == export_path
+    link = re.search(rf'<a\b[^>]*href="{re.escape(str(escape(url)))}"[^>]*>', html(response))
+    assert link and " download" not in link[0]  # A stale selection may redirect to HTML.
+    download = client.get(url)
+    assert download.status_code == 200 and download["Content-Type"].startswith("text/csv")
+    return list(csv.reader(io.StringIO(download.content.decode(), newline="")))
+
+
+@pytest.mark.parametrize(
+    "kind", ["specimen", "participant", "collection", "specimen_type", "container_type", "unit"]
+)
+def test_csv_action_distinguishes_empty_and_invalid_selections(client, people, kind):
+    login(client, people["viewer"])
+    url = reverse(f"specimens:{kind.replace('_', '-')}-list")
+    if kind == "specimen":
+        export_path = reverse("specimens:export")
+        invalid = {"status": "unknown"}
+        heading = "accession"
+    else:
+        export_path = reverse("specimens:catalogue-export", args=[kind])
+        invalid = {"active": "unknown"}
+        heading = "code"
+
+    error_page = client.get(url, invalid)
+    assert "These filters cannot be applied" in html(error_page)
+    assert "Export CSV" not in html(error_page) and "row limit" not in html(error_page)
+    direct = client.get(export_path, invalid)
+    assert direct.status_code == 302
+    target = urlsplit(direct.url)
+    assert target.path == url and parse_qs(target.query) == {k: [v] for k, v in invalid.items()}
+    empty_page = client.get(url, {"q": "NO-SYNTHETIC-MATCH"})
+    header, *rows = csv_from_list_action(client, empty_page, export_path)
+    assert header[0] == heading and rows == []
+
+
+def test_refused_catalogue_export_returns_to_a_usable_page(client, people):
+    login(client, people["viewer"])
+    response = client.get(
+        reverse("specimens:catalogue-export", args=["collection"]),
+        {"q": "EXAMPLE", "sort": "-code", "per_page": 7, "page": 2},
+        follow=True,
+    )
+    register = reverse("specimens:collection-list", query={"q": "EXAMPLE", "sort": "-code"})
+    assert response.redirect_chain == [(register, 302)] and response.status_code == 200
+    assert any("Correct them, then export" in str(m) for m in get_messages(response.wsgi_request))
+
+
+@pytest.mark.parametrize("kind", ["specimen", "participant"])
+def test_csv_action_uses_all_matching_pages_at_the_limit(client, people, world, monkeypatch, kind):
+    monkeypatch.setattr("specimens.exports.MAX_ROWS", 26)
+    login(client, people["viewer"])
+    url = reverse(f"specimens:{kind}-list")
+    if kind == "specimen":
+        technician = people["technician"]
+        matches = [register(technician, world).accession for _ in range(26)]
+        register(technician, world, specimen_type_id=world.serum.pk)
+        params = {
+            "type": str(world.plasma.pk),
+            "participant": world.participant.code,
+            "sort": "-accession",
+        }
+        export_path = reverse("specimens:export")
+    else:
+        # The world fixture also contains an unrelated participant.
+        matches = [f"P-EXAMPLE-{i:03d}" for i in range(26)]
+        for code in matches:
+            catalogue(people["manager"], "participant", code=code)
+        params = {"q": "P-EXAMPLE", "sort": "-code"}
+        export_path = reverse("specimens:catalogue-export", args=[kind])
+
+    oversized = client.get(url, {"page": 2, "per_page": 25})
+    assert oversized.context["page_obj"].paginator.count == 27
+    assert "The row limit is 26." in html(oversized)
+    assert "Export CSV" not in html(oversized)
+
+    narrowed = client.get(url, {**params, "page": 2, "per_page": 25, "unrelated": "unused"})
+    assert narrowed.context["page_obj"].number == 2 and len(narrowed.context["page_obj"]) == 1
+    _, *rows = csv_from_list_action(client, narrowed, export_path)
+    assert [row[0] for row in rows] == sorted(matches, reverse=True)
+    download_url = narrowed.context["export_url"]
+    selection = {k: [v] for k, v in params.items()}
+    assert parse_qs(urlsplit(download_url).query) == selection
+
+    if kind == "specimen":
+        register(people["technician"], world)
+    else:
+        catalogue(people["manager"], "participant", code="P-EXAMPLE-026")
+    refused = client.get(download_url)
+    assert refused.status_code == 302
+    target = urlsplit(refused.url)
+    assert target.path == url and parse_qs(target.query) == selection
+    returned = client.get(refused.url)
+    assert "The row limit is 26." in html(returned) and "Export CSV" not in html(returned)
+    assert list(OutputRecord.objects.values_list("count", flat=True)) == [26]
+
+
 def test_list_filters_sort_and_invalid_filter(client, people, specimens):
     login(client, people["viewer"])
     url = reverse("specimens:specimen-list")
@@ -244,6 +356,15 @@ def test_import_upload_validate_and_commit(client, people, world):
     assert response.url == reverse("specimens:import-detail", args=[batch.pk])
     page = html(client.get(response.url))
     assert "Register 1 specimen" in page and "BOX-001 C3" in page
+    # Catalogue entries show their names, with the code after.
+    assert '<span class="vr-muted vr-id">PLASMA</span>' in page
+    assert '<span class="vr-muted vr-id">CRYOVIAL-2ML</span>' in page
+    assert '<span class="vr-muted vr-id">DEMO</span>' in page
+    preview_url = reverse("specimens:import-label-preview", args=[batch.pk, 1])
+    assert f'href="{preview_url}"' not in page
+    assert client.get(preview_url).status_code == 404
+    assert client.get(reverse("specimens:import-label-pdf", args=[batch.pk, 1])).status_code == 404
+
     response = client.post(
         reverse("specimens:import-commit", args=[batch.pk]),
         {"reason": "Shipment 7", "expected_sha256": batch.sha256},
@@ -252,6 +373,8 @@ def test_import_upload_validate_and_commit(client, people, world):
     assert "Registered 1 specimen." in html(response)
     assert Specimen.objects.count() == 1
     assert "Print labels" in html(response)
+    assert f'href="{preview_url}"' in html(response)
+    assert f"Barcode for {Specimen.objects.get().accession}" in html(client.get(preview_url))
     assert client.get(reverse("specimens:import-list")).context["page_obj"].paginator.count == 1
 
 
@@ -271,6 +394,129 @@ def test_label_preview_shows_barcodes(client, people, specimens):
     assert page.count("<svg") >= 2 and "Download PDF" in page
     page = html(client.get(reverse("specimens:label-preview"), {"id": "not-a-uuid"}))
     assert "No labels to preview" in page and "Download PDF" not in page
+
+
+def legacy_committed_import(actor, world, count):
+    """Build the persisted shape of a legacy import with a recorded order unlike accession order."""
+    recorded_at = timezone.now() - timedelta(days=3)
+    occupancies = Occupancy.objects.bulk_create(
+        Occupancy(created_by=actor, last_occurred_at=recorded_at) for _ in range(count)
+    )
+    specimens = Specimen.objects.bulk_create(
+        Specimen(
+            occupancy=occupancy,
+            accession=f"VP-{number:06d}",
+            specimen_type=world.plasma,
+            container_type=world.cryovial,
+            unit=world.ml,
+            collected_at=recorded_at,
+            registered_by=actor,
+            registered_at=recorded_at,
+            custodian=actor,
+            quantity_on_hand=Decimal("1"),
+        )
+        for number, occupancy in enumerate(occupancies, start=1)
+    )[::-1]
+    batch = ImportBatch.objects.create(
+        actor=actor,
+        recorded_at=recorded_at,
+        expires_at=recorded_at + timedelta(days=1),
+        filename="legacy-import.csv",
+        sha256="0" * 64,
+        row_count=count,
+        normalized_rows=[{"line": line, "row_key": f"R{line}"} for line in range(2, count + 2)],
+    )
+    ImportCommit.objects.create(
+        batch=batch,
+        actor=actor,
+        recorded_at=recorded_at,
+        reason="Registered synthetic import",
+        specimen_ids=[str(s.pk) for s in specimens],
+    )
+    return batch, specimens
+
+
+def test_import_label_groups_cover_the_committed_rows_in_order(client, people, world):
+    batch, specimens = legacy_committed_import(people["technician"], world, 202)
+    login(client, people["technician2"])
+    detail_url = reverse("specimens:import-detail", args=[batch.pk])
+    detail = html(client.get(detail_url))
+
+    for group, expected, row_range in (
+        (1, specimens[:200], "1–200"),
+        (2, specimens[200:], "201–202"),
+    ):
+        args = [batch.pk, group]
+        preview_url = reverse("specimens:import-label-preview", args=args)
+        pdf_url = reverse("specimens:import-label-pdf", args=args)
+        assert f'href="{preview_url}"' in detail
+        assert row_range in detail
+
+        preview = client.get(preview_url, {"id": specimens[100].pk})
+        assert preview.status_code == 200
+        page = html(preview)
+        assert re.findall(r'aria-label="Barcode for (VP-\d+)"', page) == [
+            s.accession for s in expected
+        ]
+        assert f'href="{pdf_url}"' in page
+        assert f'href="{detail_url}"' in page
+
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
+
+
+def test_import_label_routes_require_import_access_and_an_existing_group(client, people, world):
+    batch, _ = legacy_committed_import(people["technician"], world, 2)
+    routes = ("specimens:import-label-preview", "specimens:import-label-pdf")
+    for route in routes:
+        assert client.get(reverse(route, args=[batch.pk, 1])).status_code == 302
+
+    login(client, people["viewer"])
+    for route in routes:
+        assert client.get(reverse(route, args=[batch.pk, 1])).status_code == 403
+
+    login(client, people["manager"])
+    for route in routes:
+        for group in (0, 2):
+            assert client.get(reverse(route, args=[batch.pk, group])).status_code == 404
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
+
+
+def test_import_group_pdf_records_the_exact_labels_and_actor(client, people, world):
+    from .test_outputs import weasyprint_or_skip
+
+    weasyprint_or_skip()
+    batch, specimens = legacy_committed_import(people["technician"], world, 202)
+    manager = people["manager"]
+    login(client, manager)
+    pdf_url = reverse("specimens:import-label-pdf", args=[batch.pk, 2])
+    response = client.get(pdf_url, {"id": specimens[0].pk})
+
+    assert response.status_code == 200 and response.content.startswith(b"%PDF")
+    assert response["Content-Type"] == "application/pdf"
+    assert response["Content-Disposition"].startswith('inline; filename="labels-')
+    assert response["Cache-Control"] == "no-store"
+    accessions = [s.accession for s in specimens[200:]]
+    output = OutputRecord.objects.get(kind=OutputRecord.Kind.LABELS)
+    assert output.actor == manager and output.count == 2
+    assert output.details["accessions"] == accessions
+    audit = AuditEvent.objects.get(action="specimens.labels_printed")
+    assert audit.actor == manager and audit.object_id == str(output.pk)
+    assert audit.after["count"] == 2 and audit.after["accessions"] == accessions
+
+
+def test_import_group_pdf_error_returns_to_its_preview(client, people, world, settings):
+    batch, _ = legacy_committed_import(people["technician"], world, 202)
+    settings.SPECIMEN_LABEL_STOCK = {"width_mm": "20"}
+    login(client, people["technician"])
+    preview_url = reverse("specimens:import-label-preview", args=[batch.pk, 2])
+    pdf_url = reverse("specimens:import-label-pdf", args=[batch.pk, 2])
+    response = client.get(pdf_url, follow=True)
+
+    assert response.redirect_chain == [(preview_url, 302)]
+    assert response.status_code == 200
+    assert any("does not fit" in str(message) for message in get_messages(response.wsgi_request))
+    assert f'href="{pdf_url}"' not in html(response)
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
 
 
 def test_catalogue_create_and_edit(client, people, world):
@@ -326,3 +572,22 @@ def test_label_pdf_download(client, people, specimens):
     assert response["Content-Disposition"].startswith('inline; filename="labels-')
     response = client.get(reverse("specimens:label-pdf"))
     assert response.url == reverse("specimens:label-preview")
+
+
+def test_record_path_bar_names_the_position_or_the_one_it_left(client, people, specimens):
+    login(client, people["viewer"])
+    url = lambda s: reverse("specimens:specimen-detail", args=[s.pk])  # noqa: E731
+    stored = client.get(url(specimens["stored"])).context
+    levels = stored["storage_path"]
+    assert [level["kind"] for level in levels][:2] == ["Site", "Room"]
+    assert levels[-1]["kind"] == "Position" and levels[-1]["code"] == "A1"
+    assert levels[-1]["here"] and not levels[-1]["url"]
+    assert any(level.get("cold") and level["temp"].endswith("°C") for level in levels)
+    assert stored["out_of_storage"] is None
+    out = client.get(url(specimens["out"])).context
+    assert out["storage_path"][-1]["code"] == "A2" and out["storage_path"][-1]["freed"]
+    assert not out["storage_path"][-1]["here"]
+    assert out["out_of_storage"]["duration"]
+    assert client.get(url(specimens["loose"])).context["storage_path"] == []
+    page = client.get(url(specimens["out"])).content.decode()
+    assert 'class="vr-pathbar"' in page and "free while out" in page

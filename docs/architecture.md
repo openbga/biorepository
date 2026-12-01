@@ -35,14 +35,15 @@ feature needs statistics. See [Django support](https://www.djangoproject.com/dow
 A React/API split adds contracts and deployment/testing surface without a demonstrated need.
 Use DataTables with its Bootstrap adapter and ColReorder for column presentation only. Keep
 Django-rendered rows, full-queryset filtering/sort links and pagination; disable client sorting,
-search and paging. Browser preferences store column IDs/order/visibility only, with keyboard
-controls and reset. No Ajax row API, server preference model, or second table/query framework.
+search and paging. Per-user preferences on the server (`core/preferences.py`) store column
+IDs/order/visibility, page size and sort only, with keyboard controls and reset. No Ajax row API
+or second table/query framework.
 
 ## Shared platform
 
 OpenBGA Biorepository is the sibling of OpenBGA Environmental LIMS and deliberately shares its platform layer:
 `config/`, `accounts/`, `core/`, root `templates/` and `static/`, the `e2e/` harness, platform
-tests, `skills/document-page`, `docs/ui-standards.md`, CI and deployment files. Keep those files as
+tests, the agent skills and rules in `.agents/`, `docs/ui-standards.md`, CI and deployment files. Keep those files as
 close to the Environmental LIMS originals as the rename allows, so fixes can move between the two products
 as patches. The bootstrap of 2026-11-12 is the baseline for that comparison.
 
@@ -69,7 +70,7 @@ Names fixed before the first migration and deployment:
 | Disposal approval (Environmental LIMS `authorize_release`) | permission `accounts.approve_disposal`, granted per person |
 | Request logger (Environmental LIMS `roots.request`) | `vapor.request` |
 | CSS/JS prefix | `vr-` kept, so platform files stay comparable with Environmental LIMS |
-| Theme | Re-skinned through the color tokens only; new mark and sign-in scene |
+| Theme | Own visual direction (Cryo, 2026-11-18): own tokens, fonts (Geologica, Martian Mono), mark and shell; component markup and class names stay shared |
 | Specimen ID | `VP-` and six or more digits from a PostgreSQL sequence |
 
 Intentional divergences from Environmental LIMS (keep this list current):
@@ -89,22 +90,64 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - The `action_label` history filter is `core/templatetags/history.py` (Environmental LIMS
   `laboratory_extras`).
 - Error pages choose the shell by `user.is_authenticated` (Environmental LIMS also chose the portal).
-- The top bar is navy in both themes, set through the color tokens.
-- Chart.js and Tom Select are not vendored, and `core/widgets.py` (the list-or-other and
+- Shell (2026-11-18): a light top bar with section menus (`includes/nav_staff.html` renders the
+  navigation groups as disclosure menus) and a storage path bar (`includes/storage_path.html`)
+  replace Environmental LIMS's sidebar. The `<nav>` keeps the `vr-sidenav` and `vr-navlink` classes,
+  which tests address. There is no collapsed-navigation preference and no `static/js/sidebar.js`.
+- Chart.js is not vendored, and `core/widgets.py` (the list-or-other and
   suggestion inputs) with its widget templates is not carried over: no OpenBGA Biorepository page uses them.
   `static/css/app.css` drops their styles and the Environmental LIMS domain styles (quote documents,
-  requested-test pickers, container rows, the labels menu). The `.tomselect` branches in
-  `static/js/app.js` and `static/js/form-dialog.js` stay, unused, so those files remain identical.
+  requested-test pickers, container rows, the labels menu).
 - Uploaded files are `core.Attachment` rows (`core/attachments.py`, migration `core` 0003): each
   file stored once and referenced by equipment and distribution event versions, with the optional
   `ATTACHMENT_STORAGE_LIMIT_BYTES` total cap. Environmental LIMS keeps attachment bytes on its
   `laboratory` records.
 - `static/js/form-dialog.js` refreshes shared row-selection counts after restoring controls from
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
+- Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
+  `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
+  `history_panel` loads `history` instead of `laboratory_extras`; component wording says
+  "repository" (required-fields note, date-field zone label). `tests/test_include_isolation.py`
+  covers every registered component, and `tests/test_ui_standards.py` also counts
+  `{% post_button variant="primary" %}` as a primary action.
+- `_event_extra.html` history extras emit block lines inside the item's `.vr-timeline-meta`.
+- Account pages (2026-11-18): `locale/en/LC_MESSAGES/django.po` (compiled `.mo` committed, on
+  `LOCALE_PATHS`) sentence-cases allauth's English strings, guarded by `tests/test_locale.py`;
+  `templates/allauth/elements/{field,button,badge}.html` render Bootstrap fields, an outline-danger
+  destructive button first and the primary last, and badges through `{% status %}`. The top-bar
+  lookup is `includes/specimen_lookup.html` (Environmental LIMS `sample_lookup.html`). All portable
+  to Environmental LIMS unchanged.
+- Form dialog (2026-11-18): a form opened by its address opens over its Cancel page through the
+  `#vr-form=` handoff (from OpenBGA QM LIMS); Environmental LIMS keeps such a form as its own page.
+  `{% row_select %}` keeps the value of a disabled row; `{% history_panel collapsible=True %}` opens
+  up to five events and collapses longer histories. Preferences have no `nav.collapsed` or
+  `whats_new` keys (no sidebar; What's new keeps its browser mark).
+- Cross-app presentation seams (2026-11-18), one registry per seam, filled in `AppConfig.ready`;
+  neither side imports the other's models, views or forms: `storage.pathbar.EXCURSION_SOURCES`
+  (equipment registers the units with an open excursion for the path bar census) and
+  `specimens.record_links.DISTRIBUTION_SOURCES` (distribution registers
+  `record_rows.specimen_rows(user, specimen)`, which returns nothing unless the user may read
+  distribution). The box map's held wells come through the existing `{% attach_specimens %}` seam.
+- `core/grids.py` exposes the sorted queryset before pagination so the training register
+  and its CSV share the same ordering, including ties. Storage and distribution use the same
+  grid helper to return staff to their filtered register when a CSV exceeds the row limit.
 - `templates/includes/pagination.html` accepts a fixed page size without a rows-per-page control
-  for the bounded excursion hold picker; the default pagination behavior is unchanged.
+  for the excursion hold picker and storage record timelines. Its optional anchor returns staff
+  to the selected timeline. The shared history panel accepts a footer for the record’s pager.
 - The `checks` workflow's `application` job allows 60 minutes (Environmental LIMS: 30): the OpenBGA Biorepository
   suite is larger. Lower it if CI runs leave room.
+- The `checks` workflow's `browser` job allows 45 minutes (Environmental LIMS: 20): it includes the
+  form sweep over every dialog form and the per-role page sweeps. The job keeps its name, which the
+  `main` ruleset requires.
+- What's new (2026-11-17) shares `core/changelog.py`, the `changelog` management command, the
+  `changelog` workflow and the entry format with Environmental LIMS. It differs in where an
+  account's seen entries live: they do not use the server preferences (`core/preferences.py`);
+  `static/js/whats-new.js` keeps them in the browser's local storage per account (as the help
+  panel does) and computes the unread count from `indicator_data()` embedded in each page (a first visit in a
+  browser therefore starts with nothing unread, per browser rather than per account);
+  Environmental LIMS stores them in its per-user preference table and renders the count on the
+  server. The page uses this product's card markup instead of the `{% panel %}` tag, and its
+  "Go to" links are not filtered by role (navigation visibility stays in the shell templates).
 
 ## Application boundaries and integrity
 
@@ -147,6 +190,14 @@ excursions and inventory audits provide context without changing their workflows
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;
 training records neither grant roles nor gate operational workflows.
+
+Withdrawal escalation adds an immutable instruction linked one-to-one to the original
+withdrawal. Its additive migration retains the existing withdrawal kind and all hold links;
+reads distinguish the original instruction from the effective kind. Escalation takes the storage
+gate and consent lock, checks the revision and writes its audit event in the same transaction.
+A conditional database guard rejects reinstatement inserts that violate the escalation-specific
+reviewer or chronology checks, including from older application processes during deployment
+overlap or code rollback. Keep this migration applied when rolling back code.
 
 ### Accounts and access
 
@@ -197,9 +248,16 @@ maintenance tooling only.
 
 Page help is versioned plain-text content selected from the authorized response's resolved route,
 including distinct form variants. It introduces no record API or database state. The browser keeps
-per-account panel visibility and width preferences, as it does table presentation preferences.
+per-account panel visibility and width preferences.
 Route-coverage checks require help for every HTML page; downloads and transitions are documented
 on their invoking pages. The document-page skill defines the authoring and maintenance standard.
+
+What's new is versioned content too: one entry file per observable change in `changelog.d/`,
+read by the What's new page and by `manage.py changelog`, which generates `CHANGELOG.md`
+(checked in CI). Deployments have no version tags, so both group by calendar month. Entries ship
+with the release, with no network request. Which entries an account has seen is kept in the
+browser per account, like the help panel's preferences, so no migration is needed. A browser
+without a mark for the account has nothing unread: its first page stores the current entries as seen.
 
 ## Deployment and recovery
 

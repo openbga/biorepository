@@ -1,4 +1,4 @@
-# OpenBGA Biorepository: open-source biorepository management
+# OpenBGA Biorepository: free, open-source biorepository management
 
 [![checks](https://github.com/openbga/biorepository/actions/workflows/checks.yml/badge.svg)](https://github.com/openbga/biorepository/actions/workflows/checks.yml)
 
@@ -19,9 +19,19 @@ compliance or accreditation.
 
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
   shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
-  unit, rack and box, free positions are searchable, positions can be blocked, and boxes and
-  racks move with everything in them as one recorded event. Templates build a unit like an
-  existing one.
+  unit, rack and box. Select a Free count in a storage list or on a location record to open
+  the available positions there. Open a storage class to find all its active and retired units.
+  Racks and shelves, Boxes and Free positions show the full rack or shelf path within the unit.
+  The Boxes register sorts container types by code and numeric version.
+  Retired boxes keep their position labels and show every position as unavailable.
+  Staff can search or block positions and move boxes and racks with their contents in one
+  recorded event. The Moves table lists all moves recorded for that container, newest first.
+  Open History on a storage record and use Next page to see older changes.
+  Templates copy up to four levels of racks and shelves, preserving slot numbers and box grids.
+  Staff can review the proposed codes before saving the template. Storage lists and catalogues offer CSV
+  downloads for valid selections of up to 10,000 rows. If a selection grows past that limit before download,
+  staff return to the list with their filters and sort order so they can narrow the selection. Each download records
+  its row count in the audit trail.
 - **Specimens:** registration with an opaque ID (`VP-000123` style) that carries no location or
   participant meaning, a coded participant (no names or record numbers), exact decimal amounts
   with units kept as a ledger, aliquots and derivatives with their lineage.
@@ -30,32 +40,41 @@ compliance or accreditation.
   unknown.
 - **Holds and disposal:** disposal, use and all-use holds; disposal as a request, a decision by a
   different person who holds the approval permission, and a recorded act that frees the position
-  and keeps the record.
+  and keeps the record. Staff can export the filtered disposal request register to CSV.
 - **Throughput:** Code 128 label PDFs, scan-to-lookup in the top bar, CSV import with a validation
-  pass before anything is committed, filters, sorting, pagination and CSV export.
+  pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
+  print labels for every specimen in a committed import, in file order, in groups of up to 200.
+  They can download the specimen import register to review file states and validation counts.
+  Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
+  selected order and show the row limit when staff need to narrow their filters. The audit
+  trail records the number of data rows in each download.
 - **Equipment:** a register of the tanks, freezers, monitors and supply dewars that hold or watch
   the specimens, tied to their storage units; service events (maintenance, calibration, repair,
   mapping, qualification) with due dates the repository enters; an LN2 level and fill log;
   temperature readings entered or imported from CSV; and temperature excursions reviewed by a
   second person, with the specimens that were in the unit captured when one is closed. Operators
-  can select affected specimens and place manual holds with a reason. The limits,
+  can select affected specimens and place manual holds with a reason. Staff can filter and export
+  readings with no recorded limits. The Imports tab also exports the filtered register of logger files. The limits,
   low levels and due dates are the repository's own: the product sets none, and it does not
   monitor or raise alarms.
 - **Inventory audits:** check one box against a saved inventory snapshot, enter observations
   manually or load a normalized scanner CSV for review, and retain discrepancies with an
   explanation. Completed and cancelled audits remain on record; an audit never changes specimen
   locations. CSV import uses the project format, one box at a time; device-specific formats
-  require conversion.
+  require conversion. Staff can export the filtered inventory audit register with the full
+  creation reason for each audit.
 - **Deviations:** report an issue, record investigation, corrective action and effectiveness
   evidence, then submit for a separate manager's review. Optional links connect a report to an
   excursion or inventory audit. Corrections, returns and reopening retain the earlier values and
-  reasons. Review changes no specimen status or hold.
+  reasons. Staff can download the filtered deviation register as a CSV for review meetings.
+  Review changes no specimen status or hold.
 - **Training:** staff assignments with explicit due dates, completion evidence, trainer/provider,
   optional competency assessments and renewal dates. Managers record corrections and cancellation
-  with retained history; staff can filter and read the register. Records do not grant permissions
-  or certify qualification.
+  with retained history. Staff can filter the register and export matching rows to CSV. Records do
+  not grant permissions or certify qualification.
 - **Distribution:** studies that govern collections, consent records by scope category with
-  withdrawal (which holds the participant's specimens and lists material already sent), specimen
+  withdrawal (which holds the participant's specimens and lists material already sent), escalation
+  to destruction while retaining those holds, specimen
   requests decided by a different person who holds the request decision permission, allocation
   against what the records permit, pick lists, shipments with the shipper's declarations and
   manifests frozen at dispatch, receipt confirmation, returns held for a manager's review, and
@@ -73,13 +92,13 @@ append-only and specimens are never deleted. [Workflow rules and limits](docs/wo
 describes each of these in more detail, and what is not built: requester accounts, monitoring and
 alarms come later (see [product scope](docs/product.md)).
 
-![Dashboard with the work queues: check-outs in progress, specimens waiting for a position, holds and disposal requests](docs/images/dashboard.png)
+![Dashboard: the specimen journey from receipt through storage and check-out to distribution or disposal, with the work waiting at each stage, under the storage units' temperatures](docs/images/dashboard.png)
 
-![A cryobox as a position map: occupied, free and blocked positions](docs/images/box.png)
+![A cryobox as a position map under its storage path: occupied, on-hold and free positions](docs/images/box.png)
 
 ![A specimen record with its custody events and thaw records](docs/images/specimen.png)
 
-![A liquid-nitrogen tank's equipment record: limits, service events, LN2 log and readings](docs/images/equipment.png)
+![A liquid-nitrogen tank's equipment record: its facts, limits and due dates, with links to service events, LN2 log, readings and excursions](docs/images/equipment.png)
 
 ![A specimen request with its progress panel: prepared, decided and allocated, with specimens picked and a shipment in preparation](docs/images/request.png)
 
@@ -139,14 +158,10 @@ and `demo_viewer`, using the supplied password. The organization is "Example Bio
 seed is explicit and idempotent: it never resets existing passwords or deletes records. It
 refuses an existing non-demo repository, so run `setup_repository` with a real name only on a
 database you will not seed. No seed or reset runs during normal deployment.
-Add `--full` for a synthetic working repository: about 350 specimens from 70 coded participants
-in seven storage units and thirty boxes (from empty to full), aliquot families, check-outs in
-progress for up to a month, holds, disposal requests in every state, bulk imports and
-corrections, plus the equipment record of every unit with about three months of service events,
-LN2 level checks, temperature readings and excursions, and distribution (studies, consent
-records with a withdrawal, agreements, requests, a received shipment with a return and a packed
-one), all made through the application's own services. It takes from about 30 seconds to a minute and a half, depending on the machine, and adds
-nothing when run again.
+Add `--full` for a synthetic working repository of about 350 specimens with their custody,
+equipment and distribution history, made through the application's own services
+([contents](docs/workflows.md#demonstration-accounts-and-reset)). It takes from about 30 seconds
+to a minute and a half, depending on the machine, and adds nothing when run again.
 
 For a public demonstration, `seed_demo --announce-accounts` also posts an announcement on the
 sign-in page that lists the manager, technician and viewer accounts and `DEMO_PASSWORD`, where
@@ -193,20 +208,10 @@ Signed-in users may optionally enrol an authenticator app from the account menu'
 its enforcement and account-recovery policy. The first owner has the `admin` role;
 `createsuperuser` alone does not assign a repository role.
 
-| Role | Work it enables |
-| --- | --- |
-| `admin` | Configure the repository, post announcements, record the retention statement, and do manager, technician and viewer work |
-| `manager` | Repository manager: define storage, block positions, manage catalogues, correct records and release holds, record consent and agreements, allocate specimens, as well as technician work |
-| `technician` | Day-to-day work: register, store, check out and in, split, hold, request disposal, import, equipment entries, requests, picking and shipments |
-| `viewer` | Read-only access, including exports and labels |
-
-The role list is a default; see [product scope](docs/product.md#working-assumptions).
-
-Disposal approval is not a role. It is the permission `accounts | approve_disposal`,
-granted per person or group in `/admin/` to qualified staff. No role group carries it, the `admin`
-role does not imply it, and nobody may approve their own disposal request (the server refuses it).
-Deciding a specimen request is likewise the permission `accounts | approve_distribution`, granted
-per person, and nobody decides a request they created or submitted.
+Roles and what each can do are described in
+[Setup, roles and the repository record](docs/workflows.md#setup-roles-and-the-repository-record);
+the separate permissions in [Disposal approval](docs/workflows.md#disposal-approval) and
+[Request decisions](docs/workflows.md#request-decisions).
 
 Account administration requires a superuser and is separate from repository roles. To add a role
 to an existing owner from the service shell, use `setup_repository --admin-username owner --role
@@ -267,9 +272,9 @@ coding agents.
 
 OpenBGA Biorepository is an open-source project of [BGASoft](https://bgasoft.com), a laboratory software company, and part of [OpenBGA](https://github.com/openbga).
 
-**Community use.** The software is free under the AGPL-3.0-only licence and is provided as is. The project does not include a support commitment: issues and pull requests are welcome and are answered on a best-effort basis.
+**Community use.** There is no licence fee and no per-user or per-module pricing. The source is published under AGPL-3.0-only, so anyone may use, study, change and share it under that licence. The software is provided as is, and the project does not include a support commitment: issues and pull requests are welcome and are answered on a best-effort basis.
 
-**Enterprise support.** BGASoft offers paid support and services for organizations that run this software. Are you looking for support? Contact [bgasoft.com](https://bgasoft.com). Please do not use GitHub issues for support requests of that kind.
+**Enterprise support.** BGASoft offers optional paid hosting, support, implementation and validation for organizations that run this software: see [OpenBGA at BGASoft](https://bgasoft.com/openbga/) and [open-source support](https://bgasoft.com/services/open-source-support/). Are you looking for support? Contact [bgasoft.com](https://bgasoft.com). Please do not use GitHub issues for support requests of that kind.
 
 ## Licence
 

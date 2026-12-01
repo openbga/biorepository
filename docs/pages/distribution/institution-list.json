@@ -5,6 +5,27 @@
   ],
   "title": "Distribution catalogues",
   "purpose": "Find and maintain the institutions used by investigators, requests and agreements.",
+  "summary": "The institutions used by investigators, requests and agreements.",
+  "tasks": [
+    {
+      "title": "Add an institution",
+      "steps": [
+        "Admin and manager: select [[New institution]]."
+      ]
+    },
+    {
+      "title": "Change or retire one",
+      "steps": [
+        "Select its code, change it or clear Active, and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Inactive entries stay on existing records but are not offered for new ones.",
+    "Entries are never deleted.",
+    "Entries have no record page. The code opens the edit form.",
+    "If more than 10,000 rows match, narrow the filters to see [[Export CSV]]."
+  ],
   "sections": [
     {
       "title": "Tabs",
@@ -58,7 +79,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads the rows matching the current filters and sort as UTF-8 CSV (up to 10,000 rows; a larger selection is refused, narrow the filters). Cells a spreadsheet would read as a formula are prefixed with an apostrophe. Each export is recorded with who exported which selection and how many rows, never the file itself."
+          "description": "Downloads all matching rows across pages as UTF-8 CSV, using the current filters and sort. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         }
       ]
     },
@@ -71,13 +92,16 @@
     }
   ],
   "sources": [
+    "distribution/export_views.py",
     "distribution/urls.py",
     "accounts/roles.py",
     "distribution/governance_views.py",
     "distribution/models.py",
     "distribution/governance_lists.py",
+    "distribution/exports.py",
     "core/grids.py",
     "distribution/templates/distribution/governance/catalogue_list.html",
-    "distribution/templates/distribution/governance/_list_actions.html"
+    "distribution/templates/distribution/governance/_list_actions.html",
+    "distribution/tests/test_views_governance.py"
   ]
 }

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 
 from django import forms
-from django.db.models import Case, F, Q, Value, When, Window
+from django.db.models import Case, F, Func, IntegerField, Q, Value, When, Window
 from django.db.models.functions import FirstValue
 from django.utils import timezone
 
@@ -161,7 +161,9 @@ class LN2Filter(ListFilter):
         self.fields["date_from"], self.fields["date_to"] = _dates()
 
 
-OUTSIDE = [
+READING_LIMITS = [
+    (TemperatureReading.Assessment.WITHIN, TemperatureReading.Assessment.WITHIN.label),
+    (TemperatureReading.Assessment.NONE, TemperatureReading.Assessment.NONE.label),
     ("any", "Outside the recorded limits"),
     ("uncovered", "Outside, without an excursion"),
 ]
@@ -174,7 +176,7 @@ class ReadingFilter(ListFilter):
         self.fields["equipment"] = _equipment(
             kind__in=("ln2_tank", "freezer", "supply_dewar", "other")
         )
-        self.fields["outside"] = _choice("Limits", OUTSIDE, "All readings")
+        self.fields["outside"] = _choice("Limits", READING_LIMITS, "All readings")
         self.fields["source"] = _choice(
             "Source", TemperatureReading.Source.choices, "Entered and imported"
         )
@@ -213,19 +215,11 @@ class ExcursionFilter(ListFilter):
         return normalize_accession(self.cleaned_data.get("specimen") or "")
 
 
-IMPORT_STATES = [
-    ("validated", "Ready to commit"),
-    ("rejected", "Rejected"),
-    ("committed", "Committed"),
-    ("expired", "Expired"),
-]
-
-
 class ImportFilter(ListFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget.attrs["placeholder"] = "File name"
-        self.fields["state"] = _choice("State", IMPORT_STATES, "Any state")
+        self.fields["state"] = _choice("State", ReadingImport.State.choices, "Any state")
 
 
 # --- queries --------------------------------------------------------------------------------
@@ -289,9 +283,16 @@ def reading_rows(cleaned, user):
     queryset = queries.effective_readings().select_related("equipment", "device", "recorded_by")
     if cleaned.get("equipment"):
         queryset = queryset.filter(equipment=cleaned["equipment"])
-    if cleaned.get("outside") == "any":
+    limit_filter = cleaned.get("outside")
+    if limit_filter == "none":
+        queryset = queryset.filter(lower_limit__isnull=True, upper_limit__isnull=True)
+    elif limit_filter == "within":
+        queryset = queryset.exclude(lower_limit__isnull=True, upper_limit__isnull=True).exclude(
+            queries.OUTSIDE
+        )
+    elif limit_filter == "any":
         queryset = queryset.filter(queries.OUTSIDE)
-    elif cleaned.get("outside") == "uncovered":
+    elif limit_filter == "uncovered":
         queryset = queryset.filter(pk__in=queries.uncovered_readings().values("pk"))
     if cleaned.get("source"):
         queryset = queryset.filter(source=cleaned["source"])
@@ -342,12 +343,25 @@ def search_excursions(queryset, text):
 
 
 def import_rows(cleaned, user):
-    queryset = ReadingImport.objects.select_related("actor", "equipment", "commit").annotate(
-        state=Case(
-            When(commit__isnull=False, then=Value("committed")),
-            When(Q(row_count=0) | ~Q(errors=[]), then=Value("rejected")),
-            When(expires_at__lt=timezone.now(), then=Value("expired")),
-            default=Value("validated"),
+    queryset = (
+        ReadingImport.objects.select_related("actor", "equipment")
+        .only(
+            "filename",
+            "recorded_at",
+            "row_count",
+            "equipment__code",
+            "actor__first_name",
+            "actor__last_name",
+            "actor__username",
+        )
+        .annotate(
+            error_total=Func("errors", function="jsonb_array_length", output_field=IntegerField()),
+            state=Case(
+                When(commit__isnull=False, then=Value(ReadingImport.State.COMMITTED)),
+                When(Q(row_count=0) | ~Q(errors=[]), then=Value(ReadingImport.State.REJECTED)),
+                When(expires_at__lt=timezone.now(), then=Value(ReadingImport.State.EXPIRED)),
+                default=Value(ReadingImport.State.VALIDATED),
+            ),
         )
     )
     if cleaned.get("state"):
@@ -367,9 +381,8 @@ def _due_days(event):
 
 
 def _outside(reading):
-    return {"above": "Above upper limit", "below": "Below lower limit"}.get(
-        reading.outside_limits, ""
-    )
+    assessment = reading.limit_assessment
+    return assessment.label if assessment.is_outside else ""
 
 
 EXPORT = {
@@ -433,6 +446,16 @@ EXPORT = {
         ("Source", lambda o: o.get_source_display()),
         ("Recorded by", lambda o: person(o.recorded_by)),
         ("Note", lambda o: o.note),
+        ("Limit assessment", lambda o: o.limit_assessment.label),
+    ),
+    "import": (
+        ("File", lambda o: o.name),
+        ("State", lambda o: ReadingImport.State(o.state).label),
+        ("Rows", lambda o: o.row_count),
+        ("Errors", lambda o: o.error_total),
+        ("Equipment", lambda o: o.equipment.code if o.equipment_id else "Named in the file"),
+        ("Validated by", lambda o: person(o.actor)),
+        ("Validated", lambda o: timezone.localtime(o.recorded_at).isoformat()),
     ),
     "excursion": (
         ("Excursion", lambda o: o.number),
@@ -581,6 +604,7 @@ SPECS = {
         form_class=ImportFilter,
         search_fields=("filename",),
         inline=("state",),
+        export_columns=EXPORT["import"],
     ),
 }
 
@@ -604,9 +628,6 @@ def filtered(spec, data, user):
 
 def ordered(spec, queryset, sort):
     """Apply an allowlisted sort with the primary key as the stable tie-break."""
-    key = (sort or spec.default_sort).removeprefix("-")
-    if key not in spec.columns:
-        sort = spec.default_sort
-        key = sort.removeprefix("-")
+    key = sort.removeprefix("-")
     prefix = "-" if sort.startswith("-") else ""
     return queryset.order_by(prefix + spec.columns[key], prefix + "pk")

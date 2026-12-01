@@ -239,6 +239,12 @@ Disposal is a request, a decision by a different person, and a recorded act, eac
 The specimen record, its history and its position history remain. A disposed specimen cannot be
 returned, moved or used again; only an annotation can be added.
 
+In **Disposal requests**, all four staff roles can use **Export CSV** to download up to 10,000
+matching requests across pages in the selected order. The file includes the request time in
+UTC, current state, specimen ID, method, destination, requester and decision maker. The
+personal filters use the signed-in account. The export records the account, filters, sort and
+number of rows in the audit trail.
+
 ## Corrections
 
 A correction adds a record with its reason and leaves the original in place. Admin and manager may:
@@ -263,13 +269,19 @@ or none. A validated batch expires after 24 hours and commits at most once; comm
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
 
+In **Imports**, administrators, managers and technicians can export the six summary columns for
+up to 10,000 matching validations across pages. The download uses the applied file-name search
+and sort order. Open an individual import to inspect its specimen rows and validation messages.
+After a commit, print labels in registration order. Imports with more than 200 specimens show
+a link for each range, with up to 200 labels per PDF.
+
 ## Labels, lookup and exports
 
 **Labels** are a PDF with one label per page: the specimen ID in text and as a Code 128 barcode,
 nothing else (no participant, no location). Any role prints up to 200 at a time. The stock is
-50.8 × 25.4 mm by default, a working assumption the deployment sets with `SPECIMEN_LABEL_STOCK`;
-barcodes have not been read with a scanner. Each print is audited with the IDs, count, stock and
-template version, and makes no claim that a label was affixed.
+50.8 × 25.4 mm by default, a working assumption; the Django setting `SPECIMEN_LABEL_STOCK` (not
+read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
+is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
 
 **Lookup.** The top bar takes a typed or scanned ID (outer whitespace trimmed, matched exactly after
 normalizing) and opens the record; no search by participant identity exists because none is stored.
@@ -310,9 +322,11 @@ latest level is below the low level the repository set is flagged.
 **Temperature readings.** Readings are entered one by one or imported from a CSV (checked first,
 then committed with a reason; a checked file expires after 24 hours). A reading at the same time and
 probe position as an existing one for the equipment is refused. Each reading keeps the limits in
-force when it was recorded, so a later change of limits does not rewrite it. A reading outside
+force when it was recorded. The register and CSV distinguish readings within those bounds from
+readings with neither bound, even after the equipment limits change. A reading outside
 those limits that no excursion covers is listed on the dashboard until an excursion is opened for it
-or the reading is corrected.
+or the reading is corrected. On the Imports tab, staff can download a CSV with one row per
+matching file validation, including its state and the row and error counts.
 
 **Excursions.** A technician, manager or admin opens an excursion on a piece of equipment and fills
 in what is known: period, extreme reached, how it was detected, cause, action taken and impact
@@ -376,12 +390,21 @@ page with their shipment and the agreement's end-of-use and onward-transfer term
 the follow-up they did. For destroy, the page offers to file ordinary disposal requests for the
 held specimens; another person still approves each. Nothing is disposed, anonymized or deleted by
 the withdrawal, and the software contacts nobody. Holds are placed and released at the time of
-recording; the withdrawal keeps the date reported. A withdrawn record cannot be withdrawn again:
-another manager (not the one who recorded the withdrawal) reinstates it with a new consent record,
-which releases the withdrawal's holds, and a stronger withdrawal is then recorded. Reinstating
-names the consent record made after the withdrawal whenever there is one, and its recorder cannot
-reinstate either; "recorded in error" is available only while no record was made after the
-withdrawal, and the status then returns to the last record before it. Specimens
+recording; the withdrawal keeps the date reported. A manager can escalate an active no-further-use
+withdrawal to destruction with a received time, effective date, channel and reason. The new
+instruction is retained separately, and the original withdrawal, holds and follow-up links stay
+intact. Escalation does not place additional holds or file disposal requests; those remain explicit
+actions. The received time and effective date cannot precede the original instruction or be in
+the future. A duplicate escalation, a reinstated withdrawal or a no-contact-only withdrawal is
+ineligible.
+
+Reinstatement releases the withdrawal's holds and requires another manager than either the
+original withdrawal recorder or the escalation recorder. It names the current consent record made
+after the withdrawal whenever there is one, and that record's recorder cannot reinstate either.
+After escalation a named record must have been recorded after the escalation; an intervening
+consent record needs a fresh record or correction. "Recorded in error" is available only while no
+record was made after the original withdrawal, and the status then returns to the last record
+before it. Specimens
 registered after a withdrawal are not held automatically; the consent page lists them and a manager
 holds them.
 
@@ -467,6 +490,11 @@ and specimens; catalogue saves do not.
 
 ## Inventory audits
 
+To review audits across boxes, open Inventory audits, apply a search or status filter, choose
+the sort order and select **Export CSV**. The file gives the frozen box code, status, creation
+time, creator and full reason for each audit number. Open that number in the register to see the
+position snapshot and any observations or discrepancies.
+
 Inventory audits compare a box with a saved expected inventory. Operators record every position
 as empty or with the identifier they observe, including identifiers the system does not know.
 Discrepancies require an explanation. A completed audit is evidence of the check, not a change to
@@ -483,6 +511,10 @@ observations. The project format and bounds are working defaults in [product sco
 device-specific exports need conversion. In-app help describes the fields, controls and errors.
 
 ## Deviations
+
+For a review meeting, open Deviations, apply a search or status filter, choose the sort order
+and select **Export CSV**. The download includes the six register columns across all matching
+pages. Open a report by its DEV number to read the investigation and review history.
 
 Staff record departures from a procedure or expected practice, with the observed time,
 description, immediate action and optional links to an excursion or inventory audit. Investigation,
@@ -504,7 +536,7 @@ assign training, send notifications or impose deadlines. In-app help covers its 
 Managers and administrators assign a training topic to an active staff account, with an optional
 procedure/version reference and deadline. They record the completion date, trainer or provider
 and evidence, and may add a competency assessment and renewal date. All staff can read the
-register and filter dates that need attention. The repository decides what training and evidence
+register, filter dates that need attention and export the matching register rows to CSV. The repository decides what training and evidence
 are adequate; no interval or curriculum is supplied.
 
 Working default: this is manager-maintained recordkeeping, including a manager's own training,
@@ -583,7 +615,10 @@ reading left without an excursion. For distribution it adds studies governing th
 consent records, one by a study-level determination, one collection left ungoverned), consent
 records with a refusal and a withdrawal whose holds sit on that participant's specimens, a second
 institution whose agreement ends within 60 days, and a request approved, picked and packed awaiting
-dispatch. The limits and low levels in it are labelled demonstration values.
+dispatch. For quality it adds inventory audits (completed with and without a discrepancy,
+cancelled and open), deviations (open, awaiting review, closed and returned for revision) and
+training records (assigned, overdue, completed, renewal due, corrected and cancelled). The limits
+and low levels in it are labelled demonstration values.
 It uses only the services the application uses, and adds nothing when run again. Its events carry
 times relative to the moment of seeding, except approvals, disposals and other steps the services
 stamp with the current time.
@@ -610,4 +645,4 @@ right panel. It explains the page's purpose, actions, fields and workflow rules.
 navigation and remembers its width and open/closed state for each account in this browser.
 Drag its left edge or focus the separator and use the arrow keys to resize; use its close button
 or Escape from inside the panel to close it. Contributors use the
-[`document-page` skill](../skills/document-page/SKILL.md) to update help with each page change.
+[`document-page` skill](../.agents/skills/document-page/SKILL.md) to update help with each page change.

@@ -4,7 +4,9 @@ Working rules for AI coding agents. Human contributors: start with `CONTRIBUTING
 
 Read `docs/product.md`, `docs/architecture.md`, and the source/tests for assigned work. Product
 requirements belong in the product document; code is the implementation reference. Do not build
-another process manual.
+another process manual. When documentation and code disagree, the code is right. Follow the code
+and correct or delete the documentation, except decision records, changelog entries and research
+provenance, which are never rewritten.
 
 ## Scope
 
@@ -79,8 +81,15 @@ standards sources are fine. New spending or access changes require maintainer au
 
 ## Page documentation
 
-Use [`document-page`](skills/document-page/SKILL.md) whenever a page, form, displayed field,
+Use [`document-page`](.agents/skills/document-page/SKILL.md) whenever a page, form, displayed field,
 action, tab, permission, filter or underlying workflow rule changes. Update its help under
 `docs/pages/` in the same increment. `core/page_docs.py` defines the content contract and route
 selection; `tests/test_page_docs.py` enforces coverage. Verify changed help beside the rendered
 page.
+
+## What's new
+
+Every change that users, deployers or integrators can observe adds an entry file in
+`changelog.d/` in the same change and regenerates `CHANGELOG.md` (never edited by hand); a
+change with nothing observable says so in the pull request. How: the
+[`changelog`](.agents/skills/changelog/SKILL.md) skill.

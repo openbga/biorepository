@@ -1,12 +1,13 @@
-"""Equipment journey: a manager registers Tank VP-01 with its limits; a technician logs the LN2
-level and a warm reading, the dashboard flags it, the technician records and submits an excursion;
-a second manager closes it and the record lists the specimen that was in the tank."""
+"""Equipment journeys for readings, imports, the LN2 log and excursion review."""
 
+import csv
+import io
 import re
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
-from helpers import field, local_input, make_user, sign_in, sign_out
+from helpers import field, local_input, make_user, pick, save_download, sign_in, sign_out
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -18,6 +19,143 @@ def dialog(page: Page):
     found = page.locator("#vr-form-dialog")
     expect(found).to_be_visible()
     return found
+
+
+def test_reading_assessments_match_the_register_filter_and_download(page: Page, tmp_path):
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from equipment import services
+
+    manager = make_user("limits_manager", PASSWORD, "manager")
+    tech = make_user("limits_tech", PASSWORD, "technician")
+    freezer = services.save_equipment(
+        actor=manager, code="FZ-01", name="Freezer 01", kind="freezer"
+    )
+    now = timezone.now()
+    services.record_reading(
+        actor=tech,
+        equipment_id=freezer.pk,
+        measured_at=now - timedelta(minutes=30),
+        value=Decimal("-80.00"),
+        probe_position="Before the limit change",
+    )
+    services.save_equipment(
+        actor=manager,
+        equipment_id=freezer.pk,
+        expected_revision=freezer.revision,
+        reason="Set temperature limits",
+        lower_limit=Decimal("-90.00"),
+        upper_limit=Decimal("-80.00"),
+    )
+    for minutes, probe, value in (
+        (20, "At the new upper limit", "-80.00"),
+        (15, "Above the new range", "-79.99"),
+        (10, "Below the new range", "-90.01"),
+    ):
+        services.record_reading(
+            actor=tech,
+            equipment_id=freezer.pk,
+            measured_at=now - timedelta(minutes=minutes),
+            value=Decimal(value),
+            probe_position=probe,
+        )
+    excursion = services.open_excursion(
+        actor=tech,
+        equipment_id=freezer.pk,
+        started_at=now - timedelta(minutes=35),
+        detection="reading",
+    )
+
+    sign_in(page, "limits_tech", PASSWORD)
+    for url, section in (
+        (reverse("equipment:equipment-detail", args=[freezer.pk]), "Temperature readings"),
+        (
+            reverse("equipment:excursion-detail", args=[excursion.pk]),
+            "Readings during the excursion",
+        ),
+        (reverse("equipment:reading-list"), "Readings"),
+    ):
+        page.goto(url)
+        table = page.get_by_role("region", name=section, exact=True).get_by_role("table")
+        for probe, assessment in (
+            ("Before the limit change", "No limits recorded"),
+            ("At the new upper limit", "Within recorded limits"),
+            ("Above the new range", "Above upper limit"),
+            ("Below the new range", "Below lower limit"),
+        ):
+            row = table.get_by_role("row").filter(has_text=probe)
+            expect(row.get_by_role("cell", name=assessment, exact=True)).to_be_visible()
+
+    toolbar = page.get_by_role("search", name="Filter readings")
+    for choice, assessment in (
+        ("within", "Within recorded limits"),
+        ("none", "No limits recorded"),
+    ):
+        pick(toolbar.locator('[name="outside"]'), choice)
+        toolbar.get_by_role("button", name="Apply").click()
+        rows = page.get_by_role("table", name="Readings", exact=True).locator("tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows.get_by_role("cell", name=assessment, exact=True)).to_be_visible()
+
+    download = save_download(
+        page, page.get_by_role("link", name="Export CSV").click, tmp_path / "readings.csv"
+    )
+    records = list(csv.DictReader(io.StringIO(download.decode())))
+    assert [(row["Probe position"], row["Limit assessment"]) for row in records] == [
+        ("Before the limit change", "No limits recorded")
+    ]
+
+
+def test_viewer_downloads_the_filtered_import_register(page: Page, tmp_path):
+    from django.core.files.base import ContentFile
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from equipment import services
+
+    manager = make_user("import_manager", PASSWORD, "manager")
+    viewer = make_user("import_viewer", PASSWORD, "viewer")
+    freezer = services.save_equipment(
+        actor=manager, code="FZ-IMPORT", name="Example freezer", kind="freezer"
+    )
+    measured = (timezone.now() - timedelta(hours=1)).isoformat()
+    for filename, temperature in (
+        ("logger-a.csv", "-83.00"),
+        ("logger-z.csv", "-84.00"),
+        ("logger-rejected.csv", "invalid"),
+        ("other.csv", "-82.00"),
+    ):
+        content = f"measured_at,temperature_c\n{measured},{temperature}\n".encode()
+        services.validate_reading_import(
+            actor=manager, file=ContentFile(content, name=filename), equipment_id=freezer.pk
+        )
+
+    sign_in(page, viewer.username, PASSWORD)
+    page.goto(reverse("equipment:reading-list"))
+    page.get_by_role("navigation", name="Temperature readings", exact=True).get_by_role(
+        "link", name="Imports", exact=True
+    ).click()
+
+    toolbar = page.get_by_role("search", name="Filter imports")
+    search = toolbar.get_by_role("searchbox")
+    search.fill("logger")
+    pick(toolbar.get_by_label("State", exact=True), "validated")
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    table = page.get_by_role("table", name="Imports", exact=True)
+    table.get_by_role("link", name="File", exact=True).click()
+    expect(table.get_by_role("rowheader")).to_have_text(["logger-a.csv", "logger-z.csv"])
+    expect(page.get_by_role("link", name="Upload readings", exact=True)).to_have_count(0)
+
+    search.fill("unapplied change")
+    export = page.get_by_role("link", name="Export CSV", exact=True)
+    content = save_download(page, export.click, tmp_path / "equipment-import.csv")
+    rows = list(csv.DictReader(io.StringIO(content.decode(), newline="")))
+    assert [(row["File"], row["State"], row["Equipment"]) for row in rows] == [
+        ("logger-a.csv", "Ready to commit", freezer.code),
+        ("logger-z.csv", "Ready to commit", freezer.code),
+    ]
+    assert page.console_errors == []
 
 
 def test_excursion_is_recorded_reviewed_by_a_second_person_and_lists_the_specimens(
@@ -48,11 +186,11 @@ def test_excursion_is_recorded_reviewed_by_a_second_person_and_lists_the_specime
     page.get_by_role("link", name="New equipment", exact=True).first.click()
     form = dialog(page)
     field(form, "Asset ID").fill("TANK-VP-01")
-    field(form, "Kind").select_option(label="LN2 storage tank")
+    pick(field(form, "Kind"), label="LN2 storage tank")
     field(form, "Name").fill("Tank VP-01")
-    field(form, "Storage unit").select_option(label="VP-01")
+    pick(field(form, "Storage unit"), label="VP-01")
     field(form, "Upper limit").fill("-150.00")
-    field(form, "Level unit").select_option(value="cm")
+    pick(field(form, "Level unit"), value="cm")
     form.get_by_role("button", name="Create equipment", exact=True).click()
     expect(page.get_by_role("heading", level=1)).to_have_text("TANK-VP-01")
     tank_url = page.url
@@ -89,8 +227,8 @@ def test_excursion_is_recorded_reviewed_by_a_second_person_and_lists_the_specime
     field(form, "Started").fill(local_input(-timedelta(minutes=55)))
     field(form, "Ended").fill(local_input(-timedelta(minutes=40)))
     field(form, "Extreme reached").fill("-141.30")
-    field(form, "Detected by").select_option(label="Temperature reading")
-    field(form, "Cause category").select_option(label="Door or lid left open")
+    pick(field(form, "Detected by"), label="Temperature reading")
+    pick(field(form, "Cause category"), label="Door or lid left open")
     field(form, "Cause").fill("Lid left open during a retrieval.")
     field(form, "Action taken").fill("Lid closed; readings watched until back under the limit.")
     field(form, "Impact assessment").fill("Top shelf exposed; specimens listed for QC review.")

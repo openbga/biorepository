@@ -5,6 +5,27 @@
   ],
   "title": "Boxes",
   "purpose": "Find boxes, see where each stands and how many of its positions are free.",
+  "summary": "Find boxes, see where each stands and how many of its positions are free.",
+  "tasks": [
+    {
+      "title": "Find a box with room",
+      "steps": [
+        "Set [[Free positions]] to Has free positions, narrow by [[Storage unit]] if needed, and select [[Apply]].",
+        "Select the number in the [[Free]] column to see available positions in that box."
+      ]
+    },
+    {
+      "title": "Add a box",
+      "steps": [
+        "Admin and manager: select [[New box]], or use Add box on a rack or shelf page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only active boxes are listed until you change [[Status]].",
+    "Sort by [[Container type]] to group boxes by grid code and order their versions numerically.",
+    "Retired boxes offer no free capacity."
+  ],
   "sections": [
     {
       "title": "Search, filters and sorting",
@@ -57,7 +78,7 @@
         },
         {
           "label": "Rack or shelf",
-          "description": "Path to the node holding it. Sortable by location."
+          "description": "Path within the storage unit, from the top-level container to the one holding the box. Select the path to open the holding container, or select the column heading to sort by the full path."
         },
         {
           "label": "Slot",
@@ -65,11 +86,11 @@
         },
         {
           "label": "Container type",
-          "description": "Grid code and version. Sortable."
+          "description": "Grid code and version. Select the heading to sort by code, then by numeric version within each code. Select it again to reverse both. The CSV uses the same order."
         },
         {
-          "label": "Positions, Occupied, Free",
-          "description": "Counts for this box. Position counts cover positions in active boxes that sit in active racks, shelves and storage units. Retired structure is never counted as capacity. Installed is every such position; Blocked are positions held out of use; Occupied have an item stored in them; Free is installed minus blocked minus occupied. Free positions are not reserved: a position is claimed only when an item is stored in it."
+          "label": "Positions, Blocked, Occupied, Free",
+          "description": "Counts cover installed positions in the box. Only active storage contributes to capacity. Free is the total minus blocked and occupied positions. Select a positive Free count to list those positions. Zero has no link. Opening the list does not reserve a position. Occupied and Free are sortable."
         },
         {
           "label": "Status",
@@ -82,7 +103,7 @@
       "items": [
         {
           "label": "Export CSV",
-          "description": "Downloads the rows that match the current search, filters and sort as a UTF-8 CSV file. Any role that can read this list can download it. A selection of more than 10,000 rows is refused rather than cut short: narrow the filters and export again. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe, and numbers are exact decimals. Each download is recorded in the audit trail with who exported which selection and how many rows, never the file itself."
+          "description": "Downloads all matching rows across pages as a UTF-8 CSV in the order shown. Anyone who can read this list can export it. Correct invalid filters or narrow the selection to 10,000 rows or fewer to see Export CSV. An empty selection downloads just the column headings. If the selection grows past 10,000 rows before you download, you return to this list with your filters and sort order. Narrow the selection and try again. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe, and numbers are exact decimals. The audit trail records who exported the selection and the number of data rows in the CSV. An over-limit request produces no download or export event."
         },
         {
           "label": "New box",
@@ -112,11 +133,16 @@
     "storage/urls.py",
     "storage/views.py",
     "storage/lists.py",
+    "storage/models.py",
     "storage/queries.py",
     "storage/exports.py",
     "storage/templates/storage/box_list.html",
+    "storage/templates/storage/_path.html",
+    "storage/templatetags/storage_labels.py",
+    "storage/templates/storage/_capacity_cells.html",
+    "storage/templates/storage/_free_count.html",
     "storage/templates/storage/_list_actions.html",
-    "storage/templates/storage/_list_states.html",
+    "templates/includes/list_results.html",
     "storage/tests/test_views.py"
   ]
 }

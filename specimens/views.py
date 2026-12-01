@@ -12,8 +12,6 @@ from django.apps import apps
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Func, IntegerField
-from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
@@ -23,27 +21,33 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
 from core.grids import GridRequest, active_filters
 from core.models import AuditEvent
+from storage import pathbar
+from storage import queries as storage_queries
 from storage.forms import apply_errors
 
-from . import exports, importing, labels, queries, services
+from . import exports, importing, labels, queries, record_links, services
 from .action_views import refusal
 from .list_forms import (
     CatalogueFilter,
     CatalogueForm,
-    DisposalFilter,
     ImportCommitForm,
     ImportUploadForm,
-    ListFilter,
     SpecimenFilter,
+    disposal_selection,
+    import_selection,
     label_ids,
 )
 from .models import (
+    Collection,
     CustodyEvent,
     DisposalRequest,
     Hold,
     ImportBatch,
+    ImportCommit,
     QuantityEntry,
     Specimen,
+    SpecimenContainerType,
+    SpecimenType,
     ThawEvent,
 )
 from .services import (
@@ -94,10 +98,14 @@ def _chips(request, form):
     return chips
 
 
-def _without_page(request):
-    query = request.GET.copy()
-    query.pop("page", None)
-    return query.urlencode()
+def _export_action(form, page_obj, sort, route, *, args=None):
+    if not form.is_valid():
+        return {"export_url": None}
+    if page_obj.paginator.count > exports.MAX_ROWS:
+        return {"export_url": None, "exceeded_export_limit": f"{exports.MAX_ROWS:,}"}
+    # Rebind the same inputs on download: some fields take a code, others a primary key.
+    query = {key: form.data[key] for key in form.filters()}
+    return {"export_url": reverse(route, args=args, query={**query, "sort": sort})}
 
 
 def _csv(content, name):
@@ -111,12 +119,46 @@ def _stamp():
     return timezone.localtime().strftime("%Y%m%d-%H%M")
 
 
-def _list_url(request):
-    query = _without_page(request)
-    return reverse("specimens:specimen-list") + (f"?{query}" if query else "")
+def _list_url(request, route="specimens:specimen-list"):
+    query = request.GET.copy()
+    query.pop("page", None)
+    query.pop("per_page", None)
+    return reverse(route, query=query)
 
 
 # --- specimens ------------------------------------------------------------------------------
+
+
+def _storage_path(user, specimen, location, checkout):
+    """The path bar: down to the position it is in, or, while it is checked out, the position it
+    left (shown freed). Nothing for a specimen never stored, distributed or disposed."""
+    if location:
+        return pathbar.levels(location)
+    if checkout is None:
+        return []
+    moves = storage_queries.movement_history(actor=user, occupancy_id=specimen.occupancy_id)
+    last = moves[len(moves) - 1] if moves else None
+    if last is None or last.event.kind != "check_out" or not last.from_path:
+        return []
+    return pathbar.levels(last.from_path, freed=True)
+
+
+def _with_names(rows):
+    """Add each catalogue entry's current name beside the code a validated row recorded: one
+    query per catalogue for the whole preview. The rows themselves are left as validated."""
+    for column, model in (
+        ("specimen_type", SpecimenType),
+        ("container_type", SpecimenContainerType),
+        ("collection_code", Collection),
+    ):
+        ids = {row[column]["id"] for row in rows if isinstance(row.get(column), dict)}
+        found = model.objects.filter(pk__in=ids).values_list("pk", "name") if ids else ()
+        names = {str(pk): name for pk, name in found}
+        for row in rows:
+            ref = row.get(column)
+            if isinstance(ref, dict):
+                row[column] = {**ref, "name": names.get(ref["id"], "")}
+    return rows
 
 
 @staff_role_required(*READ)
@@ -133,10 +175,20 @@ def specimen_list(request):
     page_obj = _page(queryset, grid)
     rows = list(page_obj.object_list)
     paths = queries.locations_for(actor=request.user, specimens=rows) if rows else {}
+    # How long each checked-out row has been out, for its clock: one query for the page.
+    out_since = {
+        pk: (occurred_at, kind)
+        for pk, occurred_at, kind in CustodyEvent.objects.filter(
+            pk__in=[row.open_checkout_id for row in rows if row.open_checkout_id]
+        ).values_list("pk", "occurred_at", "kind")
+    }
+    now = timezone.now()
     for row in rows:
         row.path = paths.get(row.pk)
+        since, kind = out_since.get(row.open_checkout_id, (None, None))
+        row.out_for = queries.format_duration(now - since) if since else ""
+        row.returned = kind == CustodyEvent.Kind.RETURN  # in hand after a return, as on the record
     page_obj.object_list = rows
-    query = _without_page(request)
     return render(
         request,
         "specimens/specimen_list.html",
@@ -151,7 +203,7 @@ def specimen_list(request):
             "inline": [form[name] for name in SpecimenFilter.INLINE],
             "more": [form[name] for name in SpecimenFilter.MORE],
             "more_open": any(form[name].value() for name in SpecimenFilter.MORE),
-            "export_url": reverse("specimens:export") + (f"?{query}" if query else ""),
+            **_export_action(form, page_obj, grid.sort, "specimens:export"),
             "max_labels": labels.MAX_LABELS,
             **flags(request.user),
         },
@@ -408,6 +460,10 @@ def specimen_detail(request, pk):
             "page_title": specimen.accession,
             "specimen": specimen,
             "location": location,
+            "storage_path": _storage_path(user, specimen, location, checkout),
+            "out_of_storage": {"duration": queries.format_duration(timeout.total)}
+            if timeout.open
+            else None,
             "state": state,
             # Equipment is optional: its excursion list filters by the specimens it captured.
             "excursions_url": reverse("equipment:excursion-list")
@@ -431,6 +487,7 @@ def specimen_detail(request, pk):
             "returned": returned,
             "away_now": away_now,
             "distribution_links": distribution_links(specimen),
+            "distribution_rows": record_links.distribution_rows(user, specimen),
             "disposals": disposals,
             "open_request": open_request,
             "execution": execution,
@@ -447,31 +504,32 @@ def specimen_detail(request, pk):
 
 # --- disposal requests ----------------------------------------------------------------------
 
-DISPOSAL_COLUMNS = {"recorded_at": "recorded_at", "specimen": "specimen__accession"}
-
 
 @staff_role_required(*READ)
 def disposal_list(request):
-    grid = _grid(request, DISPOSAL_COLUMNS, "-recorded_at")
-    if grid is None:
-        return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    approver = can_approve_disposal(request.user)
-    form = DisposalFilter(request.GET, approver=approver)
-    if form.is_valid():
-        queryset = queries.disposal_queryset(form.filters(request.user))
-        chips = _chips(request, form)
-    else:
-        queryset, chips = DisposalRequest.objects.none(), []
-    page_obj = grid.page(queryset, DISPOSAL_COLUMNS)
+    try:
+        grid, form, rows = disposal_selection(request.user, request.GET)
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    page_obj = _page(rows, grid)
     page_obj.object_list = queries.with_states(page_obj.object_list)
+    chips = _chips(request, form) if form.is_valid() else []
     inline = [form["state"], form["mine"]]
-    if approver:
+    if "awaiting_me" in form.fields:
         inline.append(form["awaiting_me"])
+    over_limit = page_obj.paginator.count > exports.MAX_ROWS
+    export_url = None
+    if form.is_valid() and not over_limit:
+        export_url = reverse(
+            "specimens:disposal-export", query={**form.filters(), "sort": grid.sort}
+        )
     return render(
         request,
         "specimens/disposal_list.html",
         {
             "page_title": "Disposal requests",
+            "export_url": export_url,
+            "exceeded_export_limit": f"{exports.MAX_ROWS:,}" if over_limit else "",
             "page_obj": page_obj,
             "filter_form": form,
             "q": request.GET.get("q", "").strip(),
@@ -482,6 +540,18 @@ def disposal_list(request):
             **flags(request.user),
         },
     )
+
+
+@staff_role_required(*READ)
+@require_GET
+def disposal_export(request):
+    try:
+        content = exports.export_disposals(actor=request.user, params=request.GET)
+    except ValidationError as exc:
+        return HttpResponseBadRequest(
+            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
+        )
+    return _csv(content, "disposal-requests.csv")
 
 
 @staff_role_required(*READ)
@@ -563,18 +633,6 @@ def disposal_detail(request, pk):
 
 # --- imports --------------------------------------------------------------------------------
 
-IMPORT_COLUMNS = {"recorded_at": "recorded_at", "filename": "filename", "rows": "row_count"}
-
-
-def import_state(batch, now=None, error_total=None):
-    if (batch.total_errors if error_total is None else error_total) or not batch.row_count:
-        return "invalid"
-    if hasattr(batch, "commit"):
-        return "committed"
-    if batch.expires_at < (now or timezone.now()):
-        return "expired"
-    return "valid"
-
 
 def _local(value):
     """An ISO 8601 string from a batch row, as a repository-time datetime (None if absent)."""
@@ -584,47 +642,28 @@ def _local(value):
         return None
 
 
-def import_name(batch):
-    return batch.filename or f"Import {timezone.localtime(batch.recorded_at):%Y-%m-%d %H:%M}"
-
-
 @staff_role_required(*OPERATE)
 def import_list(request):
-    grid = _grid(request, IMPORT_COLUMNS, "-recorded_at")
-    if grid is None:
-        return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    form = ListFilter(request.GET)
-    form.fields["q"].widget.attrs["placeholder"] = "File name"
-    # Summaries only: the stored rows and errors are never loaded for the list.
-    queryset = (
-        ImportBatch.objects.select_related("actor", "commit")
-        .defer("normalized_rows", "errors", "warnings", "commit__specimen_ids")
-        .annotate(
-            error_total=Coalesce(
-                "error_count",
-                Func("errors", function="jsonb_array_length"),
-                output_field=IntegerField(),
-            )
-        )
-    )
-    if form.is_valid():
-        if form.cleaned_data.get("q"):
-            queryset = queryset.filter(filename__icontains=form.cleaned_data["q"])
-        chips = _chips(request, form)
-    else:
-        queryset, chips = queryset.none(), []
-    page_obj = grid.page(queryset, IMPORT_COLUMNS)
-    rows = list(page_obj.object_list)
+    try:
+        grid, form, rows = import_selection(request.GET)
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    page_obj = _page(rows, grid)
     now = timezone.now()
-    for batch in rows:
-        batch.state = import_state(batch, now, batch.error_total)
-        batch.name = import_name(batch)
-    page_obj.object_list = rows
+    for batch in page_obj:
+        batch.state = batch.state_at(now, error_total=batch.error_total)
+    chips = _chips(request, form) if form.is_valid() else []
+    over_limit = page_obj.paginator.count > exports.MAX_ROWS
+    export_url = None
+    if form.is_valid() and not over_limit:
+        export_url = reverse("specimens:import-export", query={"q": grid.query, "sort": grid.sort})
     return render(
         request,
         "specimens/import_list.html",
         {
             "page_title": "Imports",
+            "export_url": export_url,
+            "exceeded_export_limit": f"{exports.MAX_ROWS:,}" if over_limit else "",
             "page_obj": page_obj,
             "filter_form": form,
             "q": request.GET.get("q", "").strip(),
@@ -634,6 +673,18 @@ def import_list(request):
             **flags(request.user),
         },
     )
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def import_export(request):
+    try:
+        content = exports.export_imports(actor=request.user, params=request.GET)
+    except ValidationError as exc:
+        return HttpResponseBadRequest(
+            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
+        )
+    return _csv(content, "specimen-imports.csv")
 
 
 @staff_role_required(*OPERATE)
@@ -680,9 +731,10 @@ def import_template(request):
 @staff_role_required(*OPERATE)
 def import_detail(request, pk):
     batch = get_object_or_404(ImportBatch.objects.select_related("actor", "commit__actor"), pk=pk)
-    state = import_state(batch)
+    state = batch.state_at(timezone.now(), error_total=batch.total_errors)
     commit = getattr(batch, "commit", None) if state == "committed" else None
     created = []
+    label_groups = []
     if commit:
         order = {pk: n for n, pk in enumerate(commit.specimen_ids)}
         created = sorted(
@@ -691,24 +743,31 @@ def import_detail(request, pk):
             ),
             key=lambda s: order.get(str(s.pk), 0),
         )
+        count = len(commit.specimen_ids)
+        label_groups = [
+            (group, start + 1, min(start + labels.MAX_LABELS, count))
+            for group, start in enumerate(range(0, count, labels.MAX_LABELS), start=1)
+        ]
     may_commit = batch.actor_id == request.user.pk or has_role(request.user, *MANAGE)
     form = ImportCommitForm(initial={"expected_sha256": batch.sha256})
     return render(
         request,
         "specimens/import_detail.html",
         {
-            "page_title": import_name(batch),
+            "page_title": batch.name,
             "batch": batch,
             "state": state,
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
-            "rows": [
-                dict(row, collected=_local(row.get("collected_at")))
-                for row in batch.normalized_rows
-            ],
+            "rows": _with_names(
+                [
+                    dict(row, collected=_local(row.get("collected_at")))
+                    for row in batch.normalized_rows
+                ]
+            ),
             "commit": commit,
             "created": created,
-            "label_query": urlencode([("id", s.pk) for s in created[: labels.MAX_LABELS]]),
+            "label_groups": label_groups,
             "may_commit": may_commit,
             "form": form,
             **flags(request.user),
@@ -742,14 +801,58 @@ def import_commit(request, pk):
 # --- labels ---------------------------------------------------------------------------------
 
 
+def _import_label_group(pk, group):
+    commit = get_object_or_404(
+        ImportCommit.objects.select_related("batch").defer("batch__normalized_rows"),
+        batch_id=pk,
+    )
+    count = len(commit.specimen_ids)
+    start = (group - 1) * labels.MAX_LABELS
+    if not commit.batch.is_valid or not 0 <= start < count:
+        raise Http404
+    end = min(start + labels.MAX_LABELS, count)
+    return commit.batch, commit.specimen_ids[start:end], f"{start + 1}–{end} of {count}"
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def import_label_preview(request, pk, group):
+    batch, ids, label_range = _import_label_group(pk, group)
+    return _render_label_preview(
+        request,
+        ids,
+        pdf_url=reverse("specimens:import-label-pdf", args=[pk, group]),
+        batch=batch,
+        label_range=label_range,
+    )
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def import_label_pdf(request, pk, group):
+    _, ids, _ = _import_label_group(pk, group)
+    return _label_pdf_response(
+        request, ids, back=reverse("specimens:import-label-preview", args=[pk, group])
+    )
+
+
 @staff_role_required(*READ)
 @require_GET
 def label_preview(request):
-    stock = labels.default_stock()
-    error, items = "", []
     try:
         ids = label_ids(request.GET.getlist("id"))
-        specimens = labels.label_specimens(ids)
+    except ValidationError as exc:
+        return _render_label_preview(request, [], error=" ".join(exc.messages))
+    return _render_label_preview(
+        request, ids, pdf_url=reverse("specimens:label-pdf", query=[("id", pk) for pk in ids])
+    )
+
+
+def _render_label_preview(request, ids, *, pdf_url="", error="", batch=None, label_range=""):
+    stock = labels.default_stock()
+    items = []
+    try:
+        specimens = [] if error else labels.label_specimens(ids)
     except ValidationError as exc:
         error = " ".join(exc.messages)
     except Specimen.DoesNotExist:
@@ -770,7 +873,9 @@ def label_preview(request):
             "items": items,
             "error": error,
             "printable": bool(items) and not any(i["problem"] for i in items),
-            "query": urlencode([("id", i["specimen"].pk) for i in items]),
+            "pdf_url": pdf_url,
+            "batch": batch,
+            "label_range": label_range,
         },
     )
 
@@ -778,10 +883,18 @@ def label_preview(request):
 @staff_role_required(*READ)
 @require_GET
 def label_pdf(request):
-    query = urlencode([("id", v) for v in request.GET.getlist("id")])
-    back = reverse("specimens:label-preview") + (f"?{query}" if query else "")
+    values = request.GET.getlist("id")
+    back = reverse("specimens:label-preview", query=[("id", value) for value in values])
     try:
-        ids = label_ids(request.GET.getlist("id"))
+        ids = label_ids(values)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect(back)
+    return _label_pdf_response(request, ids, back=back)
+
+
+def _label_pdf_response(request, ids, *, back):
+    try:
         pdf = labels.render_labels(
             actor=request.user, specimen_ids=ids, stock=labels.default_stock()
         )
@@ -830,8 +943,7 @@ def catalogue_list(request, kind):
         chips = _chips(request, form)
     else:
         queryset, chips = CATALOGUES[kind].objects.none(), []
-    query = _without_page(request)
-    export_url = reverse("specimens:catalogue-export", args=[kind])
+    page_obj = _page(queryset, grid)
     return render(
         request,
         "specimens/catalogue_list.html",
@@ -843,14 +955,14 @@ def catalogue_list(request, kind):
             "plural": tab.lower(),
             "create_url": reverse(f"specimens:{prefix}-create"),
             "edit_route": f"specimens:{prefix}-edit",
-            "page_obj": _page(queryset, grid),
+            "page_obj": page_obj,
             "filter_form": form,
             "q": request.GET.get("q", "").strip(),
             "sort": grid.sort,
             "active_filters": chips,
             "filtered": bool(chips),
             "inline": [form["active"]],
-            "export_url": export_url + (f"?{query}" if query else ""),
+            **_export_action(form, page_obj, grid.sort, "specimens:catalogue-export", args=[kind]),
             **flags(request.user),
         },
     )
@@ -862,7 +974,7 @@ def catalogue_export(request, kind):
     if kind not in CATALOGUES:
         raise Http404
     form = CatalogueFilter(request.GET, kind=kind)
-    back = reverse(f"specimens:{CATALOGUE_TABS[kind][0]}-list")
+    back = _list_url(request, f"specimens:{CATALOGUE_TABS[kind][0]}-list")
     if not form.is_valid():
         messages.error(request, "These filters cannot be applied. Correct them, then export.")
         return redirect(back)
