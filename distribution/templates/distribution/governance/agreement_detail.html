@@ -90,6 +90,6 @@ edit_reason, terminate_reason, toc, history, can_manage.
   {% for e in events %}{% history_item title=e.get_kind_display at=e.recorded_at actor=e.actor reason=e.reason changes=e.change_rows %}{% endfor %}
 {% endhistory_panel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=agreement.number %}{% endblock %}

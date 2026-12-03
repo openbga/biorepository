@@ -73,6 +73,6 @@ categories), consent_counts [(status, label, count)], consent_total, toc, histor
   </table></div>
 {% endpanel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=study.code %}{% endblock %}

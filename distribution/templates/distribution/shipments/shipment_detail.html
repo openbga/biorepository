@@ -132,6 +132,6 @@ for a packed shipment), actions, events, toc, history, can_manage, can_operate.
   {% for e in events %}{% history_item title=e.get_kind_display at=e.occurred_at actor=e.actor reason=e.note detail=e.detail extra="distribution/shipments/_event_extra.html" %}{% endfor %}
 {% endhistory_panel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=shipment.number %}{% endblock %}

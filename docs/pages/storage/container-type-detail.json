@@ -103,7 +103,7 @@
     "storage/queries.py",
     "storage/services.py",
     "storage/templates/storage/container_type_detail.html",
-    "storage/templates/storage/_history.html",
+    "templates/core/_record_history.html",
     "templates/includes/pagination.html",
     "templates/includes/history_panel.html"
   ]

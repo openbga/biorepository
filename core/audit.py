@@ -1,5 +1,6 @@
 import json
 
+from django.core.paginator import Paginator
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
 from django.forms.models import model_to_dict
@@ -19,6 +20,19 @@ def record_event(*, actor, action, obj, before=None, after=None, reason=""):
         after=after or {},
         reason=reason,
     )
+
+
+def events_for(obj):
+    """Audit events of one record, newest first, with their attributed staff accounts."""
+    return (
+        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
+        .select_related("actor")
+        .order_by("-occurred_at", "-id")
+    )
+
+
+def history_page(obj, number):
+    return Paginator(events_for(obj), 50).get_page(number)
 
 
 def snapshot(obj):

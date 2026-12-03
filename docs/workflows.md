@@ -487,7 +487,9 @@ the hold or keeps it with a reason; disposal remains the ordinary approved reque
 **History.** Requests, shipments, consent records, withdrawals, agreements and returns each show a
 timeline built from append-only tables, with notes; the specimen's history shows the allocation,
 dispatch, return and holds with their references. Pick lists, manifests and CSV downloads are
-audited. Requests, allocation, shipments, consent and returns take the same single lock as storage
+audited. On a study, consent, agreement, request or shipment, open History to see who recorded
+each change and when. Use Next page for older entries. Each page shows up to 50 changes in
+chronological order. Requests, allocation, shipments, consent and returns take the same single lock as storage
 and specimens; catalogue saves do not.
 
 ## Inventory audits

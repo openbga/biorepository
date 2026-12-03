@@ -117,7 +117,8 @@
     {
       "title": "Timeline and history",
       "paragraphs": [
-        "The timeline lists, oldest first, what happened to the request: created, edited, submitted, decided, agreement linked, reopened, cancelled, closed and notes, and for each specimen allocated, picked, not found, put back, released and shipped, with who and the reason. History lists the audit events recorded on the request, including pick list printouts. Nothing here can be edited or deleted."
+        "The timeline lists, oldest first, what happened to the request: created, edited, submitted, decided, agreement linked, reopened, cancelled, closed and notes, and for each specimen allocated, picked, not found, put back, released and shipped, with who and the reason. History lists the audit events recorded on the request, including pick list printouts. Nothing here can be edited or deleted.",
+        "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     }
   ],
@@ -130,6 +131,10 @@
     "distribution/models.py",
     "distribution/templatetags/distribution.py",
     "distribution/templates/distribution/requests/request_detail.html",
-    "distribution/templates/distribution/requests/_header_actions.html"
+    "distribution/templates/distribution/requests/_header_actions.html",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/pagination.html"
   ]
 }

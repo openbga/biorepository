@@ -91,7 +91,8 @@
     {
       "title": "Requests, documents and timeline",
       "paragraphs": [
-        "Requests linked to the agreement, each opening the request. Documents with kind, file (downloaded as a file, never displayed), what each supersedes and who added it; superseded documents stay listed. The timeline lists Created, Edited (each value before and after), Executed, Terminated and Document added, oldest first. History lists the newest 50 audit events."
+        "Requests linked to the agreement, each opening the request. Documents with kind, file (downloaded as a file, never displayed), what each supersedes and who added it; superseded documents stay listed. The timeline lists Created, Edited (each value before and after), Executed, Terminated and Document added, oldest first.",
+        "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     },
     {
@@ -127,6 +128,9 @@
     "distribution/templates/distribution/governance/agreement_detail.html",
     "distribution/templates/distribution/governance/_attachment.html",
     "distribution/templatetags/distribution.py",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/pagination.html"
   ]
 }

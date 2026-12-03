@@ -82,7 +82,8 @@ compliance or accreditation.
   requests decided by a different person who holds the request decision permission, allocation
   against what the records permit, pick lists, shipments with the shipper's declarations and
   manifests frozen at dispatch, receipt confirmation, returns held for a manager's review, and
-  agreements (MTA, DUA). Specimens that leave are recorded as distributed, and their time away is
+  agreements (MTA, DUA). Each study, consent, agreement, request and shipment has a browsable
+  audit history. Specimens that leave are recorded as distributed, and their time away is
   kept apart from time out of storage. The software records what the shipper declares and what the
   repository's records say; it never classifies a shipment or decides consent, and nothing is
   emailed.

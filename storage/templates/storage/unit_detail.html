@@ -61,7 +61,7 @@
     </tbody></table></div>
   {% else %}{% empty_state title="No boxes in this unit" body="Add boxes from a rack or shelf with box slots." %}{% endif %}
 {% endpanel %}
-{% include "storage/_history.html" %}
+{% include "core/_record_history.html" with history_class="mt-3" %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}
 {% block record_foot %}{% record_foot identifier=unit.code %}{% endblock %}
