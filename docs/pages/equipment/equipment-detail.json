@@ -42,7 +42,8 @@
   "good_to_know": [
     "Limits and low levels are the values your repository set. The application sets none.",
     "Corrections and withdrawals add an entry. Nothing is edited in place.",
-    "Anyone who can read the record can download its attachments."
+    "Anyone who can read the record can download its attachments.",
+    "To find who changed this equipment record, open [[History]]. Use [[Next page]] for earlier changes."
   ],
   "sections": [
     {
@@ -132,7 +133,8 @@
     {
       "title": "History",
       "paragraphs": [
-        "The newest 50 recorded changes to this record (registration, edits, status changes, service events, entries and exports), shown oldest to newest with the person and the reason. It cannot be edited or deleted."
+        "History includes registration, edits, status changes and log entries. You can see who recorded each change, when they recorded it and any reason they gave. These entries are read-only. Page 1 shows the latest 50 changes. Each page reads from oldest to newest.",
+        "Use Next page for older changes and Previous page to return to newer ones. History stays open. The service log keeps its page."
       ]
     },
     {
@@ -167,6 +169,8 @@
     "equipment/models.py",
     "equipment/templates/equipment/equipment_detail.html",
     "equipment/templates/equipment/_attachment.html",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "core/audit.py",
+    "templates/core/_record_history.html"
   ]
 }

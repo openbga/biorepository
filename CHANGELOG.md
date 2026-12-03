@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Open History on a study, consent, agreement, specimen request or shipment to see who recorded a change and when. Use Next page to reach changes older than the latest 50.
 
+- **Fixed:** Browse older changes on equipment and excursion records (2026-12-03, Equipment)
+
+  Open History on an equipment or temperature excursion record to see who recorded each change and when. Next page takes you back beyond the latest 50 entries and keeps your place in the service log or specimen list.
+
 - **Changed:** Browse the full service history for equipment (2026-12-03, Equipment)
 
   Open Service events on an equipment record to browse older maintenance, calibration and repair entries. Select Last performed on a due date to see the event that set it, or follow a correction back to the original entry.

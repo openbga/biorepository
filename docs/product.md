@@ -150,6 +150,8 @@ Acceptance outcomes:
     specimens in the unit when closed. Operators can place manual holds on selected affected
     specimens, with an attributed reason and excursion history. Staff can page through every service
     event for an asset and follow a due date, correction or withdrawal to the exact log entry.
+    Staff can browse every audit entry for an equipment or excursion record, starting with the
+    latest 50 changes, while keeping their place in the service log or affected specimen list.
     All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.

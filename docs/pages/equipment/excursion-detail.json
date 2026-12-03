@@ -31,6 +31,13 @@
       "steps": [
         "Select [[Add note]] to add a note or file to the timeline."
       ]
+    },
+    {
+      "title": "Find an earlier change",
+      "steps": [
+        "Open [[History]] to see who recorded each change.",
+        "Select [[Next page]] for older changes."
+      ]
     }
   ],
   "good_to_know": [
@@ -98,7 +105,8 @@
     {
       "title": "History",
       "paragraphs": [
-        "The newest 50 audit events for this record, shown oldest to newest."
+        "Open History to see who recorded each change to the excursion, when it was recorded and any reason given. Page 1 shows the latest 50 changes. Each page reads from oldest to newest.",
+        "Use Next page for older changes and Previous page to return to newer ones. History stays open and the specimen list keeps its place."
       ]
     },
     {
@@ -147,6 +155,9 @@
     "equipment/forms.py",
     "equipment/services.py",
     "equipment/templates/equipment/excursion_holds.html",
-    "specimens/services.py"
+    "specimens/services.py",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/pagination.html"
   ]
 }

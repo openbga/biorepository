@@ -89,7 +89,7 @@ shown, events (with change_rows, detail), own_submission, toc, history, can_mana
   {% for e in events %}{% history_item title=e.get_kind_display at=e.occurred_at actor=e.actor reason=e.note changes=e.change_rows detail=e.detail extra="equipment/_event_extra.html" %}{% endfor %}
 {% endhistory_panel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}
 {% block record_foot %}{% record_foot identifier=excursion.number %}{% endblock %}

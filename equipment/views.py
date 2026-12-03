@@ -22,8 +22,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, require_role, staff_role_required
 from core.attachments import download_response
+from core.audit import history_page
 from core.grids import GridRequest, export_error_response
-from core.models import Attachment, AuditEvent
+from core.models import Attachment
 from specimens.models import Hold
 
 from . import exports, lists, queries, services
@@ -56,15 +57,6 @@ def may_correct(user, entry):
     if has_role(user, *MANAGE):
         return True
     return has_role(user, *OPERATE) and entry.recorded_by_id == user.pk
-
-
-def history(obj, limit=50):
-    """Audit events of one record, newest first (the template shows them newest last)."""
-    return list(
-        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
-        .select_related("actor")
-        .order_by("-occurred_at", "-id")[:limit]
-    )
 
 
 def superseded(model):
@@ -363,7 +355,7 @@ def equipment_detail(request, pk):
             "open_for_entries": open_for_entries,
             "retired_note": retired_note,
             "toc": toc,
-            "history": history(equipment),
+            "history": history_page(equipment, request.GET.get("history_page")),
             "recent": RECENT,
             **allowed,
         },
@@ -498,7 +490,7 @@ def excursion_detail(request, pk):
             "events": events,
             "own_submission": own_submission,
             "toc": toc,
-            "history": history(excursion),
+            "history": history_page(excursion, request.GET.get("history_page")),
             **allowed,
         },
     )

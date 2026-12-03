@@ -170,7 +170,7 @@ open_for_entries, retired_note, toc, history, recent, can_manage, can_operate.
   {% endlist_results %}
 {% endpanel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}
 {% block record_foot %}{% record_foot identifier=equipment.code %}{% endblock %}
