@@ -22,7 +22,8 @@
     {
       "title": "Download the register",
       "steps": [
-        "Apply your filters and sort, then select [[Export CSV]]."
+        "Apply your filters and sort, then select [[Export CSV]].",
+        "If the register reopens with a row limit message, narrow your search or filters and select [[Apply]] before trying again."
       ]
     }
   ],
@@ -53,7 +54,7 @@
       "title": "Export CSV",
       "paragraphs": [
         "All four staff roles can export the register. Apply the search and status filter and choose a sort order, then select Export CSV. The file includes all six register columns and every matching page. Column visibility and order in your browser affect only the on-screen table.",
-        "If more than 10,000 deviations match, narrow the selection. Correct any invalid filter before exporting. A search with no matches downloads the column headings. Each successful export records your account, the applied search and status, the sort order and the number of rows in the audit trail.",
+        "If more than 10,000 rows match at download time, the register reopens with your search, filters and sort order. Narrow the selection and try again. Correct any invalid filter before exporting. A search with no matches downloads the column headings. Each successful export records your account, the applied search and status, the sort order and the number of rows in the audit trail.",
         "Occurred at and Updated include the repository time zone offset. The CSV uses UTF-8 and prefixes text that starts with a spreadsheet formula character with an apostrophe. Open the individual deviation to read its description, investigation, corrective action and review history."
       ],
       "items": []
@@ -70,6 +71,7 @@
     "templates/quality/deviation_list.html",
     "templates/quality/form.html",
     "quality/deviation_lists.py",
+    "core/grids.py",
     "quality/deviation_exports.py",
     "quality/tests/test_deviation_export.py"
   ]

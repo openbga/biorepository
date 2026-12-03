@@ -44,7 +44,9 @@ def export_deviations(*, actor, params):
     count = 0
     for deviation in rows[: EXPORT_CAP + 1].iterator():
         if count == EXPORT_CAP:
-            raise ValidationError(f"Narrow the filters to {EXPORT_CAP:,} deviations or fewer.")
+            raise ValidationError(
+                f"Narrow the filters to {EXPORT_CAP:,} deviations or fewer.", code="export_limit"
+            )
         writer.writerow(
             safe_cell(value)
             for value in (

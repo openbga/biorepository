@@ -10,6 +10,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, close_old_connections, connection, transaction
 from django.urls import reverse
 from django.utils import timezone
+from pytest_django.asserts import assertRedirects
 
 from accounts.models import User
 from core.models import AuditEvent
@@ -504,6 +505,7 @@ def test_export_rejects_invalid_selection_without_an_audit(client, people, param
     response = client.get(reverse("quality:training-export"), params)
 
     assert response.status_code == 400
+    assert response["Content-Type"] == "text/plain; charset=utf-8"
     assert not AuditEvent.objects.filter(action="quality.training_exported").exists()
 
 
@@ -516,26 +518,34 @@ def test_training_search_validation_precedes_list_and_download(client, people):
     assert not AuditEvent.objects.filter(action="quality.training_exported").exists()
 
 
-def test_export_refuses_more_than_the_row_limit(client, people, monkeypatch):
+def test_saved_export_reopens_the_filtered_training_register(client, people, monkeypatch):
     monkeypatch.setattr("quality.training_exports.EXPORT_CAP", 1)
-    selected = create(people, topic="Synthetic selected course")
-    create(people)
-    client.force_login(people["viewer"])
-    url = reverse("quality:training-export")
-    register = client.get(reverse("quality:training-list")).content.decode()
-    assert "Export CSV</a>" not in register
-    assert "Narrow the filters to export CSV. The row limit is 1." in register
+    due = timezone.localdate() + timedelta(days=1)
+    selected = create(people, topic="Synthetic course A", due_on=due)
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    route = "quality:training-list"
+    params = {"q": "Synthetic course", "status": "assigned", "due": "next_30_days", "sort": "-due"}
+    saved_link = client.get(reverse(route), params).context["export_url"]
+    assert saved_link
 
-    response = client.get(url)
-
-    assert response.status_code == 400
-    assert "Content-Disposition" not in response
+    create(people, topic="Synthetic course B", due_on=due)
+    returned = client.get(saved_link, follow=True)
+    assertRedirects(returned, reverse(route, query=params))
+    assert b"Narrow the filters to 1 training records or fewer." in returned.content
+    assert b"Narrow the filters to export CSV. The row limit is 1." in returned.content
+    assert not returned.context["export_url"]
     assert not AuditEvent.objects.filter(action="quality.training_exported").exists()
-    response = client.get(url, {"q": "selected course"})
-    assert response.status_code == 200
-    _, row = csv.reader(io.StringIO(response.content.decode(), newline=""))
+
+    filters = {"q": "course A", "status": "assigned", "due": "next_30_days"}
+    narrowed = client.get(reverse(route), {**filters, "sort": "-due"})
+    download = client.get(narrowed.context["export_url"])
+    assert download.status_code == 200
+    _, row = csv.reader(io.StringIO(download.content.decode(), newline=""))
     assert row[0] == selected.number
-    assert AuditEvent.objects.get(action="quality.training_exported").after["rows"] == 1
+    event = AuditEvent.objects.get(action="quality.training_exported")
+    assert event.actor == viewer
+    assert event.after == {"filters": filters, "sort": "-due", "rows": 1}
 
 
 def test_record_database_delete_guard_without_orm_collection(people):

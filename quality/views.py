@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, staff_role_required
-from core.grids import active_filters
+from core.grids import active_filters, export_error_response
 from core.models import AuditEvent
 
 from . import audit_exports, services
@@ -60,9 +60,7 @@ def audit_export(request):
     try:
         content = audit_exports.export_audits(actor=request.user, params=request.GET)
     except ValidationError as exc:
-        return HttpResponseBadRequest(
-            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
-        )
+        return export_error_response(request, exc, list_route="quality:audit-list")
     response = FileResponse(
         content,
         as_attachment=True,

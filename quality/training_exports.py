@@ -66,7 +66,8 @@ def export_training(*, actor, params):
     for row in rows[: EXPORT_CAP + 1].iterator():
         if count == EXPORT_CAP:
             raise ValidationError(
-                f"Narrow the filters to {EXPORT_CAP:,} training records or fewer."
+                f"Narrow the filters to {EXPORT_CAP:,} training records or fewer.",
+                code="export_limit",
             )
         writer.writerow(
             safe_cell(value)

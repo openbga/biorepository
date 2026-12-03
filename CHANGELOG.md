@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02)
+## December 2026 (2026-12-02 to 2026-12-03)
 
 ### Low impact
+
+- **Fixed:** Keep your filters when a quality CSV exceeds the row limit (2026-12-03, Quality)
+
+  If more than 10,000 inventory audits, deviations or training records match at download time, the register reopens with your search, filters and sort order. Narrow the selection and try again.
 
 - **Fixed:** Retry a CSV download from Disposal requests or Specimen imports (2026-12-02, Specimens)
 
