@@ -6,6 +6,7 @@ import io
 import re
 from datetime import timedelta
 from decimal import Decimal
+from html import escape
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -24,6 +25,7 @@ from equipment.models import (
     ServiceEvent,
     TemperatureReading,
 )
+from storage import services as storage
 
 from .conftest import ago, csv_file, place, register, register_equipment
 
@@ -439,6 +441,163 @@ def test_service_correction_returns_to_the_appended_row(client, people, tank, lo
     correction = ServiceEvent.objects.get(corrects=prior_correction)
     assert response.redirect_chain == [(detail + service_target(correction), 302)]
     assert str(correction.pk) in service_row_ids(response)
+
+
+def audit_change(record, actor, number, **overrides):
+    fields = {
+        "id": UUID(int=number),
+        "actor": actor,
+        "action": f"{record._meta.model_name}.updated",
+        "object_type": record._meta.label_lower,
+        "object_id": str(record.pk),
+        "reason": f"Synthetic audit change {number:02d}",
+    }
+    return AuditEvent(**(fields | overrides))
+
+
+def follow_pager(client, detail, response, link):
+    assert response.status_code == 200
+    assert f'href="{escape(link)}"' in response.content.decode()
+    return client.get(detail + link)
+
+
+@pytest.mark.parametrize("kind", ["equipment", "excursion"])
+def test_record_history_pages_show_all_audit_changes_in_stable_order(
+    client, people, tank, monitor, monkeypatch, kind
+):
+    actor = people["manager"]
+    if kind == "equipment":
+        record, other = tank, monitor
+    else:
+        record, other = [
+            services.open_excursion(
+                actor=actor, equipment_id=tank.pk, started_at=ago(minutes), detection="alarm"
+            )
+            for minutes in (50, 100)
+        ]
+    original = AuditEvent.objects.get(
+        object_type=record._meta.label_lower, object_id=str(record.pk)
+    )
+    detail = reverse(f"equipment:{kind}-detail", args=[record.pk])
+    login(client, people["viewer"])
+    reasons = re.compile(r"Synthetic audit change (\d{2})")
+
+    # Equal timestamps cross the page boundary. An event for another record, or another
+    # record type with the same ID, must not consume any of the 50 rows.
+    timestamp = timezone.now()
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: timestamp)
+        AuditEvent.objects.bulk_create(
+            [
+                *(audit_change(record, actor, n) for n in range(49, 0, -1)),
+                audit_change(other, actor, 52),
+                audit_change(record, actor, 53, object_type="equipment.unrelated"),
+            ]
+        )
+    boundary = client.get(detail)
+    assert len(boundary.context["history"]) == 50
+    assert 'aria-label="Changes pages"' not in boundary.content.decode()
+
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: timestamp)
+        audit_change(record, actor, 50).save()
+        clock.setattr(timezone, "now", lambda: timestamp + timedelta(seconds=1))
+        audit_change(record, actor, 51, id=UUID(int=0)).save()
+
+    first = client.get(detail)
+    html = first.content.decode()
+    assert reasons.findall(html) == [f"{n:02d}" for n in range(2, 52)]
+    assert 'aria-labelledby="history-heading">' in html
+    older = follow_pager(client, detail, first, "?history_page=2#history-heading")
+    assert [entry.pk for entry in older.context["history"]] == [UUID(int=1), original.pk]
+    assert reasons.findall(older.content.decode()) == ["01"]
+    assert 'aria-labelledby="history-heading" open>' in older.content.decode()
+    latest = follow_pager(client, detail, older, "?history_page=1#history-heading")
+    assert reasons.findall(latest.content.decode()) == reasons.findall(html)
+    assert 'aria-labelledby="history-heading" open>' in latest.content.decode()
+    assert 'name="per_page"' not in latest.content.decode()
+    assert len(client.get(detail, {"per_page": 100}).context["history"]) == 50
+
+    for selection, expected in (("invalid", 1), ("999", 2)):
+        assert client.get(detail, {"history_page": selection}).context["history"].number == expected
+
+    login(client, people["nobody"])
+    assert client.get(detail, {"history_page": 2}).status_code == 403
+
+
+def test_equipment_history_keeps_its_place_when_paging_service_events(
+    client, people, tank, long_service_history
+):
+    service_events = long_service_history[:51]
+    ServiceEvent.objects.bulk_create(reversed(service_events))
+    AuditEvent.objects.bulk_create([audit_change(tank, people["manager"], n) for n in range(1, 51)])
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    login(client, people["viewer"])
+
+    service_page = client.get(detail, {"service_page": 2})
+    both_older = follow_pager(
+        client, detail, service_page, "?service_page=2&history_page=2#history-heading"
+    )
+    assert service_row_ids(both_older) == [str(service_events[-1].pk)]
+    assert both_older.context["history"].number == 2
+
+    newer_service = follow_pager(
+        client, detail, both_older, "?service_page=1&history_page=2#service-heading"
+    )
+    assert service_row_ids(newer_service) == [str(event.pk) for event in service_events[:50]]
+    assert newer_service.context["history"].number == 2
+    latest_history = follow_pager(
+        client, detail, newer_service, "?service_page=1&history_page=1#history-heading"
+    )
+    assert latest_history.context["history"].number == latest_history.context["events"].number == 1
+
+
+def test_excursion_history_keeps_its_place_when_paging_affected_specimens(
+    client, people, world, tank
+):
+    technician = people["technician"]
+    extra_box = storage.create_box(
+        actor=people["manager"],
+        node_id=world.shelf2.pk,
+        code="BOX-003",
+        name="Box 3",
+        slot=1,
+        container_type_id=world.box.container_type_id,
+    )
+    positions = [
+        position for box in (world.box, world.box2, extra_box) for position in box.positions.all()
+    ]
+    specimens = [register(technician, world, position=position) for position in positions[:26]]
+    excursion = services.open_excursion(
+        actor=technician, equipment_id=tank.pk, started_at=ago(50), detection="alarm"
+    )
+    AuditEvent.objects.bulk_create([audit_change(excursion, technician, n) for n in range(1, 51)])
+    detail = reverse("equipment:excursion-detail", args=[excursion.pk])
+    login(client, people["viewer"])
+
+    specimen_page = client.get(detail, {"page": 2, "per_page": 25})
+    both_older = follow_pager(
+        client, detail, specimen_page, "?page=2&per_page=25&history_page=2#history-heading"
+    )
+    rows = both_older.context["specimens"]
+    assert rows.number == 2 and len(rows) == 1
+    assert both_older.context["history"].number == 2
+    assert 'type="hidden" name="history_page" value="2"' in both_older.content.decode()
+    resized = client.get(detail, {"history_page": 2, "per_page": 50})
+    assert resized.context["history"].number == 2
+    assert len(resized.context["specimens"]) == len(specimens)
+
+    newer_specimens = follow_pager(client, detail, both_older, "?page=1&per_page=25&history_page=2")
+    first_rows = newer_specimens.context["specimens"]
+    assert len(first_rows) == 25
+    assert {row.specimen_id for row in [*first_rows, *rows]} == {s.pk for s in specimens}
+    assert newer_specimens.context["history"].number == 2
+    latest_history = follow_pager(
+        client, detail, newer_specimens, "?page=1&per_page=25&history_page=1#history-heading"
+    )
+    assert (
+        latest_history.context["history"].number == latest_history.context["specimens"].number == 1
+    )
 
 
 def test_service_event_attachment_downloads_as_an_attachment(client, people, tank):
