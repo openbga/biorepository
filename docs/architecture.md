@@ -134,6 +134,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - `templates/includes/pagination.html` accepts a fixed page size without a rows-per-page control
   for the excursion hold picker and record timelines in storage, distribution and equipment. Its optional anchor returns staff
   to the selected timeline. The shared history panel accepts a footer for the record’s pager.
+  Record retention uses the fixed-size pager for its statement changes and exposes the recorded
+  before and after text in an expandable entry.
 - The `checks` workflow's `application` job allows 60 minutes (Environmental LIMS: 30): the OpenBGA Biorepository
   suite is larger. Lower it if CI runs leave room.
 - The `checks` workflow's `browser` job allows 45 minutes (Environmental LIMS: 20): it includes the

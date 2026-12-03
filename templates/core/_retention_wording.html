@@ -1,0 +1,8 @@
+{% load ui %}
+<details>
+  <summary>Statement wording</summary>
+  <dl class="vr-facts">
+    {% fact label="Previous statement" value=event.before.statement|linebreaksbr empty="Not recorded" wide=True %}
+    {% fact label="New statement" value=event.after.statement|linebreaksbr empty="Not recorded" wide=True %}
+  </dl>
+</details>

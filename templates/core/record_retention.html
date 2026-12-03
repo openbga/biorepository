@@ -1,8 +1,7 @@
 {% extends "base.html" %}{% load ui %}
 {% comment %}
 Repository record-retention statement, read-only for staff.
-Context: repository (or None), statement (possibly blank), policy_events (AuditEvent newest first: actor,
-occurred_at, reason), can_manage_policy (edit happens in Django admin).
+Context: repository (or None), statement (possibly blank), policy_events (page of statement changes, newest first), can_manage_policy (edit happens in Django admin).
 {% endcomment %}
 {% block page_actions %}
 {% if can_manage_policy and repository %}{% url 'admin:core_repository_change' repository.pk as edit_url %}{% if edit_url %}<a class="btn btn-outline-secondary" href="{{ edit_url }}">Edit in administration</a>{% endif %}{% endif %}
@@ -14,10 +13,12 @@ occurred_at, reason), can_manage_policy (edit happens in Django admin).
   {% elif statement %}
   <div class="vr-retention-statement">{{ statement|linebreaks }}</div>
   {% else %}
-  {% empty_state title="Not recorded" body="The repository has not entered its record-retention statement." %}
+  {% empty_state title="Not recorded" body="The repository has no current record-retention statement." %}
   {% endif %}
 {% endpanel %}
 {% history_panel events=policy_events class="mt-3 vr-narrow" empty_title="No changes recorded" empty_body="Changes to the retention statement are listed here with their reasons." heading_id="retention-history-heading" %}
-  {% for event in policy_events|dictsort:"occurred_at" %}{% history_item title="Statement changed" at=event.occurred_at actor=event.actor by="Recorded by" reason=event.reason %}{% endfor %}
+  {% fill count %}{% if policy_events.has_other_pages %}{{ policy_events.paginator.count }} changes · newest on page 1{% endif %}{% endfill %}
+  {% for event in policy_events reversed %}{% history_item title="Statement changed" at=event.occurred_at actor=event.actor by="Recorded by" reason=event.reason extra="core/_retention_wording.html" %}{% endfor %}
+  {% fill footer %}{% if policy_events.has_other_pages %}{% pagination page_obj=policy_events noun="statement changes" fixed_per_page=True anchor="retention-history-heading" %}{% endif %}{% endfill %}
 {% endhistory_panel %}
 {% endblock %}

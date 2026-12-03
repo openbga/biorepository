@@ -1,5 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -8,6 +9,7 @@ from django.urls import NoReverseMatch, reverse
 from accounts.roles import effective_roles, has_role, require_staff
 
 from . import changelog
+from .audit import events_for
 from .models import AuditEvent, Repository
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible
 
@@ -110,6 +112,11 @@ def ready(request):
 def record_retention(request):
     require_staff(request.user)
     repository = Repository.objects.first()
+    events = (
+        events_for(repository).filter(action="repository.record_retention_changed")
+        if repository
+        else AuditEvent.objects.none()
+    )
     return render(
         request,
         "core/record_retention.html",
@@ -120,13 +127,7 @@ def record_retention(request):
             "can_manage_policy": request.user.is_staff
             and request.user.is_superuser
             and has_role(request.user, "admin"),
-            "policy_events": AuditEvent.objects.filter(
-                object_type="core.repository",
-                object_id="1",
-                action="repository.record_retention_changed",
-            )
-            .select_related("actor")
-            .order_by("-occurred_at")[:20],
+            "policy_events": Paginator(events, 20).get_page(request.GET.get("page")),
         },
     )
 
