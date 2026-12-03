@@ -29,7 +29,8 @@
   "good_to_know": [
     "Due dates are the ones your repository entered on service events. The application never calculates them.",
     "Recording a new event of the same kind replaces the due date.",
-    "Days is negative when the date has passed."
+    "Days is negative when the date has passed.",
+    "If a CSV download returns you to the list, narrow the results by [[Service]] or by asset ID in [[Search]], then select [[Apply]]."
   ],
   "sections": [
     {
@@ -110,7 +111,7 @@
       "items": [
         {
           "label": "Export CSV",
-          "description": "Downloads the rows that match the current search, filters and sort as a UTF-8 CSV file, with exact decimal values and times in the repository's time zone. Every role that can read the list can download it. Correct any invalid filters to enable the download. If more than 10,000 rows match, the page shows the row limit. Narrow the filters to export. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe. Each download is recorded in the audit trail with who exported which selection and how many rows, never the file itself."
+          "description": "Downloads the rows that match the current search, filters and sort as a UTF-8 CSV file, with exact decimal values and times in the repository's time zone. Every role that can read the list can download it. Correct any invalid filters to enable the download. If more than 10,000 rows match, the page shows the row limit. If the selection grows past 10,000 rows before you download, this list reopens with your search, filters and sort order. Narrow the selection and try Export CSV again. Cells that a spreadsheet could read as a formula are prefixed with an apostrophe. Each download is recorded in the audit trail with who exported which selection and how many rows, never the file itself."
         }
       ]
     },
@@ -131,6 +132,7 @@
     "equipment/lists.py",
     "equipment/queries.py",
     "equipment/exports.py",
-    "equipment/templates/equipment/due_list.html"
+    "equipment/templates/equipment/due_list.html",
+    "equipment/templates/equipment/_list_actions.html"
   ]
 }

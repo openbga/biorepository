@@ -24,7 +24,8 @@
       "title": "Download a register of imports",
       "steps": [
         "Apply the file name search and [[State]] you want.",
-        "Select [[Export CSV]] to download every matching import in the current sort order."
+        "Select [[Export CSV]] to download every matching import in the current sort order.",
+        "If the list reopens with a row limit message, enter more of the file name in [[Search]] and select [[Apply]] before trying again."
       ]
     }
   ],
@@ -100,7 +101,7 @@
         }
       ],
       "paragraphs": [
-        "A search with no matches downloads the column headings. Correct invalid filters to enable the download. If more than 10,000 imports match, the page shows the row limit. Narrow the selection to export. Open an individual import for its reading rows, warnings and error messages."
+        "A search with no matches downloads the column headings. Correct invalid filters to enable the download. If more than 10,000 imports match, the page shows the row limit. If the selection grows past 10,000 rows before you download, this list reopens with your search, filters and sort order. Narrow the selection and try Export CSV again. Open an individual import for its reading rows, warnings and error messages."
       ]
     },
     {

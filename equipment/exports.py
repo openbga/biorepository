@@ -54,7 +54,7 @@ def export_list(*, actor, kind, filters, sort=""):
         if total > EXPORT_CAP:
             raise ValidationError(
                 f"Exports are limited to {EXPORT_CAP:,} rows. Narrow the filters and export again.",
-                code="invalid",
+                code="export_limit",
             )
         writer.writerow([safe_cell(getter(row)) for _, getter in spec.export_columns])
     selection = {k: data[k] for k in sorted(data) if data[k] and k not in PAGING}

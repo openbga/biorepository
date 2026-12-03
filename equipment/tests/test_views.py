@@ -5,6 +5,7 @@ import csv
 import io
 import re
 from decimal import Decimal
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -12,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import AuditEvent
-from equipment import services
+from equipment import exports, services
 from equipment.models import (
     Equipment,
     Excursion,
@@ -417,6 +418,35 @@ def test_list_filters_match_the_dashboard_queues(client, people, tank, records):
     assert [row.code for row in low.context["page_obj"]] == ["TANK-VP-01"]
     bad = client.get(reverse("equipment:reading-list") + "?date_from=2026-11-12&date_to=2026-11-01")
     assert bad.status_code == 200 and bad.context["page_obj"].paginator.count == 0
+
+
+def test_oversized_exports_return_to_the_selected_equipment_register(
+    client, people, tank, records, monkeypatch
+):
+    login(client, people["viewer"])
+    monkeypatch.setattr(exports, "EXPORT_CAP", 0)
+    selections = [
+        ("equipment", {"kind": "ln2_tank", "sort": "-name"}, tank),
+        ("due", {"kind": "calibration", "sort": "-performed"}, records["service"]),
+        ("ln2", {"kind": "level", "sort": "equipment"}, records["ln2"]),
+        ("reading", {"outside": "any", "sort": "-value"}, records["reading"]),
+        ("excursion", {"status": "active", "sort": "-number"}, records["excursion"]),
+    ]
+    for kind, filters, selected in selections:
+        params = {"q": tank.code, **filters}
+        url = reverse("equipment:export", args=[kind])
+        refused = client.get(url, {**params, "page": "2", "per_page": "50"})
+        assert refused.status_code == 302, kind
+        assert "Content-Disposition" not in refused
+        target = urlsplit(refused.url)
+        assert target.path == reverse(f"equipment:{kind}-list")
+        assert parse_qs(target.query) == {key: [value] for key, value in params.items()}
+
+        returned = client.get(refused.url)
+        assert returned.status_code == 200
+        assert list(returned.context["page_obj"]) == [selected]
+        assert not returned.context["export_url"]
+    assert not AuditEvent.objects.filter(action="equipment.exported").exists()
 
 
 def test_readings_csv_is_exact_filtered_and_audited(client, people, tank, monitor):
