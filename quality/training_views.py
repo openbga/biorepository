@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.models import User
 from accounts.roles import has_role, staff_role_required
-from core.grids import active_filters
+from core.grids import active_filters, export_error_response
 
 from . import training_exports
 from . import training_services as services
@@ -62,9 +62,7 @@ def training_export(request):
     try:
         content = training_exports.export_training(actor=request.user, params=request.GET)
     except ValidationError as exc:
-        return HttpResponseBadRequest(
-            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
-        )
+        return export_error_response(request, exc, list_route="quality:training-list")
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="training-records.csv"'
     response["Cache-Control"] = "no-store"

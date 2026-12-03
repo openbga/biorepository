@@ -6,6 +6,7 @@ import pytest
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 from django.utils import timezone
+from pytest_django.asserts import assertRedirects
 
 from core.models import AuditEvent
 from quality.deviation_exports import export_deviations
@@ -151,27 +152,35 @@ def test_export_rejects_invalid_parameters_without_an_audit(client, people, para
     response = client.get(reverse("quality:deviation-export"), params)
 
     assert response.status_code == 400
+    assert response["Content-Type"] == "text/plain; charset=utf-8"
     assert "Content-Disposition" not in response
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
 
-def test_export_rejects_selections_above_the_row_cap(client, people, monkeypatch):
+def test_saved_export_reopens_the_filtered_deviation_register(client, people, monkeypatch):
     monkeypatch.setattr("quality.deviation_exports.EXPORT_CAP", 1)
-    selected = create(people, title="Synthetic selected deviation")
-    create(people)
-    client.force_login(people["viewer"])
-    url = reverse("quality:deviation-export")
+    selected = create(people, title="Synthetic label abrasion")
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    route = "quality:deviation-list"
+    params = {"q": "Synthetic label", "status": "open", "sort": "title"}
+    saved_link = client.get(reverse(route), params).context["export_url"]
+    assert saved_link
 
-    register = client.get(reverse("quality:deviation-list")).content.decode()
-    assert "Export CSV</a>" not in register
-    assert "Narrow the filters to export CSV. The row limit is 1." in register
-    response = client.get(url)
-    assert response.status_code == 400
-    assert "Content-Disposition" not in response
+    create(people, title="Synthetic label discrepancy")
+    returned = client.get(saved_link, follow=True)
+    assertRedirects(returned, reverse(route, query=params))
+    assert b"Narrow the filters to 1 deviations or fewer." in returned.content
+    assert b"Narrow the filters to export CSV. The row limit is 1." in returned.content
+    assert not returned.context["export_url"]
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
-    response = client.get(url, {"q": "selected deviation"})
-    assert response.status_code == 200
-    _, row = csv_rows(response)
+    filters = {"q": "label abrasion", "status": "open"}
+    narrowed = client.get(reverse(route), {**filters, "sort": "title"})
+    download = client.get(narrowed.context["export_url"])
+    assert download.status_code == 200
+    _, row = csv_rows(download)
     assert row[0] == selected.number
-    assert AuditEvent.objects.get(action=EXPORT_ACTION).after["rows"] == 1
+    event = AuditEvent.objects.get(action=EXPORT_ACTION)
+    assert event.actor == viewer
+    assert event.after == {"filters": filters, "sort": "title", "rows": 1}

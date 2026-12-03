@@ -132,7 +132,7 @@ Acceptance outcomes:
     all files matching their search, in the selected order. Each validation has its own row.
     From a committed import, they can preview and download labels for every registered specimen
     in file order, in groups of up to 200 per PDF.
-11. Lists filter, sort, paginate and export to CSV. Storage, specimen, distribution and equipment
+11. Lists filter, sort, paginate and export to CSV. Storage, specimen, distribution, equipment and quality
     registers and catalogues show Export CSV for valid filters with zero to 10,000 matches. Larger selections
     show the row limit so staff can refine their filters, and invalid filters show errors. The
     export uses the matching rows across all pages at download time in the selected order. Each

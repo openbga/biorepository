@@ -8,6 +8,7 @@ import pytest
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 from django.utils import timezone
+from pytest_django.asserts import assertRedirects
 
 from core.models import AuditEvent
 from quality import services
@@ -203,28 +204,35 @@ def test_export_rejects_invalid_parameters_without_an_audit(client, people, para
     response = client.get(reverse("quality:audit-export"), params)
 
     assert response.status_code == 400
+    assert response["Content-Type"] == "text/plain; charset=utf-8"
     assert "Content-Disposition" not in response
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
 
-def test_export_rejects_selections_above_row_cap(client, people, world, monkeypatch):
+def test_saved_export_reopens_the_filtered_audit_register(client, people, world, monkeypatch):
     monkeypatch.setattr("quality.audit_exports.EXPORT_CAP", 1)
-    actor = people["technician"]
+    actor, viewer = people["technician"], people["viewer"]
     selected = services.create_audit(actor=actor, box_id=world.box.pk, reason="Synthetic check")
-    services.create_audit(actor=actor, box_id=world.box2.pk, reason="Another synthetic check")
-    client.force_login(people["viewer"])
-    url = reverse("quality:audit-export")
+    client.force_login(viewer)
+    route = "quality:audit-list"
+    params = {"q": "Synthetic check", "status": "open", "sort": "-box"}
+    saved_link = client.get(reverse(route), params).context["export_url"]
+    assert saved_link
 
-    register = client.get(reverse("quality:audit-list")).content.decode()
-    assert "Export CSV</a>" not in register
-    assert "Narrow the filters to export CSV. The row limit is 1." in register
-    response = client.get(url)
-    assert response.status_code == 400
-    assert "Content-Disposition" not in response
+    services.create_audit(actor=actor, box_id=world.box2.pk, reason="Another synthetic check")
+    returned = client.get(f"{saved_link}&page=2&per_page=50", follow=True)
+    assertRedirects(returned, reverse(route, query=params))
+    assert b"Narrow the filters to 1 inventory audits or fewer." in returned.content
+    assert b"Narrow the filters to export CSV. The row limit is 1." in returned.content
+    assert not returned.context["export_url"]
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
-    response = client.get(url, {"q": world.box.code})
-    assert response.status_code == 200
-    _, row = csv_rows(response)
+    filters = {"q": world.box.code, "status": "open"}
+    narrowed = client.get(reverse(route), {**filters, "sort": "-box"})
+    download = client.get(narrowed.context["export_url"])
+    assert download.status_code == 200
+    _, row = csv_rows(download)
     assert row[0] == selected.number
-    assert AuditEvent.objects.get(action=EXPORT_ACTION).after["rows"] == 1
+    event = AuditEvent.objects.get(action=EXPORT_ACTION)
+    assert event.actor == viewer
+    assert event.after == {"filters": filters, "sort": "-box", "rows": 1}

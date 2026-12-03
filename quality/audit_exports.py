@@ -37,7 +37,8 @@ def export_audits(*, actor, params):
         for audit in grid.ordered(rows, COLUMNS)[: EXPORT_CAP + 1].iterator(chunk_size=100):
             if count == EXPORT_CAP:
                 raise ValidationError(
-                    f"Narrow the filters to {EXPORT_CAP:,} inventory audits or fewer."
+                    f"Narrow the filters to {EXPORT_CAP:,} inventory audits or fewer.",
+                    code="export_limit",
                 )
             writer.writerow(
                 safe_cell(value)
