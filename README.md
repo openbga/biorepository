@@ -91,7 +91,8 @@ compliance or accreditation.
 - **Platform:** sign-in with optional authenticator-app two-factor, four staff roles
   (administrator, repository manager, technician, viewer), announcements, an append-only
   audit trail with the values before and after and a reason, in-application help for every page,
-  light and dark themes.
+  light and dark themes. On Record retention, staff can read every revision of the repository’s
+  statement and the reason it changed.
 
 Corrections add a record with a reason. Events (custody, moves, check-outs, disposals) are
 append-only and specimens are never deleted. [Workflow rules and limits](docs/workflows.md)

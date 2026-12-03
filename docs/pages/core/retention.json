@@ -10,7 +10,14 @@
     {
       "title": "Read the statement",
       "steps": [
-        "Read the Retention statement. Not recorded means none has been entered yet."
+        "Read the current wording under [[Retention statement]]. [[Not recorded]] means the statement is blank."
+      ]
+    },
+    {
+      "title": "Find an earlier statement",
+      "steps": [
+        "Find the change in [[History]] by its date, author or reason. Use Next page to reach older changes.",
+        "Open [[Statement wording]] to read the previous and new text for that change."
       ]
     },
     {
@@ -32,7 +39,7 @@
       "items": [
         {
           "label": "Retention statement",
-          "description": "Repository-written text, separate from the retention of physical specimens. “Not recorded” means no statement has been entered; “No repository configured” means setup is incomplete."
+          "description": "Repository-written text about electronic records. “Not recorded” means the current statement is blank. “No repository configured” means setup is incomplete."
         },
         {
           "label": "Repository name",
@@ -40,11 +47,15 @@
         },
         {
           "label": "History",
-          "description": "The latest 20 statement-change audit events, presented in chronological order within that window."
+          "description": "Page 1 holds the latest 20 changes. Each page reads from oldest to newest. Next page goes further back and Previous page returns toward the latest changes."
         },
         {
           "label": "Statement changed / Recorded by / time / reason",
           "description": "Identifies each change, its actor, timestamp and reason. It is attributed history, not an editable policy record."
+        },
+        {
+          "label": "Statement wording",
+          "description": "Expand a change to compare the previous and new statement. “Not recorded” marks a blank value, including a statement that was cleared."
         }
       ]
     },
@@ -68,9 +79,11 @@
   ],
   "sources": [
     "core/views.py",
+    "core/audit.py",
     "core/admin.py",
     "core/retention.py",
     "templates/core/record_retention.html",
+    "templates/core/_retention_wording.html",
     "tests/test_record_retention.py"
   ]
 }

@@ -144,6 +144,8 @@ Acceptance outcomes:
 13. Sign-in, optional two-factor authentication, roles, announcements on the sign-in page,
     in-application page help, light and dark themes and the audit trail work as they do in
     [OpenBGA Environmental LIMS](https://github.com/openbga/environmental-lims), whose platform layer OpenBGA Biorepository shares.
+    On Record retention, staff can read the previous and new wording for every statement change,
+    including a cleared statement, alongside its reason, author and time.
 14. Equipment (tanks, freezers, monitors, supply dewars) is tied to its storage unit, with service
     events and the due dates the repository enters, an LN2 level and fill log, temperature
     readings entered or imported, and excursions reviewed by a second person that capture the

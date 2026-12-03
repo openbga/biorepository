@@ -577,7 +577,8 @@ date filters and state transitions.
 Staff can read **Record retention** at `/repository/record-retention/`. It starts as **Not
 recorded**. A deployment administrator with the `admin` role who is also a superuser records or
 clears the repository's statement under **Administration → Core → Repositories**, with a required
-reason and stale-edit protection. Changes keep the prior statement and attribution. No duration or
+reason and stale-edit protection. History opens on the latest 20 changes. Staff can page back to earlier changes and
+open **Statement wording** to read the text before and after each change, including a cleared statement. No duration or
 automatic deletion is inferred, and the statement is the repository's own text, not a compliance
 claim.
 

@@ -22,6 +22,10 @@ The same list is shown in the application under What's new.
 
   Open Service events on an equipment record to browse older maintenance, calibration and repair entries. Select Last performed on a due date to see the event that set it, or follow a correction back to the original entry.
 
+- **Changed:** Read earlier versions of the retention statement (2026-12-03, Record retention)
+
+  On Record retention, open Statement wording to see the text before and after a change, including when someone cleared the statement. Use Next page in History to go back beyond the latest 20 changes.
+
 ### Low impact
 
 - **Fixed:** Keep your filters when a quality CSV exceeds the row limit (2026-12-03, Quality)
