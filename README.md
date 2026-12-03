@@ -56,7 +56,8 @@ compliance or accreditation.
   temperature readings entered or imported from CSV; and temperature excursions reviewed by a
   second person, with the specimens that were in the unit captured when one is closed. Operators
   can select affected specimens and place manual holds with a reason. Staff can browse the full audit
-  history on equipment and excursion records. They can filter and export
+  history on equipment and excursion records. Each excursion lists every effective temperature
+  reading from its start through its end, or through now for an ongoing excursion. Staff can filter and export
   readings with no recorded limits. The Imports tab also exports the filtered register of logger files.
   If an equipment, inventory audit, deviation or training CSV exceeds 10,000 rows at download
   time, staff return to its register with their filters and sort order so they can narrow the selection. The limits,

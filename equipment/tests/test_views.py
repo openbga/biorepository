@@ -552,9 +552,7 @@ def test_equipment_history_keeps_its_place_when_paging_service_events(
     assert latest_history.context["history"].number == latest_history.context["events"].number == 1
 
 
-def test_excursion_history_keeps_its_place_when_paging_affected_specimens(
-    client, people, world, tank
-):
+def test_excursion_pagers_keep_their_places(client, people, world, tank):
     technician = people["technician"]
     extra_box = storage.create_box(
         actor=people["manager"],
@@ -571,6 +569,17 @@ def test_excursion_history_keeps_its_place_when_paging_affected_specimens(
     excursion = services.open_excursion(
         actor=technician, equipment_id=tank.pk, started_at=ago(50), detection="alarm"
     )
+    TemperatureReading.objects.bulk_create(
+        [
+            TemperatureReading(
+                equipment=tank,
+                measured_at=excursion.started_at + timedelta(seconds=second),
+                recorded_by=technician,
+                value=Decimal("-180.00"),
+            )
+            for second in range(51)
+        ]
+    )
     AuditEvent.objects.bulk_create([audit_change(excursion, technician, n) for n in range(1, 51)])
     detail = reverse("equipment:excursion-detail", args=[excursion.pk])
     login(client, people["viewer"])
@@ -579,25 +588,139 @@ def test_excursion_history_keeps_its_place_when_paging_affected_specimens(
     both_older = follow_pager(
         client, detail, specimen_page, "?page=2&per_page=25&history_page=2#history-heading"
     )
-    rows = both_older.context["specimens"]
+    all_later = follow_pager(
+        client,
+        detail,
+        both_older,
+        "?page=2&per_page=25&history_page=2&reading_page=2#readings-heading",
+    )
+    rows = all_later.context["specimens"]
     assert rows.number == 2 and len(rows) == 1
-    assert both_older.context["history"].number == 2
-    assert 'type="hidden" name="history_page" value="2"' in both_older.content.decode()
-    resized = client.get(detail, {"history_page": 2, "per_page": 50})
+    assert all_later.context["history"].number == all_later.context["readings"].number == 2
+    html = all_later.content.decode()
+    assert 'type="hidden" name="history_page" value="2"' in html
+    assert 'type="hidden" name="reading_page" value="2"' in html
+    resized = client.get(detail, {"history_page": 2, "reading_page": 2, "per_page": 50})
     assert resized.context["history"].number == 2
+    assert resized.context["readings"].number == 2
     assert len(resized.context["specimens"]) == len(specimens)
 
-    newer_specimens = follow_pager(client, detail, both_older, "?page=1&per_page=25&history_page=2")
+    newer_specimens = follow_pager(
+        client, detail, all_later, "?page=1&per_page=25&history_page=2&reading_page=2"
+    )
     first_rows = newer_specimens.context["specimens"]
     assert len(first_rows) == 25
     assert {row.specimen_id for row in [*first_rows, *rows]} == {s.pk for s in specimens}
     assert newer_specimens.context["history"].number == 2
+    assert newer_specimens.context["readings"].number == 2
     latest_history = follow_pager(
-        client, detail, newer_specimens, "?page=1&per_page=25&history_page=1#history-heading"
+        client,
+        detail,
+        newer_specimens,
+        "?page=1&per_page=25&history_page=1&reading_page=2#history-heading",
     )
     assert (
         latest_history.context["history"].number == latest_history.context["specimens"].number == 1
     )
+    assert latest_history.context["readings"].number == 2
+
+
+def test_excursion_reading_pages_show_every_effective_reading_in_the_exact_period(
+    client, people, tank
+):
+    technician = people["technician"]
+    freezer = register_equipment(people["manager"], code="FZ-OTHER", kind="freezer")
+    start = ago(120)
+    end = start + timedelta(minutes=10)
+    recorded_at = end + timedelta(minutes=1)
+    excursion = services.open_excursion(
+        actor=technician,
+        equipment_id=tank.pk,
+        started_at=start,
+        ended_at=end,
+        detection="alarm",
+    )
+    detail = reverse("equipment:excursion-detail", args=[excursion.pk])
+    login(client, people["viewer"])
+    assert "No readings in this period" in client.get(detail).content.decode()
+
+    def reading(number, measured_at, **overrides):
+        fields = {
+            "id": UUID(int=number),
+            "equipment": tank,
+            "recorded_at": recorded_at,
+            "probe_position": f"Probe {number}",
+        }
+        return TemperatureReading(
+            measured_at=measured_at,
+            recorded_by=technician,
+            value=Decimal("-180.00"),
+            **(fields | overrides),
+        )
+
+    original = reading(204, start)
+    original.save()
+    tied_time = start + timedelta(seconds=48)
+    # These three share a measurement time. The last two also share a recording time
+    # across the page boundary, so their IDs determine their order.
+    expected = [
+        *(reading(number, start + timedelta(seconds=number - 1)) for number in range(1, 49)),
+        reading(
+            49,
+            tied_time,
+            id=UUID(int=1000),
+            recorded_at=recorded_at - timedelta(seconds=1),
+            corrects=original,
+            correction_reason="Corrected the time and probe",
+        ),
+        reading(50, tied_time),
+        reading(51, tied_time),
+        *(reading(number, start + timedelta(seconds=number - 1)) for number in range(52, 203)),
+        reading(203, end),
+    ]
+    TemperatureReading.objects.bulk_create(reversed(expected[:50]))
+    boundary = client.get(detail)
+    assert list(boundary.context["readings"]) == expected[:50]
+    assert 'href="?reading_page=' not in boundary.content.decode()
+
+    epsilon = timedelta(microseconds=1)
+    withdrawn = reading(205, start)
+    TemperatureReading.objects.bulk_create(
+        [
+            *reversed(expected[50:]),
+            withdrawn,
+            reading(206, start - epsilon),
+            reading(207, end + epsilon),
+            reading(208, start, equipment=freezer),
+            reading(
+                209,
+                start,
+                corrects=withdrawn,
+                voided=True,
+                correction_reason="Withdrawn test entry",
+                probe_position=withdrawn.probe_position,
+            ),
+        ]
+    )
+    response = client.get(detail)
+    assert response.context["readings"].paginator.count == 203
+    assert "Probe 203" not in response.content.decode()
+    assert 'id="per-page-readings"' not in response.content.decode()
+    for page in range(1, 6):
+        if page > 1:
+            response = follow_pager(
+                client, detail, response, f"?reading_page={page}#readings-heading"
+            )
+        offset = (page - 1) * 50
+        assert list(response.context["readings"]) == expected[offset : offset + 50]
+    assert "Probe 203" in response.content.decode()
+    assert 'href="?reading_page=4#readings-heading"' in response.content.decode()
+    for selection, rows in (("invalid", expected[:50]), ("999", expected[200:])):
+        response = client.get(detail, {"reading_page": selection, "per_page": 100})
+        assert list(response.context["readings"]) == rows
+
+    login(client, people["nobody"])
+    assert client.get(detail, {"reading_page": 5}).status_code == 403
 
 
 def test_service_event_attachment_downloads_as_an_attachment(client, people, tank):

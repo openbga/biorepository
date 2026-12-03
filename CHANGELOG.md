@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Changed:** Browse all readings during a temperature excursion (2026-12-03, Temperature excursions)
+
+  Open Readings during the excursion to review temperatures from the start through the end of the excursion. Use Next page to continue through the readings in time order while keeping your place in the specimen list and History.
+
 - **Fixed:** Browse older changes on distribution records (2026-12-03, Studies)
 
   Open History on a study, consent, agreement, specimen request or shipment to see who recorded a change and when. Use Next page to reach changes older than the latest 50.
