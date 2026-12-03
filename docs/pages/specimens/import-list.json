@@ -17,7 +17,8 @@
     {
       "title": "Export the register",
       "steps": [
-        "Filter the list, then select [[Export CSV]]."
+        "Filter the list, then select [[Export CSV]].",
+        "If Imports reopens with a row limit message, enter more of the file name in [[Search]] and select [[Apply]] before trying again."
       ]
     },
     {
@@ -76,8 +77,9 @@
     {
       "title": "Export CSV",
       "paragraphs": [
-        "Select Export CSV to download the six register columns for every import matching your applied search, in the selected sort order. An empty selection downloads the headings. If more than 10,000 imports match, narrow the file-name search and select Apply. Correct any filter errors before downloading.",
-        "Each row gives the state at download time and the validation time in UTC. Open the individual import for specimen rows and validation messages. The download history records who exported the register, the applied search and sort, and the number of rows."
+        "Select Export CSV to download the six register columns for every import matching your applied search, in the selected sort order. An empty selection downloads the headings. Export CSV appears only when the search is valid and at most 10,000 imports match.",
+        "If more than 10,000 match when you select Export CSV, Imports reopens with a row limit message and keeps your search and sort order. Narrow the file-name search, select Apply, then select Export CSV again.",
+        "Each row gives the state at download time and the validation time in UTC. Open the individual import for specimen rows and validation messages. Only a successful export produces a file and records who exported it, the applied search, sort order and row count in the audit trail."
       ]
     }
   ],

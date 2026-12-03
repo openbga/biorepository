@@ -3,6 +3,7 @@
 import csv
 import io
 from datetime import UTC, timedelta
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.urls import reverse
@@ -32,8 +33,8 @@ def batch(actor, filename, **values):
     return ImportBatch.objects.create(**fields)
 
 
-def download(client, params):
-    response = client.get(reverse("specimens:import-export"), params)
+def download(client, params=None, *, url=None):
+    response = client.get(url or reverse("specimens:import-export"), params)
     assert response.status_code == 200
     assert response["Content-Type"] == "text/csv; charset=utf-8"
     assert response["Content-Disposition"].startswith("attachment;")
@@ -133,21 +134,61 @@ def test_only_import_operators_can_download_audited_empty_selection(client, peop
         )
 
 
-def test_invalid_and_oversized_selections_refused_before_recording_output(
-    client, people, monkeypatch
-):
+def test_invalid_selections_refused_before_recording_output(client, people):
     actor = people["manager"]
     batch(actor, "Selected.csv")
-    batch(actor, "Other.csv")
     client.force_login(actor)
-    monkeypatch.setattr(exports, "MAX_ROWS", 1)
     url = reverse("specimens:import-export")
-    for params in ({}, {"sort": "unknown", "q": "Selected"}, {"q": "s" * 201}, {"per_page": "1"}):
+    for params in (
+        {"sort": "unknown", "q": "Selected"},
+        {"q": "s" * 201},
+        {"per_page": "1"},
+        {"next": "https://example.invalid/"},
+    ):
         response = client.get(url, params)
         assert response.status_code == 400
         assert "Content-Disposition" not in response
     assert client.post(url).status_code == 405
     assert not OutputRecord.objects.exists()
     assert not AuditEvent.objects.filter(action="specimens.export").exists()
-    assert [row["Import"] for row in download(client, {"q": "selected"})] == ["Selected.csv"]
-    assert OutputRecord.objects.get().count == 1
+
+
+def test_saved_download_over_limit_returns_to_import_register(client, people, monkeypatch):
+    actor = people["manager"]
+    selected = batch(actor, "Synthetic weekly selected.csv")
+    batch(actor, "Synthetic monthly.csv")
+    client.force_login(actor)
+    monkeypatch.setattr(exports, "MAX_ROWS", 1)
+
+    register_url = reverse("specimens:import-list")
+    params = {"q": "weekly", "sort": "-rows"}
+    page = client.get(register_url, params)
+    assert [item.pk for item in page.context["page_obj"]] == [selected.pk]
+    saved_link = page.context["export_url"]
+    added = batch(actor, "Synthetic weekly other.csv", row_count=2)
+
+    refused = client.get(f"{saved_link}&page=2&per_page=50")
+    assert refused.status_code == 302
+    assert "Content-Disposition" not in refused
+    target = urlsplit(refused.url)
+    assert target.path == register_url
+    assert parse_qs(target.query) == {name: [value] for name, value in params.items()}
+
+    returned = client.get(refused.url)
+    assert returned.status_code == 200
+    assert [item.pk for item in returned.context["page_obj"]] == [added.pk, selected.pk]
+    assert b"The row limit is 1." in returned.content
+    assert b"Narrow the filters to 1 imports or fewer." in returned.content
+    assert not returned.context["export_url"]
+    assert not OutputRecord.objects.exists()
+    assert not AuditEvent.objects.filter(action="specimens.export").exists()
+
+    query = "weekly selected"
+    retry = client.get(register_url, {**params, "q": query})
+    rows = download(client, url=retry.context["export_url"])
+    assert [row["Import"] for row in rows] == [selected.filename]
+    output = OutputRecord.objects.get()
+    assert output.actor == actor and output.count == 1
+    assert output.details == {"list": "imports", "filters": {"q": query}, "sort": "-rows"}
+    event = AuditEvent.objects.get(action="specimens.export")
+    assert event.object_id == str(output.pk) and event.after == {"count": 1, **output.details}
