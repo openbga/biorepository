@@ -121,7 +121,8 @@
     {
       "title": "History",
       "paragraphs": [
-        "The newest 50 audit events of the consent, oldest first."
+        "History shows the audit events recorded for this consent, with the time, staff member and any recorded reason.",
+        "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     },
     {
@@ -174,6 +175,9 @@
     "distribution/templates/distribution/governance/_header_action.html",
     "distribution/templates/distribution/governance/_attachment.html",
     "distribution/templatetags/distribution_governance.py",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/pagination.html"
   ]
 }

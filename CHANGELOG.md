@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Browse older changes on distribution records (2026-12-03, Studies)
+
+  Open History on a study, consent, agreement, specimen request or shipment to see who recorded a change and when. Use Next page to reach changes older than the latest 50.
+
 - **Changed:** Browse the full service history for equipment (2026-12-03, Equipment)
 
   Open Service events on an equipment record to browse older maintenance, calibration and repair entries. Select Last performed on a due date to see the event that set it, or follow a correction back to the original entry.

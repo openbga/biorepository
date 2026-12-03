@@ -149,6 +149,6 @@ can_manage.
   {% endlist_results %}
 {% endpanel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=page_title %}{% endblock %}

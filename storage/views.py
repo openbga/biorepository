@@ -17,8 +17,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, require_role, staff_role_required
+from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
-from core.models import AuditEvent
 
 from . import exports, lists, pathbar, queries, recipes, services
 from .forms import (
@@ -59,16 +59,6 @@ OPERATE = services.OPERATE_ROLES
 def flags(user):
     """Which controls to render. Services and view decorators still enforce every action."""
     return {"can_manage": has_role(user, *MANAGE), "can_operate": has_role(user, *OPERATE)}
-
-
-def _history_page(request, obj):
-    """Start with the latest changes. The history panel reverses each page for display."""
-    events = (
-        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
-        .select_related("actor")
-        .order_by("-occurred_at", "-id")
-    )
-    return Paginator(events, 50).get_page(request.GET.get("history_page"))
 
 
 def _move_page(request, container):
@@ -402,7 +392,7 @@ def site_detail(request, pk):
             "rooms": rooms,
             "status_label": label,
             "status_tone": tone,
-            "history": _history_page(request, site),
+            "history": history_page(site, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -476,7 +466,7 @@ def room_detail(request, pk):
             "capacity": capacity,
             "status_label": label,
             "status_tone": tone,
-            "history": _history_page(request, room),
+            "history": history_page(room, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -556,7 +546,7 @@ def unit_detail(request, pk):
             "retire_blocked": "Retire or move its racks, towers and shelves first."
             if active_nodes
             else "",
-            "history": _history_page(request, unit),
+            "history": history_page(unit, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -654,7 +644,7 @@ def node_detail(request, pk):
             "retire_blocked": retire_blocked,
             "correctable": correctable_move(node),
             "moves": _move_page(request, node),
-            "history": _history_page(request, node),
+            "history": history_page(node, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -774,7 +764,7 @@ def box_detail(request, pk):
             "retire_blocked": "Move or dispose of the items in it first." if claims else "",
             "correctable": correctable_move(box),
             "moves": _move_page(request, box),
-            "history": _history_page(request, box),
+            "history": history_page(box, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -884,7 +874,7 @@ def class_detail(request, pk):
             "crumbs": _catalogue_crumbs("class", None, (obj.code, None)),
             "units": units[:preview_limit],
             "has_more_units": len(units) > preview_limit,
-            "history": _history_page(request, obj),
+            "history": history_page(obj, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -934,7 +924,7 @@ def container_type_detail(request, pk):
             "preview_rows": preview_rows,
             "preview_columns": range(1, min(obj.columns, 12) + 1),
             "preview_cut": obj.rows > 12 or obj.columns > 12,
-            "history": _history_page(request, obj),
+            "history": history_page(obj, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -1026,7 +1016,7 @@ def template_detail(request, pk):
             ).first(),
             "units": obj.units.select_related("room__site").order_by("code"),
             "versions": StorageTemplate.objects.filter(code=obj.code).order_by("version"),
-            "history": _history_page(request, obj),
+            "history": history_page(obj, request.GET.get("history_page")),
             **flags(request.user),
         },
     )

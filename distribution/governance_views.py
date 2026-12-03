@@ -24,9 +24,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, staff_role_required
 from core.attachments import download_response
-from core.audit import record_event
+from core.audit import events_for, history_page, record_event
 from core.grids import GridRequest, export_error_response
-from core.models import Attachment, AuditEvent
+from core.models import Attachment
 from specimens.models import Participant
 
 from . import governance_lists as lists
@@ -74,7 +74,6 @@ ACTION_METHODS = require_http_methods(["GET", "POST"])
 FORM_TEMPLATE = "distribution/governance/form.html"
 EXPORT_CAP = 10000
 PAGING = ("page", "per_page", "sort")
-HISTORY_LIMIT = 50
 
 # Downloads dispatched by distribution.views; the request pages own the list exports.
 ATTACHMENT_KINDS = ("follow-up", "agreement-document")
@@ -84,15 +83,6 @@ EXPORT_KINDS = ()
 def flags(user):
     """Which controls to render. Services and view decorators still enforce every action."""
     return {"can_manage": has_role(user, *MANAGE)}
-
-
-def history(obj, limit=HISTORY_LIMIT):
-    """Audit events of one record, newest first (the template shows them newest last)."""
-    return list(
-        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
-        .select_related("actor")
-        .order_by("-occurred_at", "-id")[:limit]
-    )
 
 
 def person(user):
@@ -473,7 +463,7 @@ def study_detail(request, pk):
             "consent_counts": consent_counts,
             "consent_total": sum(counts.values()),
             "toc": toc,
-            "history": history(study),
+            "history": history_page(study, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -855,7 +845,7 @@ def consent_detail(request, pk):
             "more": more,
             "primary": primary,
             "toc": toc,
-            "history": history(consent),
+            "history": history_page(consent, request.GET.get("history_page")),
             **flags(user),
         },
     )
@@ -1416,7 +1406,7 @@ def agreement_detail(request, pk):
             if status == Agreement.Status.DRAFT
             else "",
             "toc": toc,
-            "history": history(agreement),
+            "history": history_page(agreement, request.GET.get("history_page")),
             **flags(request.user),
         },
     )
@@ -1622,7 +1612,7 @@ def _catalogue_edit(request, kind, pk=None):
             *(["In use: the fields marked Fixed can no longer change."] if in_use else []),
         ),
         template="distribution/governance/catalogue_form.html",
-        extra={"obj": obj, "history": history(obj, 20) if obj else []},
+        extra={"obj": obj, "history": events_for(obj)[:20] if obj else []},
     )
 
 

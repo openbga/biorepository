@@ -132,7 +132,7 @@ Intentional divergences from Environmental LIMS (keep this list current):
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.
 - `templates/includes/pagination.html` accepts a fixed page size without a rows-per-page control
-  for the excursion hold picker and storage record timelines. Its optional anchor returns staff
+  for the excursion hold picker and record timelines in storage and distribution. Its optional anchor returns staff
   to the selected timeline. The shared history panel accepts a footer for the record’s pager.
 - The `checks` workflow's `application` job allows 60 minutes (Environmental LIMS: 30): the OpenBGA Biorepository
   suite is larger. Lower it if CI runs leave room.

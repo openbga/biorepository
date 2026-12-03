@@ -164,7 +164,7 @@
     "storage/services.py",
     "storage/templates/storage/unit_detail.html",
     "storage/templates/storage/_capacity.html",
-    "storage/templates/storage/_history.html",
+    "templates/core/_record_history.html",
     "templates/includes/pagination.html",
     "templates/includes/history_panel.html",
     "storage/templates/storage/_free_count.html",

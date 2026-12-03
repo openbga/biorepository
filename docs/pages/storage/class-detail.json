@@ -80,7 +80,7 @@
     "storage/lists.py",
     "storage/queries.py",
     "storage/templates/storage/class_detail.html",
-    "storage/templates/storage/_history.html",
+    "templates/core/_record_history.html",
     "templates/includes/pagination.html",
     "templates/includes/history_panel.html",
     "storage/tests/test_views.py"

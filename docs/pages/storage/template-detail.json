@@ -131,7 +131,7 @@
     "storage/queries.py",
     "storage/recipes.py",
     "storage/templates/storage/template_detail.html",
-    "storage/templates/storage/_history.html",
+    "templates/core/_record_history.html",
     "templates/includes/pagination.html",
     "templates/includes/history_panel.html"
   ]

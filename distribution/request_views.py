@@ -25,8 +25,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import can_decide_requests, has_role, staff_role_required
 from core.attachments import download_response
+from core.audit import history_page
 from core.grids import GridRequest, export_error_response
-from core.models import Attachment, AuditEvent
+from core.models import Attachment
 from specimens.forms import box_choices, suggestion_text
 from specimens.models import Specimen
 from storage import queries as storage_queries
@@ -212,15 +213,6 @@ def _action(
             **context_extra,
         },
         status=_status(request, form, blocked),
-    )
-
-
-def history(obj, limit=50):
-    """Audit events of one record, newest first (the template shows them newest last)."""
-    return list(
-        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
-        .select_related("actor")
-        .order_by("-occurred_at", "-id")[:limit]
     )
 
 
@@ -631,7 +623,7 @@ def request_detail(request, pk):
             "actions": request_actions(obj, user, allowed, counts, items),
             "timeline": request_timeline(obj),
             "toc": toc,
-            "history": history(obj),
+            "history": history_page(obj, request.GET.get("history_page")),
             **allowed,
         },
     )
@@ -1746,7 +1738,7 @@ def shipment_detail(request, pk):
             "actions": shipment_actions(shipment, allowed),
             "events": shipment_timeline(shipment),
             "toc": toc,
-            "history": history(shipment),
+            "history": history_page(shipment, request.GET.get("history_page")),
             **allowed,
         },
     )

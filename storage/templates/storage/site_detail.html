@@ -22,7 +22,7 @@
     {% endfor %}</tbody></table></div>
   {% else %}{% empty_state title="No rooms yet" body="Add the rooms where this site's storage units stand." %}{% endif %}
 {% endpanel %}
-{% include "storage/_history.html" %}
+{% include "core/_record_history.html" with history_class="mt-3" %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}
 {% block record_foot %}{% record_foot identifier=site.code %}{% endblock %}

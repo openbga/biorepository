@@ -102,7 +102,8 @@
     {
       "title": "Timeline and history",
       "paragraphs": [
-        "The timeline lists, oldest first, every step with its time, person, note and attachment: created, details changed, contents changed, packed, unpacked, notified, acknowledged, dispatched, receipt recorded or corrected, returns, cancelled and notes. Attachments download as files. History lists the audit events, including manifest printouts."
+        "The timeline lists, oldest first, every step with its time, person, note and attachment: created, details changed, contents changed, packed, unpacked, notified, acknowledged, dispatched, receipt recorded or corrected, returns, cancelled and notes. Attachments download as files. History lists the audit events, including manifest printouts.",
+        "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     }
   ],
@@ -115,6 +116,10 @@
     "distribution/request_lists.py",
     "distribution/templates/distribution/shipments/shipment_detail.html",
     "distribution/templates/distribution/shipments/_attachment.html",
-    "distribution/templates/distribution/requests/_header_actions.html"
+    "distribution/templates/distribution/requests/_header_actions.html",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/pagination.html"
   ]
 }

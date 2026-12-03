@@ -92,7 +92,8 @@
     {
       "title": "History",
       "paragraphs": [
-        "The newest 50 audit events of the study (edits, links, ends), oldest first, with who, when and the reason."
+        "History shows who edited the study or changed a collection link, when it happened and any reason recorded.",
+        "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     },
     {
@@ -110,6 +111,9 @@
     "distribution/models.py",
     "distribution/templates/distribution/governance/study_detail.html",
     "distribution/templates/distribution/governance/_link_row.html",
-    "templates/includes/history_panel.html"
+    "templates/includes/history_panel.html",
+    "core/audit.py",
+    "templates/core/_record_history.html",
+    "templates/includes/pagination.html"
   ]
 }

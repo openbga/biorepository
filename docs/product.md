@@ -157,6 +157,8 @@ Acceptance outcomes:
     and study; a request is decided by a second person; allocation, picking, packing and dispatch
     each pass one gate that quotes the recorded fact behind any refusal; the manifest is frozen at
     dispatch; receipt and returns are recorded, and returned material is held for review.
+    Staff can browse every audit entry on a study, consent, agreement, request or shipment,
+    starting with the latest 50 changes.
 16. Staff can audit a box against a frozen expected inventory, record observed contents and
     discrepancies, and retain completed or cancelled audits without changing custody or stock.
     Observations can be entered manually or loaded from the normalized scanner CSV format for

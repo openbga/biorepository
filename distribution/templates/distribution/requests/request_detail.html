@@ -124,6 +124,6 @@ can_manage, can_operate, can_decide.
   {% for e in timeline %}{% history_item title=e.title at=e.at actor=e.actor reason=e.reason detail=e.detail %}{% endfor %}
 {% endhistory_panel %}
 
-{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}
+{% include "core/_record_history.html" %}
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=request_obj.number %}{% endblock %}
