@@ -92,7 +92,8 @@
     {
       "title": "Readings during the excursion",
       "paragraphs": [
-        "Effective readings of the equipment from the start to the end (or now), up to the first 200, with an assessment against the bounds saved with each reading. No limits recorded means the reading had neither bound, even if limits appear in the excursion summary. Readings of these days opens the readings list for the equipment and dates."
+        "Readings are listed from earliest to latest, 50 per page. The list includes readings for this equipment from the excursion start through its end, or through now while it is ongoing. It excludes voided and superseded readings. Next page continues through the same period and keeps your place in the specimen list and History.",
+        "Each assessment uses the bounds saved with that reading. No limits recorded means the reading had neither bound. Readings of these days opens the equipment’s readings register for the whole calendar dates, which can include times outside the excursion."
       ]
     },
     {
@@ -106,7 +107,7 @@
       "title": "History",
       "paragraphs": [
         "Open History to see who recorded each change to the excursion, when it was recorded and any reason given. Page 1 shows the latest 50 changes. Each page reads from oldest to newest.",
-        "Use Next page for older changes and Previous page to return to newer ones. History stays open and the specimen list keeps its place."
+        "Use Next page for older changes and Previous page to return to newer ones. History stays open and the specimen and reading lists keep their places."
       ]
     },
     {

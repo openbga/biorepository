@@ -285,5 +285,5 @@ def readings_during(excursion):
         .filter(equipment=excursion.equipment, measured_at__gte=excursion.started_at)
         .filter(measured_at__lte=end)
         .select_related("device")
-        .order_by("measured_at", "recorded_at")
+        .order_by("measured_at", "recorded_at", "id")
     )

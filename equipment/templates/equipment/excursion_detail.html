@@ -7,8 +7,8 @@ the audit history. Header actions by state and role: open: Edit, Add note, Submi
 (operators); review: Add note, Review excursion (managers; a manager who submitted it can only
 return it, and is told why); closed: Add note, Reopen excursion (managers). Context: excursion,
 specimens (Page of rows with specimen_id, accession, present_from, present_until, location),
-specimen_count, capture (closing ExcursionEvent or None), computed_until, readings, reading_count,
-shown, events (with change_rows, detail), own_submission, toc, history, can_manage, can_operate.
+specimen_count, capture (closing ExcursionEvent or None), computed_until, readings (Page of effective readings),
+events (with change_rows, detail), own_submission, toc, history, can_manage, can_operate.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'equipment:excursion-list' as list_url %}{% breadcrumbs section="Temperature excursions" section_url=list_url current=excursion.number %}{% endblock %}
 {% block page_heading %}<span class="vr-id">{{ excursion.number }}</span>{% endblock %}
@@ -67,8 +67,8 @@ shown, events (with change_rows, detail), own_submission, toc, history, can_mana
   {% endlist_results %}
 {% endpanel %}
 
-{% panel title="Readings during the excursion" heading_id="readings-heading" table=True class="mb-3" %}{% fill count %}{{ reading_count }}{% if reading_count > shown %}, first {{ shown }} shown{% endif %}{% endfill %}{% fill actions %}<a class="btn btn-sm btn-link" href="{% url 'equipment:reading-list' %}?equipment={{ excursion.equipment_id }}&amp;date_from={{ excursion.started_at|date:'Y-m-d' }}{% if excursion.ended_at %}&amp;date_to={{ excursion.ended_at|date:'Y-m-d' }}{% endif %}">Readings of these days</a>{% endfill %}
-  {% list_results items=readings empty_title="No readings in this period" empty_body="Readings of the equipment between the start and the end (or now) are listed here." %}
+{% panel title="Readings during the excursion" heading_id="readings-heading" table=True class="mb-3" %}{% fill count %}{{ readings.paginator.count }}{% endfill %}{% fill actions %}<a class="btn btn-sm btn-link" href="{% url 'equipment:reading-list' %}?equipment={{ excursion.equipment_id }}&amp;date_from={{ excursion.started_at|date:'Y-m-d' }}{% if excursion.ended_at %}&amp;date_to={{ excursion.ended_at|date:'Y-m-d' }}{% endif %}">Readings of these days</a>{% endfill %}
+  {% list_results items=readings paginate=False empty_title="No readings in this period" empty_body="Readings of the equipment between the start and the end (or now) are listed here." %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Read at</th><th scope="col" class="text-end">Temperature (°C)</th><th scope="col">Limits</th><th scope="col">Probe position</th><th scope="col">Monitor</th><th scope="col">Source</th><th scope="col">Recorded by</th></tr></thead>
     <tbody>{% for row in readings %}
@@ -83,6 +83,7 @@ shown, events (with change_rows, detail), own_submission, toc, history, can_mana
       </tr>{% endfor %}
     </tbody></table></div>
   {% endlist_results %}
+  {% if readings.has_other_pages %}{% pagination page_obj=readings noun="readings" fixed_per_page=True page_parameter="reading_page" anchor="readings-heading" %}{% endif %}
 {% endpanel %}
 
 {% history_panel events=events title="Timeline" heading_id="timeline-heading" class="mb-3" %}{% fill count %}{{ events|length }} entr{{ events|length|pluralize:"y,ies" }}, oldest first{% endfill %}

@@ -43,8 +43,9 @@ READ = services.READ_ROLES
 OPERATE = services.OPERATE_ROLES
 MANAGE = services.MANAGE_ROLES
 SERVICE_PAGE_SIZE = 50
+EXCURSION_READINGS_PER_PAGE = 50
 RECENT = 20  # rows of a log shown on the equipment record; the full log is its list
-SHOWN = 200  # rows of a related table shown on a record before "and N more"
+IMPORT_PREVIEW_ROWS = 200
 
 
 def flags(user):
@@ -438,9 +439,10 @@ def excursion_detail(request, pk):
     allowed = flags(user)
     rows, capture = queries.excursion_specimens(excursion, actor=user)
     specimens = Paginator(rows, _per_page(request)).get_page(request.GET.get("page"))
-    readings = queries.readings_during(excursion).select_related("recorded_by")
-    reading_count = readings.count()
-    readings = list(readings[:SHOWN])
+    readings = Paginator(
+        queries.readings_during(excursion).select_related("recorded_by"),
+        EXCURSION_READINGS_PER_PAGE,
+    ).get_page(request.GET.get("reading_page"))
     events = list(
         excursion.events.select_related("actor", "attachment")
         .defer("attachment__data")
@@ -470,7 +472,7 @@ def excursion_detail(request, pk):
     toc = [
         ("facts-heading", "Excursion"),
         ("specimens-heading", f"Specimens ({len(rows)})"),
-        ("readings-heading", f"Readings ({reading_count})"),
+        ("readings-heading", f"Readings ({readings.paginator.count})"),
         ("timeline-heading", "Timeline"),
         ("history-heading", "History"),
     ]
@@ -485,8 +487,6 @@ def excursion_detail(request, pk):
             "capture": capture,
             "computed_until": excursion.ended_at or timezone.now(),
             "readings": readings,
-            "reading_count": reading_count,
-            "shown": SHOWN,
             "events": events,
             "own_submission": own_submission,
             "toc": toc,
@@ -626,7 +626,7 @@ def import_detail(request, pk):
         status = 422
     commit = ReadingImportCommit.objects.select_related("actor").filter(batch=batch).first()
     state = "committed" if commit else import_state(batch)
-    preview = batch.normalized_rows[:SHOWN]
+    preview = batch.normalized_rows[:IMPORT_PREVIEW_ROWS]
     device_ids = {row.get("device") for row in preview if row.get("device")}
     devices = {str(e.pk): e.code for e in Equipment.objects.filter(pk__in=device_ids).only("code")}
     return render(
@@ -641,7 +641,7 @@ def import_detail(request, pk):
             "readings_url": reverse("equipment:reading-list"),
             "rows": _preview(preview, devices),
             "row_total": len(batch.normalized_rows),
-            "shown": SHOWN,
+            "shown": IMPORT_PREVIEW_ROWS,
             "form": form,
             **flags(request.user),
         },

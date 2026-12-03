@@ -154,6 +154,8 @@ Acceptance outcomes:
     event for an asset and follow a due date, correction or withdrawal to the exact log entry.
     Staff can browse every audit entry for an equipment or excursion record, starting with the
     latest 50 changes, while keeping their place in the service log or affected specimen list.
+    Staff can browse all effective readings for the excursion’s equipment within its exact time
+    interval, in chronological order, independently of the specimen list and audit history.
     All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.
