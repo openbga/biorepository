@@ -250,26 +250,47 @@ def test_register_hides_export_for_an_invalid_state(client, people):
     assert f'href="{export_path}' not in response.content.decode()
 
 
-def test_export_refuses_more_than_ten_thousand_rows_without_an_audit(client, people):
-    uploader = people["technician"]
+def test_saved_import_download_reopens_the_register_after_selection_grows(client, people):
+    uploader, viewer = people["technician"], people["viewer"]
     ReadingImport.objects.bulk_create(
         [import_batch(uploader) for _ in range(10_000)], batch_size=1000
     )
-    import_batch(uploader, filename="other.csv").save()
-    client.force_login(people["viewer"])
-    url = reverse("equipment:export", args=["import"])
+    client.force_login(viewer)
+    register_url = reverse("equipment:import-list")
+    params = {"q": "logger", "state": "validated", "sort": "-rows"}
+    register = client.get(register_url, params)
+    saved_link = register.context["export_url"]
+    assert saved_link
+    added = import_batch(uploader, filename="logger-other.csv", row_count=2)
+    added.save()
 
-    register = client.get(reverse("equipment:import-list"))
-    assert register.context["export_url"] == ""
-    assert "Narrow the filters to export CSV. The row limit is 10,000." in register.content.decode()
-
-    response = client.get(url)
-    assert response.status_code == 400
-    assert response["Content-Type"] == "text/plain; charset=utf-8"
+    response = client.get(f"{saved_link}&page=2&per_page=50")
+    assert response.status_code == 302
     assert "Content-Disposition" not in response
+    target = urlsplit(response.url)
+    assert target.path == register_url
+    assert parse_qs(target.query) == {name: [value] for name, value in params.items()}
+
+    returned = client.get(response.url)
+    assert returned.status_code == 200
+    assert returned.context["page_obj"][0] == added
+    assert returned.context["export_url"] == ""
+    assert b"Exports are limited to 10,000 rows." in returned.content
+    assert b"Narrow the filters to export CSV. The row limit is 10,000." in returned.content
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
-    response = client.get(url, {"q": "logger.csv"})
-    assert response.status_code == 200
-    assert len(csv_rows(response)) == 10_001
-    assert AuditEvent.objects.get(action=EXPORT_ACTION).after["rows"] == 10_000
+    narrowed = client.get(register_url, {**params, "q": "logger.csv"})
+    download = client.get(narrowed.context["export_url"])
+    assert download.status_code == 200
+    headers, *rows = csv_rows(download)
+    assert headers == HEADERS
+    assert len(rows) == 10_000
+    assert {row[0] for row in rows} == {"logger.csv"}
+    event = AuditEvent.objects.get(action=EXPORT_ACTION)
+    assert event.actor == viewer
+    assert event.after == {
+        "kind": "import",
+        "filters": {"q": "logger.csv", "state": "validated"},
+        "sort": "-rows",
+        "rows": 10_000,
+    }

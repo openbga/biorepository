@@ -22,7 +22,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, require_role, staff_role_required
 from core.attachments import download_response
-from core.grids import GridRequest
+from core.grids import GridRequest, export_error_response
 from core.models import Attachment, AuditEvent
 from specimens.models import Hold
 
@@ -229,9 +229,7 @@ def export(request, kind):
     try:
         content = exports.export_list(actor=request.user, kind=kind, filters=params, sort=sort)
     except ValidationError as exc:
-        return HttpResponseBadRequest(
-            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
-        )
+        return export_error_response(request, exc, list_route=f"equipment:{kind}-list")
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="equipment-{kind}.csv"'
     response["Cache-Control"] = "no-store"
