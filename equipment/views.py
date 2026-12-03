@@ -12,8 +12,8 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Subquery
+from django.core.paginator import Page, Paginator
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -41,6 +41,7 @@ from .models import (
 READ = services.READ_ROLES
 OPERATE = services.OPERATE_ROLES
 MANAGE = services.MANAGE_ROLES
+SERVICE_PAGE_SIZE = 50
 RECENT = 20  # rows of a log shown on the equipment record; the full log is its list
 SHOWN = 200  # rows of a related table shown on a record before "and N more"
 
@@ -262,6 +263,32 @@ def equipment_crumbs(equipment=None, *rest):
     return [*trail, *rest]
 
 
+def _service_page(events, selection):
+    paginator = Paginator(events, SERVICE_PAGE_SIZE)
+    if not selection.startswith("event-"):
+        return paginator.get_page(selection)
+
+    # A due date or correction links to an immutable row, even as its page number changes.
+    try:
+        event_id = uuid.UUID(selection.removeprefix("event-"))
+    except ValueError:
+        raise Http404 from None
+    target = get_object_or_404(events.values("performed_on", "recorded_at"), pk=event_id)
+    day, stamp = target["performed_on"], target["recorded_at"]
+    ahead = (
+        Q(performed_on__gt=day)
+        | Q(performed_on=day, recorded_at__gt=stamp)
+        | Q(performed_on=day, recorded_at=stamp, pk__gt=event_id)
+    )
+    preceding = events.filter(ahead)
+    page_index, rows_before = divmod(preceding.count(), SERVICE_PAGE_SIZE)
+    # Select the nearest preceding rows by key. A concurrent append between count and fetch
+    # may move a numbered page boundary, but cannot push the linked row out of this result.
+    neighbors = preceding.reverse().values("pk")[:rows_before]
+    rows = events.filter(Q(pk__in=neighbors) | ~ahead)[:SERVICE_PAGE_SIZE]
+    return Page(rows, page_index + 1, paginator)
+
+
 @staff_role_required(*READ)
 def equipment_detail(request, pk):
     equipment = get_object_or_404(
@@ -282,8 +309,7 @@ def equipment_detail(request, pk):
         .annotate(**superseded(ServiceEvent))
         .order_by("-performed_on", "-recorded_at", "-id")
     )
-    event_count = events.count()
-    events = list(events[:SHOWN])
+    events = _service_page(events, request.GET.get("service_page", ""))
     for event in events:
         event.may_correct = (
             not event.is_superseded and not event.voided and may_correct(user, event)
@@ -315,7 +341,7 @@ def equipment_detail(request, pk):
         ("facts-heading", "Equipment"),
         ("limits-heading", "Limits"),
         ("due-heading", "Due dates"),
-        ("service-heading", f"Service events ({event_count})"),
+        ("service-heading", f"Service events ({events.paginator.count})"),
     ]
     if equipment.keeps_ln2_log:
         toc.append(("ln2-heading", "LN2 log"))
@@ -330,7 +356,6 @@ def equipment_detail(request, pk):
             "equipment": equipment,
             "due_rows": due_rows,
             "events": events,
-            "event_count": event_count,
             "ln2": ln2,
             "readings": readings,
             "excursions": excursions,

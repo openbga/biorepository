@@ -8,6 +8,13 @@
   "summary": "One piece of equipment: details, limits, due dates, service events, recent LN2 entries and readings, excursions and status history.",
   "tasks": [
     {
+      "title": "Find an earlier service event",
+      "steps": [
+        "Under [[Service events]], select [[Next page]] for older entries, or [[Last page]] for the oldest.",
+        "To find the event behind a due date, select its date under [[Last performed]]."
+      ]
+    },
+    {
       "title": "Record maintenance or calibration",
       "steps": [
         "Select [[Record service event]] and attach the certificate or report."
@@ -74,7 +81,8 @@
     {
       "title": "Service events",
       "paragraphs": [
-        "The latest 200 events, newest first, with the count. Entries are never edited or deleted. A correction adds a new entry that replaces the values of the old one, or withdraws it, and it always needs a reason; the original stays visible in the log marked Corrected and the new one is marked Correction (or Withdrawal)."
+        "The full service log shows 50 entries per page, newest performed date first. Entries on the same date are ordered by when they were recorded, latest first. Use the page controls below the table to browse older events.",
+        "A correction or withdrawal adds a new entry with a reason. The original stays in the log marked Corrected. Follow See the correction to the later entry, or the Replaces link back to the original."
       ],
       "items": [
         {
@@ -154,6 +162,8 @@
     "accounts/roles.py",
     "equipment/views.py",
     "equipment/queries.py",
+    "equipment/links.py",
+    "templates/includes/pagination.html",
     "equipment/models.py",
     "equipment/templates/equipment/equipment_detail.html",
     "equipment/templates/equipment/_attachment.html",

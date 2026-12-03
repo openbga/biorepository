@@ -9,6 +9,9 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import connection
+from django.urls import reverse
+from django.utils import timezone
 
 from equipment import services
 from equipment.models import (
@@ -22,7 +25,7 @@ from equipment.models import (
 from specimens import services as specimen_services
 from specimens.models import Hold
 from specimens.tests.test_concurrency import HoldFirst as HoldSpecimenFirst
-from specimens.tests.test_concurrency import race
+from specimens.tests.test_concurrency import race, run
 
 from .conftest import ago, make_user, place, register
 
@@ -122,6 +125,56 @@ def test_two_corrections_of_one_entry_leave_one(people, tank, monkeypatch):
     assert codes(second) == {"invalid_transition"}
     assert LN2Entry.objects.filter(corrects=entry).count() == 1
     assert ServiceEvent.objects.count() == 0
+
+
+def test_linked_service_row_stays_visible_if_another_entry_commits_during_the_read(
+    client, people, tank
+):
+    technician = people["technician"]
+    values = {
+        "kind": "repair",
+        "performed_on": timezone.localdate(),
+        "performed_by": technician,
+        "outcome": "completed",
+    }
+    target = ServiceEvent.objects.create(
+        equipment=tank, recorded_by=technician, recorded_at=ago(60), **values
+    )
+    ServiceEvent.objects.bulk_create(
+        ServiceEvent(equipment=tank, recorded_by=technician, **values) for _ in range(49)
+    )
+    bookmark = reverse(
+        "equipment:equipment-detail",
+        args=[tank.pk],
+        query={"service_page": f"event-{target.pk}"},
+        fragment=f"service-{target.pk}",
+    )
+    client.force_login(people["viewer"])
+    outcomes = {}
+
+    def append():
+        return services.record_service_event(actor=technician, equipment_id=tank.pk, **values)
+
+    def append_after_rank_count(execute, sql, params, many, context):
+        result = execute(sql, params, many, context)
+        # Commit on another connection after counting the rows ahead of the target,
+        # before the page's SELECT reads its rows.
+        if (
+            not outcomes
+            and sql.startswith("SELECT COUNT(")
+            and 'FROM "equipment_serviceevent"' in sql
+            and '"performed_on" >' in sql
+        ):
+            writer = run("writer", append, outcomes, {})
+            writer.join(15)
+            assert isinstance(outcomes.get("writer"), ServiceEvent), outcomes
+        return result
+
+    with connection.execute_wrapper(append_after_rank_count):
+        response = client.get(bookmark)
+    assert "writer" in outcomes
+    assert response.status_code == 200
+    assert f'id="service-{target.pk}"'.encode() in response.content
 
 
 def excursion_hold_setup(people, world, tank):

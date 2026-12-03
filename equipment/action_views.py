@@ -38,6 +38,7 @@ from .forms import (
     apply_errors,
     values,
 )
+from .links import service_event_url
 from .models import Equipment, Excursion, LN2Entry, ServiceEvent, TemperatureReading
 from .views import equipment_crumbs, excursion_crumbs, import_crumbs, may_correct
 
@@ -290,6 +291,7 @@ def service_create(request, pk):
         crumbs=equipment_crumbs(equipment, ("Record service event", None)),
         run=run,
         success=lambda e: f"Recorded {e.get_kind_display().lower()} of {equipment.code}.",
+        done_url=lambda e: service_event_url(e.equipment_id, e.pk),
         blocked=RETIRED if equipment.is_retired else "",
         facts=_equipment_facts(equipment),
         notes=(
@@ -332,7 +334,7 @@ def service_correct(request, pk):
             if e.voided
             else f"Corrected the {event.get_kind_display().lower()} of {equipment.code}."
         ),
-        done_url=lambda e: _detail(equipment) + "#service-heading",
+        done_url=lambda e: service_event_url(e.equipment_id, e.pk),
         blocked=blocked,
         facts=(
             ("Equipment", f"{equipment.code} · {equipment.name}"),

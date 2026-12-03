@@ -4,8 +4,10 @@ forms post through the services, attachments download safely, and the readings C
 import csv
 import io
 import re
+from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -257,6 +259,188 @@ def test_readings_are_recorded_and_corrected_by_their_recorder_or_a_manager(clie
     assert "already corrected" in again.content.decode()
 
 
+def service_target(event):
+    return f"?service_page=event-{event.pk}#service-{event.pk}"
+
+
+def service_row_ids(response):
+    assert response.status_code == 200
+    return re.findall(r'<tr id="service-([0-9a-f-]+)"', response.content.decode())
+
+
+@pytest.fixture
+def long_service_history(people, tank, monitor):
+    today = timezone.localdate()
+    recorded_at = ago(60)
+    technician = people["technician"]
+    fields = {
+        "equipment": tank,
+        "kind": "repair",
+        "outcome": "completed",
+        "performed_by": technician,
+        "recorded_by": technician,
+    }
+
+    def entry(number, days_ago=0, *, seconds_later=0, **overrides):
+        return ServiceEvent(
+            id=UUID(int=number),
+            performed_on=today - timedelta(days=days_ago),
+            recorded_at=recorded_at + timedelta(seconds=seconds_later),
+            **(fields | overrides),
+        )
+
+    calibration = {"kind": "calibration", "outcome": "acceptable"}
+    original = entry(49, 1, seconds_later=1, **calibration)
+    corrected = entry(
+        53,
+        3,
+        seconds_later=2,
+        next_due_on=today,
+        corrects=original,
+        correction_reason="Corrected the performed date",
+        **calibration,
+    )
+    mistaken = entry(52, 4)
+    withdrawal = entry(
+        54,
+        4,
+        seconds_later=1,
+        corrects=mistaken,
+        voided=True,
+        correction_reason="Recorded against the wrong asset",
+    )
+    # UUIDs break an exact tie across pages 1 and 2. The corrected and withdrawn entries
+    # are older than the 200-row cutoff of the original detail page.
+    entry(204, equipment=monitor).save()
+    return [
+        *[entry(number) for number in range(48, 0, -1)],
+        original,
+        entry(51, 1),
+        entry(50, 1),
+        *[entry(number, 2) for number in range(203, 54, -1)],
+        corrected,
+        withdrawal,
+        mistaken,
+    ]
+
+
+def test_service_history_pages_include_every_record_in_stable_order(
+    client, people, tank, long_service_history
+):
+    login(client, people["viewer"])
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    expected_ids = [str(row.pk) for row in long_service_history]
+    empty = client.get(detail)
+    assert service_row_ids(empty) == []
+    assert "No service events recorded" in empty.content.decode()
+
+    ServiceEvent.objects.bulk_create(reversed(long_service_history[:50]))
+    boundary = client.get(detail)
+    assert service_row_ids(boundary) == expected_ids[:50]
+    assert 'aria-label="Service events pages"' not in boundary.content.decode()
+
+    long_service_history[50].save()
+    assert service_row_ids(client.get(detail, {"service_page": 2})) == expected_ids[50:51]
+
+    ServiceEvent.objects.bulk_create(reversed(long_service_history[51:]))
+    first = client.get(detail)
+    assert service_row_ids(first) == expected_ids[:50]
+    assert 'href="?service_page=2#service-heading"' in first.content.decode()
+    assert "Service events (203)" in first.content.decode()
+
+    for page in range(2, 6):
+        start = (page - 1) * 50
+        response = client.get(detail, {"service_page": page, "per_page": 10})
+        assert service_row_ids(response) == expected_ids[start : start + 50]
+
+    last = client.get(detail, {"service_page": 5})
+    assert 'href="?service_page=4#service-heading"' in last.content.decode()
+    assert 'name="per_page"' not in last.content.decode()
+    for page, expected in (("invalid", expected_ids[:50]), ("999", expected_ids[200:])):
+        assert service_row_ids(client.get(detail, {"service_page": page})) == expected
+
+
+def test_service_history_links_reach_rows_across_page_boundaries(
+    client, people, tank, long_service_history
+):
+    ServiceEvent.objects.bulk_create(reversed(long_service_history))
+    original = long_service_history[48]
+    first_boundary, second_boundary = long_service_history[49:51]
+    corrected, withdrawal, mistaken = long_service_history[-3:]
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    login(client, people["viewer"])
+
+    first = client.get(detail).content.decode()
+    assert f'{service_target(corrected)}"><time' in first
+    assert f'{service_target(corrected)}">See the correction</a>' in first
+    due = client.get(reverse("equipment:due-list")).content.decode()
+    assert f'href="{detail}{service_target(corrected)}"' in due
+
+    bookmark = detail + service_target(first_boundary)
+    assert service_row_ids(client.get(bookmark))[-1] == str(first_boundary.pk)
+    assert service_row_ids(client.get(detail + service_target(second_boundary)))[0] == str(
+        second_boundary.pk
+    )
+    older_page = client.get(detail + service_target(corrected))
+    assert service_row_ids(older_page) == [str(row.pk) for row in long_service_history[-3:]]
+    assert str(withdrawal.pk) in service_row_ids(client.get(detail + service_target(withdrawal)))
+    older = older_page.content.decode()
+    assert 'href="?service_page=4#service-heading"' in older
+    assert f'{service_target(original)}">the entry of' in older
+    assert f'{service_target(mistaken)}">the entry of' in older
+
+    technician = people["technician"]
+    services.record_service_event(
+        actor=technician,
+        equipment_id=tank.pk,
+        kind="repair",
+        performed_on=long_service_history[0].performed_on,
+        performed_by=technician,
+        outcome="completed",
+    )
+    assert service_row_ids(client.get(bookmark))[0] == str(first_boundary.pk)
+
+
+def test_service_history_target_checks_roles_and_equipment(
+    client, people, tank, monitor, long_service_history
+):
+    event = long_service_history[0]
+    event.save()
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    other_detail = reverse("equipment:equipment-detail", args=[monitor.pk])
+
+    login(client, people["viewer"])
+    for invalid in ("event-", "event-invalid", f"event-{UUID(int=0)}"):
+        assert client.get(detail, {"service_page": invalid}).status_code == 404
+    assert client.get(other_detail + service_target(event)).status_code == 404
+
+    login(client, people["nobody"])
+    assert client.get(detail + service_target(event)).status_code == 403
+    assert client.get(detail, {"service_page": "event-invalid"}).status_code == 403
+
+
+def test_service_correction_returns_to_the_appended_row(client, people, tank, long_service_history):
+    ServiceEvent.objects.bulk_create(reversed(long_service_history))
+    prior_correction = long_service_history[-3]
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    login(client, people["technician"])
+
+    response = client.post(
+        reverse("equipment:service-correct", args=[prior_correction.pk]),
+        {
+            "performed_on": prior_correction.performed_on.isoformat(),
+            "performed_by": people["technician"].pk,
+            "outcome": prior_correction.outcome,
+            "reason": "Add the certificate reference",
+            "reference": "EXAMPLE-CERT-01",
+        },
+        follow=True,
+    )
+    correction = ServiceEvent.objects.get(corrects=prior_correction)
+    assert response.redirect_chain == [(detail + service_target(correction), 302)]
+    assert str(correction.pk) in service_row_ids(response)
+
+
 def test_service_event_attachment_downloads_as_an_attachment(client, people, tank):
     login(client, people["technician"])
     response = client.post(
@@ -272,9 +456,12 @@ def test_service_event_attachment_downloads_as_an_attachment(client, people, tan
     assert response.status_code == 302
     event = ServiceEvent.objects.get()
     assert event.attachment.name == "report.pdf"
-    page = client.get(reverse("equipment:equipment-detail", args=[tank.pk])).content.decode()
+    detail = reverse("equipment:equipment-detail", args=[tank.pk])
+    assert response.url == detail + service_target(event)
+    page = client.get(response.url)
+    assert service_row_ids(page) == [str(event.pk)]
     url = reverse("equipment:attachment", args=["service", event.pk])
-    assert url in page
+    assert url in page.content.decode()
     login(client, people["viewer"])
     download = client.get(url)
     assert download.status_code == 200 and download.content == PDF

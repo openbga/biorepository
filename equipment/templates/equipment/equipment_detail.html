@@ -6,7 +6,7 @@ corrections and withdrawals), the latest LN2 entries and readings, excursions, s
 the audit history. Header actions: Edit and Change status (managers), Record service event
 (operators). Record buttons sit in the card headers of their tables. Context: equipment (annotated
 by queries.with_latest), due_rows [(kind label, event or None)], events (with is_superseded,
-superseded_by, may_correct), event_count, ln2, readings, excursions, status_changes,
+superseded_by, may_correct), ln2, readings, excursions, status_changes,
 open_for_entries, retired_note, toc, history, recent, can_manage, can_operate.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'equipment:equipment-list' as list_url %}{% breadcrumbs section="Equipment" section_url=list_url current=equipment.code %}{% endblock %}
@@ -62,7 +62,7 @@ open_for_entries, retired_note, toc, history, recent, can_manage, can_operate.
         <td>{% due_status event %}</td>
         <td class="vr-nowrap"><time datetime="{{ event.next_due_on|date:'Y-m-d' }}">{{ event.next_due_on|date:"Y-m-d" }}</time></td>
         <td class="text-end vr-id">{{ event|due_days }}</td>
-        <td class="vr-nowrap"><a href="#service-{{ event.pk }}"><time datetime="{{ event.performed_on|date:'Y-m-d' }}">{{ event.performed_on|date:"Y-m-d" }}</time></a></td>
+        <td class="vr-nowrap"><a href="{% service_event_url equipment.pk event.pk %}"><time datetime="{{ event.performed_on|date:'Y-m-d' }}">{{ event.performed_on|date:"Y-m-d" }}</time></a></td>
         <td>{{ event.get_outcome_display }}</td>
         {% else %}
         <td colspan="5" class="vr-muted">No due date recorded</td>
@@ -72,8 +72,8 @@ open_for_entries, retired_note, toc, history, recent, can_manage, can_operate.
   <p class="vr-muted small">The next due date recorded on the latest event of each kind; nothing is computed from an interval.</p>
 {% endpanel %}
 
-{% panel title="Service events" heading_id="service-heading" table=True class="mb-3" %}{% fill count %}{{ event_count }}{% if event_count > events|length %}, latest {{ events|length }} shown{% endif %}{% endfill %}
-  {% list_results items=events empty_title="No service events recorded" empty_body="Record maintenance, calibration, repair, temperature mapping or qualification as it is performed, with its certificate or report." %}
+{% panel title="Service events" heading_id="service-heading" table=True class="mb-3" %}{% fill count %}{{ events.paginator.count }}{% endfill %}
+  {% list_results items=events paginate=False empty_title="No service events recorded" empty_body="Record maintenance, calibration, repair, temperature mapping or qualification as it is performed, with its certificate or report." %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Performed</th><th scope="col">Service</th><th scope="col">Outcome</th><th scope="col">Performed by</th><th scope="col">Reference</th><th scope="col">As found → as left</th><th scope="col">Next due</th><th scope="col">Attachment</th><th scope="col">Entry</th>{% if can_operate %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
     <tbody>{% for e in events %}
@@ -86,14 +86,15 @@ open_for_entries, retired_note, toc, history, recent, can_manage, can_operate.
         <td class="vr-wrap">{% if e.as_found or e.as_left %}{{ e.as_found|default:"—" }} → {{ e.as_left|default:"—" }}{% else %}—{% endif %}</td>
         <td class="vr-nowrap">{% if e.next_due_on %}{{ e.next_due_on|date:"Y-m-d" }}{% else %}—{% endif %}</td>
         <td>{% include "equipment/_attachment.html" with item=e kind="service" %}</td>
-        <td>{% entry_status e %}
-          {% if e.corrects_id %}<span class="d-block small">Replaces <a href="#service-{{ e.corrects_id }}">the entry of {{ e.corrects.performed_on|date:"Y-m-d" }}</a>: {{ e.correction_reason }}</span>{% endif %}
-          {% if e.is_superseded %}<span class="d-block small"><a href="#service-{{ e.superseded_by }}">See the correction</a></span>{% endif %}
+        <td class="vr-wrap">{% entry_status e %}
+          {% if e.corrects_id %}<span class="d-block small">Replaces <a href="{% service_event_url equipment.pk e.corrects_id %}">the entry of {{ e.corrects.performed_on|date:"Y-m-d" }}</a>: {{ e.correction_reason }}</span>{% endif %}
+          {% if e.is_superseded %}<span class="d-block small"><a href="{% service_event_url equipment.pk e.superseded_by %}">See the correction</a></span>{% endif %}
           <span class="d-block vr-muted small">Recorded {{ e.recorded_at|date:"Y-m-d H:i" }} by {{ e.recorded_by|person }}</span></td>
         {% if can_operate %}<td>{% if e.may_correct %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'equipment:service-correct' e.pk %}">Correct</a>{% endif %}</td>{% endif %}
       </tr>{% endfor %}
     </tbody></table></div>
   {% endlist_results %}
+  {% if events.has_other_pages %}{% pagination page_obj=events noun="service events" fixed_per_page=True page_parameter="service_page" anchor="service-heading" %}{% endif %}
 {% endpanel %}
 
 {% if equipment.keeps_ln2_log %}

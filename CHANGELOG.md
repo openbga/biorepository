@@ -8,6 +8,12 @@ The same list is shown in the application under What's new.
 
 ## December 2026 (2026-12-02 to 2026-12-03)
 
+### Medium impact
+
+- **Changed:** Browse the full service history for equipment (2026-12-03, Equipment)
+
+  Open Service events on an equipment record to browse older maintenance, calibration and repair entries. Select Last performed on a due date to see the event that set it, or follow a correction back to the original entry.
+
 ### Low impact
 
 - **Fixed:** Keep your filters when a quality CSV exceeds the row limit (2026-12-03, Quality)

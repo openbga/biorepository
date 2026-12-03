@@ -90,7 +90,7 @@
         },
         {
           "label": "Last performed",
-          "description": "The date of the event carrying the due date."
+          "description": "Select this date to open the service event that set the due date, on its page in the equipment record."
         },
         {
           "label": "Outcome",
