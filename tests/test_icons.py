@@ -39,8 +39,9 @@ def symbols():
 
 def scripts():
     for path in sorted(ROOT.glob("**/static/**/*.js")):
-        if not {".venv", ".local", "vendor", "staticfiles", "node_modules"} & set(path.parts):
-            yield path.relative_to(ROOT).as_posix(), path.read_text()
+        relative = path.relative_to(ROOT)
+        if not {".venv", ".local", "vendor", "staticfiles", "node_modules"} & set(relative.parts):
+            yield relative.as_posix(), path.read_text()
 
 
 def test_templates_draw_no_svg_of_their_own():

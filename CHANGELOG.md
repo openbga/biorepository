@@ -6,6 +6,14 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
+## December 2026 (2026-12-02)
+
+### Low impact
+
+- **Fixed:** Retry a CSV download from Disposal requests or Specimen imports (2026-12-02, Specimens)
+
+  If more than 10,000 rows match when you select Export CSV, the register reopens with your filters and sort order. Narrow the selection there and try again.
+
 ## November 2026 (2026-11-13 to 2026-11-22)
 
 ### High impact

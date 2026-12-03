@@ -138,7 +138,10 @@ def export_disposals(*, actor, params):
     count = 0
     for row in rows[: MAX_ROWS + 1].iterator(chunk_size=100):
         if count == MAX_ROWS:
-            raise ValidationError(f"Narrow the filters to {MAX_ROWS:,} disposal requests or fewer.")
+            raise ValidationError(
+                f"Narrow the filters to {MAX_ROWS:,} disposal requests or fewer.",
+                code="export_limit",
+            )
         decision = getattr(row, "decision", None)
         state = request_state(row, row.specimen, row.specimen.occupancy)
         values = (
@@ -173,7 +176,9 @@ def export_imports(*, actor, params):
 
     batches = list(rows[: MAX_ROWS + 1])
     if len(batches) > MAX_ROWS:
-        raise ValidationError(f"Narrow the filters to {MAX_ROWS:,} imports or fewer.")
+        raise ValidationError(
+            f"Narrow the filters to {MAX_ROWS:,} imports or fewer.", code="export_limit"
+        )
     now = timezone.now()
     content = _csv(
         ("Import", "State", "Rows", "Errors", "Validated by", "Validated"),

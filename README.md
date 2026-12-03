@@ -47,7 +47,8 @@ compliance or accreditation.
   They can download the specimen import register to review file states and validation counts.
   Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
   selected order and show the row limit when staff need to narrow their filters. The audit
-  trail records the number of data rows in each download.
+  trail records the number of data rows in each download. If a disposal request or specimen import
+  selection grows past the limit, the register reopens with the same filters and sort order.
 - **Equipment:** a register of the tanks, freezers, monitors and supply dewars that hold or watch
   the specimens, tied to their storage units; service events (maintenance, calibration, repair,
   mapping, qualification) with due dates the repository enters; an LN2 level and fill log;

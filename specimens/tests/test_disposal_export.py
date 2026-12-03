@@ -3,6 +3,7 @@
 import csv
 import io
 from datetime import UTC
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.urls import reverse
@@ -167,7 +168,7 @@ def test_access_and_invalid_selections_leave_no_export_record(client, people):
         {"awaiting_me": "on"},
     ):
         response = client.get(url, params)
-        assert response.status_code in (400, 403)
+        assert response.status_code == 400
         assert "Content-Disposition" not in response
     # A bookmarked approver queue opened by a viewer must not offer a wider download.
     register = client.get(reverse("specimens:disposal-list"), {"awaiting_me": "on"})
@@ -177,19 +178,49 @@ def test_access_and_invalid_selections_leave_no_export_record(client, people):
     assert not AuditEvent.objects.filter(action="specimens.export").exists()
 
 
-def test_download_refuses_over_limit_and_accepts_exact_limit(client, people, world, monkeypatch):
+def test_saved_download_returns_to_register_when_disposal_selection_grows(
+    client, people, world, monkeypatch
+):
     tech = people["technician"]
     selected = ask_disposal(tech, register(tech, world))
-    ask_disposal(tech, register(tech, world))
-    client.force_login(people["viewer"])
+    manager = people["manager"]
+    ask_disposal(manager, register(manager, world))
+    client.force_login(tech)
     monkeypatch.setattr(exports, "MAX_ROWS", 1)
 
-    response = client.get(reverse("specimens:disposal-export"), {"page": 2})
-    assert response.status_code == 400
-    assert "Content-Disposition" not in response
+    register_url = reverse("specimens:disposal-list")
+    params = {"q": "vp-", "state": "pending", "mine": "True", "sort": "-specimen"}
+    page = client.get(register_url, params)
+    assert [request.pk for request in page.context["page_obj"]] == [selected.pk]
+    saved_link = page.context["export_url"]
+    added = ask_disposal(tech, register(tech, world))
+
+    refused = client.get(f"{saved_link}&page=2&per_page=50")
+    assert refused.status_code == 302
+    assert "Content-Disposition" not in refused
+    target = urlsplit(refused.url)
+    assert target.path == register_url
+    assert parse_qs(target.query) == {name: [value] for name, value in params.items()}
+
+    returned = client.get(refused.url)
+    assert returned.status_code == 200
+    assert [request.pk for request in returned.context["page_obj"]] == [added.pk, selected.pk]
+    assert b"The row limit is 1." in returned.content
+    assert b"Narrow the filters to 1 disposal requests or fewer." in returned.content
+    assert not returned.context["export_url"]
     assert not OutputRecord.objects.exists()
     assert not AuditEvent.objects.filter(action="specimens.export").exists()
 
-    rows = download(client, {"q": selected.specimen.accession})
-    assert [row["Specimen"] for row in rows] == [selected.specimen.accession]
-    assert OutputRecord.objects.get().count == 1
+    accession = selected.specimen.accession
+    retry = client.get(register_url, {**params, "q": accession})
+    rows = download(client, url=retry.context["export_url"])
+    assert [row["Specimen"] for row in rows] == [accession]
+    output = OutputRecord.objects.get()
+    assert output.actor == tech and output.count == 1
+    assert output.details == {
+        "list": "disposal",
+        "filters": {"q": accession, "state": "pending", "mine": True},
+        "sort": "-specimen",
+    }
+    event = AuditEvent.objects.get(action="specimens.export")
+    assert event.object_id == str(output.pk) and event.after == {"count": 1, **output.details}

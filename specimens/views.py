@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
-from core.grids import GridRequest, active_filters
+from core.grids import GridRequest, active_filters, export_error_response
 from core.models import AuditEvent
 from storage import pathbar
 from storage import queries as storage_queries
@@ -548,9 +548,7 @@ def disposal_export(request):
     try:
         content = exports.export_disposals(actor=request.user, params=request.GET)
     except ValidationError as exc:
-        return HttpResponseBadRequest(
-            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
-        )
+        return export_error_response(request, exc, list_route="specimens:disposal-list")
     return _csv(content, "disposal-requests.csv")
 
 
@@ -681,9 +679,7 @@ def import_export(request):
     try:
         content = exports.export_imports(actor=request.user, params=request.GET)
     except ValidationError as exc:
-        return HttpResponseBadRequest(
-            " ".join(exc.messages), content_type="text/plain; charset=utf-8"
-        )
+        return export_error_response(request, exc, list_route="specimens:import-list")
     return _csv(content, "specimen-imports.csv")
 
 
