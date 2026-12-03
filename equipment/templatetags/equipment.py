@@ -3,9 +3,11 @@
 from django import template
 
 from equipment import queries
+from equipment.links import service_event_url
 from equipment.models import Equipment, Excursion, ReadingImport
 
 register = template.Library()
+register.simple_tag(service_event_url)
 
 EQUIPMENT_TONES = {
     Equipment.Status.IN_SERVICE: "success",

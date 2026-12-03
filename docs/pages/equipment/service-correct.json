@@ -60,7 +60,7 @@
     {
       "title": "Saving",
       "paragraphs": [
-        "Submitting with no value changed and no new file is refused with Nothing to correct. A correction takes effect for the due dates at once: the current due date comes from the latest effective event, so a corrected or withdrawn event changes what Maintenance due shows. Correct and the original, with its reason, both remain in the equipment record and in the audit trail."
+        "Submitting with no value changed and no new file is refused with Nothing to correct. A correction takes effect for the due dates at once: the current due date comes from the latest effective event, so a corrected or withdrawn event changes what Maintenance due shows. After saving, the equipment record opens at the correction or withdrawal. It links back to the original. Both entries and the reason remain on record."
       ]
     }
   ],

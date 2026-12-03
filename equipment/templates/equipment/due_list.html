@@ -28,7 +28,7 @@
           <td>{{ row.get_kind_display }}</td>
           <td class="vr-nowrap"><time datetime="{{ row.next_due_on|date:'Y-m-d' }}">{{ row.next_due_on|date:"Y-m-d" }}</time></td>
           <td class="text-end vr-id">{{ row|due_days }}</td>
-          <td class="vr-nowrap"><time datetime="{{ row.performed_on|date:'Y-m-d' }}">{{ row.performed_on|date:"Y-m-d" }}</time></td>
+          <td class="vr-nowrap"><a href="{% service_event_url row.equipment_id row.pk %}"><time datetime="{{ row.performed_on|date:'Y-m-d' }}">{{ row.performed_on|date:"Y-m-d" }}</time></a></td>
           <td>{{ row.get_outcome_display }}</td>
           <td>{{ row.equipment.name }}</td>
           {% if can_operate %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'equipment:service-create' row.equipment_id %}?kind={{ row.kind }}">Record {{ row.get_kind_display|lower }}</a></td>{% endif %}

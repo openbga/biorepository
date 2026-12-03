@@ -312,7 +312,9 @@ the outcome, who did the work (staff or an outside provider), the reference devi
 used, the findings as found and as left, an attachment and the next due date, which the repository
 types. The due list shows the latest event per equipment and kind against that date, as overdue or
 coming up; the dashboard counts both. A date is a date the repository entered, not a schedule the
-product imposes.
+product imposes. Select Last performed to open the event behind a due date. The equipment record
+shows the full service log in pages of 50, newest performed date first. A correction or
+withdrawal links back to its original entry, including when the two appear on different pages.
 
 **LN2 log.** A level check records one level; a fill records the level before and after, the amount
 added, the supply dewar and the delivery reference. Levels and amounts are exact decimals with

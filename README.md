@@ -51,7 +51,8 @@ compliance or accreditation.
   selection grows past the limit, the register reopens with the same filters and sort order.
 - **Equipment:** a register of the tanks, freezers, monitors and supply dewars that hold or watch
   the specimens, tied to their storage units; service events (maintenance, calibration, repair,
-  mapping, qualification) with due dates the repository enters; an LN2 level and fill log;
+  mapping, qualification) with a complete service history and links from due dates to the events
+  that set them; an LN2 level and fill log;
   temperature readings entered or imported from CSV; and temperature excursions reviewed by a
   second person, with the specimens that were in the unit captured when one is closed. Operators
   can select affected specimens and place manual holds with a reason. Staff can filter and export
