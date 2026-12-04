@@ -46,6 +46,7 @@ compliance or accreditation.
   review collection and processing times for each row before registration. They can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
   They can download the specimen import register to review file states and validation counts.
+  Specimen and temperature-reading CSVs flag local times that repeat or are skipped when clocks change.
   Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
   selected order and show the row limit when staff need to narrow their filters. The audit
   trail records the number of data rows in each download. If a disposal request or specimen import

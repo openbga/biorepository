@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import override_settings
 from django.utils import timezone
 
 from core.models import AuditEvent
@@ -140,6 +141,49 @@ def test_naive_times_are_read_in_the_deployment_time_zone(people, world):
     expected = datetime(2026, 1, 1, 9, 0, tzinfo=ZoneInfo(settings.TIME_ZONE))
     assert Specimen.objects.get().collected_at == expected
     assert Specimen.objects.get().collected_at.astimezone(UTC).utcoffset() == timedelta(0)
+
+
+@override_settings(TIME_ZONE="America/New_York")
+def test_clock_change_errors_name_every_affected_specimen_time(people, world):
+    actor = people["technician"]
+    skipped = "2024-03-10T02:30:00"
+    repeated = "2024-11-03T01:30:00"
+    with timezone.override("UTC"):
+        batch = validate(
+            actor,
+            GOOD,
+            f"GAP,PLASMA,CRYOVIAL-2ML,1,mL,{skipped},{skipped},{skipped},,,,,0",
+            f"FOLD,PLASMA,CRYOVIAL-2ML,1,mL,{repeated},{repeated},{repeated},,,,,0",
+        )
+    assert {(e["line"], e["column"]) for e in batch.errors} == {
+        (line, column)
+        for line in (3, 4)
+        for column in ("collected_at", "processing_started_at", "processing_completed_at")
+    }
+    for error in batch.errors:
+        assert "America/New_York" in error["message"] and "UTC offset" in error["message"]
+        assert ("skipped" if error["line"] == 3 else "twice") in error["message"]
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, batch)
+    assert codes(exc.value) == {"invalid_import"}
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
+@override_settings(TIME_ZONE="America/New_York")
+def test_clock_change_offsets_keep_exact_specimen_times_at_commit(people, world):
+    actor = people["technician"]
+    with timezone.override("UTC"):
+        batch = validate(
+            actor,
+            "FOLD,PLASMA,CRYOVIAL-2ML,1,mL,2024-11-03T00:30:00,"
+            "2024-11-03T01:30:00.123456-04:00,2024-11-03T01:30:00.123456-05:00,,,,,0",
+        )
+    assert batch.errors == []
+    commit(actor, batch)
+    specimen = Specimen.objects.get()
+    assert specimen.collected_at == datetime(2024, 11, 3, 4, 30, tzinfo=UTC)
+    assert specimen.processing_started_at == datetime(2024, 11, 3, 5, 30, 0, 123456, tzinfo=UTC)
+    assert specimen.processing_completed_at == datetime(2024, 11, 3, 6, 30, 0, 123456, tzinfo=UTC)
 
 
 def test_viewers_cannot_validate_or_commit(people, world):

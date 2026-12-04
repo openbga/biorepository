@@ -132,6 +132,8 @@ Acceptance outcomes:
     all files matching their search, in the selected order. Each validation has its own row.
     The row preview shows collection, processing start and processing completion in repository
     time, including each recorded second, fractional second and UTC offset.
+    Specimen and temperature-reading CSV validation flags offset-free times that repeat or
+    do not occur in the deployment time zone. Explicit offsets identify the recorded instant.
     From a committed import, they can preview and download labels for every registered specimen
     in file order, in groups of up to 200 per PDF.
 11. Lists filter, sort, paginate and export to CSV. Storage, specimen, distribution, equipment and quality

@@ -19,7 +19,7 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required.
       <li>One row per specimen. Required: {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
       <li><code>row_key</code> is your own reference for the row (up to 40 characters, unique in the file). The system assigns the specimen ID.</li>
       <li>Types, containers, units, participants and collections are given by their catalogue codes. Unit codes keep their case (mL).</li>
-      <li><code>quantity</code> is an exact decimal in that unit. Times are ISO 8601, for example 2026-11-01T09:30:00-05:00; a time without an offset is read in repository time.</li>
+      <li><code>quantity</code> is an exact decimal in that unit. Times are ISO 8601, for example 2026-11-01T09:30:00-05:00. Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record.</li>
       <li><code>participant_code</code> is a coded identifier only, never a name or record number.</li>
       <li><code>box_code</code> and <code>position_label</code> together store the specimen in a free position; leave both blank to register it unplaced.</li>
       <li><code>baseline_thaws</code> is the number of thaws before registration; leave it blank if unknown.</li>

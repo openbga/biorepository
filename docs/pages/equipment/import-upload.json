@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "Checking records nothing.",
-    "A time without an offset is read in the repository's time zone.",
+    "Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record.",
     "Equipment and monitors are given by asset ID and must be registered and not retired."
   ],
   "sections": [
@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "measured_at",
-          "description": "Required. ISO 8601 date and time, for example 2026-11-12T08:30. Without an offset the time is read in the repository's time zone. Not in the future."
+          "description": "Required. ISO 8601 date and time, for example 2026-11-12T08:30. Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record. The measurement cannot be in the future."
         },
         {
           "label": "temperature_c",
@@ -94,6 +94,8 @@
     "equipment/forms.py",
     "equipment/services.py",
     "equipment/templates/equipment/form.html",
-    "equipment/templates/equipment/import_detail.html"
+    "equipment/templates/equipment/import_detail.html",
+    "core/timezones.py",
+    "equipment/tests/test_services.py"
   ]
 }

@@ -15,8 +15,10 @@ does not make a repository compliant, accredited or certified.
 ## Time zones
 
 Times are interpreted in the configured deployment `TIME_ZONE` and stored with time zone support.
-Naive form timestamps and CSV times without an offset use `TIME_ZONE`; explicit UTC offsets keep
-their instant. `Repository.timezone` is a recorded setup copy, not a parsing override;
+CSV times without an offset use `TIME_ZONE`. Specimen and temperature-reading imports flag a
+row if the local time repeats or falls in a skipped interval. Staff can supply the recorded
+UTC offset for a repeated time or check a skipped time against the source. An explicit offset
+identifies the instant. `Repository.timezone` is a recorded setup copy, not a parsing override;
 `setup_repository --sync-timezone` aligns it with the setting.
 
 ## Setup, roles and the repository record
