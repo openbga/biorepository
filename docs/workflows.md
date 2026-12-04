@@ -153,6 +153,12 @@ processing cannot start before collection or finish before it started, and the r
 precede collection or the completion of processing. The registering person is the first custodian.
 Registration is also how a received specimen enters the system unplaced, to wait for a position.
 
+**Correcting times.** Admin and manager open **Correct specimen** from the record. The collection
+and processing fields show repository-local times with their full stored precision and numeric UTC
+offsets. Enter up to six digits after the decimal point for fractional seconds. Use an explicit
+offset for a local time that occurred twice. An unambiguous repository-local time can be entered
+without an offset. Enter a reason to keep with the earlier and new values in the history.
+
 **Amounts.** The amount on hand is a ledger of additions and removals, never an edited number.
 Entries are the initial amount, consumption (material used or lost, only while the specimen is in
 hand), derivation into children, a manager's signed adjustment, a reversal and the final disposal

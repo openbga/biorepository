@@ -5,7 +5,6 @@ specimens.queries / services / importing / exports / labels and showing their er
 is enforced again by those modules. Action forms live in specimens.action_views.
 """
 
-from datetime import datetime
 from urllib.parse import urlencode
 
 from django.apps import apps
@@ -21,6 +20,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
 from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
+from core.timezones import format_recorded_time
 from storage import pathbar
 from storage import queries as storage_queries
 from storage.forms import apply_errors
@@ -363,21 +363,6 @@ def distribution_links(specimen):
     return links
 
 
-def _display_time(value, zone=None):
-    """Display a stored datetime or a validated CSV timestamp without rounding."""
-    if not value:
-        return None
-    try:
-        recorded = value if isinstance(value, datetime) else datetime.fromisoformat(value)
-        local = timezone.localtime(recorded, zone)
-    except TypeError, ValueError:
-        return None
-    except OverflowError:
-        # At the edge of the calendar, keep the recorded offset if local time is out of range.
-        local = recorded
-    return local.isoformat(sep=" ")
-
-
 def _custody_roots(custody):
     """Mark each custody event with the kind of the event its correction chain starts from."""
     by_pk = {event.pk: event for event in custody}
@@ -475,9 +460,9 @@ def specimen_detail(request, pk):
         {
             "page_title": specimen.accession,
             "specimen": specimen,
-            "collected_time": _display_time(specimen.collected_at, zone),
-            "processing_start": _display_time(specimen.processing_started_at, zone),
-            "processing_end": _display_time(specimen.processing_completed_at, zone),
+            "collected_time": format_recorded_time(specimen.collected_at, zone),
+            "processing_start": format_recorded_time(specimen.processing_started_at, zone),
+            "processing_end": format_recorded_time(specimen.processing_completed_at, zone),
             "location": location,
             "storage_path": _storage_path(user, specimen, location, checkout),
             "out_of_storage": {"duration": queries.format_duration(timeout.total)}
@@ -771,9 +756,9 @@ def import_detail(request, pk):
                     dict(
                         row,
                         times=(
-                            _display_time(row.get("collected_at")),
-                            _display_time(row.get("processing_started_at")),
-                            _display_time(row.get("processing_completed_at")),
+                            format_recorded_time(row.get("collected_at")),
+                            format_recorded_time(row.get("processing_started_at")),
+                            format_recorded_time(row.get("processing_completed_at")),
                         ),
                     )
                     for row in batch.normalized_rows

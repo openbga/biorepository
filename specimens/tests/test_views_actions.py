@@ -1,5 +1,7 @@
 """Specimen action forms and the derivation entry grid, through the views (synthetic data only)."""
 
+import re
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
@@ -7,6 +9,7 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
+from core.models import AuditEvent
 from specimens import services
 from specimens.models import (
     CustodyEvent,
@@ -549,25 +552,75 @@ def test_decision_choices_offer_only_what_the_user_may_take(client, people, thin
     assert client.get(url).status_code == 403
 
 
-def test_correct_specimen_sends_only_changed_fields(client, people, world):
-    tech, manager = people["technician"], people["manager"]
-    specimen = register(tech, world)
-    client.force_login(manager)
-    url = reverse("specimens:correct", args=[specimen.pk])
-    page = client.get(url)
+@pytest.fixture
+def specimen_to_correct(client, people, world, settings):
+    settings.TIME_ZONE = "America/New_York"
+    specimen = register(
+        people["technician"],
+        world,
+        collected_at=datetime.fromisoformat("2025-11-02T04:15:00.000009Z"),
+        processing_started_at=datetime.fromisoformat("2025-11-02T05:30:05.012345Z"),
+        processing_completed_at=datetime.fromisoformat("2025-11-02T06:30:05.012345Z"),
+    )
+    client.force_login(people["manager"])
+    return specimen
+
+
+def correction_timestamps(page):
+    return dict(
+        re.findall(
+            r'<input type="text" name="((?:collected|processing_started|processing_completed)_at)"'
+            r'(?: value="([^"]*)")?',
+            page.content.decode(),
+        )
+    )
+
+
+def correction_data(page):
+    hidden = dict(
+        re.findall(
+            r'<input type="hidden" name="(expected_revision|time_format)" value="([^"]*)"',
+            page.content.decode(),
+        )
+    )
+    assert hidden.keys() == {"expected_revision", "time_format"}
+    assert hidden["time_format"] == "iso8601"
     form = page.context["form"]
-    data = {
-        name: (stamp(value) if hasattr(value, "tzinfo") else value or "")
-        for name, value in form.initial.items()
+    choices = {
+        name: form[name].value() or ""
+        for name in ("specimen_type", "container_type", "participant", "collection")
     }
-    unchanged = client.post(url, {**data, "reason": "Check"})
-    assert unchanged.status_code == 422
-    assert "unchanged" in unchanged.content.decode()
+    return {**choices, **hidden, **correction_timestamps(page)}
+
+
+def test_correct_specimen_sends_only_changed_fields(client, world, specimen_to_correct):
+    specimen = specimen_to_correct
+    url = reverse("specimens:correct", args=[specimen.pk])
+    with timezone.override("UTC"):
+        page = client.get(url)
+    assert page.status_code == 200
+    rendered = correction_timestamps(page)
+    assert rendered == {
+        "collected_at": "2025-11-02T00:15:00.000009-04:00",
+        "processing_started_at": "2025-11-02T01:30:05.012345-04:00",
+        "processing_completed_at": "2025-11-02T01:30:05.012345-05:00",
+    }
+    recorded = {name: getattr(specimen, name) for name in rendered}
+    data = correction_data(page)
+    revision = specimen.revision
+    for timestamps in (rendered, {name: value.isoformat() for name, value in recorded.items()}):
+        unchanged = client.post(url, {**data, **timestamps, "reason": "Check"})
+        assert unchanged.status_code == 422
+        assert "unchanged" in unchanged.content.decode()
+        assert correction_timestamps(unchanged) == timestamps
+    specimen.refresh_from_db()
+    assert specimen.revision == revision
+    assert not specimen.corrections.exists()
+
     response = client.post(
         url,
         {
             **data,
-            "container_type": world.cryovial.pk,
             "specimen_type": world.serum.pk,
             "reason": "Mislabelled at receipt",
         },
@@ -575,5 +628,120 @@ def test_correct_specimen_sends_only_changed_fields(client, people, world):
     assert response.status_code == 302
     specimen.refresh_from_db()
     assert specimen.specimen_type == world.serum
+    assert {name: getattr(specimen, name) for name in recorded} == recorded
     correction = specimen.corrections.get()
     assert set(correction.after) == {"specimen_type"}
+
+
+def test_correct_specimen_keeps_entered_timestamps_and_records_subsecond_change(
+    client, people, specimen_to_correct
+):
+    specimen = specimen_to_correct
+    url = reverse("specimens:correct", args=[specimen.pk])
+    page = client.get(url)
+    data = correction_data(page)
+    field = "processing_completed_at"
+    previous = specimen.processing_completed_at
+    revision = specimen.revision
+    entered = "2025-11-02T01:30:05.012346-05:00"
+    reason = "Correct recorded precision"
+    for name, invalid in (
+        (field, "2025-11-02T01:30:05.012346"),  # Repeated wall time without an offset.
+        ("collected_at", "2025-03-09T02:15:07.000009"),  # Skipped wall time.
+        (field, "2025-11-02T01:30:05.0123467-05:00"),  # Finer than stored precision.
+    ):
+        response = client.post(url, {**data, name: invalid, "reason": reason})
+        assert response.status_code == 422
+        assert set(response.context["form"].errors) == {name}
+        assert correction_timestamps(response) == {**correction_timestamps(page), name: invalid}
+
+    response = client.post(url, {**data, field: entered, "reason": ""})
+    assert response.status_code == 422
+    assert set(response.context["form"].errors) == {"reason"}
+    assert correction_timestamps(response) == {**correction_timestamps(page), field: entered}
+    specimen.refresh_from_db()
+    assert specimen.revision == revision
+    assert not specimen.corrections.exists()
+
+    response = client.post(url, {**correction_data(response), "reason": reason})
+    assert response.status_code == 302
+    specimen.refresh_from_db()
+    assert specimen.processing_completed_at == datetime.fromisoformat(entered)
+    correction = specimen.corrections.get()
+    assert correction.actor == people["manager"]
+    assert correction.reason == reason
+    assert set(correction.before) == {field}
+    assert set(correction.after) == {field}
+    assert datetime.fromisoformat(correction.before[field]) == previous
+    assert datetime.fromisoformat(correction.after[field]) == specimen.processing_completed_at
+    audit = AuditEvent.objects.get(
+        action="specimens.specimen_corrected", object_id=str(specimen.pk)
+    )
+    assert audit.before == correction.before
+    assert audit.after == {**correction.after, "correction": str(correction.pk)}
+
+
+def test_correct_specimen_accepts_local_time_without_fractions_and_clears_optional_times(
+    client, specimen_to_correct
+):
+    specimen = specimen_to_correct
+    url = reverse("specimens:correct", args=[specimen.pk])
+    data = correction_data(client.get(url))
+    with timezone.override("UTC"):
+        response = client.post(
+            url,
+            {
+                **data,
+                "collected_at": "2025-11-02T00:15",
+                "processing_started_at": "",
+                "processing_completed_at": "",
+                "reason": "Reconcile source record",
+            },
+        )
+    assert response.status_code == 302
+    specimen.refresh_from_db()
+    assert specimen.collected_at == datetime.fromisoformat("2025-11-02T04:15:00Z")
+    assert specimen.processing_started_at is None
+    assert specimen.processing_completed_at is None
+    correction = specimen.corrections.get()
+    assert correction.after["processing_started_at"] is None
+    assert correction.after["processing_completed_at"] is None
+    assert correction_timestamps(client.get(url)) == {
+        "collected_at": "2025-11-02T00:15:00-04:00",
+        "processing_started_at": "",
+        "processing_completed_at": "",
+    }
+
+
+@pytest.mark.parametrize("retry", [False, True], ids=["direct", "validation-retry"])
+def test_correct_specimen_preserves_exact_times_from_a_predeployment_form(
+    client, world, specimen_to_correct, retry
+):
+    specimen = specimen_to_correct
+    url = reverse("specimens:correct", args=[specimen.pk])
+    page = client.get(url)
+    rendered = correction_timestamps(page)
+    recorded = {name: getattr(specimen, name) for name in rendered}
+    data = correction_data(page)
+    del data["time_format"]
+    data.update(
+        specimen_type=world.serum.pk,
+        collected_at="2025-11-02T00:15",
+        processing_started_at="2025-11-02T01:30:05",
+        processing_completed_at="2025-11-02T01:30:05",
+    )
+    if retry:
+        invalid = client.post(url, {**data, "reason": ""})
+        assert invalid.status_code == 422
+        assert set(invalid.context["form"].errors) == {"reason"}
+        assert correction_timestamps(invalid) == rendered
+        data = correction_data(invalid)
+        assert data["specimen_type"] == str(world.serum.pk)
+        assert not specimen.corrections.exists()
+
+    response = client.post(url, {**data, "reason": "Mislabelled at receipt"})
+    assert response.status_code == 302
+    specimen.refresh_from_db()
+    assert specimen.specimen_type == world.serum
+    assert {name: getattr(specimen, name) for name in recorded} == recorded
+    assert set(specimen.corrections.get().after) == {"specimen_type"}
