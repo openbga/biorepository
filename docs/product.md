@@ -112,7 +112,8 @@ Acceptance outcomes:
    version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection
-   are recorded.
+   are recorded. The specimen record shows collection and processing times in repository time,
+   including seconds, any fractional seconds and the UTC offset for each instant.
 4. Labels print as a PDF with a barcode; scanning or typing an ID in the top bar opens the record.
 5. A specimen is placed in a free position. Two people cannot store into the same position.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a

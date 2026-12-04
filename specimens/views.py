@@ -363,6 +363,21 @@ def distribution_links(specimen):
     return links
 
 
+def _display_time(value, zone=None):
+    """Display a stored datetime or a validated CSV timestamp without rounding."""
+    if not value:
+        return None
+    try:
+        recorded = value if isinstance(value, datetime) else datetime.fromisoformat(value)
+        local = timezone.localtime(recorded, zone)
+    except TypeError, ValueError:
+        return None
+    except OverflowError:
+        # At the edge of the calendar, keep the recorded offset if local time is out of range.
+        local = recorded
+    return local.isoformat(sep=" ")
+
+
 def _custody_roots(custody):
     """Mark each custody event with the kind of the event its correction chain starts from."""
     by_pk = {event.pk: event for event in custody}
@@ -394,6 +409,7 @@ def specimen_detail(request, pk):
         pk=pk,
     )
     user = request.user
+    zone = timezone.get_default_timezone()
     occupancy = specimen.occupancy
     location = queries.locations_for(actor=user, specimens=[specimen]).get(specimen.pk)
     ledger = list(
@@ -459,6 +475,9 @@ def specimen_detail(request, pk):
         {
             "page_title": specimen.accession,
             "specimen": specimen,
+            "collected_time": _display_time(specimen.collected_at, zone),
+            "processing_start": _display_time(specimen.processing_started_at, zone),
+            "processing_end": _display_time(specimen.processing_completed_at, zone),
             "location": location,
             "storage_path": _storage_path(user, specimen, location, checkout),
             "out_of_storage": {"duration": queries.format_duration(timeout.total)}
@@ -632,21 +651,6 @@ def disposal_detail(request, pk):
 # --- imports --------------------------------------------------------------------------------
 
 
-def _preview_time(value):
-    """Show the validated instant in repository time, with its offset and full precision."""
-    if not value:
-        return None
-    try:
-        recorded = datetime.fromisoformat(value)
-        local = timezone.localtime(recorded)
-    except TypeError, ValueError:
-        return None
-    except OverflowError:
-        # At the edge of the calendar, keep the recorded offset if local time is out of range.
-        local = recorded
-    return local.isoformat(sep=" ")
-
-
 @staff_role_required(*OPERATE)
 def import_list(request):
     try:
@@ -767,9 +771,9 @@ def import_detail(request, pk):
                     dict(
                         row,
                         times=(
-                            _preview_time(row.get("collected_at")),
-                            _preview_time(row.get("processing_started_at")),
-                            _preview_time(row.get("processing_completed_at")),
+                            _display_time(row.get("collected_at")),
+                            _display_time(row.get("processing_started_at")),
+                            _display_time(row.get("processing_completed_at")),
                         ),
                     )
                     for row in batch.normalized_rows
