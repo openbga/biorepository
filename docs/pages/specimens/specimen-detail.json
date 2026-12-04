@@ -122,7 +122,7 @@
       "paragraphs": [
         "A distributed specimen was sent out of the repository in a shipment. Until its return is recorded (by the distribution workflow) it has no amount on hand, no position and no custodian, and every physical action (place, relocate, check-out, check-in, transfer, aliquots, consumption, adjustment, reversal, observed thaw and disposal) shows disabled with the reason. Holds, record corrections and corrections of custody and thaw records remain possible. After the return the specimen is in hand of the staff member who received it, like a check-out, until Record check-in stores it.",
         "Amount on hand is the balance of the amount ledger; it changes only when a ledger entry is added, never by editing the number. Amounts are exact decimals with their unit, and the Initial amount is the first ledger entry.",
-        "Participant is a code only. Derived from links an aliquot or derivative to its parent and says which kind it is; primary specimens show their kind (Primary) and no parent. Processing shows the start and, when recorded, the finish of processing.",
+        "Participant is a code only. Derived from links an aliquot or derivative to its parent and says which kind it is; primary specimens show their kind (Primary) and no parent.",
         "Time out of storage is computed from the custody events: the sum of every period in hand outside storage, from each check-out or return to its check-in (or to dispatch or disposal), and the period still open is counted up to now and marked running. Time away lists each period from dispatch to return (running while it is still away) with where it was sent; that time was outside the repository's custody and is not counted in time out of storage. It is never typed in. Registration to first storage appears when it applies and counts how long the specimen waited for its first placement, running while it is not yet stored.",
         "Thaws counts observed thaws and the thaws a recipient reported for time away. A check-out is not counted as a thaw. When a recipient did not report thaws, the header shows “At least n” and Time away explains it, with the dates of that period. If the thaw history before registration is unknown it says “Unknown before registration” and how many thaws were recorded here (including those inherited from parents); the unknown part is never guessed or counted as zero.",
         "Temperature excursions links to the equipment excursion list filtered to this specimen ID: the excursions that recorded it as affected. An excursion records the specimens stored in its storage unit when it is closed, so an open excursion is not listed yet.",
@@ -139,7 +139,11 @@
         },
         {
           "label": "Collected",
-          "description": "When the specimen was collected, in repository time."
+          "description": "When the specimen was collected. Collection and processing times use repository time with seconds, any fractional seconds and the UTC offset. The offset distinguishes repeated local times when clocks go back. If the local date falls outside the supported calendar, the record shows UTC."
+        },
+        {
+          "label": "Processing",
+          "description": "Start and finish in repository time. If only the start was recorded, it appears with “to not recorded”. If neither was recorded, this field shows “Not recorded”."
         },
         {
           "label": "Registered",

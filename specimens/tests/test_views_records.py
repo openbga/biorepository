@@ -7,7 +7,7 @@ level. All data is synthetic.
 import csv
 import io
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
 
@@ -133,6 +133,47 @@ def test_viewer_sees_no_action_controls(client, people, specimens):
     assert "Print label" in page
     assert "Record check-out" not in page and "Request disposal" not in page
     assert "Register specimen" not in html(client.get(reverse("specimens:specimen-list")))
+
+
+@pytest.mark.parametrize(
+    ("started", "completed", "processing_text"),
+    [
+        (
+            "2025-11-02T05:30:05.012345Z",
+            "2025-11-02T06:30:05.012345Z",
+            "2025-11-02 01:30:05.012345-04:00 to 2025-11-02 01:30:05.012345-05:00",
+        ),
+        ("2025-11-02T05:30:05Z", None, "2025-11-02 01:30:05-04:00 to not recorded"),
+        (None, None, "Not recorded"),
+    ],
+)
+def test_record_shows_exact_collection_and_processing_times(
+    client, people, world, settings, started, completed, processing_text
+):
+    settings.TIME_ZONE = "America/New_York"
+    collected = datetime.fromisoformat("2025-11-02T05:15:07.000009Z")
+    started = datetime.fromisoformat(started) if started else None
+    completed = datetime.fromisoformat(completed) if completed else None
+    specimen = register(
+        people["technician"],
+        world,
+        collected_at=collected,
+        processing_started_at=started,
+        processing_completed_at=completed,
+    )
+    login(client, people["viewer"])
+    with timezone.override("UTC"):
+        response = client.get(reverse("specimens:specimen-detail", args=[specimen.pk]))
+    assert response.status_code == 200
+    facts = dict(re.findall(r"<dt>([^<]+)</dt>\s*<dd\b[^>]*>(.*?)</dd>", html(response), re.S))
+    assert strip_tags(facts["Collected"]).strip() == "2025-11-02 01:15:07.000009-04:00"
+    assert " ".join(strip_tags(facts["Processing"]).split()) == processing_text
+    machine_times = re.findall(
+        r'<data\b[^>]*\bvalue="([^"]+)"', facts["Collected"] + facts["Processing"]
+    )
+    assert [datetime.fromisoformat(value) for value in machine_times] == [
+        value for value in (collected, started, completed) if value is not None
+    ]
 
 
 def test_record_primary_follows_the_state(client, people, specimens):
