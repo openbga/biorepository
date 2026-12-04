@@ -797,6 +797,66 @@ def test_readings_import_upload_check_and_commit(client, people, tank):
     assert imports.context["page_obj"].paginator.count == 1
 
 
+def test_readings_import_preview_shows_every_csv_row_and_commits_the_full_batch(
+    client, people, tank, monitor
+):
+    technician = people["technician"]
+    measured_at = ago(30)
+    csv_rows = ["measured_at,temperature_c,probe_position,device"]
+    csv_rows.extend(
+        f"{(measured_at - timedelta(seconds=number)).isoformat()},-185.10,"
+        f"Synthetic probe {number:03d},{monitor.code}"
+        for number in range(1, 204)
+    )
+    batch = services.validate_reading_import(
+        actor=technician, file=csv_file("\n".join(csv_rows)), equipment_id=tank.pk
+    )
+    detail = reverse("equipment:import-detail", args=[batch.pk])
+    last_page = detail + "?preview_page=5"
+
+    login(client, people["viewer"])
+    response = client.get(detail)
+    for page in range(1, 6):
+        if page > 1:
+            response = follow_pager(
+                client, detail, response, f"?preview_page={page}#preview-heading"
+            )
+        assert response.status_code == 200
+        html = response.content.decode()
+        offset = (page - 1) * 50
+        numbers = range(offset + 1, min(offset + 50, 203) + 1)
+        assert re.findall(r'<th scope="row"[^>]*>(\d+)</th>', html) == [
+            str(number + 1) for number in numbers
+        ]
+        assert re.findall(r"<td>(Synthetic probe \d+)</td>", html) == [
+            f"Synthetic probe {number:03d}" for number in numbers
+        ]
+    assert 'href="?preview_page=4#preview-heading"' in html
+    assert f">{monitor.code}</td>" in html
+    assert 'data-vr-local-form="Record 203 readings"' not in html
+    assert client.post(last_page, {"reason": "Logger download"}).status_code == 403
+
+    login(client, people["nobody"])
+    assert client.get(last_page).status_code == 403
+
+    login(client, technician)
+    response = client.get(last_page)
+    action = f'method="post" action="{last_page}"'
+    assert action in response.content.decode()
+    missing = client.post(last_page, {"reason": ""})
+    assert missing.status_code == 422 and "reason" in missing.context["form"].errors
+    html = missing.content.decode()
+    assert action in html and "Synthetic probe 203" in html and "Synthetic probe 001" not in html
+    assert not TemperatureReading.objects.filter(batch=batch).exists()
+
+    assert client.post(last_page, {"reason": "Logger download"}).status_code == 302
+    assert batch.commit.reading_count == 203
+    assert TemperatureReading.objects.filter(batch=batch).count() == 203
+    response = client.get(last_page)
+    assert response.context["state"] == "committed"
+    assert "Synthetic probe 203" in response.content.decode()
+
+
 def test_excursion_is_opened_submitted_and_closed_by_another_manager(client, people, world, tank):
     specimen = register(people["technician"], world)
     place(people["technician"], specimen, world.position("A1"))

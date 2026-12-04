@@ -30,6 +30,10 @@ The same list is shown in the application under What's new.
 
   On Record retention, open Statement wording to see the text before and after a change, including when someone cleared the statement. Use Next page in History to go back beyond the latest 20 changes.
 
+- **Changed:** Review every reading in a checked CSV (2026-12-03, Temperature readings)
+
+  Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
+
 ### Low impact
 
 - **Fixed:** Keep your filters when a quality CSV exceeds the row limit (2026-12-03, Quality)

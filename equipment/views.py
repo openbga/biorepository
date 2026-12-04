@@ -45,7 +45,7 @@ MANAGE = services.MANAGE_ROLES
 SERVICE_PAGE_SIZE = 50
 EXCURSION_READINGS_PER_PAGE = 50
 RECENT = 20  # rows of a log shown on the equipment record; the full log is its list
-IMPORT_PREVIEW_ROWS = 200
+IMPORT_PREVIEW_PAGE_SIZE = 50
 
 
 def flags(user):
@@ -626,7 +626,9 @@ def import_detail(request, pk):
         status = 422
     commit = ReadingImportCommit.objects.select_related("actor").filter(batch=batch).first()
     state = "committed" if commit else import_state(batch)
-    preview = batch.normalized_rows[:IMPORT_PREVIEW_ROWS]
+    preview = Paginator(batch.normalized_rows, IMPORT_PREVIEW_PAGE_SIZE).get_page(
+        request.GET.get("preview_page")
+    )
     device_ids = {row.get("device") for row in preview if row.get("device")}
     devices = {str(e.pk): e.code for e in Equipment.objects.filter(pk__in=device_ids).only("code")}
     return render(
@@ -640,8 +642,7 @@ def import_detail(request, pk):
             "commit": commit,
             "readings_url": reverse("equipment:reading-list"),
             "rows": _preview(preview, devices),
-            "row_total": len(batch.normalized_rows),
-            "shown": IMPORT_PREVIEW_ROWS,
+            "preview_page": preview,
             "form": form,
             **flags(request.user),
         },

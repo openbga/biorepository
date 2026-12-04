@@ -3,8 +3,8 @@
 {% comment %}
 One validated readings CSV (Document page): warnings, errors by row, the readings as read, then
 either the commit form (valid, unexpired, not committed; operators) or the commit that recorded
-them. Context: batch, state (validated | rejected | committed | expired), commit, rows (first
-`shown` normalized rows with measured, number, device_code), row_total, shown, readings_url,
+them. Context: batch, state (validated | rejected | committed | expired), commit, preview_page,
+rows (the current page with measured, number, device_code), readings_url,
 form (ImportCommitForm), crumbs, can_operate.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
@@ -34,7 +34,7 @@ form (ImportCommitForm), crumbs, can_operate.
 {% endif %}
 
 {% if rows %}
-{% panel title="Readings as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ row_total }}{% if row_total > shown %}, first {{ shown }} shown{% endif %}{% endfill %}
+{% panel title="Readings as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ preview_page.paginator.count }}{% endfill %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col" class="text-end">Row</th><th scope="col">Equipment</th><th scope="col">Read at</th><th scope="col" class="text-end">Temperature (°C)</th><th scope="col">Probe position</th><th scope="col">Monitor</th><th scope="col">Note</th></tr></thead>
     <tbody>{% for row in rows %}
@@ -48,6 +48,7 @@ form (ImportCommitForm), crumbs, can_operate.
         <td class="vr-wrap">{{ row.note|default:"—" }}</td>
       </tr>
     {% endfor %}</tbody></table></div>
+  {% if preview_page.has_other_pages %}{% pagination page_obj=preview_page noun="readings" fixed_per_page=True page_parameter="preview_page" anchor="preview-heading" %}{% endif %}
 {% endpanel %}
 {% endif %}
 
@@ -55,7 +56,7 @@ form (ImportCommitForm), crumbs, can_operate.
 {% panel title="Record these readings" heading_id="record-heading" class="mb-3" %}
     {% if can_operate %}
     {% with n=batch.row_count|stringformat:"s" s=batch.row_count|pluralize %}{% with label="Record "|add:n|add:" reading"|add:s %}
-    {% form_page form=form action=request.path local=True submit_label=label title="Record these readings" %}
+    {% form_page form=form action=request.get_full_path local=True submit_label=label title="Record these readings" %}
       {% fill note %}All {{ batch.row_count }} readings are recorded together, or none if anything changed since the check. Each keeps the limits set on its equipment when it is recorded. The check expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
       <fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>
     {% endform_page %}
