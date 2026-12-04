@@ -171,6 +171,8 @@ label previews, search/filter controls and account sign-in remain ordinary works
 2. Structure. `form.vr-form` containing one or more `fieldset.vr-form-section`, each with a
    legend when there is more than one. One column; two columns from 768px only for short related
    pairs; notes full width. Field width follows the expected value.
+   On Correct specimen, use a timestamp text field for collection and processing times. Staff
+   need to edit the fractional seconds and UTC offset together, including at a clock change.
 3. Required fields carry `*` after the label, and the form says "Fields marked * are required."
    once at the top. House decision; the published systems split on this.
 4. Errors. `includes/form_errors.html` at the top with `role="alert"`, the message under each

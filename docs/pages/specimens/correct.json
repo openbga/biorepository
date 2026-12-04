@@ -4,13 +4,21 @@
     "specimens:correct"
   ],
   "title": "Correct specimen",
-  "purpose": "Correct the registration details of a specimen: type, container, participant, collection and times.",
-  "summary": "Correct the registration details of a specimen: type, container, participant, collection and times. Admin and manager only.",
+  "purpose": "Correct a specimen’s type, container, participant, collection or timestamps.",
+  "summary": "Correct a specimen’s type, container, participant, collection or timestamps. Admin and manager only.",
   "tasks": [
     {
       "title": "Correct the details",
       "steps": [
         "Change only the fields that are wrong.",
+        "Explain why in [[Reason]] and select [[Correct specimen]]."
+      ]
+    },
+    {
+      "title": "Correct a collection or processing time",
+      "steps": [
+        "Edit [[Collected]], [[Processing started]] or [[Processing completed]]. Include up to six digits after the decimal point for fractional seconds.",
+        "If clocks went back and the local time occurred twice, include the UTC offset from your source record.",
         "Explain why in [[Reason]] and select [[Correct specimen]]."
       ]
     },
@@ -24,6 +32,7 @@
   "good_to_know": [
     "The earlier and new values are kept in the history.",
     "A save that changes nothing is refused.",
+    "When a time has no UTC offset, the form interprets it in the repository time zone. Check the source if clocks skipped that time.",
     "On a disposed specimen the record is not changed: the correction is kept as an annotation in the history.",
     "Participant is a code only. Never enter names or other identifying text."
   ],
@@ -57,7 +66,7 @@
         },
         {
           "label": "Collected, Processing started, Processing completed",
-          "description": "Repository local time. Collection and processing must be before registration, collection and processing cannot be in the future, and a completion needs a start."
+          "description": "Collected is required. Processing started and Processing completed are optional. Saved times open in repository time with their numeric UTC offset and all stored fractional seconds. Use a timestamp like 2026-11-01T01:30:00.123456-04:00, with up to six fractional digits. An unambiguous time can omit its offset. For a repeated time, supply the source offset to identify its occurrence. If clocks skipped your offset-free time, check the source timestamp. On a live record, collection and processing cannot be in the future. Collection and processing completion must be at or before registration. Processing cannot start before collection. Completion requires a start and cannot precede it."
         },
         {
           "label": "Reason",

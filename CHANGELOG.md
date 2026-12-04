@@ -18,6 +18,10 @@ The same list is shown in the application under What's new.
 
   Specimen and temperature-reading imports flag a local time that occurs twice or was skipped in the repository’s time zone. For a repeated time, include the UTC offset from the source record. For a skipped time, check the source timestamp and upload the corrected file.
 
+- **Fixed:** Correct exact collection and processing times (2026-12-04, Specimens)
+
+  Correct specimen opens with all saved fractional seconds and the UTC offset for each collection and processing time. Enter up to six fractional digits and use the source UTC offset when the same local time occurred twice.
+
 - **Fixed:** Read exact collection and processing times on a specimen record (2026-12-04, Specimens)
 
   Collected and Processing now show seconds, any fractional seconds and the UTC offset. When clocks go back, the offset distinguishes two events recorded at the same local time.

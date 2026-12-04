@@ -22,7 +22,7 @@ from django.utils.dateparse import parse_datetime
 
 from accounts.roles import has_role, require_role
 from core.audit import record_event
-from core.timezones import resolve_import_time
+from core.timezones import resolve_repository_time
 from storage import services as storage
 from storage.models import Position
 
@@ -85,7 +85,7 @@ def _time(value, now):
     parsed = parse_datetime(value.replace(" ", "T", 1)) if value else None
     if parsed is None:
         raise ValueError("Use ISO 8601 date and time, e.g. 2026-11-01T09:30:00-05:00.")
-    parsed = resolve_import_time(parsed)
+    parsed = resolve_repository_time(parsed)
     if parsed > now:
         raise ValueError("The time cannot be in the future.")
     return parsed

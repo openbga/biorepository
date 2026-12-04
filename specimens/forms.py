@@ -4,6 +4,8 @@ specimens.services repeats every rule under lock; these forms only collect value
 box and position label to a Position, and show service errors under the field they concern.
 """
 
+from datetime import UTC, datetime
+
 from django import forms
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -11,6 +13,7 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.roles import ROLES, has_role
 from core.lookups import RemoteSelect
+from core.timezones import format_recorded_time, resolve_repository_time
 from storage.models import Box, MoveEvent, Position
 from storage.queries import free_positions
 
@@ -643,7 +646,44 @@ CORRECT_LABELS = {
 INHERITED = ("participant", "collection", "collected_at")
 
 
+class CorrectionTimeField(forms.RegexField):
+    """A stored instant can include microseconds and a repeated local hour."""
+
+    # A historical repository offset can include seconds (local mean time).
+    timestamp = (
+        r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}"
+        r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?"
+        r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?)?\Z"
+    )
+    default_error_messages = {
+        "invalid": "Use a date and time like 2026-11-01T01:30:00.123456-04:00, "
+        "with up to six fractional digits.",
+    }
+
+    def __init__(self, **kwargs):
+        super().__init__(self.timestamp, strip=True, **kwargs)
+
+    def clean(self, value):
+        raw = super().clean(value)
+        if not raw:
+            return None
+        try:
+            parsed = datetime.fromisoformat(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(self.error_messages["invalid"], code="invalid") from exc
+        try:
+            return resolve_repository_time(parsed).astimezone(UTC)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc), code="invalid") from exc
+        except OverflowError as exc:
+            raise forms.ValidationError(
+                "The time falls outside the supported UTC date range."
+            ) from exc
+
+
 class CorrectForm(ActionForm):
+    has_times = True
+    time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
     container_type = forms.ModelChoiceField(
         label="Specimen container", queryset=SpecimenContainerType.objects
@@ -658,9 +698,12 @@ class CorrectForm(ActionForm):
     collection = forms.ModelChoiceField(
         label="Collection", queryset=Collection.objects, required=False
     )
-    collected_at = when_field("Collected", "Repository local time.")
-    processing_started_at = when_field("Processing started", "Optional.", required=False)
-    processing_completed_at = when_field("Processing completed", "Optional.", required=False)
+    collected_at = CorrectionTimeField(
+        label="Collected",
+        help_text="Include the UTC offset if the local time occurred twice.",
+    )
+    processing_started_at = CorrectionTimeField(label="Processing started", required=False)
+    processing_completed_at = CorrectionTimeField(label="Processing completed", required=False)
     reason = reason_field(help_text="Kept in the history with the earlier and new values.")
     groups = (
         ("Specimen", ["specimen_type", "container_type"]),
@@ -681,9 +724,24 @@ class CorrectForm(ActionForm):
             current = getattr(specimen, f"{name}_id")
             self.fields[name].queryset = catalogue(model, current)
             self.initial.setdefault(name, current)
+        format_key = self.add_prefix("time_format")
+        legacy_form = self.is_bound and format_key not in self.data
+        if legacy_form:
+            # An open form from the previous release submits only whole local seconds.
+            self.data = self.data.copy()
+            self.data[format_key] = self.fields["time_format"].initial
+        zone = timezone.get_default_timezone()
         for name in ("collected_at", "processing_started_at", "processing_completed_at"):
-            value = getattr(specimen, name)
-            self.initial.setdefault(name, timezone.localtime(value) if value else None)
+            exact = format_recorded_time(getattr(specimen, name), zone, separator="T")
+            self.initial.setdefault(name, exact)
+            if legacy_form and exact:
+                key = self.add_prefix(name)
+                old_display = exact[:19]
+                posted = self.data.get(key)
+                if posted == old_display or (
+                    old_display.endswith(":00") and posted == old_display[:16]
+                ):
+                    self.data[key] = exact
         if specimen.parent_id:
             for name in INHERITED:
                 self.fields[name].disabled = True
@@ -703,9 +761,6 @@ class CorrectForm(ActionForm):
                 old = old.pk
             if hasattr(new, "pk"):
                 new = new.pk
-            if name.endswith("_at") and old is not None and new is not None:
-                old = old.replace(microsecond=0)
-                new = new.replace(microsecond=0)
             if old != new:
                 changed.append(name)
         return changed

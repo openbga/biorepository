@@ -29,7 +29,7 @@ from accounts.models import User
 from accounts.roles import has_role, require_role
 from core.attachments import attachment_fields, store_attachment
 from core.audit import record_event
-from core.timezones import resolve_import_time
+from core.timezones import resolve_repository_time
 from specimens import services as specimen_services
 from specimens.models import Hold, Specimen
 from storage import services as storage
@@ -932,7 +932,7 @@ def _parse_time(text):
         value = datetime.fromisoformat(text.strip())
     except ValueError:
         raise ValueError("Use an ISO 8601 date and time, e.g. 2026-11-12T08:30.") from None
-    return resolve_import_time(value)
+    return resolve_repository_time(value)
 
 
 def _read_csv(file):
