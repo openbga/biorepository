@@ -36,6 +36,7 @@ compliance or accreditation.
   participant meaning, a coded participant (no names or record numbers), exact decimal amounts
   with units kept as a ledger, aliquots and derivatives with their lineage. The specimen record shows
   collection and processing times with seconds, any fractional seconds and the UTC offset.
+  Administrators and managers can browse the history of a specimen catalogue entry from its edit form.
 - **Custody:** check-out and check-in with time out of storage computed from the events, custody
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked
   unknown.
@@ -89,7 +90,8 @@ compliance or accreditation.
   against what the records permit, pick lists, shipments with the shipper's declarations and
   manifests frozen at dispatch, receipt confirmation, returns held for a manager's review, and
   agreements (MTA, DUA). Each study, consent, agreement, request and shipment has a browsable
-  audit history. Specimens that leave are recorded as distributed, and their time away is
+  audit history. Administrators and managers can also review changes to distribution catalogue entries.
+  Specimens that leave are recorded as distributed, and their time away is
   kept apart from time out of storage. The software records what the shipper declares and what the
   repository's records say; it never classifies a shipment or decides consent, and nothing is
   emailed.

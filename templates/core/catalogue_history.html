@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_kind %}record{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section=section tab=tab tab_url=list_url %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ edit_url }}">Edit</a>{% endblock %}
+{% block content %}{% include "core/_record_history.html" with history_expanded=True %}{% endblock %}

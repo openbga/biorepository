@@ -88,6 +88,11 @@ urlpatterns = [
     ),
     path("agreements/<int:pk>/document/", governance.agreement_document, name="agreement-document"),
     # Catalogues (governance_views)
+    path(
+        "catalogues/<slug:kind>/<uuid:pk>/history/",
+        governance.catalogue_history,
+        name="catalogue-history",
+    ),
     path("catalogues/categories/", governance.category_list, name="category-list"),
     path("catalogues/categories/new/", governance.category_edit, name="category-create"),
     path("catalogues/categories/<uuid:pk>/edit/", governance.category_edit, name="category-edit"),

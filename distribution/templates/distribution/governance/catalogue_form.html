@@ -1,11 +1,5 @@
-{% extends "distribution/governance/form.html" %}{% load ui %}
-{% comment %}
-Create or edit one distribution catalogue entry (scope category, consent form, institution,
-investigator; form dialog; managers). A catalogue entry has no record page, so this form shows its
-history under the form. Context: as form.html, plus obj (the entry or None) and history (its
-AuditEvents, newest first).
-{% endcomment %}
+{% extends "distribution/governance/form.html" %}
 {% block content %}
+{% if obj %}<p class="vr-form-note"><a href="{% url 'distribution:catalogue-history' kind obj.pk %}">Change history</a></p>{% endif %}
 {{ block.super }}
-{% if obj %}{% history_panel events=history newest_first=True collapsible=True %}{% endhistory_panel %}{% endif %}
 {% endblock %}

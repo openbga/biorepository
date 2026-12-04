@@ -10,6 +10,7 @@ import re
 from datetime import datetime, timedelta
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
 
 import pytest
 from django.contrib.messages import get_messages
@@ -21,7 +22,7 @@ from django.utils.html import escape, strip_tags
 from core.models import AuditEvent
 from specimens import importing, services
 from specimens.dashboard import queues
-from specimens.models import ImportBatch, ImportCommit, OutputRecord, Specimen
+from specimens.models import ImportBatch, ImportCommit, OutputRecord, Participant, Specimen
 from storage.models import Occupancy
 
 from .conftest import catalogue, check_out, place, register
@@ -609,8 +610,6 @@ def test_catalogue_create_and_edit(client, people, world):
     login(client, people["manager"])
     response = client.post(reverse("specimens:participant-create"), {"code": "p-000777"})
     assert response.url == reverse("specimens:participant-list")
-    from specimens.models import Participant
-
     participant = Participant.objects.get(code="P-000777")
     url = reverse("specimens:participant-edit", args=[participant.pk])
     response = client.post(url, {"code": "P-000778", "expected_revision": 1, "is_active": "on"})
@@ -626,6 +625,102 @@ def test_catalogue_create_and_edit(client, people, world):
     assert "In use: its code, dimension and fractional can no longer change." in page
     export = client.get(reverse("specimens:catalogue-export", args=["participant"]))
     assert export["Content-Type"].startswith("text/csv")
+
+
+@pytest.mark.parametrize(
+    ("route", "kind", "world_attr"),
+    [
+        ("participant", "participant", "participant"),
+        ("collection", "collection", "collection"),
+        ("specimen-type", "specimen_type", "plasma"),
+        ("container-type", "container_type", "cryovial"),
+        ("unit", "unit", "ml"),
+    ],
+)
+def test_catalogue_edit_links_to_its_history(client, people, world, route, kind, world_attr):
+    record = getattr(world, world_attr)
+    edit = reverse(f"specimens:{route}-edit", args=[record.pk])
+    history = reverse("specimens:catalogue-history", kwargs={"kind": kind, "pk": record.pk})
+    login(client, people["manager"])
+
+    for headers in ({}, {"X-VR-Form": "1"}):
+        response = client.get(edit, headers=headers)
+        assert response.status_code == 200
+        assert f'href="{history}"' in html(response)
+
+    response = client.get(history)
+    assert response.status_code == 200
+    page = html(response)
+    assert f'href="{edit}"' in page
+    assert "Initial definition" in page
+    assert "?history_page=" not in page
+
+
+def test_catalogue_history_shows_all_changes_in_stable_order(client, people, world, monkeypatch):
+    record = world.participant
+    history = reverse(
+        "specimens:catalogue-history", kwargs={"kind": "participant", "pk": record.pk}
+    )
+    login(client, people["manager"])
+
+    def change(number, **overrides):
+        values = {
+            "id": UUID(int=number),
+            "actor": people["manager"],
+            "action": "specimens.participant_updated",
+            "object_type": record._meta.label_lower,
+            "object_id": str(record.pk),
+            "reason": f"Synthetic participant change {number:02d}",
+        }
+        return AuditEvent(**(values | overrides))
+
+    timestamp = timezone.now()
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: timestamp)
+        AuditEvent.objects.bulk_create(
+            [
+                *(change(n) for n in [*range(2, 51, 2), *range(49, 0, -2)]),
+                change(52, object_id=str(UUID(int=0))),
+                change(53, object_type="specimens.collection"),
+            ]
+        )
+        clock.setattr(timezone, "now", lambda: timestamp + timedelta(seconds=1))
+        change(51, id=UUID(int=0)).save()
+
+    reasons = re.compile(r"Synthetic participant change (\d{2})")
+    first = html(client.get(history))
+    assert reasons.findall(first) == [f"{n:02d}" for n in range(2, 52)]
+    assert 'aria-labelledby="history-heading" open>' in first
+    assert "Initial definition" not in first
+    older_link = "?history_page=2#history-heading"
+    assert f'href="{older_link}"' in first
+    older = html(client.get(history + older_link))
+    assert 'id="history-heading"' in older
+    assert reasons.findall(older) == ["01"]
+    assert "Initial definition" in older
+    assert 'href="?history_page=1#history-heading"' in older
+    assert 'name="per_page"' not in older
+
+
+def test_catalogue_history_is_read_only_and_manager_only(client, people):
+    participant = Participant.objects.create(code="P-EXAMPLE-HISTORY", created_by=people["manager"])
+    history = reverse(
+        "specimens:catalogue-history", kwargs={"kind": "participant", "pk": participant.pk}
+    )
+    login(client, people["manager"])
+    response = client.get(history)
+    assert response.status_code == 200
+    assert "No recorded changes yet" in html(response)
+    assert client.post(history).status_code == 405
+    for kind, pk in (("unknown", participant.pk), ("participant", UUID(int=0))):
+        missing = reverse("specimens:catalogue-history", kwargs={"kind": kind, "pk": pk})
+        assert client.get(missing).status_code == 404
+    create = client.get(reverse("specimens:participant-create"))
+    assert "Change history" not in html(create)
+
+    for role in ("viewer", "technician"):
+        login(client, people[role])
+        assert client.get(history, {"history_page": 2}).status_code == 403
 
 
 def test_dashboard_queue_counts_equal_list_counts(client, people, specimens):
