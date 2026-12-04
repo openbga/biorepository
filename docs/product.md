@@ -156,7 +156,8 @@ Acceptance outcomes:
     latest 50 changes, while keeping their place in the service log or affected specimen list.
     Staff can browse all effective readings for the excursion’s equipment within its exact time
     interval, in chronological order, independently of the specimen list and audit history.
-    All staff can export the seven
+    Staff can review every validated reading from an imported CSV in file order before committing
+    the whole file, and revisit those rows after commit. All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.
 15. A study governs collections; consent records and withdrawals are recorded per coded participant

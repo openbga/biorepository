@@ -10,7 +10,7 @@
     {
       "title": "Record the readings",
       "steps": [
-        "Check Readings as read and any Check notices.",
+        "Review any [[Check]] notices and the rows under [[Readings as read]]. For longer files, use [[Next page]] to continue in file order.",
         "Give the reason and select the Record button, which shows the number of readings."
       ]
     },
@@ -32,7 +32,8 @@
       "title": "What the page shows",
       "paragraphs": [
         "The header shows the state, the number of readings, the equipment chosen on the form (if any), and who checked the file and when. Warnings appear as Check notices at the top: readings outside the limits set on their equipment, ignored columns, or an earlier commit of identical content; commit again only if these are different readings.",
-        "Errors lists each problem with its row (the header is row 1), column and reason. Readings as read shows up to the first 200 rows as understood: equipment, time in repository time to the second, exact temperature, probe position, monitor and note. Check it before committing. A file with errors shows no readings, because none can be recorded."
+        "Errors lists each problem with its row (the header is row 1), column and reason. A file with errors shows no readings, because none can be recorded.",
+        "Readings as read lists every validated reading in file order, 50 per page. Each row shows its CSV row number, equipment, time in repository time to the second, exact temperature, probe position, monitor and note. You can move between pages before or after recording the file. The Record button applies to the whole file from any page."
       ]
     },
     {
