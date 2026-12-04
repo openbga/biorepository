@@ -30,6 +30,10 @@ The same list is shown in the application under What's new.
 
   On Record retention, open Statement wording to see the text before and after a change, including when someone cleared the statement. Use Next page in History to go back beyond the latest 20 changes.
 
+- **Changed:** Review collection and processing times in a specimen import (2026-12-03, Specimens)
+
+  Under Rows as read, check when each specimen was collected and when processing started and finished. Times show seconds, any fractional seconds and the repository’s UTC offset for that instant.
+
 - **Changed:** Review every reading in a checked CSV (2026-12-03, Temperature readings)
 
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.

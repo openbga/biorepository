@@ -16,7 +16,7 @@ from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
+from django.utils.html import escape, strip_tags
 
 from core.models import AuditEvent
 from specimens import importing, services
@@ -376,6 +376,51 @@ def test_import_upload_validate_and_commit(client, people, world):
     assert f'href="{preview_url}"' in html(response)
     assert f"Barcode for {Specimen.objects.get().accession}" in html(client.get(preview_url))
     assert client.get(reverse("specimens:import-list")).context["page_obj"].paginator.count == 1
+
+
+def test_import_preview_shows_exact_collection_and_processing_times(client, people, world):
+    login(client, people["technician"])
+    content = (
+        ",".join(importing.COLUMNS) + "\nFULL,PLASMA,CRYOVIAL-2ML,1,mL,2025-11-02T05:15:07Z,"
+        "2025-11-02T05:30:05.012345Z,2025-11-02T06:30:05.012345Z,,,,,\n"
+        "START,PLASMA,CRYOVIAL-2ML,1,mL,2025-11-02T09:00:00Z,2025-11-02T09:15:00Z,,,,,,\n"
+        "NONE,PLASMA,CRYOVIAL-2ML,1,mL,2025-11-02T13:00:00Z,,,,,,,\n"
+    ).encode()
+    uploaded = client.post(
+        reverse("specimens:import-upload"),
+        {"file": SimpleUploadedFile("times.csv", content, content_type="text/csv")},
+    )
+    with timezone.override("America/New_York"):
+        page = html(client.get(uploaded.url))
+    assert "Register 3 specimens" in page
+    preview = " ".join(strip_tags(page.replace("><", "> <")).split())
+    # The two processing times on the first row share a wall time across the autumn clock change.
+    for expected in (
+        (
+            "2025-11-02 01:15:07-04:00",
+            "2025-11-02 01:30:05.012345-04:00",
+            "2025-11-02 01:30:05.012345-05:00",
+        ),
+        ("2025-11-02 04:00:00-05:00", "2025-11-02 04:15:00-05:00", None),
+        ("2025-11-02 08:00:00-05:00", None, None),
+    ):
+        assert " ".join(value or "—" for value in expected) in preview
+
+
+def test_import_preview_keeps_errors_visible_at_the_calendar_boundary(client, people, world):
+    login(client, people["technician"])
+    content = (
+        ",".join(importing.COLUMNS)
+        + "\nEARLY,PLASMA,CRYOVIAL-2ML,1,mL,2025-01-01T09:00:00Z,0001-01-01T00:00:00Z,,,,,,\n"
+    ).encode()
+    uploaded = client.post(
+        reverse("specimens:import-upload"),
+        {"file": SimpleUploadedFile("invalid-time.csv", content, content_type="text/csv")},
+    )
+    with timezone.override("America/New_York"):
+        page = html(client.get(uploaded.url))
+    assert "Processing cannot start before collection." in page
+    assert "0001-01-01 00:00:00+00:00" in page
 
 
 def test_import_upload_rejects_a_bad_file(client, people, world):

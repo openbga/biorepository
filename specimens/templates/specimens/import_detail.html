@@ -57,15 +57,17 @@ form (ImportCommitForm).
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
+    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
     <tbody>{% for row in rows %}
       <tr>
         <th scope="row" class="vr-id">{{ row.row_key|default:"—" }}</th>
         <td class="text-end vr-id">{{ row.line }}</td>
         <td>{% if row.specimen_type %}{{ row.specimen_type.name|default:row.specimen_type.code }}{% if row.specimen_type.name %} <span class="vr-muted vr-id">{{ row.specimen_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td>{% if row.container_type %}{{ row.container_type.name|default:row.container_type.code }}{% if row.container_type.name %} <span class="vr-muted vr-id">{{ row.container_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>
-        <td class="text-end vr-id vr-nowrap">{% if row.quantity %}{{ row.quantity|amount:row.unit.code }}{% else %}—{% endif %}</td>
-        <td class="vr-nowrap">{% if row.collected %}<time datetime="{{ row.collected|date:'c' }}">{{ row.collected|date:"Y-m-d H:i" }}</time>{% else %}—{% endif %}</td>
+        <td class="text-end vr-id">{% if row.quantity %}<span class="vr-nowrap">{{ row.quantity|amount:row.unit.code }}</span>{% else %}—{% endif %}</td>
+        {% for at in row.times %}
+        <td class="vr-id"><span class="vr-nowrap">{{ at|default:"—" }}</span></td>
+        {% endfor %}
         <td class="vr-id">{{ row.participant_code.code|default:"—" }}</td>
         <td>{% if row.collection_code %}{{ row.collection_code.name|default:row.collection_code.code }}{% if row.collection_code.name %} <span class="vr-muted vr-id">{{ row.collection_code.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td class="vr-id">{% if row.position %}{{ row.position.box }} {{ row.position.label }}{% else %}<span class="vr-muted">Not placed</span>{% endif %}</td>
