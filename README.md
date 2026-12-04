@@ -100,7 +100,8 @@ compliance or accreditation.
 - **Platform:** sign-in with optional authenticator-app two-factor, four staff roles
   (administrator, repository manager, technician, viewer), announcements, an append-only
   audit trail with the values before and after and a reason, in-application help for every page,
-  light and dark themes. On Record retention, staff can read every revision of the repository’s
+  light and dark themes. Cancelling a form opened from an action menu returns keyboard focus
+  to the menu button. On Record retention, staff can read every revision of the repository’s
   statement and the reason it changed.
 
 Corrections add a record with a reason. Events (custody, moves, check-outs, disposals) are

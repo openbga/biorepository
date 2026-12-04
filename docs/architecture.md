@@ -104,6 +104,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
   `laboratory` records.
 - `static/js/form-dialog.js` refreshes shared row-selection counts after restoring controls from
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
+  The form dialog also closes the Bootstrap dropdown that launched it so its toggle can regain
+  focus when staff dismiss the dialog.
 - Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
   `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
   `history_panel` loads `history` instead of `laboratory_extras`; component wording says

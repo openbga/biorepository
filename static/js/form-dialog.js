@@ -291,6 +291,10 @@
     }
 
     function begin(source) {
+      // Form links are handled before Bootstrap's document click handler can dismiss menus.
+      document.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]').forEach(function (toggle) {
+        window.bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+      });
       if (!active) {
         opener = source || document.activeElement;
         active = true;

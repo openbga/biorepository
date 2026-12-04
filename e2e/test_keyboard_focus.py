@@ -3,10 +3,12 @@
 import re
 
 import pytest
+from django.urls import reverse
 from helpers import field, make_announcement, pick
 from playwright.sync_api import Page, expect
 
 from core.models import Announcement
+from specimens.models import Specimen
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -176,6 +178,34 @@ def test_form_dialog_focus_goes_in_stays_in_and_returns_to_the_trigger(page: Pag
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(trigger).to_be_focused()
+
+
+def test_specimen_form_closes_its_menu_and_returns_focus_to_more(page: Page, sign_in_as):
+    sign_in_as("manager")
+    specimen = Specimen.objects.order_by("accession").first()
+    page.goto(reverse("specimens:specimen-detail", args=[specimen.pk]))
+    correct_url = reverse("specimens:correct", args=[specimen.pk])
+    action = page.locator(f'a[href="{correct_url}"]')
+    dropdown = page.locator(".dropdown").filter(has=action)
+    menu = dropdown.locator(".dropdown-menu")
+    toggle = dropdown.locator('[data-bs-toggle="dropdown"]')
+    dialog = page.get_by_role("dialog", name="Correct specimen", exact=True)
+
+    for dismiss in ("Escape", "Cancel"):
+        toggle.press("Enter")
+        expect(action).to_be_visible()
+        action.press("Enter")
+        expect(dialog.get_by_role("button", name="Correct specimen", exact=True)).to_be_enabled()
+        expect(menu).to_be_hidden()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(dialog.locator(":focus")).to_have_count(1)
+
+        if dismiss == "Escape":
+            page.keyboard.press("Escape")
+        else:
+            dialog.get_by_role("link", name="Cancel", exact=True).click()
+        expect(dialog).to_be_hidden()
+        expect(toggle).to_be_focused()
 
 
 def test_selects_wait_for_explicit_submission(page: Page, sign_in_as):
