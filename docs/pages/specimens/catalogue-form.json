@@ -26,7 +26,7 @@
     {
       "title": "Change an entry",
       "steps": [
-        "Change the fields and give the [[Reason]], then select [[Save changes]]."
+        "Change the fields and give the [[Reason for the change]], then select [[Save changes]]."
       ]
     },
     {
@@ -34,10 +34,16 @@
       "steps": [
         "Clear [[Active]], give a reason and save. Existing specimens keep it."
       ]
+    },
+    {
+      "title": "Review earlier changes",
+      "steps": [
+        "On an existing entry, select [[Change history]]."
+      ]
     }
   ],
   "good_to_know": [
-    "Codes are stored in capitals.",
+    "Codes are stored in capitals, except unit codes such as mL.",
     "Once a specimen uses an entry, its code can no longer change.",
     "Entries are never deleted.",
     "Never enter names, record numbers or other identifying text."
@@ -78,15 +84,24 @@
           "description": "Edit only. Clear to stop offering the entry for new specimens; existing specimens keep it."
         },
         {
-          "label": "Reason",
+          "label": "Reason / Reason for the change",
           "description": "Required when changing, optional when creating; up to 2,000 characters. Do not enter names, record numbers, birth dates or other text that could identify a donor."
         }
       ]
     },
     {
-      "title": "History and buttons",
+      "title": "Buttons",
       "paragraphs": [
-        "When editing, the History section lists the recorded changes to this entry with who, when and why. Create or Save changes saves the entry and returns to the list with a confirmation; Cancel returns without saving. Errors appear next to the field and your input is kept."
+        "Create or Save changes saves the entry and returns to the list with a confirmation. Cancel returns without saving. Errors appear next to the field and your input is kept."
+      ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Change history",
+          "description": "Edit only. Opens this entry’s read-only change history. If you have unsaved edits in the dialog, Keep editing returns to the form and Discard changes opens the history."
+        }
       ]
     }
   ],
@@ -98,8 +113,8 @@
     "accounts/roles.py",
     "specimens/list_forms.py",
     "specimens/templates/specimens/catalogue_form.html",
-    "templates/includes/history_panel.html",
     "specimens/models.py",
-    "specimens/tests/test_views_records.py"
+    "specimens/tests/test_views_records.py",
+    "templates/includes/form_dialog.html"
   ]
 }

@@ -19,8 +19,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
+from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
-from core.models import AuditEvent
 from storage import pathbar
 from storage import queries as storage_queries
 from storage.forms import apply_errors
@@ -1006,6 +1006,27 @@ def catalogue_export(request, kind):
 
 
 @staff_role_required(*MANAGE)
+@require_GET
+def catalogue_history(request, kind, pk):
+    if kind not in CATALOGUE_TABS:
+        raise Http404
+    prefix, tab, _ = CATALOGUE_TABS[kind]
+    obj = get_object_or_404(CATALOGUES[kind], pk=pk)
+    return render(
+        request,
+        "core/catalogue_history.html",
+        {
+            "page_title": f"{obj.code} history",
+            "section": "Specimen catalogues",
+            "tab": tab,
+            "list_url": reverse(f"specimens:{prefix}-list"),
+            "edit_url": reverse(f"specimens:{prefix}-edit", args=[pk]),
+            "history": history_page(obj, request.GET.get("history_page")),
+        },
+    )
+
+
+@staff_role_required(*MANAGE)
 @require_http_methods(["GET", "POST"])
 def catalogue_edit(request, kind, pk=None):
     if kind not in CATALOGUE_TABS:
@@ -1033,13 +1054,6 @@ def catalogue_edit(request, kind, pk=None):
             return redirect(list_url)
     title = f"Edit {obj.code}" if obj else f"New {noun}"
     frozen = "code, dimension and fractional" if kind == "unit" else "code"
-    history = []
-    if obj:
-        history = list(
-            AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
-            .select_related("actor")
-            .order_by("-occurred_at", "-id")[:20]
-        )
     return render(
         request,
         "specimens/catalogue_form.html",
@@ -1051,7 +1065,7 @@ def catalogue_edit(request, kind, pk=None):
             "list_url": list_url,
             "submit_label": "Save changes" if obj else f"Create {noun}",
             "in_use_note": f"In use: its {frozen} can no longer change." if in_use else "",
-            "history": history,
+            "kind": kind,
         },
         status=422 if request.method == "POST" and form.errors else 200,
     )

@@ -24,7 +24,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, staff_role_required
 from core.attachments import download_response
-from core.audit import events_for, history_page, record_event
+from core.audit import history_page, record_event
 from core.grids import GridRequest, export_error_response
 from core.models import Attachment
 from specimens.models import Participant
@@ -1569,6 +1569,28 @@ def agreement_document(request, pk):
 # --- catalogues -----------------------------------------------------------------------------
 
 
+@staff_role_required(*MANAGE)
+@require_GET
+def catalogue_history(request, kind, pk):
+    if kind not in CATALOGUE_TABS:
+        raise Http404
+    prefix, tab, _ = CATALOGUE_TABS[kind]
+    obj = get_object_or_404(services.CATALOGUES[kind], pk=pk)
+    label = f"{obj.study.code} · {obj}" if kind == "consent_form" else obj.code
+    return render(
+        request,
+        "core/catalogue_history.html",
+        {
+            "page_title": f"{label} history",
+            "section": "Distribution catalogues",
+            "tab": tab,
+            "list_url": reverse(f"distribution:{prefix}-list"),
+            "edit_url": reverse(f"distribution:{prefix}-edit", args=[pk]),
+            "history": history_page(obj, request.GET.get("history_page")),
+        },
+    )
+
+
 def _catalogue_edit(request, kind, pk=None):
     prefix, tab, noun = CATALOGUE_TABS[kind]
     model = services.CATALOGUES[kind]
@@ -1612,7 +1634,7 @@ def _catalogue_edit(request, kind, pk=None):
             *(["In use: the fields marked Fixed can no longer change."] if in_use else []),
         ),
         template="distribution/governance/catalogue_form.html",
-        extra={"obj": obj, "history": events_for(obj)[:20] if obj else []},
+        extra={"obj": obj, "kind": kind},
     )
 
 

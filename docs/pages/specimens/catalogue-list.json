@@ -28,6 +28,12 @@
       "steps": [
         "Select its code, change it or clear Active, and give a reason."
       ]
+    },
+    {
+      "title": "Review an entry’s changes",
+      "steps": [
+        "Admin and manager: select the entry’s code, then select [[Change history]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -64,7 +70,8 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "All roles can read the lists and export them. Only admin and manager can add or change entries: for them the code opens the edit form and New participant, New collection, New specimen type, New specimen container or New unit appears; everyone else sees the code as plain text."
+        "All roles can read the lists and export them. Only admin and manager can add or change entries: for them the code opens the edit form and New participant, New collection, New specimen type, New specimen container or New unit appears; everyone else sees the code as plain text.",
+        "Admin and manager can open Change history from the edit form to review the changes recorded for the entry."
       ]
     },
     {

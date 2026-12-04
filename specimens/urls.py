@@ -42,6 +42,11 @@ urlpatterns = [
         name="import-label-pdf",
     ),
     path("catalogues/<slug:kind>/export/", views.catalogue_export, name="catalogue-export"),
+    path(
+        "catalogues/<slug:kind>/<uuid:pk>/history/",
+        views.catalogue_history,
+        name="catalogue-history",
+    ),
     # Action forms and the entry grid (action_views)
     path("register/", actions.register, name="specimen-create"),
     path("<uuid:pk>/place/", actions.place, name="place"),

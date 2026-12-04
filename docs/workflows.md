@@ -35,7 +35,8 @@ it grants no role. There are no client or portal accounts.
 
 | Work | admin | manager | technician | viewer |
 | --- | :-: | :-: | :-: | :-: |
-| Read storage, specimens, history, lists, exports, labels | yes | yes | yes | yes |
+| Read storage, specimens and their history, lists, exports, labels | yes | yes | yes | yes |
+| Read change history for specimen and distribution catalogue entries | yes | yes | no | no |
 | Register, place, relocate, check out and in, hand over, split, record use and thaws, place holds, request and record disposal, import, move a box or rack | yes | yes | yes | no |
 | Define storage (sites, units, racks, boxes, templates, grids), block positions, retire storage, manage specimen catalogues | yes | yes | no | no |
 | Correct a specimen, a custody record, a thaw record or a recorded move; adjust or reverse an amount; release a hold | yes | yes | no | no |
@@ -139,7 +140,9 @@ by admin and manager. A participant is a coded identifier such as `P-000123` and
 name, contact, record number or birth date is stored, and free-text fields warn against typing
 identifying text. A collection is a plain grouping until a study governs it (see
 [Distribution](#distribution)). A catalogue entry that a specimen uses keeps the fields that would change its meaning (a unit's
-code and dimension, for example).
+code and dimension, for example). To review who made a change and why, admin and manager
+can open the entry’s edit form and select **Change history**. Page 1 contains the latest
+changes. Each page shows up to 50 entries in chronological order.
 
 **Registration.** Admin, manager and technician register a specimen with type, container, an exact
 amount with its unit, collection time, optional processing start and completion, an optional
@@ -491,8 +494,9 @@ timeline built from append-only tables, with notes; the specimen's history shows
 dispatch, return and holds with their references. Pick lists, manifests and CSV downloads are
 audited. On a study, consent, agreement, request or shipment, open History to see who recorded
 each change and when. Use Next page for older entries. Each page shows up to 50 changes in
-chronological order. Requests, allocation, shipments, consent and returns take the same single lock as storage
-and specimens; catalogue saves do not.
+chronological order. Admin and manager can also select **Change history** while editing a scope
+category, consent form version, institution or investigator. Requests, allocation, shipments,
+consent and returns take the same single lock as storage and specimens; catalogue saves do not.
 
 ## Inventory audits
 

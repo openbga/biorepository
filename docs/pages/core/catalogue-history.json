@@ -1,0 +1,101 @@
+{
+  "id": "core-catalogue-history",
+  "routes": [
+    "specimens:catalogue-history",
+    "distribution:catalogue-history"
+  ],
+  "title": "Catalogue entry history",
+  "purpose": "Review the recorded changes to one specimen or distribution catalogue entry.",
+  "summary": "Review who changed this catalogue entry, when and why. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "Find an earlier change",
+      "steps": [
+        "Look in [[History]] for the date, staff member or reason.",
+        "If more pages are available, use [[Next page]] to go back through earlier changes."
+      ]
+    },
+    {
+      "title": "Change the catalogue entry",
+      "steps": [
+        "Select [[Edit]] to open the entry’s edit form."
+      ]
+    },
+    {
+      "title": "Return to the catalogue",
+      "steps": [
+        "Select the catalogue tab name in the breadcrumb."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Page 1 contains the latest changes. Read each page from oldest to newest.",
+    "A consent form version has its own history. Check the study and version in the heading.",
+    "Inactive entries keep their history.",
+    "Recorded changes stay in the history when you edit the entry again."
+  ],
+  "sections": [
+    {
+      "title": "Record and changes",
+      "items": [
+        {
+          "label": "Page heading",
+          "description": "Identifies the entry by its current code. A consent form heading also shows the study code and form version."
+        },
+        {
+          "label": "History",
+          "description": "Opens expanded. Select its heading to collapse or reopen the panel. Each recorded event shows the action, its date and time with the repository time zone, the staff member who recorded it and the reason when recorded."
+        },
+        {
+          "label": "No recorded changes yet",
+          "description": "The entry has no audit events to display. Edit and the catalogue breadcrumb are still available."
+        }
+      ]
+    },
+    {
+      "title": "Paging and navigation",
+      "items": [
+        {
+          "label": "Next page, Last page",
+          "description": "Go to older changes. Page 1 contains the latest 50 events. Each page shows up to 50 events in chronological order."
+        },
+        {
+          "label": "Previous page, First page",
+          "description": "Go toward the latest changes. Where there are multiple pages, the panel shows the total number of changes, the range of entries on this page and the current page number."
+        },
+        {
+          "label": "Edit",
+          "description": "Opens the edit form for this catalogue entry. Saving a change requires a reason. History entries are read-only."
+        },
+        {
+          "label": "Catalogue tab",
+          "description": "The linked tab in the breadcrumb opens the entry’s catalogue register."
+        }
+      ],
+      "paragraphs": [
+        "Admin and manager can reach this page by selecting Change history while editing an existing entry. The server checks the same roles when the page is opened directly."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/roles.py",
+    "core/audit.py",
+    "core/models.py",
+    "distribution/governance_views.py",
+    "distribution/services.py",
+    "distribution/templates/distribution/governance/catalogue_form.html",
+    "distribution/tests/test_record_history.py",
+    "distribution/urls.py",
+    "specimens/services.py",
+    "specimens/templates/specimens/catalogue_form.html",
+    "specimens/tests/test_views_records.py",
+    "specimens/urls.py",
+    "specimens/views.py",
+    "templates/core/_record_history.html",
+    "templates/core/catalogue_history.html",
+    "templates/includes/breadcrumbs.html",
+    "templates/includes/history_item.html",
+    "templates/includes/history_panel.html",
+    "templates/includes/pagination.html"
+  ]
+}

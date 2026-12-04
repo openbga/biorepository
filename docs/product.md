@@ -22,7 +22,7 @@ repository should check against its own policy before it holds real records. Ite
 | Staff-only access | No requester or investigator accounts and no billing. Requests are entered and decided by staff; nothing is emailed |
 | No regulatory claim | See "What this product claims". Electronic signatures are not implemented |
 | Roles: administrator, repository manager, technician, viewer (expensive to change) | Admin implies the other three. Few sources describe biorepository roles, so the list is a starting point |
-| Viewers read everything staff can read, export CSV and print labels, including consent records and agreement documents; they change nothing | A repository that treats agreements as confidential would narrow this |
+| Viewers have read-only access to operational records, including consent and agreement documents. They can export CSV and print labels. Catalogue entry history is available to administrators and managers | A repository that treats agreements as confidential would narrow this |
 | Disposal approval is a permission granted per person (`accounts.approve_disposal`), held with an operating role; nobody approves their own request; no role, admin status or superuser status implies it | Second-person approval is checked on the server, under the specimen's lock |
 | Request decisions are a permission granted per person (`accounts.approve_distribution`), held with an operating role; nobody decides a request they created or submitted | The decision records the committee's own reference and any conflict of interest it noted; the software does not judge merit |
 | Thresholds belong to the repository | No limit on time out of storage, thaw count, hold age or time away. Temperature limits, LN2 low levels and service due dates exist only where the repository enters them |
@@ -145,7 +145,9 @@ Acceptance outcomes:
     before download, staff return to the originating list with their filters and sort order so
     they can narrow the selection and retry.
 12. Every change to a specimen, position, status or storage definition is traceable: who, when,
-    old value, new value, reason. Controlled fields require a reason to change.
+    old value, new value, reason. Controlled fields require a reason to change. Administrators
+    and managers can review the complete history of a specimen or distribution catalogue entry
+    from its edit form, starting with the latest changes.
 13. Sign-in, optional two-factor authentication, roles, announcements on the sign-in page,
     in-application page help, light and dark themes and the audit trail work as they do in
     [OpenBGA Environmental LIMS](https://github.com/openbga/environmental-lims), whose platform layer OpenBGA Biorepository shares.

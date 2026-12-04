@@ -361,6 +361,7 @@ STAFF_NAV = (
         "specimens:participant-list",
         "tag",
         (
+            "specimens:catalogue-history",
             "specimens:participant-create",
             "specimens:participant-edit",
             "specimens:collection-list",
@@ -383,6 +384,7 @@ STAFF_NAV = (
         "distribution:category-list",
         "list-check",
         (
+            "distribution:catalogue-history",
             "distribution:category-create",
             "distribution:category-edit",
             "distribution:consent-form-list",

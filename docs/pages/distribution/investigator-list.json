@@ -18,6 +18,12 @@
       "steps": [
         "Choose the [[Institution]] and select [[Apply]]."
       ]
+    },
+    {
+      "title": "Review an entry’s changes",
+      "steps": [
+        "Admin and manager: select the entry’s code, then select [[Change history]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -30,7 +36,7 @@
     {
       "title": "Tabs",
       "paragraphs": [
-        "Scope categories, Consent forms, Institutions and Investigators are the four distribution catalogues. Entries have no record page: for admin and manager the code opens the entry's edit form; for others it is plain text."
+        "Scope categories, Consent forms, Institutions and Investigators are the four distribution catalogues. For admin and manager the code opens the entry’s edit form, where Change history opens its recorded changes. Other staff see the code as plain text."
       ]
     },
     {

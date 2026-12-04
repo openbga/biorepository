@@ -18,7 +18,13 @@
     {
       "title": "Stop offering them",
       "steps": [
-        "Clear [[Active]], give the [[Reason]] and select [[Save changes]]."
+        "Clear [[Active]], give the [[Reason for the change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Review earlier changes",
+      "steps": [
+        "On an existing entry, select [[Change history]]."
       ]
     }
   ],
@@ -52,7 +58,7 @@
           "description": "Edit only. Clear to stop offering the entry for new records; existing records keep it."
         },
         {
-          "label": "Reason",
+          "label": "Reason / Reason for the change",
           "description": "Required when changing, optional when creating. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."
         }
       ]
@@ -67,9 +73,18 @@
       "title": "Saving",
       "paragraphs": [
         "Only admin and manager can open or submit this form; other roles are refused. The server repeats every check when you save.",
-        "The form opens in a dialog over the page you came from; opened directly it is a full page. Cancel returns to that page without saving.",
-        "A new entry may carry an optional reason (blank reads Initial definition); a change needs a reason, kept in the history shown under the form. After saving you return to the list. If someone else changed the record since you opened the form, the save is refused with a message to reload; the form keeps your entries and the next save uses the current version, so check the current values first.",
+        "The form opens over the page you came from. Opening the address directly shows the dialog over its catalogue list. Without JavaScript the form opens as a full page. Cancel closes the dialog or returns from the full page to the list.",
+        "A new entry may carry an optional reason (blank reads Initial definition). A change needs a reason, kept with the change in the history. After saving you return to the list. If someone else changed the record since you opened the form, the save is refused with a message to reload; the form keeps your entries and the next save uses the current version, so check the current values first.",
         "Entries are never deleted; clear Active to stop offering one."
+      ]
+    },
+    {
+      "title": "Change history",
+      "items": [
+        {
+          "label": "Change history",
+          "description": "Edit only. Opens this entry’s read-only change history. If you have unsaved edits in the dialog, Keep editing returns to the form and Discard changes opens the history."
+        }
       ]
     }
   ],
@@ -82,6 +97,6 @@
     "distribution/services.py",
     "distribution/templates/distribution/governance/form.html",
     "distribution/templates/distribution/governance/catalogue_form.html",
-    "templates/includes/history_panel.html"
+    "templates/includes/form_dialog.html"
   ]
 }

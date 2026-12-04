@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Browse all changes to catalogue entries (2026-12-04)
+
+  Administrators and managers can open an existing entry in Specimen catalogues or Distribution catalogues and select Change history to see who made each change, when and why. Use Next page to see older changes.
+
 - **Fixed:** Check CSV timestamps when clocks change (2026-12-04, Imports)
 
   Specimen and temperature-reading imports flag a local time that occurs twice or was skipped in the repository’s time zone. For a repeated time, include the UTC offset from the source record. For a skipped time, check the source timestamp and upload the corrected file.

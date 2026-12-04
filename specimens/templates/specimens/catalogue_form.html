@@ -1,11 +1,12 @@
 {% extends "base.html" %}{% load ui %}
 {% comment %}
-Create or edit one specimen catalogue entry (form dialog; managers). A catalogue entry has no
-record page, so this form shows its history. Context: form (CatalogueForm, grouped), obj or
-None, tab, list_url, submit_label, in_use_note, history (AuditEvents, newest first).
+Create or edit one specimen catalogue entry (form dialog; managers). Existing entries link to
+their history. Context: form (CatalogueForm, grouped), obj or None, kind, tab, list_url,
+submit_label and in_use_note.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs section="Specimen catalogues" tab=tab tab_url=list_url %}{% endblock %}
 {% block content %}
+{% if obj %}<p class="vr-form-note"><a href="{% url 'specimens:catalogue-history' kind obj.pk %}">Change history</a></p>{% endif %}
 {% form_page form=form cancel_url=list_url submit_label=submit_label %}
   {% fill note %}Changes are recorded in the history with the reason.{% if in_use_note %} {{ in_use_note }}{% endif %}{% endfill %}
   {% for legend, fields in form.grouped %}
@@ -16,5 +17,4 @@ None, tab, list_url, submit_label, in_use_note, history (AuditEvents, newest fir
   {% endfor %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
-{% if obj %}{% history_panel events=history newest_first=True class="mt-3" collapsible=True %}{% endhistory_panel %}{% endif %}
 {% endblock %}
