@@ -36,7 +36,7 @@
         },
         {
           "label": "Menus and section tabs",
-          "description": "Select a menu destination or a section tab to change pages. The current destination is marked and keyboard focus has a visible outline. Availability depends on the signed-in account and role; opening a direct link still checks permission."
+          "description": "Select a menu destination or a section tab to change pages. The current destination is marked and keyboard focus has a visible outline. Choosing a form from a menu closes the menu. Closing or cancelling the form returns focus to the menu button. Availability depends on the signed-in account and role; opening a direct link still checks permission."
         },
         {
           "label": "Storage path bar",
@@ -95,6 +95,8 @@
     "static/js/grid.js",
     "static/js/app.js",
     "static/js/form-dialog.js",
+    "templates/includes/form_dialog.html",
+    "templates/includes/more_actions.html",
     "templates/includes/pagination.html",
     "static/css/app.css",
     "e2e/test_keyboard_focus.py",
