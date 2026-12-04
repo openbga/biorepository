@@ -632,12 +632,19 @@ def disposal_detail(request, pk):
 # --- imports --------------------------------------------------------------------------------
 
 
-def _local(value):
-    """An ISO 8601 string from a batch row, as a repository-time datetime (None if absent)."""
+def _preview_time(value):
+    """Show the validated instant in repository time, with its offset and full precision."""
+    if not value:
+        return None
     try:
-        return timezone.localtime(datetime.fromisoformat(value)) if value else None
+        recorded = datetime.fromisoformat(value)
+        local = timezone.localtime(recorded)
     except TypeError, ValueError:
         return None
+    except OverflowError:
+        # At the edge of the calendar, keep the recorded offset if local time is out of range.
+        local = recorded
+    return local.isoformat(sep=" ")
 
 
 @staff_role_required(*OPERATE)
@@ -757,7 +764,14 @@ def import_detail(request, pk):
             "row_errors": [e for e in batch.errors if e.get("line")],
             "rows": _with_names(
                 [
-                    dict(row, collected=_local(row.get("collected_at")))
+                    dict(
+                        row,
+                        times=(
+                            _preview_time(row.get("collected_at")),
+                            _preview_time(row.get("processing_started_at")),
+                            _preview_time(row.get("processing_completed_at")),
+                        ),
+                    )
                     for row in batch.normalized_rows
                 ]
             ),
