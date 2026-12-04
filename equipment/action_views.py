@@ -550,9 +550,11 @@ def import_upload(request):
         done_url=lambda batch: reverse("equipment:import-detail", args=[batch.pk]),
         notes=(
             "Uploading only checks the file; nothing is recorded until you commit it.",
-            f"Columns: {columns}. Required: measured_at and temperature_c. Times are ISO 8601; "
-            "without an offset they are read in repository time. equipment and device are asset "
-            "IDs.",
+            f"Columns: {columns}. Required: measured_at and temperature_c. "
+            "Use asset IDs for equipment and device.",
+            "Times are ISO 8601. Times without an offset use repository time. "
+            "If a local time repeats, include the source UTC offset. "
+            "If the clock skipped that time, check the source record.",
         ),
     )
 

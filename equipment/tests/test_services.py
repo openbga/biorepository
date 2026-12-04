@@ -14,6 +14,7 @@ import pytest
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.utils import timezone
 
 from core.models import Attachment, AuditEvent
@@ -1577,6 +1578,48 @@ class TestImport:
         parsed = datetime.fromisoformat(batch.normalized_rows[0]["measured_at"])
         assert parsed == datetime(2026, 1, 15, 6, 30, tzinfo=UTC)
         assert parsed.utcoffset() == timedelta(hours=2)
+
+    @override_settings(TIME_ZONE="America/New_York")
+    def test_clock_change_errors_block_the_whole_reading_import(self, people, tank):
+        actor = people["technician"]
+        with timezone.override("UTC"):
+            batch = validate(
+                actor,
+                HEADER + "2024-03-10T01:30:00,-180,Top\n"
+                "2024-03-10T02:30:00,-181,Top\n"
+                "2024-11-03T01:30:00,-182,Top\n",
+                tank,
+            )
+        assert [(e["row"], e["field"]) for e in batch.errors] == [
+            (3, "measured_at"),
+            (4, "measured_at"),
+        ]
+        assert all("offset" in e["message"].lower() for e in batch.errors)
+        with rejected(code="invalid_import"):
+            services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        assert not TemperatureReading.objects.exists() and not ReadingImportCommit.objects.exists()
+
+    @override_settings(TIME_ZONE="America/New_York")
+    def test_clock_change_offsets_keep_distinct_readings_at_commit(self, people, tank):
+        actor = people["technician"]
+        with timezone.override("UTC"):
+            batch = validate(
+                actor,
+                HEADER + "2024-11-03T00:30:00,-180,Top\n"
+                "2024-11-03T01:30:00.123456-04:00,-181,Top\n"
+                "2024-11-03T01:30:00.123456-05:00,-182,Top\n",
+                tank,
+            )
+        assert batch.errors == []
+        services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        times = TemperatureReading.objects.order_by("measured_at").values_list(
+            "measured_at", flat=True
+        )
+        assert list(times) == [
+            datetime(2024, 11, 3, 4, 30, tzinfo=UTC),
+            datetime(2024, 11, 3, 5, 30, 0, 123456, tzinfo=UTC),
+            datetime(2024, 11, 3, 6, 30, 0, 123456, tzinfo=UTC),
+        ]
 
     def test_outside_limit_rows_warn(self, people, tank):
         batch = validate(

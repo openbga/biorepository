@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-03)
+## December 2026 (2026-12-02 to 2026-12-04)
 
 ### Medium impact
+
+- **Fixed:** Check CSV timestamps when clocks change (2026-12-04, Imports)
+
+  Specimen and temperature-reading imports flag a local time that occurs twice or was skipped in the repository’s time zone. For a repeated time, include the UTC offset from the source record. For a skipped time, check the source timestamp and upload the corrected file.
 
 - **Changed:** Browse all readings during a temperature excursion (2026-12-03, Temperature excursions)
 

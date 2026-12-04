@@ -33,7 +33,8 @@
       "paragraphs": [
         "The header shows the state, the number of readings, the equipment chosen on the form (if any), and who checked the file and when. Warnings appear as Check notices at the top: readings outside the limits set on their equipment, ignored columns, or an earlier commit of identical content; commit again only if these are different readings.",
         "Errors lists each problem with its row (the header is row 1), column and reason. A file with errors shows no readings, because none can be recorded.",
-        "Readings as read lists every validated reading in file order, 50 per page. Each row shows its CSV row number, equipment, time in repository time to the second, exact temperature, probe position, monitor and note. You can move between pages before or after recording the file. The Record button applies to the whole file from any page."
+        "Readings as read lists every validated reading in file order, 50 per page. Each row shows its CSV row number, equipment, time in repository time to the second, exact temperature, probe position, monitor and note. You can move between pages before or after recording the file. The Record button applies to the whole file from any page.",
+        "If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
       ]
     },
     {
@@ -72,6 +73,8 @@
     "equipment/views.py",
     "equipment/services.py",
     "equipment/forms.py",
-    "equipment/templates/equipment/import_detail.html"
+    "equipment/templates/equipment/import_detail.html",
+    "core/timezones.py",
+    "equipment/tests/test_services.py"
   ]
 }

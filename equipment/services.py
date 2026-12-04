@@ -29,6 +29,7 @@ from accounts.models import User
 from accounts.roles import has_role, require_role
 from core.attachments import attachment_fields, store_attachment
 from core.audit import record_event
+from core.timezones import resolve_import_time
 from specimens import services as specimen_services
 from specimens.models import Hold, Specimen
 from storage import services as storage
@@ -927,10 +928,11 @@ REQUIRED_COLUMNS = ("measured_at", "temperature_c")
 
 
 def _parse_time(text):
-    value = datetime.fromisoformat(text.strip())
-    if tz.is_naive(value):
-        value = tz.make_aware(value, tz.get_default_timezone())
-    return value
+    try:
+        value = datetime.fromisoformat(text.strip())
+    except ValueError:
+        raise ValueError("Use an ISO 8601 date and time, e.g. 2026-11-12T08:30.") from None
+    return resolve_import_time(value)
 
 
 def _read_csv(file):
@@ -1015,8 +1017,8 @@ def validate_reading_import(*, actor, file, equipment_id=None):
             continue
         try:
             measured_at = _parse_time(raw.get("measured_at", ""))
-        except ValueError:
-            fail("measured_at", "Use an ISO 8601 date and time, e.g. 2026-11-12T08:30.")
+        except ValueError as exc:
+            fail("measured_at", str(exc))
             continue
         if measured_at > now:
             fail("measured_at", "The time is in the future.")

@@ -22,6 +22,7 @@ from django.utils.dateparse import parse_datetime
 
 from accounts.roles import has_role, require_role
 from core.audit import record_event
+from core.timezones import resolve_import_time
 from storage import services as storage
 from storage.models import Position
 
@@ -79,13 +80,12 @@ def template_csv():
     )
 
 
-def _time(value, column, now):
+def _time(value, now):
     """ISO 8601; a time without an offset is read in the deployment time zone (TIME_ZONE)."""
     parsed = parse_datetime(value.replace(" ", "T", 1)) if value else None
     if parsed is None:
         raise ValueError("Use ISO 8601 date and time, e.g. 2026-11-01T09:30:00-05:00.")
-    if tz.is_naive(parsed):
-        parsed = tz.make_aware(parsed)
+    parsed = resolve_import_time(parsed)
     if parsed > now:
         raise ValueError("The time cannot be in the future.")
     return parsed
@@ -162,7 +162,7 @@ def _validate_row(number, row, now, seen_keys, seen_positions):
     for column in ("collected_at", "processing_started_at", "processing_completed_at"):
         if row.get(column):
             try:
-                times[column] = _time(row[column], column, now)
+                times[column] = _time(row[column], now)
                 out[column] = times[column].isoformat()
             except ValueError as exc:
                 fail(column, str(exc))
