@@ -17,7 +17,7 @@
     {
       "title": "Correct a wrong movement",
       "steps": [
-        "Admin and manager: choose the earlier movement in [[This corrects a wrong movement]], then save the right position."
+        "Administrators and managers: in [[This corrects a wrong movement]], match the time, UTC offset and route to the movement you need to correct. Choose the right position and save."
       ]
     }
   ],
@@ -47,7 +47,7 @@
         },
         {
           "label": "This corrects a wrong movement",
-          "description": "Admin and manager only. Optional. Leave on “No, a new movement” for an ordinary move. Choose an earlier movement of this specimen only when that earlier record was wrong; this move is then stored as its correction. The earlier movement stays in the history. A relocation always ends in a position; to take a specimen out of storage, record a check-out."
+          "description": "Admin and manager only. Optional. Leave on “No, a new movement” for an ordinary move. Each choice shows the original movement’s exact repository-local time and UTC offset, kind, and recorded route. If multiple choices have the same time, kind and route, compare their recording times and movement references. Choose the movement that was wrong. The earlier movement stays in the history. A relocation always ends in a position; to take a specimen out of storage, record a check-out."
         },
         {
           "label": "Moved at",
@@ -71,6 +71,8 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "specimens/queries.py",
+    "specimens/tests/test_movement_corrections.py",
     "core/form_fields.py",
     "core/timezones.py",
     "specimens/services.py",

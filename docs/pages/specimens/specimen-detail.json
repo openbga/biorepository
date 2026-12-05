@@ -188,7 +188,7 @@
         },
         {
           "label": "History",
-          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, when, why and what changed."
+          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, when, why and what changed. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details."
         }
       ]
     },
@@ -210,6 +210,7 @@
     "specimens/templates/specimens/specimen_detail.html",
     "specimens/templatetags/specimens.py",
     "specimens/tests/test_views_records.py",
+    "specimens/tests/test_movement_corrections.py",
     "specimens/tests/test_views_actions.py",
     "equipment/services.py"
   ]
