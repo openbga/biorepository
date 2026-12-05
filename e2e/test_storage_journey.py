@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 
 import pytest
-from helpers import field, local_input, make_user, native_select, pick, sign_in, sign_out
+from helpers import field, make_user, native_select, pick, sign_in, sign_out
 from playwright.sync_api import Page, expect
 
 from storage import services
@@ -177,7 +177,8 @@ def test_manager_defines_tank_views_occupancy_and_technician_moves_a_box(
     option = native_select(target).locator("option", has_text="T-01-S2").first
     pick(target, value=option.get_attribute("value"))
     field(dialog, "Slot").fill("1")
-    field(dialog, "Moved at").fill(local_input(timedelta(minutes=-5)))
+    moved_at = (now - timedelta(minutes=5)).replace(microsecond=123456)
+    field(dialog, "Moved at").fill(moved_at.isoformat())
     field(dialog, "Reason for the move").fill("Consolidating shelves")
     dialog.get_by_role("button", name="Move box", exact=True).click()
     expect(page.get_by_role("heading", level=1)).to_have_text("BOX-001")
@@ -187,7 +188,8 @@ def test_manager_defines_tank_views_occupancy_and_technician_moves_a_box(
     expect(fact(page, "Location")).to_contain_text("T-01-S2")
     moves = page.locator("section[aria-labelledby=moves-heading] tbody tr")
     expect(moves).to_have_count(1)
-    exact_time = timezone.localtime(box.moves.get().occurred_at).isoformat(sep=" ")
+    assert box.moves.get().occurred_at == moved_at
+    exact_time = timezone.localtime(moved_at).isoformat(sep=" ")
     expect(moves.first.get_by_role("rowheader")).to_have_text(exact_time)
     expect(moves.first).to_contain_text("Consolidating shelves")
     expect(moves.first.locator("td").nth(2)).to_have_text("2")

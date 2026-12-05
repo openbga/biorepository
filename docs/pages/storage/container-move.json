@@ -11,7 +11,7 @@
       "title": "Record the move",
       "steps": [
         "Choose where it went in [[Move to]] and the [[Slot]].",
-        "Check [[Moved at]], give the [[Reason for the move]] and select the Move button."
+        "Check [[Moved at]]. If the local hour repeated, include its UTC offset. Give the [[Reason for the move]] and select the Move button."
       ]
     },
     {
@@ -47,7 +47,7 @@
         },
         {
           "label": "Moved at",
-          "description": "Required. Repository local time, to the minute; defaults to now. It cannot be in the future and cannot be earlier than the last recorded movement of anything inside it, of any item that has since left it (for example a later check-out from the box), or of the containers involved."
+          "description": "Required. Defaults to the time the form opened, including its UTC offset. Enter repository local time or include the source offset. Seconds and up to six fractional digits are optional. If the local time occurred twice, include its offset (for example 2026-11-01T01:30:00.123456-04:00). If the clock skipped the time, check the source record. It cannot be in the future and cannot be earlier than the last recorded movement of anything inside it, of any item that has since left it (for example a later check-out from the box), or of the containers involved."
         },
         {
           "label": "Reason for the move",
@@ -90,6 +90,7 @@
   "sources": [
     "storage/urls.py",
     "storage/views.py",
+    "core/form_fields.py",
     "core/timezones.py",
     "storage/lists.py",
     "storage/queries.py",

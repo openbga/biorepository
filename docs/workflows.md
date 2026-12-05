@@ -107,7 +107,9 @@ by unit, rack or box.
 
 **Moves.** A box moves to a node with box slots; a node moves, with everything under it, to the top
 level of a unit or into another node. One move is one recorded event that lists every item carried
-and the path before and after. Admin, manager and technician can move. Only the container's latest
+and the path before and after. **Moved at** defaults to the time the form opened, including its UTC
+offset. Enter the occurrence in repository time or with its source offset, with up to six digits
+after the decimal point. During a repeated hour, include the offset. Admin, manager and technician can move. Only the container's latest
 move can be corrected, once, and only by admin or manager, by a new compensating move linked to the
 wrong one; the wrong record stays. A move is a location update, not a check-out: material that
 leaves storage is checked out.
