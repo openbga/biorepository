@@ -414,6 +414,10 @@ def specimen_detail(request, pk):
         .select_related("actor", "from_custodian", "to_custodian", "corrects", "move_event")
         .order_by("occurred_at", "recorded_at", "id")
     )
+    registered_at = next(
+        (event.occurred_at for event in custody if event.kind == CustodyEvent.Kind.REGISTER),
+        specimen.registered_at,
+    )
     corrected = {e.corrects_id for e in custody if e.corrects_id}
     for event in custody:
         event.corrected = event.pk in corrected
@@ -498,7 +502,11 @@ def specimen_detail(request, pk):
             "timeout": timeout,
             "unplaced_running": state["never_stored"] and not specimen.is_disposed,
             "thaw": queries.thaw_summary(specimen),
-            "registration": specimen.custody.filter(kind=CustodyEvent.Kind.REGISTER).first(),
+            "registration_occurred_at": registered_at,
+            "registration_time": format_recorded_time(registered_at, zone),
+            "recording_time": format_recorded_time(specimen.registered_at, zone)
+            if registered_at != specimen.registered_at
+            else None,
             "history": queries.specimen_history(actor=user, specimen_id=specimen.pk),
             "live": live,
             **flags(user),

@@ -22,7 +22,14 @@ from django.utils.html import escape, strip_tags
 from core.models import AuditEvent
 from specimens import importing, services
 from specimens.dashboard import queues
-from specimens.models import ImportBatch, ImportCommit, OutputRecord, Participant, Specimen
+from specimens.models import (
+    CustodyEvent,
+    ImportBatch,
+    ImportCommit,
+    OutputRecord,
+    Participant,
+    Specimen,
+)
 from storage.models import Occupancy
 
 from .conftest import catalogue, check_out, place, register
@@ -175,6 +182,63 @@ def test_record_shows_exact_collection_and_processing_times(
     assert [datetime.fromisoformat(value) for value in machine_times] == [
         value for value in (collected, started, completed) if value is not None
     ]
+
+
+@pytest.mark.parametrize(
+    "occurrence",
+    [
+        pytest.param("2025-11-02 01:30:05.012344-05:00", id="one-microsecond-apart"),
+        pytest.param("2025-11-02 01:30:05.012345-04:00", id="repeated-hour"),
+        pytest.param("2025-11-02 01:30:05.012345-05:00", id="same-instant"),
+        pytest.param(None, id="without-registration-event"),
+    ],
+)
+def test_registered_fact_distinguishes_occurrence_from_recording(
+    client, people, world, settings, occurrence
+):
+    settings.TIME_ZONE = "America/New_York"
+    recording = "2025-11-02 01:30:05.012345-05:00"
+    recorded_at = datetime.fromisoformat(recording)
+    occurred_at = datetime.fromisoformat(occurrence) if occurrence else None
+    technician = people["technician"]
+    when = occurred_at or recorded_at
+    specimen = Specimen.objects.create(
+        accession="VP-000123",
+        occupancy=Occupancy.objects.create(created_by=technician, last_occurred_at=when),
+        specimen_type=world.plasma,
+        container_type=world.cryovial,
+        unit=world.ml,
+        quantity_on_hand=Decimal("1"),
+        collected_at=when - timedelta(days=1),
+        registered_at=recorded_at,
+        registered_by=technician,
+        custodian=technician,
+    )
+    if occurred_at:
+        specimen.custody.create(
+            kind=CustodyEvent.Kind.REGISTER,
+            occurred_at=occurred_at,
+            recorded_at=recorded_at + timedelta(microseconds=10),
+            actor=technician,
+            to_custodian=technician,
+            reason="Synthetic registration",
+        )
+
+    login(client, people["viewer"])
+    with timezone.override("UTC"):
+        response = client.get(reverse("specimens:specimen-detail", args=[specimen.pk]))
+    assert response.status_code == 200
+    facts = dict(re.findall(r"<dt>([^<]+)</dt>\s*<dd\b[^>]*>(.*?)</dd>", html(response), re.S))
+    registered = facts["Registered"]
+    visible = " ".join(strip_tags(registered.replace("<", " <")).split())
+    expected = f"{occurrence or recording} by {technician.username}"
+    instants = [when]
+    if when != recorded_at:
+        expected += f" Recorded {recording}"
+        instants.append(recorded_at)
+    assert visible == expected
+    machine_values = re.findall(r'<(?:data|time)\b[^>]*\b(?:value|datetime)="([^"]+)"', registered)
+    assert [datetime.fromisoformat(value) for value in machine_values] == instants
 
 
 def test_record_primary_follows_the_state(client, people, specimens):

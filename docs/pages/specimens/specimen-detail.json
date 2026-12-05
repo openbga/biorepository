@@ -147,7 +147,7 @@
         },
         {
           "label": "Registered",
-          "description": "When and by whom it was registered."
+          "description": "When registration took place and who registered the specimen. The time includes seconds, any fractional seconds and the UTC offset. If the system recorded the registration at a different instant, Recorded shows that time underneath."
         },
         {
           "label": "Custodian",
