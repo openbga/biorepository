@@ -180,7 +180,7 @@
         },
         {
           "label": "Custody events",
-          "description": "Registration, placement, relocation, check-out, check-in, transfer, dispatch, return, disposal and corrections, oldest first, with when, who had it, destination and the position recorded at the time. A dispatch reads from the person who had it to Outside the repository, with where it was sent; a return reads from Outside the repository to the person who received it, with Returned from and where it came back from. Events are never edited; admin and manager can add a correction, and the corrected event is marked Corrected."
+          "description": "Registration, placement, relocation, check-out, check-in, transfer, dispatch, return, disposal and corrections, oldest first, with who had the specimen, the destination and the position recorded at the time. When shows the occurrence in repository time, including seconds, any fractional seconds and the UTC offset. Each correction names the event it corrects and gives its exact occurrence time. A dispatch reads from the person who had it to Outside the repository, with where it was sent; a return reads from Outside the repository to the person who received it, with Returned from and where it came back from. Events are never edited; admin and manager can add a correction, and the corrected event is marked Corrected."
         },
         {
           "label": "Thaw records",
@@ -202,6 +202,7 @@
   ],
   "sources": [
     "specimens/urls.py",
+    "core/timezones.py",
     "specimens/views.py",
     "specimens/services.py",
     "specimens/queries.py",

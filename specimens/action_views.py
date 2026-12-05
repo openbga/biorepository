@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
+from core.timezones import format_recorded_time
 from storage.models import Occupancy
 from storage.services import position_path
 
@@ -780,7 +781,7 @@ def custody_correct(request, pk):
         occupancy=False,
         facts=(
             ("Event", event.get_kind_display()),
-            ("Occurred", _when(event.occurred_at)),
+            ("Occurred", format_recorded_time(event.occurred_at, timezone.get_default_timezone())),
             *((("Location", location),) if location else ()),
         ),
         notes=(

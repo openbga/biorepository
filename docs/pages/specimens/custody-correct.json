@@ -10,6 +10,7 @@
     {
       "title": "Correct the event",
       "steps": [
+        "Check [[Event]] and [[Occurred]] to confirm which event you selected.",
         "Change [[Destination]], [[From]] or [[To]] as needed.",
         "Explain why in [[Reason]] and select [[Correct custody event]]."
       ]
@@ -34,7 +35,7 @@
         "Only admin and manager can use this form; a technician or viewer is refused.",
         "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
         "The top of the form repeats the specimen ID (a link back to the record), status including any active holds, amount on hand and location, so you can confirm you are acting on the right specimen. The location reads Checked out to the person and destination while checked out, Returned, in hand of the person who received it (with where it came back from) after a return from outside the repository, and Distributed: outside the repository while it is away in a shipment.",
-        "The form shows the event kind, when it occurred and its recorded location. Only the latest version of an event can be corrected, and only the destination and the people: times, event kinds and locations cannot. A wrongly recorded movement is corrected with Relocate specimen."
+        "Event and Occurred identify the selected entry. Occurred shows repository time with seconds, any fractional seconds and the UTC offset, as in the Custody events table. The form also shows the recorded location when available. Only the latest version of an event can be corrected, and only the destination and the people: times, event kinds and locations cannot. A wrongly recorded movement is corrected with Relocate specimen."
       ]
     },
     {
@@ -67,6 +68,7 @@
   ],
   "sources": [
     "specimens/urls.py",
+    "core/timezones.py",
     "specimens/action_views.py",
     "specimens/forms.py",
     "specimens/services.py",

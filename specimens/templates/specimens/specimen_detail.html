@@ -151,13 +151,13 @@ A distributed specimen has no custodian and no position: both read "Outside the 
     <thead><tr><th scope="col">Event</th><th scope="col">When</th><th scope="col">Custody</th><th scope="col">Destination</th><th scope="col">Recorded by</th><th scope="col">Reason</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>{% for event in custody %}
       <tr>
-        <th scope="row">{{ event.get_kind_display }}{% if event.corrected %} {% status label="Corrected" tone="neutral" plain=True %}{% endif %}{% if event.corrects_id %}<div class="vr-muted small fw-normal">Corrects “{{ event.corrects.get_kind_display }}” of {{ event.corrects.occurred_at|date:"Y-m-d H:i" }}</div>{% endif %}</th>
-        <td class="vr-nowrap"><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"Y-m-d H:i" }}</time></td>
+        <th scope="row">{{ event.get_kind_display }}{% if event.corrected %} {% status label="Corrected" tone="neutral" plain=True %}{% endif %}{% if event.corrects_id %}<div class="vr-muted small fw-normal text-wrap">Corrects “{{ event.corrects.get_kind_display }}” of <data class="vr-id text-wrap" value="{{ event.corrects.occurred_at.isoformat }}">{{ event.corrects_time }}</data></div>{% endif %}</th>
+        <td><data class="vr-id text-wrap" value="{{ event.occurred_at.isoformat }}">{{ event.occurrence_time }}</data></td>
         <td>{% if event.root_kind == "return" %}Outside the repository <span aria-hidden="true">→</span><span class="visually-hidden">to</span> {% elif event.from_custodian_id and event.from_custodian_id != event.to_custodian_id %}{{ event.from_custodian.get_full_name|default:event.from_custodian.get_username }} <span aria-hidden="true">→</span><span class="visually-hidden">to</span> {% endif %}{% if event.to_custodian_id %}{{ event.to_custodian.get_full_name|default:event.to_custodian.get_username }}{% else %}Outside the repository{% endif %}</td>
         <td class="vr-path">{% if event.destination %}{% if event.root_kind == "return" %}Returned from {% endif %}{{ event.destination }}{% endif %}{% if event.move_event %}<div class="vr-id{% if event.destination %} vr-muted small{% endif %}">{% if event.move_event.to_path %}{% include "storage/_path.html" with p=event.move_event.to_path %}{% endif %}</div>{% elif not event.destination %}—{% endif %}</td>
         <td>{{ event.actor.get_full_name|default:event.actor.get_username }}</td>
         <td class="vr-wrap">{{ event.reason }}</td>
-        <td class="text-end vr-nowrap">{% if can_manage and not event.corrected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:custody-correct' event.pk %}">Correct<span class="visually-hidden"> {{ event.get_kind_display|lower }} of {{ event.occurred_at|date:"Y-m-d H:i" }}</span></a>{% endif %}</td>
+        <td class="text-end vr-nowrap">{% if can_manage and not event.corrected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:custody-correct' event.pk %}">Correct<span class="visually-hidden"> {{ event.get_kind_display|lower }} of {{ event.occurrence_time }}</span></a>{% endif %}</td>
       </tr>{% endfor %}
     </tbody></table></div>
   {% else %}{% empty_state title="No custody events" %}{% endif %}
