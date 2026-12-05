@@ -147,6 +147,15 @@ def test_manager_defines_tank_views_occupancy_and_technician_moves_a_box(
     expect(fact(page, "Occupied")).to_have_text("2")
     free = fact(page, "Free").get_by_role("link", name="79 free positions in VP-01", exact=True)
     expect(free).to_have_attribute("href", f"/storage/free-positions/?unit={box.node.unit_id}")
+    racks = page.get_by_role("region", name="Racks and shelves")
+    for code, path in (("T-01", "T-01"), ("T-01-S1", "T-01 / T-01-S1")):
+        row = racks.get_by_role("row").filter(
+            has=page.get_by_role("rowheader", name=code, exact=True)
+        )
+        expect(row.get_by_role("cell", name=path, exact=True)).to_be_visible()
+    boxes = page.get_by_role("region", name="Boxes", exact=True)
+    box_row = boxes.get_by_role("row").filter(has=page.get_by_role("rowheader", name="BOX-001"))
+    expect(box_row.get_by_role("link", name="T-01 / T-01-S1", exact=True)).to_be_visible()
     page.goto("/storage/")
     row = page.locator("table.vr-table tbody tr").filter(has_text="VP-01")
     expect(row).to_contain_text("81")
@@ -182,3 +191,7 @@ def test_manager_defines_tank_views_occupancy_and_technician_moves_a_box(
     expect(moves.first.locator("td").nth(2)).to_have_text("2")
     expect(fact(page, "Occupied")).to_have_text("2")
     assert page.console_errors == []
+
+    page.goto(unit_url)
+    box_row.get_by_role("link", name="T-01 / T-01-S2", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("T-01-S2")

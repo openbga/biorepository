@@ -108,8 +108,9 @@ Acceptance outcomes:
    box retains its grid and recorded block reasons. Every position is shown as unavailable.
    The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
    Free positions show the path to the rack or shelf holding each box. These paths match the
-   CSV exports. Sorting Boxes by container type orders the rows by grid code and numeric
-   version across pages and in the CSV.
+   CSV exports. The storage unit record shows the same paths for its racks, shelves and boxes.
+   Selecting a box’s rack or shelf path opens its current holding location. Sorting Boxes by
+   container type orders the rows by grid code and numeric version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection
    are recorded. On Register specimen, collection, processing and registration times accept up to
