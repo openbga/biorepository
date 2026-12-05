@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Identify the original movement when correcting a specimen location (2026-12-05, Specimens)
+
+  In Relocate specimen, administrators and managers can distinguish trips over the same route by their exact times and UTC offsets, even when the clock repeats an hour. Trips with identical times and routes also show when they were recorded and their movement references. The specimen’s History shows the original route and reference for each correction made this way.
+
 - **Fixed:** Preserve entered times on specimen actions (2026-12-05, Specimens)
 
   When recording a specimen action, you can keep the time the form opened or enter a time with up to six fractional digits and a UTC offset. If the time precedes the latest event, the form shows its exact time so you can correct your entry. An earlier entry within the same second used to be moved forward silently.

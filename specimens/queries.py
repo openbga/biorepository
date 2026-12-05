@@ -13,6 +13,7 @@ from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
+from core.timezones import format_recorded_time
 from storage import queries as storage_queries
 from storage.models import LayoutNode
 
@@ -387,6 +388,19 @@ def _name(user):
     return user.get_full_name() or user.get_username()
 
 
+def movement_label(move):
+    """Identify a specimen movement using the paths saved when it happened."""
+    when = format_recorded_time(move.occurred_at, tz.get_default_timezone())
+    source = move.from_path.get("display") or "not stored"
+    target = move.to_path.get("display") or "not stored"
+    return f"{when} · {move.get_kind_display()}: {source} → {target}"
+
+
+def movement_reference(move):
+    recorded = format_recorded_time(move.recorded_at, tz.get_default_timezone())
+    return f"Recorded {recorded} · Reference {move.pk}"
+
+
 def specimen_history(*, actor, specimen_id):
     """Every event of one specimen, oldest first, with storage moves merged in once."""
     require_role(actor, *READ_ROLES)
@@ -394,7 +408,7 @@ def specimen_history(*, actor, specimen_id):
     items = []
     custody = list(
         CustodyEvent.objects.filter(specimen=specimen).select_related(
-            "actor", "from_custodian", "to_custodian", "move_event", "corrects"
+            "actor", "from_custodian", "to_custodian", "move_event__corrects", "corrects"
         )
     )
     linked_moves = {e.move_event_id for e in custody if e.move_event_id}
@@ -443,7 +457,10 @@ def specimen_history(*, actor, specimen_id):
             if move.to_path.get("display"):
                 detail.append(f"To {move.to_path['display']}")
             if move.corrects_id:
-                detail.append("Recorded as a correction of an earlier movement")
+                original = move.corrects
+                detail.append(
+                    f"Corrects {movement_label(original)} · {movement_reference(original)}"
+                )
         if event.kind == CustodyEvent.Kind.CHECK_IN:
             detail.append(
                 {True: "Thaw observed", False: "No thaw observed", None: "Thaw not known"}[

@@ -134,6 +134,10 @@ Acceptance outcomes:
    The Custody events table shows each event in repository time with seconds,
    any fractional seconds and the UTC offset. Each correction identifies the event it corrects by
    kind and exact occurrence time. The correction form shows the selected event’s time.
+   When correcting an individual specimen movement, administrators and managers can match its exact
+   occurrence time and UTC offset, movement kind and recorded route. If these match another choice,
+   the form also shows the recording time and unique movement reference. The specimen’s History
+   identifies the original movement with these details and its reference.
    A thaw is recorded when it is observed; an unknown thaw history stays
    marked unknown.
 8. A box or rack moves with all its contents in one recorded event. Staff can page through

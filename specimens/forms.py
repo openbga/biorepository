@@ -4,6 +4,8 @@ specimens.services repeats every rule under lock; these forms only collect value
 box and position label to a Position, and show service errors under the field they concern.
 """
 
+from collections import Counter
+
 from django import forms
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -27,6 +29,7 @@ from .models import (
     SpecimenContainerType,
     SpecimenType,
 )
+from .queries import movement_label, movement_reference
 from .services import MAX_BASELINE_THAWS, MAX_CHILDREN, TEXT_LIMIT
 
 SUGGESTIONS = 12
@@ -395,15 +398,14 @@ class RelocateForm(ActionForm):
             .distinct()
             .order_by("-occurred_at", "-recorded_at")
         )
-        choices = []
-        for event in events:
-            when = timezone.localtime(event.occurred_at).strftime("%Y-%m-%d %H:%M")
-            source = event.from_path.get("display") or "not stored"
-            target = event.to_path.get("display") or "not stored"
-            choices.append(
-                (str(event.pk), f"{when} · {event.get_kind_display()}: {source} → {target}")
-            )
-        self.fields["corrects"].choices = [("", "No, a new movement"), *choices]
+        labels = [(event, movement_label(event)) for event in events]
+        counts = Counter(label for _, label in labels)
+        choices = [("", "No, a new movement")]
+        for event, label in labels:
+            if counts[label] > 1:
+                label = f"{label} · {movement_reference(event)}"
+            choices.append((str(event.pk), label))
+        self.fields["corrects"].choices = choices
 
 
 class CheckOutForm(ActionForm):
