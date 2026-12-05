@@ -175,7 +175,9 @@ records who takes it, where it is going and why, frees its position and starts t
 specimen has at most one open check-out. Check-in returns it to a free position, recorded with the
 person returning it. Handing a specimen to another person without moving it is a custody transfer.
 Recipients are active staff in any role. Each custody event keeps who handed over, who received and
-the time it happened.
+the time it happened. The Custody events table shows this time in the repository time zone, with
+seconds, any fractional seconds and the UTC offset. A correction row also shows the kind and exact
+occurrence time of the event it corrects.
 
 **Time out of storage** is computed from the events and never typed: the sum of closed check-out
 periods plus the running one, with a disposal or a dispatch closing an open period. A returned

@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-04)
+## December 2026 (2026-12-02 to 2026-12-05)
 
 ### Medium impact
 
@@ -63,6 +63,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Distinguish custody events by their exact times (2026-12-05, Specimens)
+
+  Custody events on the specimen record show seconds, any fractional seconds and the UTC offset. Use the same exact time to identify an event on the correction form or see which entry a correction refers to.
 
 - **Fixed:** Close the action menu when a form opens (2026-12-04)
 

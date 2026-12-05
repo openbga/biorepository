@@ -421,6 +421,9 @@ def specimen_detail(request, pk):
     corrected = {e.corrects_id for e in custody if e.corrects_id}
     for event in custody:
         event.corrected = event.pk in corrected
+        event.occurrence_time = format_recorded_time(event.occurred_at, zone)
+        if event.corrects_id:
+            event.corrects_time = format_recorded_time(event.corrects.occurred_at, zone)
     _custody_roots(custody)
     thaws = list(
         ThawEvent.objects.filter(specimen=specimen)

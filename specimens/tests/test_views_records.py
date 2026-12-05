@@ -241,6 +241,68 @@ def test_registered_fact_distinguishes_occurrence_from_recording(
     assert [datetime.fromisoformat(value) for value in machine_values] == instants
 
 
+@pytest.mark.parametrize(
+    "placement",
+    [
+        pytest.param("2025-11-02 01:30:05.012345-05:00", id="repeated-hour"),
+        pytest.param("2025-11-02 01:30:06-04:00", id="same-minute-whole-second"),
+    ],
+)
+def test_custody_occurrences_identify_the_event_to_correct(
+    client, people, world, settings, placement
+):
+    settings.TIME_ZONE = "America/New_York"
+    registration = "2025-11-02 01:30:05.012345-04:00"
+    started = datetime.fromisoformat(registration)
+    tech, manager = people["technician"], people["manager"]
+    specimen = register(
+        tech,
+        world,
+        collected_at=started - timedelta(days=1),
+        processing_started_at=None,
+        processing_completed_at=None,
+        occurred_at=started,
+    )
+    specimen = place(
+        tech, specimen, world.position("A1"), occurred_at=datetime.fromisoformat(placement)
+    )
+    registered = specimen.custody.get(kind=CustodyEvent.Kind.REGISTER)
+    placed = specimen.custody.get(kind=CustodyEvent.Kind.PLACE)
+    services.correct_custody(
+        actor=manager,
+        event_id=registered.pk,
+        expected_revision=specimen.revision,
+        values={"destination": "Example intake bench"},
+        reason="Corrected the recorded destination",
+    )
+
+    login(client, manager)
+    correct_url = reverse("specimens:custody-correct", args=[placed.pk])
+    with timezone.override("UTC"):
+        record = client.get(reverse("specimens:specimen-detail", args=[specimen.pk]))
+        form = client.get(correct_url)
+    assert record.status_code == form.status_code == 200
+
+    table = html(record).split('id="custody-heading"', 1)[1].split("</table>", 1)[0]
+    body = table.split("<tbody>", 1)[1]
+    rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", body, re.S)
+    registered_row, placed_row, correction_row = rows
+    for row, expected in ((registered_row, registration), (placed_row, placement)):
+        when_cell = re.search(r"<td\b[^>]*>(.*?)</td>", row, re.S).group(1)
+        assert strip_tags(when_cell).strip() == expected
+        value = re.search(r'\b(?:value|datetime)="([^"]+)"', when_cell).group(1)
+        assert datetime.fromisoformat(value) == datetime.fromisoformat(expected)
+
+    reference = correction_row.split("</th>", 1)[0]
+    assert registration in strip_tags(reference)
+    link = re.search(rf'<a\b[^>]*href="{re.escape(correct_url)}"[^>]*>(.*?)</a>', placed_row, re.S)
+    assert placement in strip_tags(link.group(1))
+
+    facts = dict(re.findall(r"<dt>([^<]+)</dt>\s*<dd\b[^>]*>(.*?)</dd>", html(form), re.S))
+    assert strip_tags(facts["Occurred"]).strip() == placement
+    assert "occurred_at" not in form.context["form"].fields
+
+
 def test_record_primary_follows_the_state(client, people, specimens):
     login(client, people["technician"])
     detail = lambda s: html(client.get(reverse("specimens:specimen-detail", args=[s.pk])))  # noqa: E731
