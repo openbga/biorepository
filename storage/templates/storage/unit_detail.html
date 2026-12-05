@@ -37,7 +37,7 @@
       <tr>
         <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:node-detail' row.pk %}">{{ row.code }}</a></th>
         <td>{{ row.get_kind_display }}</td>
-        <td>{% if row.parent %}<span class="vr-id">{{ row.parent.code }}</span>{% else %}Top level{% endif %}</td>
+        <td class="vr-id vr-path">{% include "storage/_path.html" with node_path=row.path only %}</td>
         <td class="text-end vr-id">{{ row.slot }}</td>
         <td>{% if row.box_slots %}{{ row.box_count }} of {{ row.box_slots }} box slots used{% else %}{{ row.child_count }} of {{ row.child_slots }} node slots used{% endif %}</td>
         <td class="text-end vr-id">{{ row.installed }}</td><td class="text-end vr-id">{{ row.occupied }}</td><td class="text-end vr-id">{% include "storage/_free_count.html" with count=row.free scope="node" location=row only %}</td>
@@ -53,7 +53,7 @@
     <tbody>{% for row in boxes %}
       <tr>
         <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:box-detail' row.pk %}">{{ row.code }}</a></th>
-        <td><a class="vr-id" href="{% url 'storage:node-detail' row.node_id %}">{{ row.node.code }}</a></td>
+        <td class="vr-id vr-path"><a href="{% url 'storage:node-detail' row.node_id %}">{% include "storage/_path.html" with node_path=row.node.path only %}</a></td>
         <td class="text-end vr-id">{{ row.slot }}</td>
         <td>{{ row.container_type }}</td>
         <td class="text-end vr-id">{{ row.installed }}</td><td class="text-end vr-id">{{ row.occupied }}</td><td class="text-end vr-id">{% include "storage/_free_count.html" with count=row.free scope="box" location=row only %}</td>

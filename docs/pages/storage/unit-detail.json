@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Locate a box in the unit",
+      "steps": [
+        "Find the box code in [[Boxes]]. Follow [[Rack or shelf]] from the first code to the last to trace its location.",
+        "Select the path to open the rack or shelf holding that box."
+      ]
+    },
+    {
       "title": "Add racks or shelves",
       "steps": [
         "Admin and manager: select [[Add rack or shelf]]."
@@ -101,7 +108,7 @@
       "items": [
         {
           "label": "Location",
-          "description": "Parent code, or Top level."
+          "description": "The full path within the unit, from the top-level rack, tower, shelf or canister to this row. A top-level location shows just its own code."
         },
         {
           "label": "Slot",
@@ -125,6 +132,12 @@
       "title": "Boxes",
       "paragraphs": [
         "Active boxes in the unit only, by rack path then slot. Retired boxes are not listed; find them through the Boxes list with status Active and retired."
+      ],
+      "items": [
+        {
+          "label": "Rack or shelf",
+          "description": "The full path within the unit to the rack or shelf holding the box. Select the path to open that location."
+        }
       ]
     },
     {
@@ -170,6 +183,9 @@
     "storage/templates/storage/_free_count.html",
     "storage/templates/storage/free_position_list.html",
     "storage/recipes.py",
-    "storage/tests/test_definitions.py"
+    "storage/tests/test_definitions.py",
+    "storage/templates/storage/_path.html",
+    "storage/templatetags/storage_labels.py",
+    "e2e/test_storage_journey.py"
   ]
 }

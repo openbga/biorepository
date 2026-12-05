@@ -68,6 +68,10 @@ The same list is shown in the application under What's new.
 
   Custody events on the specimen record show seconds, any fractional seconds and the UTC offset. Use the same exact time to identify an event on the correction form or see which entry a correction refers to.
 
+- **Changed:** See full rack and shelf paths on a storage unit (2026-12-05, Storage units)
+
+  On a storage unit record, Location shows the full path to each rack or shelf. In Boxes, select a path to open the rack or shelf holding that box.
+
 - **Fixed:** Close the action menu when a form opens (2026-12-04)
 
   On a specimen record, choosing Correct specimen from More closes the menu so you can use the form. Closing or cancelling the form returns keyboard focus to More. Other forms opened from a menu behave the same way.
