@@ -34,10 +34,10 @@ compliance or accreditation.
   its row count in the audit trail.
 - **Specimens:** registration with an opaque ID (`VP-000123` style) that carries no location or
   participant meaning, a coded participant (no names or record numbers), exact decimal amounts
-  with units kept as a ledger, aliquots and derivatives with their lineage. The specimen record shows
-  collection and processing times with seconds, any fractional seconds and the UTC offset.
-  Administrators and managers can correct those times to the microsecond and use an explicit UTC
-  offset to distinguish times that occur twice when clocks go back.
+  with units kept as a ledger, aliquots and derivatives with their lineage. At registration, staff can
+  enter collection, processing and registration times to the microsecond and use the source UTC offset
+  when a local time occurs twice. The specimen record shows exact collection and processing times
+  with their UTC offsets. Administrators and managers can correct those times with the same precision.
   Administrators and managers can browse the history of a specimen catalogue entry from its edit form.
 - **Custody:** check-out and check-in with time out of storage computed from the events, custody
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked

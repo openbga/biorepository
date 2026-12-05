@@ -112,11 +112,12 @@ Acceptance outcomes:
    version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection
-   are recorded. The specimen record shows collection and processing times in repository time,
-   including seconds, any fractional seconds and the UTC offset for each instant.
-   Correct specimen opens with the same precision and offset. Administrators and managers can
-   correct times to six fractional digits. An unambiguous repository-local time can be entered
-   without an offset. Use an explicit offset to identify which occurrence of a repeated time is meant.
+   are recorded. On Register specimen, collection, processing and registration times accept up to
+   six fractional digits. Staff can enter an unambiguous repository-local time without an offset
+   or include the source UTC offset to distinguish the two occurrences of a repeated time.
+   The specimen record shows collection and processing times in repository time, including seconds,
+   any fractional seconds and the UTC offset for each instant. Administrators and managers can
+   open Correct specimen and correct those times with the same precision and offset options.
 4. Labels print as a PDF with a barcode; scanning or typing an ID in the top bar opens the record.
 5. A specimen is placed in a free position. Two people cannot store into the same position.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a
@@ -250,7 +251,7 @@ rule" means no source read states it; it is a design choice.
 |---|---|---|
 | 0. Platform | Sign-in with optional two-factor authentication, announcements, four staff roles, shell and themes, audit trail, page help, tests, CI, container and Render Blueprint, presentation page | Built |
 | 1. Storage | Storage tree, container types and grids, templates, occupancy views, free-position search, blocked positions, box and rack moves | Built |
-| 2. Specimens | Registration, exact collection and processing time corrections, aliquots and derivatives, placement, check-out and check-in, freeze-thaw, holds, disposal with approval, custody history | Built |
+| 2. Specimens | Registration with exact times, collection and processing time corrections, aliquots and derivatives, placement, check-out and check-in, freeze-thaw, holds, disposal with approval, custody history | Built |
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |

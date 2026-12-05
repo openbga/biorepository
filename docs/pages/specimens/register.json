@@ -32,6 +32,7 @@
     "The system assigns the specimen ID. You cannot choose it.",
     "Participant is a code only. Never enter names, record numbers or other identifying text in any field.",
     "Amounts are kept exactly as typed, never rounded.",
+    "For a local time that occurred twice when clocks went back, enter the UTC offset from the source record.",
     "Times cannot be in the future. Leave Box and Position blank to place the specimen later."
   ],
   "sections": [
@@ -44,7 +45,8 @@
     {
       "title": "Fields",
       "paragraphs": [
-        "Times are repository local time, entered to the second. A time cannot be in the future or before the specimen's latest recorded event (the message names that event's time). A time within the same second as that event is taken as that event's own time, so recording straight after another event keeps the order. Collected and the processing times cannot be in the future."
+        "For Collected, Processing started, Processing completed and Registered, enter the date and time as recorded, for example 2026-11-01T01:30:00.123456-04:00. Seconds are optional and can have up to six fractional digits. All four times must be in the past or present.",
+        "Without an offset, the form uses the repository time zone shown under Collected. If the same local time occurred twice, include the UTC offset from the source. If clocks skipped the local time you entered, check the source date, time and offset before saving."
       ],
       "items": [
         {
@@ -73,7 +75,7 @@
         },
         {
           "label": "Registered",
-          "description": "Required. When it was registered; not before collection or the end of processing. Becomes the first custody event."
+          "description": "Required. Defaults to the current time. Enter when the specimen was registered, at or after collection and the end of any completed processing. This is the time of the first custody event."
         },
         {
           "label": "Prior thaws, Unknown",
@@ -108,6 +110,7 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "core/timezones.py",
     "specimens/services.py",
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",

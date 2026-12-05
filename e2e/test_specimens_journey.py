@@ -10,14 +10,13 @@ approval permission approves and records it. The record keeps every step in its 
 import csv
 import io
 import re
-from datetime import timedelta
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Permission
 from helpers import (
     field,
-    local_input,
     make_user,
     nav,
     pdf_text,
@@ -197,12 +196,14 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     pick(field(form, "Unit"), label="mL")
     pick(field(form, "Participant"), label="P-000123")
     pick(field(form, "Collection"), label="DEMO")
-    field(form, "Collected").fill(local_input(-timedelta(hours=3)))
+    collected_at = "2025-11-02T01:30:00.123456-04:00"
+    field(form, "Collected").fill(collected_at)
     submit(form, "Register specimen")
     heading = page.get_by_role("heading", level=1)
     expect(heading).to_have_text(re.compile(r"^VP-\d{6,}$"))
     accession = heading.inner_text().strip()
     specimen = Specimen.objects.get(accession=accession)
+    assert specimen.collected_at == datetime.fromisoformat(collected_at)
     assert specimen.quantity_on_hand == Decimal("2") and specimen.participant.code == "P-000123"
 
     # Label: preview, then the PDF carries the ID.
