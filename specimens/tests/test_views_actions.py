@@ -1,7 +1,7 @@
 """Specimen action forms and the derivation entry grid, through the views (synthetic data only)."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -146,7 +146,7 @@ def test_every_action_opens_for_its_role_and_is_denied_otherwise(
 def test_register_with_placement(client, people, world):
     client.force_login(people["technician"])
     url = reverse("specimens:specimen-create")
-    before = timezone.now().replace(microsecond=0)
+    before = timezone.now()
     page = client.get(url)
     assert page.status_code == 200
     assert "Register specimen" in page.content.decode()
@@ -501,6 +501,7 @@ def test_derive_is_unavailable_while_stored(client, people, world):
 
 def test_hold_place_and_release(client, people, world):
     tech, manager = people["technician"], people["manager"]
+    placed = ago(5).replace(microsecond=123456)
     specimen = register(tech, world)
     client.force_login(tech)
     url = reverse("specimens:hold-add", args=[specimen.pk])
@@ -509,7 +510,7 @@ def test_hold_place_and_release(client, people, world):
         url,
         {
             "scope": "all_use",
-            "occurred_at": stamp(ago(5)),
+            "occurred_at": placed.isoformat(),
             "reason": "Study query",
             "expected_revision": initial["expected_revision"],
         },
@@ -517,20 +518,26 @@ def test_hold_place_and_release(client, people, world):
     assert response.status_code == 302
     hold = Hold.objects.get(specimen=specimen)
     assert hold.scope == "all_use"
+    assert hold.occurred_at == placed
     release = reverse("specimens:hold-release", args=[hold.pk])
     assert client.get(release).status_code == 403
     client.force_login(manager)
     initial = client.get(release).context["form"].initial
-    response = client.post(
-        release,
-        {
-            "occurred_at": stamp(ago(1)),
-            "reason": "Query resolved",
-            "expected_revision": initial["expected_revision"],
-        },
-    )
+    data = {"reason": "Query resolved", "expected_revision": initial["expected_revision"]}
+    too_early = (placed - timedelta(microseconds=1)).isoformat()
+    for entered, expected_error in (
+        (too_early, timezone.localtime(placed).isoformat(sep=" ")),
+        (placed.isoformat().replace(".123456", ".1234567"), "up to six fractional digits"),
+    ):
+        response = client.post(release, {**data, "occurred_at": entered})
+        assert response.status_code == 422
+        assert expected_error in response.context["form"].errors["occurred_at"][0]
+        assert rendered_timestamps(response)["occurred_at"] == entered
+        assert services.active_holds(specimen).exists()
+    response = client.post(release, {**data, "occurred_at": placed.isoformat()})
     assert response.status_code == 302
     assert not services.active_holds(specimen).exists()
+    assert hold.release.occurred_at == placed
 
 
 def test_disposal_request_decide_and_execute(client, people, world):
@@ -594,14 +601,19 @@ def test_disposal_request_decide_and_execute(client, people, world):
     page = client.get(execute)
     assert "Record disposal</button>" in page.content.decode()
     initial = page.context["form"].initial
+    data = {
+        "reason": "Autoclaved",
+        "expected_revision": initial["expected_revision"],
+        "expected_occupancy_revision": initial["expected_occupancy_revision"],
+    }
+    approved = request.decision.recorded_at
+    earlier = (approved - timedelta(microseconds=1)).isoformat()
+    rejected = client.post(execute, {**data, "occurred_at": earlier})
+    assert rejected.status_code == 422
+    assert "occurred_at" in rejected.context["form"].errors
+    assert position_of(specimen) == world.position("A1")
     response = client.post(
-        execute,
-        {
-            "occurred_at": stamp(timezone.now()),
-            "reason": "Autoclaved",
-            "expected_revision": initial["expected_revision"],
-            "expected_occupancy_revision": initial["expected_occupancy_revision"],
-        },
+        execute, {**data, "occurred_at": rendered_timestamps(page)["occurred_at"]}
     )
     assert response.status_code == 302, response.context["form"].errors
     specimen.refresh_from_db()

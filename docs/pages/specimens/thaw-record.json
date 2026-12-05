@@ -24,7 +24,8 @@
   "good_to_know": [
     "Record only a thaw someone actually observed and that was not already recorded at check-in.",
     "Leaving storage is not a thaw.",
-    "Each record counts one thaw."
+    "Each record counts one thaw.",
+    "If local clocks went back and the time occurred twice, include the UTC offset from your source record."
   ],
   "sections": [
     {
@@ -42,7 +43,7 @@
       "items": [
         {
           "label": "When it happened",
-          "description": "Required. Repository local time to the second; not in the future and not before the specimen's last recorded event."
+          "description": "Required. Starts at the time the form opened, including the repository’s UTC offset. Use repository local time or include the source UTC offset, for example 2026-11-01T01:30:00.123456-04:00. Seconds are optional and can have up to six fractional digits."
         },
         {
           "label": "Reason",
@@ -54,7 +55,7 @@
       "title": "Saving and rules",
       "paragraphs": [
         "Record observed thaw adds a thaw record with a count of 1 and raises the observed total shown under Thaws. Admin and manager can later correct a record. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
-        "Times are repository local time, entered to the second. A time cannot be in the future or before the specimen's latest recorded event (the message names that event's time). A time within the same second as that event is taken as that event's own time, so recording straight after another event keeps the order. The form starts at the current time."
+        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again."
       ]
     }
   ],
@@ -62,6 +63,8 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "core/form_fields.py",
+    "core/timezones.py",
     "specimens/services.py",
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",

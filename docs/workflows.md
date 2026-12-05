@@ -179,7 +179,9 @@ person returning it. Handing a specimen to another person without moving it is a
 Recipients are active staff in any role. Each custody event keeps who handed over, who received and
 the time it happened. The Custody events table shows this time in the repository time zone, with
 seconds, any fractional seconds and the UTC offset. A correction row also shows the kind and exact
-occurrence time of the event it corrects.
+occurrence time of the event it corrects. When recording a specimen action, keep the time the
+form opened or enter the observed time with up to six fractional digits. Include the source UTC
+offset when clocks repeat a local time.
 
 **Time out of storage** is computed from the events and never typed: the sum of closed check-out
 periods plus the running one, with a disposal or a dispatch closing an open period. A returned

@@ -2,6 +2,7 @@
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.utils import timezone
 
 from core.models import AuditEvent
 from storage import queries, services
@@ -174,11 +175,15 @@ def test_move_chronology_respects_items_and_containers(tree, people):
     with pytest.raises(ValidationError) as exc:  # before the item's placement
         move(t, tree.box, tree.rack, 1, ago(70))
     assert codes(exc.value) == {"invalid_time"}
-    move(t, tree.box, tree.rack, 1, ago(50))
+    moved_at = ago(50).replace(microsecond=654321)
+    move(t, tree.box, tree.rack, 1, moved_at)
     other = new_item(t, ago(120))
     with pytest.raises(ValidationError) as exc:  # the box was elsewhere then
-        place(t, other, cell(tree.box, "A2"), ago(55))
+        place(t, other, cell(tree.box, "A2"), moved_at - timezone.timedelta(microseconds=1))
     assert codes(exc.value) == {"invalid_time"}
+    assert (
+        timezone.localtime(moved_at).isoformat(sep=" ") in exc.value.message_dict["occurred_at"][0]
+    )
     with pytest.raises(ValidationError) as exc:  # before the rack's last move
         move(t, tree.box, tree.shelf2, 1, ago(55))
     assert codes(exc.value) == {"invalid_time"}

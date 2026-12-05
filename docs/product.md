@@ -126,7 +126,12 @@ Acceptance outcomes:
    parent link and its own ID, amount and position. The parent's amount is reduced by a ledger
    entry, not edited.
 7. Check-out and check-in are recorded events with who, when and why. Time out of storage is
-   computed, never typed. The Custody events table shows each event in repository time with seconds,
+   computed, never typed. For placement, relocation, check-out, check-in, hand-over, splits,
+   quantity changes, holds, observed thaws and disposal, the occurrence time defaults to the
+   instant the form opens. Staff can enter repository local time or a time with a source UTC
+   offset, with up to six fractional digits. An earlier time, even within the same second as
+   the latest event, is refused and the form shows the exact boundary for retry.
+   The Custody events table shows each event in repository time with seconds,
    any fractional seconds and the UTC offset. Each correction identifies the event it corrects by
    kind and exact occurrence time. The correction form shows the selected event’s time.
    A thaw is recorded when it is observed; an unknown thaw history stays

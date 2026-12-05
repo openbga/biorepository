@@ -192,7 +192,7 @@ def _action(
         actor=request.user,
         specimen=specimen,
         occupancy=occ if occupancy else None,
-        **{"floor": occ.last_occurred_at, **(form_kwargs or {})},
+        **(form_kwargs or {}),
     )
     if blocked:
         form.disable()
@@ -635,7 +635,6 @@ def hold_add(request, pk):
 def hold_release(request, pk):
     hold = get_object_or_404(Hold.objects.select_related("actor"), pk=pk)
     specimen = _specimen(hold.specimen_id)
-    occupancy = _occupancy(specimen)
     released = hasattr(hold, "release")
     blocked = _first(
         released and "This hold was already released.",
@@ -650,7 +649,6 @@ def hold_release(request, pk):
         submit="Release hold",
         blocked=blocked,
         occupancy=False,
-        form_kwargs={"floor": max(occupancy.last_occurred_at, hold.occurred_at)},
         facts=(
             ("Hold", hold.get_scope_display()),
             *((("For", hold.reference),) if hold.reference else ()),
@@ -1052,10 +1050,6 @@ def disposal_execute(request, pk):
             )
     else:
         blocked = _first(_away(specimen), _disposal_hold(specimen))
-    floor = occupancy.last_occurred_at
-    decision = getattr(item, "decision", None)
-    if decision is not None:
-        floor = max(floor, decision.recorded_at)
     title = "Record disposal"
     return _action(
         request,
@@ -1064,7 +1058,6 @@ def disposal_execute(request, pk):
         title=title,
         submit=title,
         blocked=blocked,
-        form_kwargs={"floor": floor},
         back_url=_disposal_url(item),
         crumbs=_disposal_crumbs(item, title),
         done_url=_disposal_url(item),

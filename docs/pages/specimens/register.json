@@ -75,7 +75,7 @@
         },
         {
           "label": "Registered",
-          "description": "Required. Defaults to the current time. Enter when the specimen was registered, at or after collection and the end of any completed processing. This is the time of the first custody event."
+          "description": "Required. Defaults to the exact time the form opened, including fractional seconds when present and the repository’s UTC offset. Enter when the specimen was registered, at or after collection and the end of any completed processing. This is the time of the first custody event."
         },
         {
           "label": "Prior thaws, Unknown",
@@ -91,7 +91,7 @@
         },
         {
           "label": "Position (optional)",
-          "description": "Optional: give both Box and Position to store it now in a free, unblocked position, or leave both blank to register it unplaced and place it later. Check the free positions listed in the help."
+          "description": "Optional: give both Box and Position to store it now in a free, unblocked position, or leave both blank to register it unplaced and place it later. Check the free positions listed in the help. If you store the specimen now, Registered must be at or after the last move of that box or any rack or shelf holding it."
         },
         {
           "label": "Reason",
@@ -110,8 +110,10 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "core/form_fields.py",
     "core/timezones.py",
     "specimens/services.py",
+    "storage/services.py",
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",

@@ -39,6 +39,7 @@ from django.utils import timezone as tz
 from accounts.roles import require_role
 from core.audit import record_event
 from core.models import AuditEvent
+from core.timezones import format_recorded_time
 
 from . import recipes
 from .models import (
@@ -247,7 +248,7 @@ def _occurred(occurred_at, *, now, floor=None, field="occurred_at"):
     if occurred_at > now:
         raise _error("The time cannot be in the future.", "invalid_time", field)
     if floor is not None and occurred_at < floor:
-        local = tz.localtime(floor).strftime("%Y-%m-%d %H:%M")
+        local = format_recorded_time(floor, tz.get_default_timezone())
         raise _error(
             f"The time is earlier than the last recorded movement here ({local}). "
             "Events are recorded in the order they happened.",

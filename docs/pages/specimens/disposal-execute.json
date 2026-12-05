@@ -25,7 +25,8 @@
     "Only an approved request whose approval is still current can be recorded.",
     "Recording frees the position and writes off the whole remaining amount.",
     "The specimen record and its history are kept for good.",
-    "A disposal hold or an all-use hold blocks recording."
+    "A disposal hold or an all-use hold blocks recording.",
+    "If local clocks went back and the time occurred twice, include the UTC offset from your source record."
   ],
   "sections": [
     {
@@ -42,7 +43,7 @@
       "items": [
         {
           "label": "When it happened",
-          "description": "Required. Repository local time to the second; not in the future and not before the specimen's last recorded event."
+          "description": "Required. Starts at the time the form opened, including the repository’s UTC offset. Use repository local time or include the source UTC offset, for example 2026-11-01T01:30:00.123456-04:00. Seconds are optional and can have up to six fractional digits."
         },
         {
           "label": "Reason",
@@ -53,7 +54,8 @@
     {
       "title": "What recording does",
       "paragraphs": [
-        "Record disposal frees the storage position, adds a disposal custody event, writes off the whole remaining amount in the amount ledger and sets the specimen to Disposed. An open check-out period is ended at that time. The specimen record, ledger, custody and history are kept; the record is final apart from a manager's annotation. The time cannot be before the approval or the specimen's latest event. Times are repository local time, entered to the second. A time cannot be in the future or before the specimen's latest recorded event (the message names that event's time). A time within the same second as that event is taken as that event's own time, so recording straight after another event keeps the order.",
+        "Record disposal frees the storage position, adds a disposal custody event, writes off the whole remaining amount in the amount ledger and sets the specimen to Disposed. An open check-out period is ended at that time. The specimen record, ledger, custody and history are kept; the record is final apart from a manager's annotation.",
+        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the approval or the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again.",
         "Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
       ]
     }
@@ -62,6 +64,8 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "core/form_fields.py",
+    "core/timezones.py",
     "specimens/services.py",
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",

@@ -10,7 +10,7 @@ button comes first so Enter in a field saves rather than removing the first row.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
-{% form_page form=form formset=formset formset_label="new specimens" class="vr-form-wide" cancel_url=back_url submit_label=submit_label no_submit=blocked no_required_note=blocked times=True note="Each new specimen gets its own identifier and keeps the parent's participant, collection, collection time, custodian and thaw history." %}
+{% form_page form=form formset=formset formset_label="new specimens" class="vr-form-wide" cancel_url=back_url submit_label=submit_label no_submit=blocked no_required_note=blocked note="Each new specimen gets its own identifier and keeps the parent's participant, collection, collection time, custodian and thaw history." %}
   {% if not blocked %}<button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ submit_label }}</button>{% endif %}
   {% if formset.non_form_errors %}{% notice tone="danger" label="Error" blocking=True %}<ul class="mb-0 ps-3">{% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endif %}
   {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}

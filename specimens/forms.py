@@ -29,13 +29,6 @@ from .models import (
 )
 from .services import MAX_BASELINE_THAWS, MAX_CHILDREN, TEXT_LIMIT
 
-# Seconds are kept so the default "now" is never earlier than an event recorded a moment ago.
-DATETIME = forms.DateTimeInput(
-    attrs={"type": "datetime-local", "step": "1"}, format="%Y-%m-%dT%H:%M:%S"
-)
-WHEN_HELP = (
-    "Repository local time; not in the future and not before the specimen's last recorded event."
-)
 SUGGESTIONS = 12
 
 # Service error keys that differ from the form field showing them.
@@ -59,10 +52,6 @@ def apply_errors(form, error):
             form.add_error(None, item)
 
 
-def now_to_the_second():
-    return timezone.localtime().replace(microsecond=0)
-
-
 def reason_field(label="Reason", help_text="Kept in the history with the change.", initial=None):
     return forms.CharField(
         label=label,
@@ -71,10 +60,6 @@ def reason_field(label="Reason", help_text="Kept in the history with the change.
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text=f"{help_text} {NO_IDENTIFYING_TEXT}",
     )
-
-
-def when_field(label="When it happened", help_text=WHEN_HELP, required=True):
-    return forms.DateTimeField(label=label, widget=DATETIME, help_text=help_text, required=required)
 
 
 def amount_field(label, help_text=""):
@@ -207,11 +192,10 @@ class ActionForm(forms.Form):
     """
 
     groups = ()
+    has_times = False
     with_position = None  # None, "optional" or "required"
 
-    def __init__(
-        self, *args, actor, specimen=None, occupancy=None, floor=None, choices=None, **kwargs
-    ):
+    def __init__(self, *args, actor, specimen=None, occupancy=None, choices=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.actor = actor
         self.specimen = specimen
@@ -230,10 +214,15 @@ class ActionForm(forms.Form):
                 widget=forms.HiddenInput
             )
             self.initial.setdefault("expected_occupancy_revision", occupancy.revision)
-            floor = floor or occupancy.last_occurred_at
-        self.floor = floor
-        if "occurred_at" in self.fields:
-            self.initial.setdefault("occurred_at", now_to_the_second())
+        if field := self.fields.get("occurred_at"):
+            self.initial.setdefault("occurred_at", timezone.now())
+            if not field.help_text:
+                field.help_text = (
+                    f"Use {timezone.get_default_timezone_name()} time or include a UTC offset. "
+                    "A repeated hour needs its offset, for example "
+                    "2026-11-01T01:30:00.123456-04:00. "
+                    "Use a time at or after the latest event and no later than now."
+                )
 
     def grouped(self):
         sections = []
@@ -249,19 +238,10 @@ class ActionForm(forms.Form):
                 sections.append((legend, rows))
         return sections
 
-    @property
-    def has_times(self):
-        return any(isinstance(f, forms.DateTimeField) for f in self.fields.values())
-
     def clean(self):
         data = super().clean()
         if self.with_position:
             resolve_position(self, data)
-        # Times are entered to the second. A time in the same second as the latest recorded
-        # event means that event's own time, so "now" right after an event stays in order.
-        when, floor = data.get("occurred_at"), self.floor
-        if when and floor and floor.replace(microsecond=0) <= when < floor:
-            data["occurred_at"] = floor
         return data
 
     def disable(self):
@@ -375,7 +355,7 @@ class RegisterForm(ActionForm):
 
 class PlaceForm(ActionForm):
     with_position = "required"
-    occurred_at = when_field("Placed at")
+    occurred_at = RepositoryDateTimeField(label="Placed at")
     reason = reason_field(initial="Stored after processing")
     groups = (("Position", [POSITION_ROW]), ("Record", ["occurred_at", "reason"]))
 
@@ -388,7 +368,7 @@ class RelocateForm(ActionForm):
         help_text="Optional. Choose the earlier movement of this specimen that was recorded "
         "wrongly; this move is then recorded as its correction.",
     )
-    occurred_at = when_field("Moved at")
+    occurred_at = RepositoryDateTimeField(label="Moved at")
     reason = reason_field()
     groups = (
         ("New position", [POSITION_ROW]),
@@ -431,7 +411,7 @@ class CheckOutForm(ActionForm):
     destination = forms.CharField(
         label="Destination", max_length=160, help_text="Where it is going, e.g. Processing bench 2."
     )
-    occurred_at = when_field("Checked out at")
+    occurred_at = RepositoryDateTimeField(label="Checked out at")
     reason = reason_field()
     groups = (("Check-out", ["recipient", "destination", "occurred_at", "reason"]),)
 
@@ -458,7 +438,7 @@ class CheckInForm(ActionForm):
         widget=forms.RadioSelect,
         help_text="Leaving storage is not a thaw. Record only what was observed.",
     )
-    occurred_at = when_field("Checked in at")
+    occurred_at = RepositoryDateTimeField(label="Checked in at")
     reason = reason_field()
     groups = (
         ("Position", [POSITION_ROW]),
@@ -479,7 +459,7 @@ class TransferForm(ActionForm):
     destination = forms.CharField(
         label="Destination", max_length=160, required=False, help_text="Optional."
     )
-    occurred_at = when_field("Handed over at")
+    occurred_at = RepositoryDateTimeField(label="Handed over at")
     reason = reason_field()
     groups = (("Custody transfer", ["recipient", "destination", "occurred_at", "reason"]),)
 
@@ -495,7 +475,7 @@ class ConsumeForm(ActionForm):
     quantity = amount_field(
         "Amount used", "Exact amount taken from the specimen; the text you enter is kept."
     )
-    occurred_at = when_field("Used at")
+    occurred_at = RepositoryDateTimeField(label="Used at")
     reason = reason_field()
     groups = (("Consumption", ["quantity", "occurred_at", "reason"]),)
 
@@ -509,7 +489,7 @@ class AdjustForm(ActionForm):
         "Change in amount",
         "Signed: a positive amount adds, a negative amount removes, for example -0.25.",
     )
-    occurred_at = when_field("Measured at")
+    occurred_at = RepositoryDateTimeField(label="Measured at")
     reason = reason_field()
     groups = (("Adjustment", ["delta", "occurred_at", "reason"]),)
 
@@ -524,7 +504,7 @@ class ReasonForm(ActionForm):
 
 
 class TimedReasonForm(ActionForm):
-    occurred_at = when_field()
+    occurred_at = RepositoryDateTimeField(label="When it happened")
     reason = reason_field()
     groups = (("", ["occurred_at", "reason"]),)
 
@@ -548,7 +528,7 @@ class HoldForm(ActionForm):
         "unused but still lets it be disposed of; an all-use hold does both. A repository "
         "manager releases a hold.",
     )
-    occurred_at = when_field("Placed at")
+    occurred_at = RepositoryDateTimeField(label="Placed at")
     reason = reason_field()
     groups = (("Hold", ["scope", "occurred_at", "reason"]),)
 
@@ -789,7 +769,7 @@ class DeriveForm(ActionForm):
     procedure = forms.CharField(
         label="Procedure", max_length=160, required=False, help_text="Optional."
     )
-    occurred_at = when_field("Made at")
+    occurred_at = RepositoryDateTimeField(label="Made at")
     reason = reason_field()
     groups = (
         ("Split", ["kind", "consumed", "procedure"]),

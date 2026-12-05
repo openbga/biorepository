@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Preserve entered times on specimen actions (2026-12-05, Specimens)
+
+  When recording a specimen action, you can keep the time the form opened or enter a time with up to six fractional digits and a UTC offset. If the time precedes the latest event, the form shows its exact time so you can correct your entry. An earlier entry within the same second used to be moved forward silently.
+
 - **Fixed:** Browse all changes to catalogue entries (2026-12-04)
 
   Administrators and managers can open an existing entry in Specimen catalogues or Distribution catalogues and select Change history to see who made each change, when and why. Use Next page to see older changes.
