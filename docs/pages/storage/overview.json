@@ -104,7 +104,7 @@
         },
         {
           "label": "Moved at",
-          "description": "When the move happened, in repository local time (not when it was recorded)."
+          "description": "When the move happened in the repository time zone, including seconds, any fractional seconds and the UTC offset. The offset distinguishes the two occurrences of a repeated hour."
         },
         {
           "label": "From, To",
@@ -126,6 +126,8 @@
   "sources": [
     "storage/urls.py",
     "storage/views.py",
+    "core/timezones.py",
+    "storage/templatetags/storage_labels.py",
     "storage/lists.py",
     "storage/queries.py",
     "storage/templates/storage/overview.html",

@@ -59,7 +59,7 @@
       "title": "Correct move",
       "paragraphs": [
         "Admin and manager roles only; a technician who opens a correction is refused, and records a correct location with an ordinary move instead. Opened from Correct move on the latest move in the Moves table of the box or rack page. Only the container's latest move, and only one not already corrected, can be corrected; anything else returns to the record with a message.",
-        "Give where the container really is now and when; the correction is a compensating move recorded now, with the same checks as any move. The wrong record stays in the history and is linked to the correction, which is marked Correction. Items inside get the correction in their movement history too."
+        "Check the original move’s time and destination in the form note. The time includes seconds, any fractional seconds and the UTC offset in the repository time zone. Give where the container really is now and when; the correction is a compensating move recorded now, with the same checks as any move. The wrong record stays in the history and is linked to the correction, which is marked Correction. Items inside get the correction in their movement history too."
       ],
       "items": [
         {
@@ -90,6 +90,7 @@
   "sources": [
     "storage/urls.py",
     "storage/views.py",
+    "core/timezones.py",
     "storage/lists.py",
     "storage/queries.py",
     "storage/forms.py",

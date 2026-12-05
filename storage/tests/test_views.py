@@ -4,6 +4,7 @@ services, denied roles get 403, and CSV exports are filtered, safe and audited."
 import csv
 import io
 import re
+from datetime import datetime
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -797,9 +798,12 @@ def test_csv_limit_returns_to_filtered_storage_register(
     assert not AuditEvent.objects.filter(action="storage.exported").exists()
 
 
-def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people):
+def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people, settings):
     from django.utils import timezone
 
+    settings.TIME_ZONE = "America/New_York"
+    first_time = "2025-11-02 01:30:04.012345-04:00"
+    second_time = "2025-11-02 01:30:04-05:00"
     t = people["technician"]
     wrong = services.move_container(
         actor=t,
@@ -810,7 +814,7 @@ def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people)
         target_kind="node",
         target_id=tree.rack.pk,
         target_slot=1,
-        occurred_at=timezone.now() - timezone.timedelta(minutes=30),
+        occurred_at=datetime.fromisoformat(first_time),
         reason="Moved to the freezer",
     )
     detail = reverse("storage:box-detail", args=[tree.box.pk])
@@ -822,15 +826,19 @@ def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people)
     assert client.post(url, {"target": f"node:{tree.rack.pk}", "target_slot": 2}).status_code == 403
     assert not MoveEvent.objects.filter(kind="correction").exists()
     client.force_login(people["manager"])
-    assert f"?corrects={wrong.pk}" in client.get(detail).content.decode()
-    page = client.get(url).content.decode()
+    with timezone.override("UTC"):
+        record = client.get(detail).content.decode()
+        page = client.get(url).content.decode()
+    assert f"?corrects={wrong.pk}" in record
+    assert f"Correct move of {first_time}" in strip_tags(record)
+    assert f"move that occurred at {first_time}" in strip_tags(page)
     assert "Correct move" in page and "The wrong record stays" in page
     response = client.post(
         url,
         {
             "target": f"node:{tree.rack.pk}",
             "target_slot": 2,
-            "occurred_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
+            "occurred_at": second_time,
             "reason": "Recorded the wrong slot",
             "expected_revision": Box.objects.get(pk=tree.box.pk).revision,
             "expected_gate_revision": StorageGate.objects.get(pk=1).revision,
@@ -846,7 +854,20 @@ def test_latest_move_can_be_corrected_once_from_the_record(client, tree, people)
         ).status_code
         == 302
     )
-    assert f"?corrects={fixed.pk}" in client.get(detail).content.decode()
+    with timezone.override("UTC"):
+        record = client.get(detail).content.decode()
+        overview = client.get(reverse("storage:overview")).content.decode()
+    assert f"?corrects={fixed.pk}" in record
+    assert f"Corrects the move of {first_time}" in strip_tags(record)
+    assert f"Correct move of {second_time}" in strip_tags(record)
+    for content, tag in ((record, "th"), (overview, "td")):
+        moves = content.split('id="moves-heading"', 1)[1].split("</table>", 1)[0]
+        rows = re.findall(r"<tr>(.*?)</tr>", moves.split("<tbody>", 1)[1], re.S)
+        for row, expected in zip(rows, (second_time, first_time), strict=True):
+            moved_at = re.search(rf"<{tag}\b[^>]*>(.*?)</{tag}>", row, re.S)[1]
+            assert expected in strip_tags(moved_at)
+            machine_time = re.search(r'\bvalue="([^"]+)"', moved_at)[1]
+            assert datetime.fromisoformat(machine_time) == datetime.fromisoformat(expected)
 
 
 def record_change(obj, actor, number):
