@@ -115,9 +115,10 @@ Acceptance outcomes:
    are recorded. On Register specimen, collection, processing and registration times accept up to
    six fractional digits. Staff can enter an unambiguous repository-local time without an offset
    or include the source UTC offset to distinguish the two occurrences of a repeated time.
-   The specimen record shows collection and processing times in repository time, including seconds,
-   any fractional seconds and the UTC offset for each instant. Administrators and managers can
-   open Correct specimen and correct those times with the same precision and offset options.
+   The specimen record shows collection, processing and registration times in repository time, including
+   seconds, any fractional seconds and the UTC offset for each instant. Registered also shows who
+   registered the specimen and when the system recorded it if that instant differs. Administrators and managers can
+   open Correct specimen and correct collection and processing times with the same precision and offset options.
 4. Labels print as a PDF with a barcode; scanning or typing an ID in the top bar opens the record.
 5. A specimen is placed in a free position. Two people cannot store into the same position.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a

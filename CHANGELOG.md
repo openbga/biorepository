@@ -30,6 +30,10 @@ The same list is shown in the application under What's new.
 
   Collected and Processing now show seconds, any fractional seconds and the UTC offset. When clocks go back, the offset distinguishes two events recorded at the same local time.
 
+- **Fixed:** See when a specimen registration took place and when it was recorded (2026-12-04, Specimens)
+
+  On the specimen record, Registered shows the event time with seconds, any fractional seconds and the UTC offset. If the system recorded the registration at a different instant, Recorded shows that time underneath, even when both times fall in the same minute.
+
 - **Changed:** Browse all readings during a temperature excursion (2026-12-03, Temperature excursions)
 
   Open Readings during the excursion to review temperatures from the start through the end of the excursion. Use Next page to continue through the readings in time order while keeping your place in the specimen list and History.

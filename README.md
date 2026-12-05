@@ -36,8 +36,10 @@ compliance or accreditation.
   participant meaning, a coded participant (no names or record numbers), exact decimal amounts
   with units kept as a ledger, aliquots and derivatives with their lineage. At registration, staff can
   enter collection, processing and registration times to the microsecond and use the source UTC offset
-  when a local time occurs twice. The specimen record shows exact collection and processing times
-  with their UTC offsets. Administrators and managers can correct those times with the same precision.
+  when a local time occurs twice. The specimen record shows exact collection, processing and registration
+  times with their UTC offsets. If the system recorded the registration at a different instant, it
+  shows that time too. Administrators and managers can correct collection and processing times with
+  the same precision.
   Administrators and managers can browse the history of a specimen catalogue entry from its edit form.
 - **Custody:** check-out and check-in with time out of storage computed from the events, custody
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked
