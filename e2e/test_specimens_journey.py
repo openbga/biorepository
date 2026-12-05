@@ -10,11 +10,12 @@ approval permission approves and records it. The record keeps every step in its 
 import csv
 import io
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.utils import timezone
 from helpers import (
     field,
     make_user,
@@ -27,9 +28,11 @@ from helpers import (
 )
 from playwright.sync_api import Page, expect
 
+from core.timezones import format_recorded_time
 from specimens import importing
 from specimens import services as specimen_services
 from specimens.models import Specimen
+from specimens.queries import time_out_of_storage
 from storage import services
 from storage.models import Box, StorageGate
 
@@ -198,6 +201,7 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     pick(field(form, "Collection"), label="DEMO")
     collected_at = "2025-11-02T01:30:00.123456-04:00"
     field(form, "Collected").fill(collected_at)
+    field(form, "Registered").fill(collected_at)
     submit(form, "Register specimen")
     heading = page.get_by_role("heading", level=1)
     expect(heading).to_have_text(re.compile(r"^VP-\d{6,}$"))
@@ -221,6 +225,7 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     record_action(page, "Place in storage")
     form = dialog(page)
     choose_position(form, box, "A1")
+    field(form, "Placed at").fill("2025-11-02T01:35:00.123456-04:00")
     submit(form, "Place in storage")
     expect(page.locator(".alert-success")).to_contain_text(accession)
     page.goto("/")
@@ -233,6 +238,16 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     form = dialog(page)
     field(form, "Destination").fill("Processing bench 2")
     field(form, "Reason").fill("Aliquoting")
+    out_field = field(form, "Checked out at")
+    too_early = "2025-11-02T01:35:00.123455-04:00"
+    out_field.fill(too_early)
+    form.get_by_role("button", name="Record check-out", exact=True).click()
+    expect(out_field).to_have_attribute("aria-invalid", "true")
+    expect(out_field).to_have_value(too_early)
+    expect(form.locator("#id_occurred_at_error")).to_contain_text("earlier")
+    expect(field(form, "Destination")).to_have_value("Processing bench 2")
+    checked_out = "2025-11-02T01:35:00.123457-04:00"
+    out_field.fill(checked_out)
     submit(form, "Record check-out")
     expect(page.locator(".vr-page-meta .is-warm")).to_contain_text("Out of storage")
     expect(page.locator('.vr-page-meta .vr-clock[data-state="running"]')).to_be_visible()
@@ -245,6 +260,7 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     choose_position(form, box, "B1", index=0)
     choose_position(form, box, "B2", index=1)
     field(form, "Reason").fill("Aliquoting")
+    field(form, "Made at").fill("2025-11-02T01:45:00-04:00")
     submit(form, "Record split")
     expect(page.get_by_role("heading", level=1)).to_have_text(accession)
     children = list(specimen.children.order_by("accession"))
@@ -254,17 +270,24 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     form = dialog(page)
     choose_position(form, box, "A1")
     form.get_by_label("Yes, a thaw was observed").check()
+    checked_in = "2025-11-02T01:35:00.123458-05:00"
+    field(form, "Checked in at").fill(checked_in)
     field(form, "Reason").fill("Returned after aliquoting")
     submit(form, "Record check-in")
     facts = page.locator("dl.vr-facts")
     expect(facts).to_contain_text("1 mL")
     specimen.refresh_from_db()
     assert specimen.open_checkout_id is None
+    custody = page.get_by_role("region", name="Custody events")
+    for instant in (checked_out, checked_in):
+        label = format_recorded_time(
+            datetime.fromisoformat(instant), timezone.get_default_timezone()
+        )
+        expect(custody.get_by_text(label, exact=True)).to_be_visible()
+    assert time_out_of_storage(specimen).total == timedelta(hours=1, microseconds=1)
 
     # The box moves to the other tower with its three specimens in one event.
     box.refresh_from_db()
-    from django.utils import timezone
-
     services.move_container(
         actor=tech,
         kind="box",

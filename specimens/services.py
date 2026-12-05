@@ -31,6 +31,7 @@ from django.utils import timezone as tz
 from accounts.models import User
 from accounts.roles import can_approve_disposal, effective_roles, has_role, require_role
 from core.audit import record_event
+from core.timezones import format_recorded_time
 from storage import services as storage
 from storage.models import MoveMember, Occupancy
 
@@ -208,7 +209,7 @@ def _when(occurred_at, *, floor=None, field="occurred_at", now=None):
     if occurred_at > (now or tz.now()):
         raise _error("The time cannot be in the future.", "invalid_time", field)
     if floor is not None and occurred_at < floor:
-        local = tz.localtime(floor).strftime("%Y-%m-%d %H:%M")
+        local = format_recorded_time(floor, tz.get_default_timezone())
         raise _error(
             f"The time is earlier than this specimen's latest recorded event ({local}). "
             "Events are recorded in the order they happened.",

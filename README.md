@@ -46,7 +46,9 @@ compliance or accreditation.
   Administrators and managers can browse the history of a specimen catalogue entry from its edit form.
 - **Custody:** check-out and check-in with time out of storage computed from the events, custody
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked
-  unknown. Custody events and their corrections show the exact occurrence time and UTC offset.
+  unknown. Specimen action forms accept times with up to six fractional digits and a source UTC
+  offset. If an entry precedes the latest event, the form shows when that event happened.
+  Custody events and their corrections show the exact occurrence time and UTC offset.
 - **Holds and disposal:** disposal, use and all-use holds; disposal as a request, a decision by a
   different person who holds the approval permission, and a recorded act that frees the position
   and keeps the record. Staff can export the filtered disposal request register to CSV.

@@ -32,7 +32,8 @@
     "Aliquots keep the parent's specimen type and unit. Derivatives can differ.",
     "New specimens inherit the parent's participant, collection, collection time, custodian and thaw history.",
     "The parent must be in hand, not in a storage position.",
-    "Two rows cannot use the same position."
+    "Two rows cannot use the same position.",
+    "If local clocks went back and the time occurred twice, include the UTC offset from your source record."
   ],
   "sections": [
     {
@@ -65,7 +66,7 @@
         },
         {
           "label": "Made at",
-          "description": "Required. Repository local time to the second; not in the future and not before the specimen's last recorded event."
+          "description": "Required. Starts at the time the form opened, including the repository’s UTC offset. Use repository local time or include the source UTC offset, for example 2026-11-01T01:30:00.123456-04:00. Seconds are optional and can have up to six fractional digits."
         },
         {
           "label": "Reason",
@@ -89,7 +90,7 @@
         },
         {
           "label": "Box, Position",
-          "description": "Optional: give both to store that new specimen now in a free position, or neither. Two rows cannot use the same position; an occupied position is reported on that row."
+          "description": "Optional: give both to store that new specimen now in a free position, or neither. Two rows cannot use the same position; an occupied position is reported on that row. If you assign a position, Made at must be at or after the last move of its box or any rack or shelf holding it."
         }
       ]
     },
@@ -97,7 +98,7 @@
       "title": "Saving",
       "paragraphs": [
         "Record split creates the new specimens, lowers the parent's amount and records the derivation in the history, then returns to the parent and lists the new IDs. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
-        "Times are repository local time, entered to the second. A time cannot be in the future or before the specimen's latest recorded event (the message names that event's time). A time within the same second as that event is taken as that event's own time, so recording straight after another event keeps the order. The form starts at the current time."
+        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again."
       ]
     }
   ],
@@ -105,9 +106,12 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "core/form_fields.py",
+    "core/timezones.py",
     "specimens/services.py",
+    "storage/services.py",
     "accounts/roles.py",
-    "specimens/templates/specimens/actions/form.html",
+    "specimens/templates/specimens/actions/derive.html",
     "specimens/templates/specimens/actions/_context.html",
     "specimens/tests/test_views_actions.py"
   ]
