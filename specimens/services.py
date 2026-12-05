@@ -821,9 +821,14 @@ def _create_specimen(
             "collection": collection.code if collection else None,
             "parent": parent.accession if parent else None,
             "derivation_kind": derivation_kind,
-            "collected_at": collected_at,
-            "processing_started_at": processing_started_at,
-            "processing_completed_at": processing_completed_at,
+            # DjangoJSONEncoder truncates datetimes to milliseconds.
+            "collected_at": collected_at.isoformat(),
+            "processing_started_at": processing_started_at.isoformat()
+            if processing_started_at
+            else None,
+            "processing_completed_at": processing_completed_at.isoformat()
+            if processing_completed_at
+            else None,
             "baseline_thaws": baseline_count,
         },
         reason=reason,

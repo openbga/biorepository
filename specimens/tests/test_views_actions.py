@@ -31,6 +31,17 @@ def stamp(value):
     return timezone.localtime(value).strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def rendered_timestamps(page):
+    return dict(
+        re.findall(
+            r'<input type="text" name="'
+            r'((?:collected|processing_started|processing_completed|occurred)_at)"'
+            r'(?: value="([^"]*)")?',
+            page.content.decode(),
+        )
+    )
+
+
 def position_of(specimen):
     return Occupancy.objects.get(pk=specimen.occupancy_id).position
 
@@ -135,9 +146,13 @@ def test_every_action_opens_for_its_role_and_is_denied_otherwise(
 def test_register_with_placement(client, people, world):
     client.force_login(people["technician"])
     url = reverse("specimens:specimen-create")
+    before = timezone.now().replace(microsecond=0)
     page = client.get(url)
     assert page.status_code == 200
     assert "Register specimen" in page.content.decode()
+    default_registered = datetime.fromisoformat(rendered_timestamps(page)["occurred_at"])
+    assert before <= default_registered <= timezone.now()
+    assert default_registered.utcoffset() == timezone.localtime(default_registered).utcoffset()
     response = client.post(
         url,
         {
@@ -166,6 +181,61 @@ def test_register_with_placement(client, people, world):
     assert specimen.ledger.get().supplied_text == "1.50"
     baseline = specimen.thaws.get(kind=ThawEvent.Kind.BASELINE)
     assert baseline.count is None
+
+
+def test_register_records_exact_repository_and_offset_times(client, people, world, settings):
+    settings.TIME_ZONE = "America/New_York"
+    url = reverse("specimens:specimen-create")
+    client.force_login(people["technician"])
+    timestamps = {
+        "collected_at": "2025-11-02T00:50:03.123456",
+        "processing_started_at": "2025-11-02T01:30:06.012345-04:00",
+        "processing_completed_at": "2025-11-02T01:15:06.333333-05:00",
+        "occurred_at": "2025-11-02T06:15:06.333334Z",
+    }
+    data = {
+        "specimen_type": world.plasma.pk,
+        "container_type": world.cryovial.pk,
+        "quantity": "1.50",
+        "unit": world.ml.pk,
+        "custodian": people["technician"].pk,
+        "baseline_unknown": "on",
+        "reason": "Received for storage",
+        **timestamps,
+    }
+    with timezone.override("UTC"):
+        for field, invalid in (
+            ("collected_at", "2025-03-09T02:15"),
+            ("processing_started_at", "2025-11-02T01:30:06.012345"),
+            ("processing_completed_at", "2025-11-02T01:15:06.3333337-05:00"),
+            ("occurred_at", "2025-02-30T06:00Z"),
+            ("occurred_at", "2025-11-02T06:15:06.333332Z"),  # Before processing completed.
+        ):
+            response = client.post(url, {**data, field: invalid})
+            assert response.status_code == 422
+            assert set(response.context["form"].errors) == {field}
+            assert rendered_timestamps(response) == {**timestamps, field: invalid}
+            assert not Specimen.objects.exists()
+            assert not AuditEvent.objects.filter(action="specimens.specimen_registered").exists()
+
+        response = client.post(url, data)
+    assert response.status_code == 302, response.context["form"].errors
+    specimen = Specimen.objects.get()
+    audit = AuditEvent.objects.get(
+        action="specimens.specimen_registered", object_id=str(specimen.pk)
+    )
+    expected = {
+        "collected_at": datetime.fromisoformat("2025-11-02T04:50:03.123456Z"),
+        "processing_started_at": datetime.fromisoformat("2025-11-02T05:30:06.012345Z"),
+        "processing_completed_at": datetime.fromisoformat("2025-11-02T06:15:06.333333Z"),
+    }
+    for field, instant in expected.items():
+        assert getattr(specimen, field) == instant
+        assert datetime.fromisoformat(audit.after[field]) == instant
+    registered = datetime.fromisoformat(timestamps["occurred_at"])
+    assert specimen.custody.get(kind=CustodyEvent.Kind.REGISTER).occurred_at == registered
+    assert specimen.ledger.get().occurred_at == registered
+    assert specimen.thaws.get().occurred_at == registered
 
 
 def test_register_needs_a_thaw_count_or_unknown(client, people, world):
@@ -566,16 +636,6 @@ def specimen_to_correct(client, people, world, settings):
     return specimen
 
 
-def correction_timestamps(page):
-    return dict(
-        re.findall(
-            r'<input type="text" name="((?:collected|processing_started|processing_completed)_at)"'
-            r'(?: value="([^"]*)")?',
-            page.content.decode(),
-        )
-    )
-
-
 def correction_data(page):
     hidden = dict(
         re.findall(
@@ -590,7 +650,7 @@ def correction_data(page):
         name: form[name].value() or ""
         for name in ("specimen_type", "container_type", "participant", "collection")
     }
-    return {**choices, **hidden, **correction_timestamps(page)}
+    return {**choices, **hidden, **rendered_timestamps(page)}
 
 
 def test_correct_specimen_sends_only_changed_fields(client, world, specimen_to_correct):
@@ -599,7 +659,7 @@ def test_correct_specimen_sends_only_changed_fields(client, world, specimen_to_c
     with timezone.override("UTC"):
         page = client.get(url)
     assert page.status_code == 200
-    rendered = correction_timestamps(page)
+    rendered = rendered_timestamps(page)
     assert rendered == {
         "collected_at": "2025-11-02T00:15:00.000009-04:00",
         "processing_started_at": "2025-11-02T01:30:05.012345-04:00",
@@ -612,7 +672,7 @@ def test_correct_specimen_sends_only_changed_fields(client, world, specimen_to_c
         unchanged = client.post(url, {**data, **timestamps, "reason": "Check"})
         assert unchanged.status_code == 422
         assert "unchanged" in unchanged.content.decode()
-        assert correction_timestamps(unchanged) == timestamps
+        assert rendered_timestamps(unchanged) == timestamps
     specimen.refresh_from_db()
     assert specimen.revision == revision
     assert not specimen.corrections.exists()
@@ -653,12 +713,12 @@ def test_correct_specimen_keeps_entered_timestamps_and_records_subsecond_change(
         response = client.post(url, {**data, name: invalid, "reason": reason})
         assert response.status_code == 422
         assert set(response.context["form"].errors) == {name}
-        assert correction_timestamps(response) == {**correction_timestamps(page), name: invalid}
+        assert rendered_timestamps(response) == {**rendered_timestamps(page), name: invalid}
 
     response = client.post(url, {**data, field: entered, "reason": ""})
     assert response.status_code == 422
     assert set(response.context["form"].errors) == {"reason"}
-    assert correction_timestamps(response) == {**correction_timestamps(page), field: entered}
+    assert rendered_timestamps(response) == {**rendered_timestamps(page), field: entered}
     specimen.refresh_from_db()
     assert specimen.revision == revision
     assert not specimen.corrections.exists()
@@ -706,7 +766,7 @@ def test_correct_specimen_accepts_local_time_without_fractions_and_clears_option
     correction = specimen.corrections.get()
     assert correction.after["processing_started_at"] is None
     assert correction.after["processing_completed_at"] is None
-    assert correction_timestamps(client.get(url)) == {
+    assert rendered_timestamps(client.get(url)) == {
         "collected_at": "2025-11-02T00:15:00-04:00",
         "processing_started_at": "",
         "processing_completed_at": "",
@@ -720,7 +780,7 @@ def test_correct_specimen_preserves_exact_times_from_a_predeployment_form(
     specimen = specimen_to_correct
     url = reverse("specimens:correct", args=[specimen.pk])
     page = client.get(url)
-    rendered = correction_timestamps(page)
+    rendered = rendered_timestamps(page)
     recorded = {name: getattr(specimen, name) for name in rendered}
     data = correction_data(page)
     del data["time_format"]
@@ -734,7 +794,7 @@ def test_correct_specimen_preserves_exact_times_from_a_predeployment_form(
         invalid = client.post(url, {**data, "reason": ""})
         assert invalid.status_code == 422
         assert set(invalid.context["form"].errors) == {"reason"}
-        assert correction_timestamps(invalid) == rendered
+        assert rendered_timestamps(invalid) == rendered
         data = correction_data(invalid)
         assert data["specimen_type"] == str(world.serum.pk)
         assert not specimen.corrections.exists()

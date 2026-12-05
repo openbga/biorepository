@@ -150,7 +150,10 @@ participant and collection, the thaw count before registration (a whole number, 
 optionally a storage position, all in one transaction. The amount is a decimal, never a binary
 float; the text as supplied is kept beside it. The collection time cannot be in the future,
 processing cannot start before collection or finish before it started, and the registration cannot
-precede collection or the completion of processing. The registering person is the first custodian.
+precede collection or the completion of processing. Enter collection, processing and registration
+times with up to six digits after the decimal point for fractional seconds. A time without an
+offset uses the repository time zone. If clocks went back, use the source UTC offset to identify
+which occurrence you mean. The custodian defaults to the person registering the specimen.
 Registration is also how a received specimen enters the system unplaced, to wait for a position.
 
 **Correcting times.** Admin and manager open **Correct specimen** from the record. The collection

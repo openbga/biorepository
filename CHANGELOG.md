@@ -22,6 +22,10 @@ The same list is shown in the application under What's new.
 
   Correct specimen opens with all saved fractional seconds and the UTC offset for each collection and processing time. Enter up to six fractional digits and use the source UTC offset when the same local time occurred twice.
 
+- **Changed:** Enter exact times when registering a specimen (2026-12-04, Specimens)
+
+  On Register specimen, staff can enter collection, processing and registration times with up to six fractional digits. When clocks go back, include the UTC offset from the source record to identify which occurrence of a local time it records. New registration audit entries preserve that precision for collection and processing times.
+
 - **Fixed:** Read exact collection and processing times on a specimen record (2026-12-04, Specimens)
 
   Collected and Processing now show seconds, any fractional seconds and the UTC offset. When clocks go back, the offset distinguishes two events recorded at the same local time.
