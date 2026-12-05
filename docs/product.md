@@ -133,6 +133,8 @@ Acceptance outcomes:
    marked unknown.
 8. A box or rack moves with all its contents in one recorded event. Staff can page through
    all moves recorded for that container, with the original route, item count, actor and reason.
+   The storage overview, container record and correction form show when a move occurred in the
+   repository time zone, including seconds, any fractional seconds and the UTC offset.
 9. Disposal records reason, method, who and when, needs approval by a different person holding
    that permission, frees the position and keeps the electronic history. A hold blocks disposal.
    Staff can download the seven disposal request register columns across all matching pages in

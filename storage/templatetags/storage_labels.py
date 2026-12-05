@@ -2,10 +2,18 @@
 
 from django import template
 from django.apps import apps
+from django.utils import timezone
 
+from core.timezones import format_recorded_time
 from storage.models import StorageUnit
 
 register = template.Library()
+
+
+@register.filter
+def move_time(value):
+    """Show the instant of a move in repository time, including its UTC offset."""
+    return format_recorded_time(value, timezone.get_default_timezone())
 
 
 @register.filter

@@ -14,11 +14,14 @@ from django.db.models import Count
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, require_role, staff_role_required
 from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
+from core.timezones import format_recorded_time
 
 from . import exports, lists, pathbar, queries, recipes, services
 from .forms import (
@@ -1200,6 +1203,24 @@ def container_move(request, kind, pk):
             return redirect(detail)
     capacity = queries.capacity_of(queries.scope_positions(kind, obj.pk))
     location = services.container_location(obj)
+    notes = [
+        f"Everything inside moves with it in one recorded event: {capacity.occupied} stored "
+        f"item{'s' if capacity.occupied != 1 else ''}. Positions and their labels do not change.",
+        "A move is a location update, not a record of time out of storage. Use check-out for "
+        "material that leaves storage.",
+    ]
+    if corrects:
+        notes.insert(
+            0,
+            format_html(
+                'Corrects the move that occurred at <span class="vr-nowrap">{}</span> '
+                "to {}, slot {}. Give where it really is now. The wrong record stays in the "
+                "history, linked to this correction.",
+                format_recorded_time(corrects.occurred_at, timezone.get_default_timezone()),
+                corrects.to_path["display"],
+                corrects.to_path.get("slot"),
+            ),
+        )
     return form_page(
         request,
         form,
@@ -1209,23 +1230,7 @@ def container_move(request, kind, pk):
         crumbs=_record_crumbs(kind, obj, action),
         nav_item=NAV_ITEMS[kind],
         meta=[f"Now at {location['display']}, slot {location['slot']}"],
-        notes=[
-            *(
-                [
-                    f"Corrects the move recorded {corrects.occurred_at:%Y-%m-%d %H:%M} to "
-                    f"{corrects.to_path['display']}, slot {corrects.to_path.get('slot')}. Give "
-                    "where it really is now. The wrong record stays in the history, linked to "
-                    "this correction."
-                ]
-                if corrects
-                else []
-            ),
-            f"Everything inside moves with it in one recorded event: {capacity.occupied} stored "
-            f"item{'s' if capacity.occupied != 1 else ''}. Positions and their labels do not "
-            "change.",
-            "A move is a location update, not a record of time out of storage. Use check-out for "
-            "material that leaves storage.",
-        ],
+        notes=notes,
         status=_invalid(request, form),
     )
 

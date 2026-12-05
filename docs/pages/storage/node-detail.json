@@ -95,7 +95,7 @@
     {
       "title": "Moves",
       "paragraphs": [
-        "All moves recorded directly for this node, newest first. Each row shows when the move happened, its original and destination locations, how many items it carried, who moved it and why. Correction marks a move that corrects an earlier one.",
+        "All moves recorded directly for this node, newest first. Each row shows when the move happened, its original and destination locations, how many items it carried, who moved it and why. Moved at shows repository time with seconds, any fractional seconds and the UTC offset. A row marked Correction also shows the exact time of the move it corrects.",
         "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest."
       ],
       "items": [
@@ -134,6 +134,8 @@
   "sources": [
     "storage/urls.py",
     "storage/views.py",
+    "core/timezones.py",
+    "storage/templatetags/storage_labels.py",
     "storage/lists.py",
     "storage/queries.py",
     "storage/services.py",

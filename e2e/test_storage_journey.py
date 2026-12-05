@@ -187,6 +187,8 @@ def test_manager_defines_tank_views_occupancy_and_technician_moves_a_box(
     expect(fact(page, "Location")).to_contain_text("T-01-S2")
     moves = page.locator("section[aria-labelledby=moves-heading] tbody tr")
     expect(moves).to_have_count(1)
+    exact_time = timezone.localtime(box.moves.get().occurred_at).isoformat(sep=" ")
+    expect(moves.first.get_by_role("rowheader")).to_have_text(exact_time)
     expect(moves.first).to_contain_text("Consolidating shelves")
     expect(moves.first.locator("td").nth(2)).to_have_text("2")
     expect(fact(page, "Occupied")).to_have_text("2")

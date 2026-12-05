@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load storage_labels ui %}
 {% comment %}Storage overview: repository-wide position counts, occupancy by active storage unit, recent box and rack moves. Every count links to the list it counts. Context: units (annotated with capacity), totals (queries.Capacity), box_count, recent_moves.{% endcomment %}
 {% block page_dateline %}{% include "includes/dateline.html" %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">Where there is room, by storage unit.</p>{% endblock %}
@@ -36,11 +36,11 @@
 {% panel title="Recent box and rack moves" heading_id="moves-heading" table=True class="mb-3" %}
 {% if recent_moves %}
   <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Moved</th><th scope="col">Moved at</th><th scope="col">From</th><th scope="col">To</th><th scope="col">By</th></tr></thead>
+    <thead><tr><th scope="col" class="position-static">Moved</th><th scope="col">Moved at</th><th scope="col">From</th><th scope="col">To</th><th scope="col">By</th></tr></thead>
     <tbody>{% for m in recent_moves %}
       <tr>
-        <th scope="row">{% if m.box_id %}<a class="vr-row-link vr-id" href="{% url 'storage:box-detail' m.box_id %}">{{ m.box.code }}</a>{% else %}<a class="vr-row-link vr-id" href="{% url 'storage:node-detail' m.node_id %}">{{ m.node.code }}</a>{% endif %}{% if m.kind == "correction" %} {% status label="Correction" tone="info" plain=True %}{% endif %}</th>
-        <td class="vr-nowrap"><time datetime="{{ m.occurred_at|date:'c' }}">{{ m.occurred_at|date:"Y-m-d H:i" }}</time></td>
+        <th scope="row" class="position-static">{% if m.box_id %}<a class="vr-row-link vr-id" href="{% url 'storage:box-detail' m.box_id %}">{{ m.box.code }}</a>{% else %}<a class="vr-row-link vr-id" href="{% url 'storage:node-detail' m.node_id %}">{{ m.node.code }}</a>{% endif %}{% if m.kind == "correction" %} {% status label="Correction" tone="info" plain=True %}{% endif %}</th>
+        <td><data class="vr-id vr-nowrap" value="{{ m.occurred_at.isoformat }}">{{ m.occurred_at|move_time }}</data></td>
         <td class="vr-id vr-path">{% include "storage/_path.html" with p=m.from_path %}, <span class="vr-path-part">slot {{ m.from_path.slot }}</span></td>
         <td class="vr-id vr-path">{% include "storage/_path.html" with p=m.to_path %}, <span class="vr-path-part">slot {{ m.to_path.slot }}</span></td>
         <td>{{ m.actor.get_full_name|default:m.actor.get_username }}</td>
