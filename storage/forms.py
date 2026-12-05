@@ -7,6 +7,8 @@ from django import forms
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from core.form_fields import RepositoryDateTimeField
+
 from .models import (
     ContainerType,
     LayoutNode,
@@ -16,7 +18,6 @@ from .models import (
     StorageUnit,
 )
 
-DATETIME = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
 TIMEZONES = sorted(zoneinfo.available_timezones())
 
 
@@ -356,12 +357,7 @@ class MoveForm(GroupedForm, forms.Form):
         min_value=1,
         help_text="A free numbered slot in the destination (its page lists empty slots).",
     )
-    occurred_at = forms.DateTimeField(
-        label="Moved at",
-        widget=DATETIME,
-        help_text="Repository local time. Not before the last recorded movement of anything "
-        "inside it.",
-    )
+    occurred_at = RepositoryDateTimeField(label="Moved at")
     reason = reason_field(
         "Reason for the move", "Kept in the history of the container and of every item inside it."
     )
@@ -372,8 +368,11 @@ class MoveForm(GroupedForm, forms.Form):
     def __init__(self, *args, kind, obj, gate_revision, **kwargs):
         super().__init__(*args, **kwargs)
         self.kind = kind
-        self.initial.setdefault(
-            "occurred_at", timezone.localtime().replace(second=0, microsecond=0)
+        self.initial.setdefault("occurred_at", timezone.now())
+        self.fields["occurred_at"].help_text = (
+            f"Use {timezone.get_default_timezone_name()} time or include a UTC offset. "
+            "A repeated hour needs its offset, for example 2026-11-01T01:30:00.123456-04:00. "
+            "Use a time at or after the last movement of the container and its contents."
         )
         self.initial.setdefault("expected_revision", obj.revision)
         self.initial.setdefault("expected_gate_revision", gate_revision)

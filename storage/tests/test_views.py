@@ -4,7 +4,8 @@ services, denied roles get 403, and CSV exports are filtered, safe and audited."
 import csv
 import io
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -366,6 +367,45 @@ def test_move_block_and_retire_through_the_action_forms(client, tree, people):
         {"reason": "Old", "expected_revision": Box.objects.get(pk=tree.box.pk).revision},
     )
     assert response.status_code == 422 and "still holds items" in response.content.decode()
+
+
+def test_move_default_follows_recent_placement_during_repeated_hour(client, tree, people, settings):
+    from django.utils import timezone
+
+    settings.TIME_ZONE = "America/New_York"
+    when = datetime.fromisoformat("2025-11-02T01:30:04.012345-05:00")
+    actor = people["technician"]
+    item = new_item(actor, occurred_at=when - timedelta(hours=1))
+    place(actor, item, cell(tree.box, "A1"), occurred_at=when - timedelta(microseconds=1))
+    client.force_login(actor)
+    url = reverse("storage:container-move", args=["box", tree.box.pk])
+    with timezone.override("UTC"), patch("storage.forms.timezone", wraps=timezone) as clock:
+        clock.now.return_value = when
+        form = client.get(url).context["form"]
+    moved_at = form["occurred_at"].value()
+    assert moved_at == when.isoformat()
+    data = {
+        "target": f"node:{tree.rack.pk}",
+        "target_slot": 1,
+        "occurred_at": moved_at,
+        "reason": "Consolidating shelves",
+        "expected_revision": form["expected_revision"].value(),
+        "expected_gate_revision": form["expected_gate_revision"].value(),
+    }
+    for invalid, message in (
+        ("2025-11-02T01:30:04", "occurs twice"),
+        ("2025-03-09T02:15", "was skipped"),
+        ("2025-11-02T01:30:04.0123456-05:00", "six fractional digits"),
+    ):
+        with timezone.override("UTC"):
+            response = client.post(url, {**data, "occurred_at": invalid})
+        assert response.status_code == 422
+        bound = response.context["form"]["occurred_at"]
+        assert bound.value() == invalid and message in bound.errors[0]
+    assert not MoveEvent.objects.filter(kind="container_move").exists()
+    assert client.post(url, data).status_code == 302
+    event = MoveEvent.objects.get(kind="container_move")
+    assert event.occurred_at == when and event.members.count() == 1
 
 
 def test_template_apply_creates_a_unit(client, tree, people, template):

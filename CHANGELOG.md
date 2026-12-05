@@ -68,6 +68,10 @@ The same list is shown in the application under What's new.
 
   Custody events on the specimen record show seconds, any fractional seconds and the UTC offset. Use the same exact time to identify an event on the correction form or see which entry a correction refers to.
 
+- **Fixed:** Enter exact times for storage moves and corrections (2026-12-05, Boxes)
+
+  On a box or rack move, Moved at now keeps the time the form opened, including seconds and the UTC offset. You can also enter the observed time with up to six fractional digits. Include the offset to specify which occurrence of a repeated hour you mean.
+
 - **Fixed:** Identify box and rack moves by their exact times (2026-12-05, Storage overview)
 
   The storage overview and the Moves table on a box or rack show the seconds, any fractional seconds and the UTC offset of each move. When you open Correct move, the form identifies the original move by that same time and its destination.
