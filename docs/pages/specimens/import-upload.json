@@ -39,7 +39,7 @@
         },
         {
           "label": "CSV file",
-          "description": "Required. A UTF-8 CSV (.csv) with exactly the template's header row, at most 2 MiB and 1,000 rows. Every nonblank line after the header counts as a row, including lines with the wrong number of cells; a longer file is refused as a whole. Other file types, unknown or missing columns and a repeated column are refused."
+          "description": "Required. A UTF-8 CSV (.csv) with exactly the template's header row, at most 2 MiB and 1,000 rows. Each nonblank CSV record counts once toward the row limit, including a record with the wrong number of cells or a quoted field spanning several lines. Other file types, unknown or missing columns and a repeated column are refused."
         },
         {
           "label": "Validate file",
@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "row_key",
-          "description": "Required. Your own reference for the row, up to 40 characters, unique in the file. The system assigns the real specimen ID."
+          "description": "Required. Your own reference for the row, up to 40 characters, unique in the file. The import result shows this key and the starting line in your file. After registration it also shows the assigned specimen ID."
         },
         {
           "label": "specimen_type, container_type",

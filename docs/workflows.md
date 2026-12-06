@@ -293,8 +293,10 @@ placement time is the commit time and the collection and processing times are as
 In **Imports**, administrators, managers and technicians can export the six summary columns for
 up to 10,000 matching validations across pages. The download uses the applied file-name search
 and sort order. Open an individual import to inspect its specimen rows and validation messages.
-After a commit, use the row key and line in Registered specimens to find the ID assigned to a
-source row. Select the ID to open the specimen record, or print labels in registration order. Imports with more than 200 specimens show
+Use **File line** to find the start of a row in the original text file. A quoted field can
+span several lines. Earlier validations show **CSV record**, which counts a multiline row
+once. Both counts start at 1 for the header and include blank records. After a commit,
+use the row key and source reference in Registered specimens to find the assigned ID. Select the ID to open the specimen record, or print labels in registration order. Imports with more than 200 specimens show
 a link for each range, with up to 200 labels per PDF.
 
 ## Labels, lookup and exports

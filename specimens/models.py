@@ -724,6 +724,10 @@ class ImportBatch(models.Model):
     def name(self):
         return self.filename or f"Import {timezone.localtime(self.recorded_at):%Y-%m-%d %H:%M}"
 
+    @property
+    def line_label(self):
+        return "CSV record" if self.schema_version == 1 else "File line"
+
     def state_at(self, now, *, error_total):
         if error_total or not self.row_count:
             return self.State.INVALID

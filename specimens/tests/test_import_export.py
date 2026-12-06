@@ -110,6 +110,28 @@ def test_duplicate_row_keys_and_duplicate_positions_in_the_file_are_errors(peopl
     assert not Specimen.objects.exists()
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_validation_reports_the_starting_file_line_after_multiline_records(people, world, newline):
+    actor = people["technician"]
+    records = [
+        HEADER,
+        GOOD.replace("R1", f'"First{newline}row"'),  # lines 2–3
+        "",  # line 4
+        GOOD,  # line 5
+        GOOD,  # duplicate on line 6
+        f'"Too{newline}short",x',  # wrong width on lines 7–8
+    ]
+    batch = importing.validate_import(actor=actor, csv_bytes=newline.join(records).encode())
+    assert [row["line"] for row in batch.normalized_rows] == [2, 5, 6]
+    assert batch.row_count == 3 and batch.total_errors == 2
+    width, duplicate = batch.errors
+    assert "File line 7 has 2 cells" in width["message"]
+    assert duplicate["line"] == 6 and "also on line 5" in duplicate["message"]
+    with pytest.raises(ValidationError):
+        commit(actor, batch)
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
 def test_row_errors_name_the_line_and_column(people, world):
     rows = [
         "R1,PLASMA,CRYOVIAL-2ML,1.1234567,mL,2026-01-01T09:00:00Z,,,,,,,0",  # seven places
@@ -278,7 +300,7 @@ def test_a_position_taken_after_validation_registers_nothing_at_all(people, worl
     t = people["technician"]
     batch = validate(
         t,
-        "R1,PLASMA,CRYOVIAL-2ML,1,mL,2026-01-01T09:00:00Z,,,,,,,0",
+        '"First\nrow",PLASMA,CRYOVIAL-2ML,1,mL,2026-01-01T09:00:00Z,,,,,,,0',
         "R2,PLASMA,CRYOVIAL-2ML,1,mL,2026-01-01T09:00:00Z,,,,,BOX-001,C3,0",
         "R3,PLASMA,CRYOVIAL-2ML,1,mL,2026-01-01T09:00:00Z,,,,,,,0",
     )
@@ -287,7 +309,8 @@ def test_a_position_taken_after_validation_registers_nothing_at_all(people, worl
     before = (Specimen.objects.count(), Occupancy.objects.count())
     with pytest.raises(ValidationError) as exc:
         commit(t, batch)
-    assert "R2" in " ".join(exc.value.messages) and "occupied" in " ".join(exc.value.messages)
+    message = " ".join(exc.value.messages)
+    assert "File line 4 (R2)" in message and "occupied" in message
     # Not even rows 1 and 3, which were fine, remain.
     assert (Specimen.objects.count(), Occupancy.objects.count()) == before
     assert list(Specimen.objects.values_list("pk", flat=True)) == [taker.pk]

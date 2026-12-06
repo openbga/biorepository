@@ -15,7 +15,7 @@ form (ImportCommitForm).
 {% notice tone="warning" label="Check" %}{{ warning }}{% endnotice %}
 {% endfor %}
 {% if state == "invalid" %}
-{% specimen_status_parts "import" state as st %}{% notice tone=st.tone label=st.label blocking=True %}Nothing can be registered from this file. Correct the errors below in your file and upload it again.{% endnotice %}
+{% specimen_status_parts "import" state as st %}{% notice tone=st.tone label=st.label blocking=True %}Nothing can be registered from this file. Correct the errors below in your file and upload it again.{% if batch.schema_version == 1 %} Line numbers in these messages count CSV records, starting with the header as 1.{% endif %}{% endnotice %}
 {% elif state == "expired" %}
 {% specimen_status_parts "import" state as st %}{% notice tone=st.tone label=st.label %}This validation expired <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>. Upload the file again to validate it against the current catalogues and positions.{% endnotice %}
 {% endif %}
@@ -26,7 +26,7 @@ form (ImportCommitForm).
   {% if file_errors %}{% panel_section %}<ul class="mb-0">{% for e in file_errors %}<li>{{ e.message }}</li>{% endfor %}</ul>{% endpanel_section %}{% endif %}
   {% if row_errors %}
   <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col" class="text-end">Line</th><th scope="col">Row key</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
+    <thead><tr><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Row key</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
     <tbody>{% for e in row_errors %}
       <tr><th scope="row" class="text-end vr-id">{{ e.line }}</th><td class="vr-id vr-row-key">{{ e.row_key|default:"—" }}</td><td class="vr-id">{{ e.column }}</td><td class="vr-wrap">{{ e.message }}</td></tr>
     {% endfor %}</tbody></table></div>
@@ -47,7 +47,7 @@ form (ImportCommitForm).
 {% endpanel_section %}
 {% endif %}
   <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Specimen ID</th><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">Specimen ID</th><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th></tr></thead>
     <tbody>{% for s, source in created %}
       <tr><th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' s.pk %}">{{ s.accession }}</a></th><td class="vr-id vr-row-key">{{ source.row_key }}</td><td class="text-end vr-id">{{ source.line }}</td><td>{{ s.specimen_type.name }}</td><td class="text-end vr-id vr-nowrap">{{ s.quantity_on_hand|amount:s.unit }}</td><td>{% specimen_status s plain=True %}</td></tr>
     {% endfor %}</tbody></table></div>
@@ -57,7 +57,7 @@ form (ImportCommitForm).
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
+    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
     <tbody>{% for row in rows %}
       <tr>
         <th scope="row" class="vr-id vr-row-key">{{ row.row_key|default:"—" }}</th>
