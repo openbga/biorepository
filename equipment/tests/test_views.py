@@ -769,6 +769,31 @@ def test_a_bad_attachment_is_refused_under_its_field(client, people, tank):
     assert not ServiceEvent.objects.exists()
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        'measured_at,temperature_c,"note\n2025-01-04T12:00Z,-181.25,sample\n',
+        'measured_at,temperature_c,note\n2025-01-04T12:00Z,-181.25,"unfinished\n',
+        "measured_at,temperature_c,note\n2025-01-04T12:00Z,-181.25,"
+        + "x" * (csv.field_size_limit() + 1),
+    ],
+    ids=["incomplete-header", "incomplete-data-record", "field-over-parser-limit"],
+)
+def test_unreadable_csv_returns_a_file_error_on_upload(client, people, tank, text):
+    login(client, people["technician"])
+    response = client.post(
+        reverse("equipment:import-upload"),
+        {
+            "equipment": str(tank.pk),
+            "file": SimpleUploadedFile("logger.csv", text.encode(), "text/csv"),
+        },
+    )
+    assert response.status_code == 422
+    assert "file" in response.context["form"].errors
+    assert not ReadingImport.objects.exists()
+    assert not TemperatureReading.objects.exists()
+
+
 def test_readings_import_upload_check_and_commit(client, people, tank):
     login(client, people["technician"])
     text = (

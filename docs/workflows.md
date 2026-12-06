@@ -352,7 +352,9 @@ those limits that no excursion covers is listed on the dashboard until an excurs
 or the reading is corrected. On the Imports tab, staff can download a CSV with one row per
 matching file validation, including its state and the row and error counts. Open a committed file
 and select **Readings from this file** to review or export its current readings. **Readings as read**
-shows the rows saved at validation.
+shows the rows saved at validation. Each logger CSV column needs a name that is unique after
+ignoring case and surrounding spaces. Every nonblank record needs one cell per heading. If a row
+has too few or too many cells, the check identifies its row number and blocks the entire import.
 
 **Excursions.** A technician, manager or admin opens an excursion on a piece of equipment and fills
 in what is known: period, extreme reached, how it was detected, cause, action taken and impact

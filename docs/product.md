@@ -193,6 +193,8 @@ Acceptance outcomes:
     latest 50 changes, while keeping their place in the service log or affected specimen list.
     Staff can browse all effective readings for the excursion’s equipment within its exact time
     interval, in chronological order, independently of the specimen list and audit history.
+    Each column in a logger CSV needs a distinct heading. Every nonblank row must have one cell
+    per heading, including empty cells for optional values. Staff can see which rows need repair.
     Staff can review every validated reading from an imported CSV in file order before committing
     the whole file, and revisit those rows after commit. From a committed file, staff can open and
     export just its current readings, even when another upload has the same file name. The register
