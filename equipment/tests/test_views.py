@@ -4,7 +4,7 @@ forms post through the services, attachments download safely, and the readings C
 import csv
 import io
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from html import escape
 from urllib.parse import parse_qs, urlsplit
@@ -14,6 +14,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from core.models import AuditEvent
 from equipment import exports, services
@@ -883,6 +884,62 @@ def test_committed_import_opens_and_exports_only_its_effective_readings(client, 
         assert not result.context["page_obj"] and not result.context["export_url"]
 
 
+def test_reading_times_distinguish_subsecond_measurements_and_the_repeated_hour(
+    client, people, tank, settings
+):
+    settings.TIME_ZONE = "America/New_York"
+    utc_times = (
+        "2024-11-03T05:15:28.123456+00:00",
+        "2024-11-03T05:15:28.123457+00:00",
+        "2024-11-03T06:15:28.123456+00:00",
+        "2024-11-03T06:15:29+00:00",
+    )
+    labels = (
+        "2024-11-03 01:15:28.123456-04:00",
+        "2024-11-03 01:15:28.123457-04:00",
+        "2024-11-03 01:15:28.123456-05:00",
+        "2024-11-03 01:15:29-05:00",
+    )
+    technician = people["technician"]
+    batch = services.validate_reading_import(
+        actor=technician,
+        file=csv_file("measured_at,temperature_c\n" + "\n".join(f"{t},-181.25" for t in utc_times)),
+        equipment_id=tank.pk,
+    )
+    login(client, people["viewer"])
+    detail = reverse("equipment:import-detail", args=[batch.pk])
+    preview = client.get(detail)
+    preview_text = strip_tags(preview.content.decode())
+    for label in labels:
+        assert label in preview_text
+
+    services.commit_reading_import(actor=technician, batch_id=batch.pk, reason="Logger review")
+    excursion = services.open_excursion(
+        actor=technician,
+        equipment_id=tank.pk,
+        started_at=datetime.fromisoformat(utc_times[0]),
+        ended_at=datetime.fromisoformat(utc_times[-1]),
+        detection="reading",
+    )
+    register = client.get(reverse("equipment:reading-list"), {"source": batch.pk})
+    for response in (
+        register,
+        client.get(reverse("equipment:equipment-detail", args=[tank.pk])),
+        client.get(reverse("equipment:excursion-detail", args=[excursion.pk])),
+    ):
+        assert response.status_code == 200
+        page_text = strip_tags(response.content.decode())
+        for label in labels:
+            assert label in page_text
+
+    export = client.get(register.context["export_url"])
+    csv_rows = csv.DictReader(io.StringIO(export.content.decode()))
+    assert csv_rows.fieldnames[-2:] == ["Limit assessment", "Measured at (UTC)"]
+    rows = list(csv_rows)
+    assert [row["Measured at (UTC)"] for row in rows] == list(reversed(utc_times))
+    assert [row["Measured at"] for row in rows] == [label[:19] for label in reversed(labels)]
+
+
 def test_readings_import_preview_shows_every_csv_row_and_commits_the_full_batch(
     client, people, tank, monitor
 ):
@@ -1096,9 +1153,10 @@ def test_readings_csv_is_exact_filtered_and_audited(client, people, tank, monito
         "Recorded by",
         "Note",
         "Limit assessment",
+        "Measured at (UTC)",
     ]
     assert [row[2] for row in rows[1:]] == ["-140.25"]
-    assert rows[1][7] == rows[1][-1] == "Above upper limit"
+    assert rows[1][7] == rows[1][11] == "Above upper limit"
     everything = list(
         csv.reader(
             io.StringIO(client.get(reverse("equipment:export", args=["reading"])).content.decode())
@@ -1106,7 +1164,7 @@ def test_readings_csv_is_exact_filtered_and_audited(client, people, tank, monito
     )
     within = next(row for row in everything[1:] if row[2] == "-185.10")
     assert within[3:9] == ["'=cmd", "MON-01", "-196.00", "-150.00", "", "Entered"]
-    assert within[-1] == "Within recorded limits"
+    assert within[11] == "Within recorded limits"
     event = AuditEvent.objects.filter(action="equipment.exported").first()
     assert event.after["rows"] == 1 and event.after["filters"] == {"outside": "any"}
     assert client.get(reverse("equipment:export", args=["reading"]) + "?bogus=1").status_code == 400

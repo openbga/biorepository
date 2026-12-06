@@ -583,17 +583,12 @@ def _preview(rows, devices):
     result = []
     for row in rows:
         try:
-            measured = timezone.localtime(datetime.fromisoformat(row["measured_at"]))
-        except KeyError, TypeError, ValueError:
-            measured = None
-        try:
             value = Decimal(row.get("value", ""))
         except InvalidOperation:
             value = row.get("value")
         result.append(
             {
                 **row,
-                "measured": measured,
                 "number": value,
                 "device_code": devices.get(row.get("device") or "", ""),
             }

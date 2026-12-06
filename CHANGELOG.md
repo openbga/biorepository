@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Upload readings now identifies missing or repeated column headings. If a data row has too few or too many cells, the result shows its row number so you can correct the file before recording any readings.
 
+- **Fixed:** Distinguish temperature readings within a second or a repeated hour (2026-12-06, Temperature readings)
+
+  Read the exact measurement time, including fractional seconds and the UTC offset, in the logger file preview, readings list, equipment record and excursion. The readings CSV includes the exact instant in its new final column, Measured at (UTC).
+
 - **Added:** Match CSV rows to registered specimens (2026-12-06, Imports)
 
   Open a committed import to find each assigned specimen ID beside its CSV row key and line. Select the ID to open the specimen record.

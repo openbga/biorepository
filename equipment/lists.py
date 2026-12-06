@@ -8,7 +8,7 @@ with the queries they count (equipment.dashboard). An invalid filter returns no 
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -461,6 +461,7 @@ EXPORT = {
         ("Recorded by", lambda o: person(o.recorded_by)),
         ("Note", lambda o: o.note),
         ("Limit assessment", lambda o: o.limit_assessment.label),
+        ("Measured at (UTC)", lambda o: o.measured_at.astimezone(UTC).isoformat()),
     ),
     "import": (
         ("File", lambda o: o.name),

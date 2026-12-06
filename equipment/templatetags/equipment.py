@@ -1,7 +1,9 @@
 """The one mapping from equipment states to status tones, and small display helpers."""
 
 from django import template
+from django.utils import timezone
 
+from core.timezones import format_recorded_time
 from equipment import queries
 from equipment.links import service_event_url
 from equipment.models import Equipment, Excursion, ReadingImport
@@ -80,6 +82,13 @@ def entry_status(entry, plain=True):
     if entry.corrects_id:
         return _status("Correction", "info", plain)
     return _status("Effective", "success", plain)
+
+
+@register.filter
+def reading_time_parts(value):
+    """Allow a line break between the date and the time with its offset."""
+    label = format_recorded_time(value, timezone.get_default_timezone())
+    return label.split(" ", 1) if label else None
 
 
 @register.filter

@@ -92,7 +92,7 @@
     {
       "title": "Readings during the excursion",
       "paragraphs": [
-        "Readings are listed from earliest to latest, 50 per page. The list includes readings for this equipment from the excursion start through its end, or through now while it is ongoing. It excludes voided and superseded readings. Next page continues through the same period and keeps your place in the specimen list and History.",
+        "Readings are listed from earliest to latest, 50 per page. Each measurement time includes seconds, any fractional seconds and the UTC offset, so you can tell readings apart when a local hour repeats. The list includes readings for this equipment from the excursion start through its end, or through now while it is ongoing. It excludes voided and superseded readings. Next page continues through the same period and keeps your place in the specimen list and History.",
         "Each assessment uses the bounds saved with that reading. No limits recorded means the reading had neither bound. Readings of these days opens the equipment’s readings register for the whole calendar dates, which can include times outside the excursion."
       ]
     },
@@ -144,6 +144,9 @@
     }
   ],
   "sources": [
+    "equipment/templates/equipment/_reading_time.html",
+    "equipment/templatetags/equipment.py",
+    "core/timezones.py",
     "equipment/urls.py",
     "accounts/roles.py",
     "equipment/views.py",

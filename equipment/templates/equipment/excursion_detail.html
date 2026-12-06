@@ -73,7 +73,7 @@ events (with change_rows, detail), own_submission, toc, history, can_manage, can
     <thead><tr><th scope="col">Read at</th><th scope="col" class="text-end">Temperature (°C)</th><th scope="col">Limits</th><th scope="col">Probe position</th><th scope="col">Monitor</th><th scope="col">Source</th><th scope="col">Recorded by</th></tr></thead>
     <tbody>{% for row in readings %}
       <tr>
-        <th scope="row" class="vr-nowrap"><time datetime="{{ row.measured_at|date:'c' }}">{{ row.measured_at|date:"Y-m-d H:i" }}</time></th>
+        <th scope="row" class="vr-nowrap">{% include "equipment/_reading_time.html" with measured_at=row.measured_at only %}</th>
         <td class="text-end vr-id">{{ row.value }}</td>
         <td>{% reading_limit_status row %}</td>
         <td>{{ row.probe_position|default:"—" }}</td>

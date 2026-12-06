@@ -4,7 +4,7 @@
 One validated readings CSV (Document page): warnings, errors by row, the readings as read, then
 either the commit form (valid, unexpired, not committed; operators) or the commit that recorded
 them. Context: batch, state (validated | rejected | committed | expired), commit, preview_page,
-rows (the current page with measured, number, device_code), readings_url,
+rows (the current page with number and device_code), readings_url,
 form (ImportCommitForm), crumbs, can_operate.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
@@ -41,7 +41,7 @@ form (ImportCommitForm), crumbs, can_operate.
       <tr>
         <th scope="row" class="text-end vr-id">{{ row.row }}</th>
         <td class="vr-id">{{ row.equipment_code }}</td>
-        <td class="vr-nowrap">{% if row.measured %}<time datetime="{{ row.measured|date:'c' }}">{{ row.measured|date:"Y-m-d H:i:s" }}</time>{% else %}—{% endif %}</td>
+        <td class="vr-nowrap">{% include "equipment/_reading_time.html" with measured_at=row.measured_at only %}</td>
         <td class="text-end vr-id">{{ row.number }}</td>
         <td>{{ row.probe_position|default:"—" }}</td>
         <td class="vr-id">{{ row.device_code|default:"—" }}</td>
