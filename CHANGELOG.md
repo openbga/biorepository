@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Catch ambiguous columns in temperature logger files (2026-12-06, Temperature readings)
+
+  Upload readings now identifies missing or repeated column headings. If a data row has too few or too many cells, the result shows its row number so you can correct the file before recording any readings.
+
 - **Added:** Match CSV rows to registered specimens (2026-12-06, Imports)
 
   Open a committed import to find each assigned specimen ID beside its CSV row key and line. Select the ID to open the specimen record.

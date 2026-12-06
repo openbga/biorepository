@@ -935,8 +935,18 @@ def _parse_time(text):
     return resolve_repository_time(value)
 
 
+def _csv_records(text):
+    try:
+        yield from csv.reader(io.StringIO(text, newline=""), strict=True)
+    except csv.Error as exc:
+        raise _error(
+            f"Could not read the CSV ({exc}). Check the file and upload it again.",
+            "invalid",
+            "file",
+        ) from None
+
+
 def _read_csv(file):
-    """(filename, sha256, rows as dicts, header) or ValidationError on `file`."""
     if file is None:
         raise _error("Choose a CSV file.", "required", "file")
     name = (getattr(file, "name", "") or "")[:160]
@@ -951,9 +961,20 @@ def _read_csv(file):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise _error("Save the CSV as UTF-8.", "invalid", "file") from None
-    reader = csv.DictReader(io.StringIO(text, newline=""))
-    header = [(h or "").strip().lower() for h in (reader.fieldnames or [])]
-    reader.fieldnames = header
+    reader = _csv_records(text)
+    header = [cell.strip().lower() for cell in next(reader, [])]
+    columns = {}
+    for index, heading in enumerate(header, start=1):
+        if not heading:
+            raise _error(f"Column {index} needs a heading.", "invalid", "file")
+        if heading in columns:
+            raise _error(
+                f"Columns {columns[heading]} and {index} have the same heading. "
+                "Give each column a unique name.",
+                "invalid",
+                "file",
+            )
+        columns[heading] = index
     return name, hashlib.sha256(data).hexdigest(), reader, header
 
 
@@ -989,16 +1010,25 @@ def validate_reading_import(*, actor, file, equipment_id=None):
     now = tz.now()
     rows, errors, seen = [], [], set()
     outside = 0
-    for number, raw in enumerate(reader, start=2):
-        if number - 1 > IMPORT_MAX_ROWS:
-            raise _error(f"The file has more than {IMPORT_MAX_ROWS} rows.", "invalid", "file")
-        raw = {k: (v or "").strip() for k, v in raw.items() if k}
-        if not any(raw.values()):
+    data_rows = 0
+    for number, cells in enumerate(reader, start=2):
+        cells = [cell.strip() for cell in cells]
+        if not any(cells):
             continue
+        data_rows += 1
+        if data_rows > IMPORT_MAX_ROWS:
+            raise _error(f"The file has more than {IMPORT_MAX_ROWS} rows.", "invalid", "file")
 
         def fail(field, message, number=number):
             errors.append({"row": number, "field": field, "message": message})
 
+        if len(cells) != len(header):
+            fail(
+                "Whole row",
+                f"Expected {len(header)} cells to match the header. Found {len(cells)}.",
+            )
+            continue
+        raw = dict(zip(header, cells, strict=True))
         code = raw.get("equipment", "").upper()
         equipment = by_code.get(code) if code else chosen
         if equipment is None:

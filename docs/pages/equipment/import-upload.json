@@ -18,7 +18,8 @@
     {
       "title": "Prepare the file",
       "steps": [
-        "Give measured_at and temperature_c on each row, and the equipment asset ID when the file covers several units."
+        "Give measured_at and temperature_c on each row, and the equipment asset ID when the file covers several units.",
+        "Give each column a different heading. Keep a cell for each heading, even when an optional value is blank."
       ]
     }
   ],
@@ -37,7 +38,8 @@
     {
       "title": "The file",
       "paragraphs": [
-        "A UTF-8 CSV with a header row, up to 5 MiB and 10,000 data rows. A file over a limit, empty, not UTF-8, without the required columns, or with neither an equipment column nor a chosen Equipment is refused on this form and nothing is saved. Blank rows are skipped, extra columns are ignored with a warning, and row numbers in messages count the header as row 1."
+        "Use a UTF-8 CSV with a header row, up to 5 MiB and 10,000 nonblank data rows. Each column needs a heading. Capitalization and spaces around a name are ignored when comparing headings. A named extra column is ignored with a warning.",
+        "Give every nonblank row one cell per heading. Leave an empty cell for an optional value. Enclose a cell containing a comma or line break in double quotes. Row numbers count the header as row 1 and include blank rows. A quoted line break stays in the same row."
       ],
       "items": [
         {
@@ -83,7 +85,7 @@
       "title": "What the check does",
       "paragraphs": [
         "Every row is checked against the register. A row is refused when the equipment or monitor is unknown, the time or value is invalid or in the future, the same equipment, time and probe position appears twice in the file, or a reading with that equipment, time and probe position is already recorded. Warnings do not block: readings outside the limits set on their equipment, and a file with exactly the same content that was committed before.",
-        "Validate file opens the result page whichever way the check went. A check expires 24 hours after it was made; after that upload the file again."
+        "An unreadable file, a file over a limit, or a missing or repeated heading produces an error on this form. Correct the file and choose it again. If equipment is absent from the header, choose Equipment on the form. After the file can be read, Validate file opens the result, including any row errors. The check expires after 24 hours."
       ]
     }
   ],

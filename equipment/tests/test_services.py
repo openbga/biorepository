@@ -1416,6 +1416,54 @@ class TestImport:
         )
         assert batch.is_valid
 
+    @pytest.mark.parametrize(
+        "headings, cells",
+        [
+            ("temperature_c, TEMPERATURE_C ", "-180.00,-150.00"),
+            ("temperature_c,logger_id, Logger_ID ", "-180.00,one,two"),
+            ("temperature_c,  ", "-180.00,unlabelled"),
+        ],
+    )
+    def test_ambiguous_headings_refuse_the_file(self, people, tank, headings, cells):
+        with rejected("file"):
+            validate(people["technician"], f"measured_at,{headings}\n{iso(30)},{cells}\n", tank)
+        assert not ReadingImport.objects.exists()
+
+    def test_wrong_cell_counts_reject_every_reading(self, people, tank):
+        actor = people["technician"]
+        text = (
+            "measured_at,temperature_c,note\n"
+            f"{iso(30)},-182.00,valid record\n"
+            f"{iso(20)},-181.00\n"
+            f"{iso(10)},-180.00,extra,cell\n"
+        )
+        batch = validate(actor, text, tank)
+        assert [error["row"] for error in batch.errors] == [3, 4]
+        assert batch.row_count == 1 and batch.normalized_rows == []
+        with rejected(code="invalid_import"):
+            services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        assert not TemperatureReading.objects.exists()
+        assert not ReadingImportCommit.objects.exists()
+
+    def test_quoted_csv_records_keep_their_cells_at_commit(self, people, tank):
+        actor = people["technician"]
+        text = (
+            " Measured_At , TEMPERATURE_C ,note,logger_id\r\n"
+            f'{iso(30)},-182.50,"Probe, ""upper""\r\nsecond line",example-01\r\n'
+            "\r\n"
+            ",,,\r\n"
+            f"{iso(20)},-180.25,,example-02\r\n"
+        )
+        batch = validate(actor, text, tank)
+        assert batch.is_valid and batch.row_count == 2
+        assert [row["row"] for row in batch.normalized_rows] == [2, 5]
+        assert any("logger_id" in warning for warning in batch.warnings)
+        services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        assert list(batch.readings.order_by("measured_at").values_list("value", "note")) == [
+            (Decimal("-182.50"), 'Probe, "upper"\r\nsecond line'),
+            (Decimal("-180.25"), ""),
+        ]
+
     def test_equipment_needed_from_column_or_form(self, people, tank):
         with rejected("equipment", "required"):
             validate(people["technician"], HEADER + f"{iso(10)},-180.00,Top\n")
@@ -1687,6 +1735,15 @@ class TestImport:
         assert not ReadingImport.objects.exists()
         two = HEADER + "".join(f"{iso(60 - n)},-180.00,P{n}\n" for n in range(2))
         assert validate(people["technician"], two, tank).is_valid
+
+    def test_row_limit_skips_blanks_and_counts_wrong_width_records(self, people, tank, monkeypatch):
+        monkeypatch.setattr(services, "IMPORT_MAX_ROWS", 2)
+        actor = people["technician"]
+        first = HEADER + f"{iso(30)},-182.00,Top\n\n,,\n"
+        assert validate(actor, first + f"{iso(20)},-181.00,Bottom\n", tank).is_valid
+        with rejected("file"):
+            validate(actor, first + f"{iso(20)},-181.00\n{iso(10)},-180.00,Top,extra\n", tank)
+        assert ReadingImport.objects.count() == 1
 
     # --- commit
 
