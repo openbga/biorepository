@@ -5,7 +5,7 @@ Parameters: chips = [{label, value, remove_url}] (the view's active_filters). Re
 {% if chips %}
 <ul class="vr-chips" aria-label="Active filters">
   {% for chip in chips %}
-  <li class="vr-chip"><span><span class="vr-muted">{{ chip.label }}:</span> {{ chip.value }}</span><a href="{{ chip.remove_url }}" aria-label="Remove filter {{ chip.label }}: {{ chip.value }}">{% icon name="x" %}</a></li>
+  <li class="vr-chip"><span title="{{ chip.label }}: {{ chip.value }}"><span class="vr-muted">{{ chip.label }}:</span> {{ chip.value }}</span><a href="{{ chip.remove_url }}" aria-label="Remove filter {{ chip.label }}: {{ chip.value }}">{% icon name="x" %}</a></li>
   {% endfor %}
 </ul>
 {% endif %}

@@ -77,7 +77,8 @@ compliance or accreditation.
   history on equipment and excursion records. Each excursion lists every effective temperature
   reading from its start through its end, or through now for an ongoing excursion. Staff can filter and export
   readings with no recorded limits. From the Imports tab, staff can review every reading in a checked
-  CSV in file order and export the filtered register of logger files.
+  CSV in file order and export the filtered register of logger files. A committed file links to its
+  current readings, including corrections, for review or CSV export.
   If an equipment, inventory audit, deviation or training CSV exceeds 10,000 rows at download
   time, staff return to its register with their filters and sort order so they can narrow the selection. The limits,
   low levels and due dates are the repository's own: the product sets none, and it does not

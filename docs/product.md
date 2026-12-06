@@ -194,7 +194,9 @@ Acceptance outcomes:
     Staff can browse all effective readings for the excursion’s equipment within its exact time
     interval, in chronological order, independently of the specimen list and audit history.
     Staff can review every validated reading from an imported CSV in file order before committing
-    the whole file, and revisit those rows after commit. All staff can export the seven
+    the whole file, and revisit those rows after commit. From a committed file, staff can open and
+    export just its current readings, even when another upload has the same file name. The register
+    shows corrected values and omits withdrawn readings. All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.
 15. A study governs collections; consent records and withdrawals are recorded per coded participant

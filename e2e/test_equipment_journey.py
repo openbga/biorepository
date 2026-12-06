@@ -158,6 +158,38 @@ def test_viewer_downloads_the_filtered_import_register(page: Page, tmp_path):
     assert page.console_errors == []
 
 
+def test_viewer_can_remove_a_long_import_source_on_a_phone(page: Page):
+    from django.core.files.base import ContentFile
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from equipment import services
+
+    manager = make_user("logger_manager", PASSWORD, "manager")
+    viewer = make_user("logger_viewer", PASSWORD, "viewer")
+    freezer = services.save_equipment(
+        actor=manager, code="FZ-LOGGER", name="Example freezer", kind="freezer"
+    )
+    filename = "logger-" + "x" * 149 + ".csv"
+    measured = (timezone.now() - timedelta(hours=1)).isoformat()
+    batch = services.validate_reading_import(
+        actor=manager,
+        file=ContentFile(f"measured_at,temperature_c\n{measured},-83.00\n".encode(), name=filename),
+        equipment_id=freezer.pk,
+    )
+    services.commit_reading_import(actor=manager, batch_id=batch.pk, reason="Logger download")
+    sign_in(page, viewer.username, PASSWORD)
+    page.goto(reverse("equipment:import-detail", args=[batch.pk]))
+    page.get_by_role("link", name="Readings from this file").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    remove = page.get_by_role("link", name=f"Remove filter Source: Imported from {filename}")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    remove.scroll_into_view_if_needed()
+    expect(remove).to_be_in_viewport()
+    remove.click()
+    expect(page.get_by_role("list", name="Active filters")).to_have_count(0)
+
+
 def test_excursion_is_recorded_reviewed_by_a_second_person_and_lists_the_specimens(
     page: Page, transactional_db
 ):

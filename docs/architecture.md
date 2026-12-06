@@ -109,7 +109,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
   `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
   `history_panel` loads `history` instead of `laboratory_extras`; component wording says
-  "repository" (required-fields note, date-field zone label). `tests/test_include_isolation.py`
+  "repository" (required-fields note, date-field zone label). Filter chips keep the remove link
+  visible when long values such as logger filenames exceed the available width. `tests/test_include_isolation.py`
   covers every registered component, and `tests/test_ui_standards.py` also counts
   `{% post_button variant="primary" %}` as a primary action.
 - `_event_extra.html` history extras emit block lines inside the item's `.vr-timeline-meta`.

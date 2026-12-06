@@ -640,7 +640,7 @@ def import_detail(request, pk):
             "batch": batch,
             "state": state,
             "commit": commit,
-            "readings_url": reverse("equipment:reading-list"),
+            "readings_url": reverse("equipment:reading-list", query={"source": batch.pk}),
             "rows": _preview(preview, devices),
             "preview_page": preview,
             "form": form,

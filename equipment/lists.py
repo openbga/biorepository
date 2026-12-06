@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.db.models import Case, F, Func, IntegerField, Q, Value, When, Window
 from django.db.models.functions import FirstValue
 from django.utils import timezone
@@ -177,9 +178,19 @@ class ReadingFilter(ListFilter):
             kind__in=("ln2_tank", "freezer", "supply_dewar", "other")
         )
         self.fields["outside"] = _choice("Limits", READING_LIMITS, "All readings")
-        self.fields["source"] = _choice(
-            "Source", TemperatureReading.Source.choices, "Entered and imported"
-        )
+        sources = TemperatureReading.Source.choices
+        source = self.data.get("source")
+        # A link from a committed file adds that one file to the usual source choices.
+        if source and source not in TemperatureReading.Source.values:
+            try:
+                batch = ReadingImport.objects.only("filename", "recorded_at").get(
+                    pk=source, commit__isnull=False
+                )
+            except ReadingImport.DoesNotExist, ValidationError:
+                pass  # An unknown source remains an invalid choice.
+            else:
+                sources.append((str(batch.pk), f"Imported from {batch.name}"))
+        self.fields["source"] = _choice("Source", sources, "Entered and imported")
         self.fields["date_from"], self.fields["date_to"] = _dates()
 
 
@@ -294,8 +305,11 @@ def reading_rows(cleaned, user):
         queryset = queryset.filter(queries.OUTSIDE)
     elif limit_filter == "uncovered":
         queryset = queryset.filter(pk__in=queries.uncovered_readings().values("pk"))
-    if cleaned.get("source"):
-        queryset = queryset.filter(source=cleaned["source"])
+    source = cleaned.get("source")
+    if source in TemperatureReading.Source.values:
+        queryset = queryset.filter(source=source)
+    elif source:
+        queryset = queryset.filter(batch_id=source)
     start, end = _bounds(cleaned)
     if start:
         queryset = queryset.filter(measured_at__gte=start)

@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Open a committed import to find each assigned specimen ID beside its CSV row key and line. Select the ID to open the specimen record.
 
+- **Fixed:** Review temperature readings from one imported file (2026-12-06, Temperature readings)
+
+  On a committed CSV, select Readings from this file to review or export its current readings. The list includes corrected values and omits withdrawn readings.
+
 - **Added:** Export when specimen registration occurred (2026-12-05, Specimens)
 
   On Specimens, Export CSV now includes the time from the registration custody event. Compare it with the system recording time to identify a registration entered later.
