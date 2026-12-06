@@ -2776,6 +2776,7 @@ a.vr-path-seg:hover {
 
 .vr-chip {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 0.25rem;
   min-height: 1.8571rem;
@@ -2787,12 +2788,18 @@ a.vr-path-seg:hover {
   font-weight: var(--vr-font-weight-medium);
 }
 
+.vr-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .vr-chip .vr-muted {
   color: inherit !important; /* the label sits on the ice wash, not on the page */
 }
 
 .vr-chip a {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 1.4rem;
   height: 1.4rem;

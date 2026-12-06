@@ -15,6 +15,12 @@
       ]
     },
     {
+      "title": "Review a committed file",
+      "steps": [
+        "Select [[Readings from this file]] under [[Recorded]] to see the current readings. Use [[Export CSV]] on the readings list to download your selection."
+      ]
+    },
+    {
       "title": "Fix a rejected file",
       "steps": [
         "Read each error's row and column, correct the file and upload it again."
@@ -54,7 +60,7 @@
         },
         {
           "label": "Committed",
-          "description": "The readings were recorded; Recorded shows how many, when, by whom and the reason, with a link to the imported readings."
+          "description": "Recorded shows the original count, time, person and reason. Readings from this file opens the register filtered to this import. Corrections appear there and withdrawn readings are omitted. Readings as read keeps the original rows."
         }
       ]
     },
@@ -75,6 +81,7 @@
     "equipment/forms.py",
     "equipment/templates/equipment/import_detail.html",
     "core/timezones.py",
-    "equipment/tests/test_services.py"
+    "equipment/tests/test_services.py",
+    "equipment/lists.py"
   ]
 }

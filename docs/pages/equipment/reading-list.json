@@ -14,6 +14,13 @@
       ]
     },
     {
+      "title": "Review readings from one file",
+      "steps": [
+        "On the [[Imports]] tab, open a committed file and select [[Readings from this file]].",
+        "Use [[Export CSV]] to download the matching readings, including any corrections."
+      ]
+    },
+    {
       "title": "Record a reading",
       "steps": [
         "Select [[Record reading]], or import a CSV from the [[Imports]] tab."
@@ -58,7 +65,7 @@
         },
         {
           "label": "Source",
-          "description": "Under the More control. Entered (by hand) or Imported (from a CSV)."
+          "description": "Under More filters, choose Entered for hand-entered readings or Imported for readings from all files. Opening Readings from this file on a committed import selects that file as the source. Remove the Source filter to show readings from any source."
         },
         {
           "label": "From, To",

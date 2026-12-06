@@ -30,7 +30,7 @@ form (ImportCommitForm), crumbs, can_operate.
 {% endif %}
 
 {% if commit %}
-{% panel title="Recorded" heading_id="commit-heading" class="mb-3" %}<p class="mb-0">{{ commit.reading_count }} reading{{ commit.reading_count|pluralize }} recorded <time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor|person }}: {{ commit.reason }}</p><p class="mb-0 mt-2"><a href="{{ readings_url }}?source=import">Imported readings</a></p>{% endpanel %}
+{% panel title="Recorded" heading_id="commit-heading" class="mb-3" %}<p class="mb-0">{{ commit.reading_count }} reading{{ commit.reading_count|pluralize }} recorded <time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor|person }}: {{ commit.reason }}</p><p class="mb-0 mt-2"><a href="{{ readings_url }}">Readings from this file</a></p>{% endpanel %}
 {% endif %}
 
 {% if rows %}

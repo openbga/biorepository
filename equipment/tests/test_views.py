@@ -797,6 +797,67 @@ def test_readings_import_upload_check_and_commit(client, people, tank):
     assert imports.context["page_obj"].paginator.count == 1
 
 
+def test_committed_import_opens_and_exports_only_its_effective_readings(client, people, tank):
+    technician = people["technician"]
+    start = ago(60)
+
+    def validate(values):
+        rows = ["measured_at,temperature_c,probe_position"]
+        rows.extend(
+            f"{(start + timedelta(minutes=minute)).isoformat()},{value},Example probe"
+            for minute, value in values
+        )
+        return services.validate_reading_import(
+            actor=technician,
+            file=csv_file("\n".join(rows), name="logger.csv"),
+            equipment_id=tank.pk,
+        )
+
+    selected = validate([(1, "-185.10"), (2, "-184.20"), (3, "-183.30")])
+    other = validate([(4, "-182.40")])
+    for batch in (selected, other):
+        services.commit_reading_import(
+            actor=technician, batch_id=batch.pk, reason="Logger download"
+        )
+    first, withdrawn, unchanged = selected.readings.order_by("measured_at")
+    corrected = services.correct_reading(
+        actor=technician, reading_id=first.pk, value=Decimal("-181.50"), reason="Checked the logger"
+    )
+    services.correct_reading(
+        actor=technician, reading_id=withdrawn.pk, void=True, reason="Duplicate observation"
+    )
+    manual = services.record_reading(
+        actor=technician, equipment_id=tank.pk, measured_at=ago(10), value=Decimal("-180.60")
+    )
+
+    login(client, people["viewer"])
+    detail = client.get(reverse("equipment:import-detail", args=[selected.pk]))
+    link = reverse("equipment:reading-list", query={"source": str(selected.pk)})
+    assert f'href="{link}">Readings from this file</a>' in detail.content.decode()
+    register = client.get(link)
+    assert list(register.context["page_obj"]) == [unchanged, corrected]
+    assert "Imported from logger.csv" in register.content.decode()
+    export = client.get(register.context["export_url"])
+    csv_rows = csv.DictReader(io.StringIO(export.content.decode()))
+    assert [row["Temperature (°C)"] for row in csv_rows] == ["-183.30", "-181.50"]
+    audit = AuditEvent.objects.get(action="equipment.exported")
+    assert audit.after["filters"] == {"source": str(selected.pk)}
+    assert audit.after["rows"] == 2
+
+    readings = reverse("equipment:reading-list")
+    assert set(client.get(readings, {"source": "import"}).context["page_obj"]) == {
+        unchanged,
+        corrected,
+        other.readings.get(),
+    }
+    assert list(client.get(readings, {"source": "manual"}).context["page_obj"]) == [manual]
+    uncommitted = validate([(5, "-180.00")])
+    for invalid in (str(uncommitted.pk), str(UUID(int=1)), "missing"):
+        result = client.get(readings, {"source": invalid})
+        assert "source" in result.context["filter_form"].errors
+        assert not result.context["page_obj"] and not result.context["export_url"]
+
+
 def test_readings_import_preview_shows_every_csv_row_and_commits_the_full_batch(
     client, people, tank, monitor
 ):
