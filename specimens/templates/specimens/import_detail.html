@@ -4,7 +4,7 @@
 One validated CSV import: warnings, file and row errors, a preview of the normalized rows, then
 either the commit form (valid, unexpired, not committed) or the specimens it registered.
 Context: batch (errors keeps the first importing.MAX_ERRORS; total_errors, errors_truncated),
-state, file_errors, row_errors, rows, commit, created, label_groups (number, first, last), may_commit,
+state, file_errors, row_errors, rows, commit, created (specimen, source row), label_groups (number, first, last), may_commit,
 form (ImportCommitForm).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
@@ -28,7 +28,7 @@ form (ImportCommitForm).
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col" class="text-end">Line</th><th scope="col">Row key</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
     <tbody>{% for e in row_errors %}
-      <tr><th scope="row" class="text-end vr-id">{{ e.line }}</th><td class="vr-id">{{ e.row_key|default:"—" }}</td><td class="vr-id">{{ e.column }}</td><td class="vr-wrap">{{ e.message }}</td></tr>
+      <tr><th scope="row" class="text-end vr-id">{{ e.line }}</th><td class="vr-id vr-row-key">{{ e.row_key|default:"—" }}</td><td class="vr-id">{{ e.column }}</td><td class="vr-wrap">{{ e.message }}</td></tr>
     {% endfor %}</tbody></table></div>
   {% endif %}
 {% endpanel %}
@@ -47,9 +47,9 @@ form (ImportCommitForm).
 {% endpanel_section %}
 {% endif %}
   <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Specimen ID</th><th scope="col">Type</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th></tr></thead>
-    <tbody>{% for s in created %}
-      <tr><th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' s.pk %}">{{ s.accession }}</a></th><td>{{ s.specimen_type.name }}</td><td class="text-end vr-id vr-nowrap">{{ s.quantity_on_hand|amount:s.unit }}</td><td>{% specimen_status s plain=True %}</td></tr>
+    <thead><tr><th scope="col">Specimen ID</th><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for s, source in created %}
+      <tr><th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' s.pk %}">{{ s.accession }}</a></th><td class="vr-id vr-row-key">{{ source.row_key }}</td><td class="text-end vr-id">{{ source.line }}</td><td>{{ s.specimen_type.name }}</td><td class="text-end vr-id vr-nowrap">{{ s.quantity_on_hand|amount:s.unit }}</td><td>{% specimen_status s plain=True %}</td></tr>
     {% endfor %}</tbody></table></div>
 {% endpanel %}
 {% endif %}
@@ -60,7 +60,7 @@ form (ImportCommitForm).
     <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">Line</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
     <tbody>{% for row in rows %}
       <tr>
-        <th scope="row" class="vr-id">{{ row.row_key|default:"—" }}</th>
+        <th scope="row" class="vr-id vr-row-key">{{ row.row_key|default:"—" }}</th>
         <td class="text-end vr-id">{{ row.line }}</td>
         <td>{% if row.specimen_type %}{{ row.specimen_type.name|default:row.specimen_type.code }}{% if row.specimen_type.name %} <span class="vr-muted vr-id">{{ row.specimen_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td>{% if row.container_type %}{{ row.container_type.name|default:row.container_type.code }}{% if row.container_type.name %} <span class="vr-muted vr-id">{{ row.container_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>

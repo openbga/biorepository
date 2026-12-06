@@ -21,6 +21,12 @@
       ]
     },
     {
+      "title": "Find the specimen registered from a row",
+      "steps": [
+        "Under [[Registered specimens]], find the [[Row key]] or [[Line]] from the import. Select the specimen ID on that row to open its record."
+      ]
+    },
+    {
       "title": "Print labels for the new specimens",
       "steps": [
         "For up to 200 specimens, select [[Print labels]]. For larger imports, choose a range under [[Registered specimens]].",
@@ -61,7 +67,7 @@
         },
         {
           "label": "Committed",
-          "description": "Registered. Registered specimens lists them with ID, type, amount and status, who committed and why."
+          "description": "Registered specimens lists the assigned IDs in file order. Each ID links to the specimen record and shows its validated row key and line alongside its current type, amount and status. Line counts CSV records starting with the header as 1. A quoted field can span several text lines within one record. The panel also shows who committed the import, when and why."
         }
       ]
     },

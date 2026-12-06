@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-05)
+## December 2026 (2026-12-02 to 2026-12-06)
 
 ### Medium impact
+
+- **Added:** Match CSV rows to registered specimens (2026-12-06, Imports)
+
+  Open a committed import to find each assigned specimen ID beside its CSV row key and line. Select the ID to open the specimen record.
 
 - **Added:** Export when specimen registration occurred (2026-12-05, Specimens)
 

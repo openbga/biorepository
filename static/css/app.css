@@ -4339,6 +4339,11 @@ a.vr-boxmap-cell:focus-visible {
 /* ================================================================ Storage and specimen pages */
 /* Page-level component rules for storage/ and specimens/ templates (ui-brand page review). */
 
+/* Whitespace inside a validated CSV row key is part of its identity. */
+.vr-table > tbody > tr > .vr-row-key {
+  white-space: pre;
+}
+
 /* Storage paths (unit / rack / shelf / box / position) in table cells wrap between their parts
    instead of pushing the last column off the card. */
 .vr-id.vr-path,

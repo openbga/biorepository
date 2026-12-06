@@ -739,13 +739,16 @@ def import_detail(request, pk):
     created = []
     label_groups = []
     if commit:
-        order = {pk: n for n, pk in enumerate(commit.specimen_ids)}
-        created = sorted(
-            Specimen.objects.filter(pk__in=commit.specimen_ids).select_related(
-                "specimen_type", "unit"
-            ),
-            key=lambda s: order.get(str(s.pk), 0),
+        specimens = Specimen.objects.filter(pk__in=commit.specimen_ids).select_related(
+            "specimen_type", "unit"
         )
+        by_id = {str(specimen.pk): specimen for specimen in specimens}
+        # Commit records one ID per validated row, in the same order.
+        created = [
+            (by_id[pk], row)
+            for pk, row in zip(commit.specimen_ids, batch.normalized_rows, strict=True)
+            if pk in by_id
+        ]
         count = len(commit.specimen_ids)
         label_groups = [
             (group, start + 1, min(start + labels.MAX_LABELS, count))

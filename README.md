@@ -57,7 +57,8 @@ compliance or accreditation.
   and keeps the record. Staff can export the filtered disposal request register to CSV.
 - **Throughput:** Code 128 label PDFs, scan-to-lookup in the top bar, CSV import with a validation
   pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
-  review collection and processing times for each row before registration. They can
+  review collection and processing times before registration and match each assigned specimen ID
+  to its CSV row key and line after registration. They can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
   The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
   They can download the specimen import register to review file states and validation counts.
