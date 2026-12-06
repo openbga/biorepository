@@ -92,6 +92,10 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
+- **Changed:** Find specimen import rows by their starting line (2026-12-06, Imports)
+
+  File line in new specimen imports points to the start of each row in the original CSV, even after a quoted field spans several lines. Earlier imports show their saved CSV record numbers.
+
 - **Fixed:** Distinguish custody events by their exact times (2026-12-05, Specimens)
 
   Custody events on the specimen record show seconds, any fractional seconds and the UTC offset. Use the same exact time to identify an event on the correction form or see which entry a correction refers to.

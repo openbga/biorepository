@@ -67,7 +67,7 @@ MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were foun
 SHOWN = 40  # characters of a supplied value repeated in an error
 MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # Row references use the starting file line. Version 1 counted CSV records.
 
 
 def template_csv():
@@ -258,7 +258,10 @@ def parse(csv_bytes):
         return [], problems
     rows, records = [], 0
     try:
-        for line, cells in enumerate(reader, start=2):
+        next_line = reader.line_num + 1
+        for cells in reader:
+            line = next_line
+            next_line = reader.line_num + 1
             if not any(cell.strip() for cell in cells):
                 continue
             # Every nonblank record counts, valid or not, so malformed lines cannot pass the limit.
@@ -267,7 +270,7 @@ def parse(csv_bytes):
                 return [], [f"The file has more than {MAX_ROWS} rows. Split it."]
             if len(cells) != len(header):
                 problems.append(
-                    f"Line {line} has {len(cells)} cells; the header has {len(header)}."
+                    f"File line {line} has {len(cells)} cells; the header has {len(header)}."
                 )
                 continue
             rows.append((line, {h: c.strip() for h, c in zip(header, cells, strict=True)}))
@@ -382,7 +385,9 @@ def commit_import(*, actor, batch_id, expected_sha256, reason):
                     reason=f"{reason} (import row {row['row_key']})",
                 )
         except ValidationError as exc:
-            problems.append(f"Line {row['line']} ({row['row_key']}): {' '.join(exc.messages)}")
+            problems.append(
+                f"{batch.line_label} {row['line']} ({row['row_key']}): {' '.join(exc.messages)}"
+            )
             continue
         created.append(specimen)
     if problems:

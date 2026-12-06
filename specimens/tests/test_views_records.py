@@ -536,6 +536,7 @@ def test_import_upload_validate_and_commit(client, people, world):
     assert response.url == reverse("specimens:import-detail", args=[batch.pk])
     page = html(client.get(response.url))
     assert "Register 1 specimen" in page and "BOX-001 C3" in page
+    assert ">File line</th>" in page
     # Catalogue entries show their names, with the code after.
     assert '<span class="vr-muted vr-id">PLASMA</span>' in page
     assert '<span class="vr-muted vr-id">CRYOVIAL-2ML</span>' in page
@@ -551,6 +552,7 @@ def test_import_upload_validate_and_commit(client, people, world):
         follow=True,
     )
     assert "Registered 1 specimen." in html(response)
+    assert ">File line</th>" in html(response)
     assert Specimen.objects.count() == 1
     assert "Print labels" in html(response)
     assert f'href="{preview_url}"' in html(response)
@@ -601,6 +603,35 @@ def test_import_preview_keeps_errors_visible_at_the_calendar_boundary(client, pe
         page = html(client.get(uploaded.url))
     assert "Processing cannot start before collection." in page
     assert "0001-01-01 00:00:00+00:00" in page
+
+
+def test_width_errors_identify_the_source_when_there_are_no_preview_rows(client, people):
+    tech = people["technician"]
+    login(client, tech)
+    body = (",".join(importing.COLUMNS) + '\n"First\nrow",x\nNext,y').encode()
+    batch = importing.validate_import(actor=tech, csv_bytes=body)
+    assert batch.row_count == 0
+    page = html(client.get(reverse("specimens:import-detail", args=[batch.pk])))
+    assert "File line 4 has 2 cells" in page
+
+    # Version 1 kept the messages it produced, even for files with no normalized rows.
+    legacy = ImportBatch.objects.create(
+        actor=tech,
+        sha256=batch.sha256,
+        expires_at=batch.expires_at,
+        errors=[
+            {
+                "line": None,
+                "row_key": "",
+                "column": "",
+                "message": f"Line {n} has 2 cells; the header has 13.",
+            }
+            for n in (2, 3)
+        ],
+    )
+    page = html(client.get(reverse("specimens:import-detail", args=[legacy.pk])))
+    assert "Line 3 has 2 cells" in page
+    assert "Line numbers in these messages count CSV records" in page
 
 
 def test_import_upload_rejects_a_bad_file(client, people, world):
@@ -667,6 +698,7 @@ def test_committed_import_matches_source_rows_to_linked_specimens(client, people
     login(client, people["technician2"])
     page = html(client.get(reverse("specimens:import-detail", args=[batch.pk])))
     table = page.split('id="created-heading"', 1)[1].split("</table>", 1)[0]
+    assert ">CSV record</th>" in table
     rows = re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>", 1)[1], re.S)
     for row, specimen, source in zip(rows, specimens, batch.normalized_rows, strict=True):
         cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)
