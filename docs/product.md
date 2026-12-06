@@ -133,7 +133,9 @@ Acceptance outcomes:
    the latest event, is refused and the form shows the exact boundary for retry.
    The Custody events table shows each event in repository time with seconds,
    any fractional seconds and the UTC offset. Each correction identifies the event it corrects by
-   kind and exact occurrence time. The correction form shows the selected event’s time.
+   kind and exact occurrence time. The same precision and UTC offset appear on all entries in
+   specimen History, including the event named by a custody correction. The correction
+   form shows the selected event’s time.
    When correcting an individual specimen movement, administrators and managers can match its exact
    occurrence time and UTC offset, movement kind and recorded route. If these match another choice,
    the form also shows the recording time and unique movement reference. The specimen’s History

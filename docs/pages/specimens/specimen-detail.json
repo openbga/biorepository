@@ -43,7 +43,7 @@
     "A blocked action stays visible but disabled, with the reason beside it. The running clock in the header is the time out of storage now.",
     "Amount on hand is the balance of the amount ledger. It changes only by adding entries, never by editing the number.",
     "Time out of storage and thaw counts are worked out from the custody and thaw records. A check-out is not a thaw.",
-    "Records are never deleted. Corrections add a record beside the original, with a reason.",
+    "Open [[History]] to compare exact event times and see which event a custody correction refers to. Both entries keep their reasons.",
     "A distributed specimen takes no physical step until its return is recorded."
   ],
   "sections": [
@@ -188,7 +188,7 @@
         },
         {
           "label": "History",
-          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, when, why and what changed. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details."
+          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details."
         }
       ]
     },
@@ -208,6 +208,7 @@
     "specimens/queries.py",
     "accounts/roles.py",
     "specimens/templates/specimens/specimen_detail.html",
+    "templates/includes/history_item.html",
     "specimens/templatetags/specimens.py",
     "specimens/tests/test_views_records.py",
     "specimens/tests/test_movement_corrections.py",

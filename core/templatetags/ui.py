@@ -341,7 +341,7 @@ COMPONENTS = {
     ),
     "history_item": Component(
         I + "history_item.html",
-        ("title", "at", "actor", "by", "reason", "changes", "detail", "extra"),
+        ("title", "at", "at_label", "actor", "by", "reason", "changes", "detail", "extra"),
         caller_templates=("extra",),
     ),
     "page_toc": Component(I + "page_toc.html", ("items", "label")),

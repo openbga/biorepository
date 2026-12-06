@@ -84,6 +84,10 @@ The same list is shown in the application under What's new.
 
   The storage overview and the Moves table on a box or rack show the seconds, any fractional seconds and the UTC offset of each move. When you open Correct move, the form identifies the original move by that same time and its destination.
 
+- **Fixed:** See exact times in specimen History (2026-12-05, Specimens)
+
+  Open History on a specimen to see each event’s time with seconds, any fractional seconds and the UTC offset. Each custody correction also shows the exact time of the event it corrects.
+
 - **Changed:** See full rack and shelf paths on a storage unit (2026-12-05, Storage units)
 
   On a storage unit record, Location shows the full path to each rack or shelf. In Boxes, select a path to open the rack or shelf holding that box.

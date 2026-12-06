@@ -5,6 +5,7 @@ record page's final panel (a card with an h2 "History").
 Parameters:
   title     what happened (e.g. event.action, "Disposition: hold → proceed")
   at        datetime of the event; shown as YYYY-MM-DD HH:MM and the time zone, in a <time>
+  at_label  optional exact timestamp to display in a <data> with the full ISO value
   actor     the user who did it (full name, else username); omit for system events
   by        optional words before the actor, e.g. "Recorded by", "Approved by"
   reason    the reason or note entered with the change (line breaks kept)
@@ -22,7 +23,8 @@ Usage:
 {% endcomment %}
 <li class="vr-history-item">
   <div class="vr-timeline-head"><span class="vr-timeline-title">{{ title }}</span>{% if at %}
-    <time class="vr-timeline-meta" datetime="{{ at|date:'c' }}">{{ at|date:"Y-m-d H:i T" }}</time>{% endif %}</div>
+    {% if at_label %}<data class="vr-timeline-meta vr-id text-wrap" value="{{ at.isoformat }}">{{ at_label }}</data>
+    {% else %}<time class="vr-timeline-meta" datetime="{{ at|date:'c' }}">{{ at|date:"Y-m-d H:i T" }}</time>{% endif %}{% endif %}</div>
   {% if changes %}
   <ul class="vr-timeline-body vr-history-changes">
     {% for label, before, after in changes %}<li><strong>{{ label }}:</strong> <del class="vr-prior">{{ before|default:"blank" }}</del> <span aria-hidden="true">→</span><span class="visually-hidden">changed to</span> {{ after|default:"blank" }}</li>{% endfor %}

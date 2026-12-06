@@ -377,6 +377,10 @@ class HistoryItem:
     link: str = ""  # record id this item can act on (custody/thaw/ledger correction)
     sort_id: str = ""
 
+    @property
+    def display_time(self):
+        return format_recorded_time(self.at, tz.get_default_timezone())
+
 
 def _q(value, unit):
     return f"{format(value.normalize(), 'f')} {unit.code}"
@@ -429,7 +433,7 @@ def specimen_history(*, actor, specimen_id):
                     event.recorded_at,
                     "custody_correction",
                     f"Custody correction of “{target.get_kind_display()}” "
-                    f"({tz.localtime(target.occurred_at):%Y-%m-%d %H:%M})",
+                    f"({format_recorded_time(target.occurred_at, tz.get_default_timezone())})",
                     event.actor,
                     event.reason,
                     changes=changes,
