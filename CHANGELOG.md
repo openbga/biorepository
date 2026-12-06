@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Export when specimen registration occurred (2026-12-05, Specimens)
+
+  On Specimens, Export CSV now includes the time from the registration custody event. Compare it with the system recording time to identify a registration entered later.
+
+  Technical notes:
+
+  > The final column, `registration_occurred_at_utc`, contains the event time in UTC or is blank when the event is missing. The existing `registered_at_utc` column keeps the system recording time.
+
 - **Fixed:** Identify the original movement when correcting a specimen location (2026-12-05, Specimens)
 
   In Relocate specimen, administrators and managers can distinguish trips over the same route by their exact times and UTC offsets, even when the clock repeats an hour. Trips with identical times and routes also show when they were recorded and their movement references. The specimen’s History shows the original route and reference for each correction made this way.

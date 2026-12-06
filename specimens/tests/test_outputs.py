@@ -1,13 +1,17 @@
 """Labels, CSV import and exports: outputs."""
 
+import csv
+import io
 import os
+from datetime import UTC, datetime
 
 import pytest
 from django.core.exceptions import ValidationError
 
 from core.models import AuditEvent
 from specimens import exports, importing, labels
-from specimens.models import ImportCommit, OutputRecord, Specimen
+from specimens.models import CustodyEvent, ImportCommit, OutputRecord, Specimen
+from storage.models import Occupancy
 
 from .conftest import register
 
@@ -99,3 +103,52 @@ def test_export_escapes_formula_cells_and_records_the_selection(people, world):
     assert lines[0].startswith("accession,status") and len(lines) == 2
     assert exports.safe_cell("=1+1") == "'=1+1" and exports.safe_cell("-2") == "'-2"
     assert OutputRecord.objects.get(kind="export").count == 1
+
+
+def test_specimen_export_separates_registration_from_system_recording(people, world):
+    tech = people["technician"]
+    occurred = datetime.fromisoformat("2025-11-02T01:30:05.012344-04:00")
+    specimen = register(
+        tech,
+        world,
+        collected_at=occurred,
+        processing_started_at=None,
+        processing_completed_at=None,
+        occurred_at=occurred,
+    )
+    # An existing record can have a system timestamp without a registration custody event.
+    legacy = Specimen.objects.create(
+        accession="VP-000123",
+        occupancy=Occupancy.objects.create(created_by=tech, last_occurred_at=occurred),
+        specimen_type=world.plasma,
+        container_type=world.cryovial,
+        unit=world.ml,
+        quantity_on_hand=1,
+        collected_at=occurred,
+        registered_by=tech,
+        custodian=tech,
+    )
+
+    legacy.custody.create(
+        kind=CustodyEvent.Kind.TRANSFER,
+        occurred_at=occurred,
+        actor=tech,
+        from_custodian=people["manager"],
+        to_custodian=tech,
+        reason="Synthetic custody handover",
+    )
+
+    data = exports.export_specimens(actor=people["viewer"], filters={})
+    reader = csv.DictReader(io.StringIO(data.decode()))
+    assert reader.fieldnames[-2:] == ["location", "registration_occurred_at_utc"]
+    rows = {row["accession"]: row for row in reader}
+    assert (
+        rows[specimen.accession]["registration_occurred_at_utc"]
+        == "2025-11-02T05:30:05.012344+00:00"
+    )
+    assert rows[legacy.accession]["registration_occurred_at_utc"] == ""
+    for item in (specimen, legacy):
+        assert (
+            rows[item.accession]["registered_at_utc"]
+            == item.registered_at.astimezone(UTC).isoformat()
+        )
