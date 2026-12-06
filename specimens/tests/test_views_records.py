@@ -649,7 +649,8 @@ def legacy_committed_import(actor, world, count):
         filename="legacy-import.csv",
         sha256="0" * 64,
         row_count=count,
-        normalized_rows=[{"line": line, "row_key": f"R{line}"} for line in range(2, count + 2)],
+        # Blank CSV records can leave gaps in the saved line numbers.
+        normalized_rows=[{"line": n * 2, "row_key": f"Source-{n}"} for n in range(1, count + 1)],
     )
     ImportCommit.objects.create(
         batch=batch,
@@ -659,6 +660,22 @@ def legacy_committed_import(actor, world, count):
         specimen_ids=[str(s.pk) for s in specimens],
     )
     return batch, specimens
+
+
+def test_committed_import_matches_source_rows_to_linked_specimens(client, people, world):
+    batch, specimens = legacy_committed_import(people["technician"], world, 2)
+    login(client, people["technician2"])
+    page = html(client.get(reverse("specimens:import-detail", args=[batch.pk])))
+    table = page.split('id="created-heading"', 1)[1].split("</table>", 1)[0]
+    rows = re.findall(r"<tr>(.*?)</tr>", table.split("<tbody>", 1)[1], re.S)
+    for row, specimen, source in zip(rows, specimens, batch.normalized_rows, strict=True):
+        cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)
+        assert [strip_tags(cell).strip() for cell in cells[:2]] == [
+            source["row_key"],
+            str(source["line"]),
+        ]
+        url = reverse("specimens:specimen-detail", args=[specimen.pk])
+        assert f'href="{url}">{specimen.accession}</a>' in row
 
 
 def test_import_label_groups_cover_the_committed_rows_in_order(client, people, world):

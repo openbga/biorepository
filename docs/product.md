@@ -159,7 +159,8 @@ Acceptance outcomes:
     time, including each recorded second, fractional second and UTC offset.
     Specimen and temperature-reading CSV validation flags offset-free times that repeat or
     do not occur in the deployment time zone. Explicit offsets identify the recorded instant.
-    From a committed import, they can preview and download labels for every registered specimen
+    On a committed import, each linked specimen ID appears beside the row key and line saved
+    during validation, in file order. Staff can preview and download labels for every registered specimen
     in file order, in groups of up to 200 per PDF.
 11. Lists filter, sort, paginate and export to CSV. Storage, specimen, distribution, equipment and quality
     registers and catalogues show Export CSV for valid filters with zero to 10,000 matches. Larger selections
