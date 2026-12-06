@@ -293,6 +293,18 @@ def test_custody_occurrences_identify_the_event_to_correct(
         value = re.search(r'\b(?:value|datetime)="([^"]+)"', when_cell).group(1)
         assert datetime.fromisoformat(value) == datetime.fromisoformat(expected)
 
+    timeline = html(record).split('<ol class="vr-timeline">', 1)[1].split("</ol>", 1)[0]
+    items = re.findall(r'<li class="vr-history-item">(.*?)</li>', timeline, re.S)
+    for event, expected in ((registered, registration), (placed, placement)):
+        item = next(item for item in items if f">{event.get_kind_display()}</span>" in item)
+        timestamp = re.search(
+            r'<(?:data|time)\b[^>]*(?:value|datetime)="([^"]+)"[^>]*>([^<]+)', item
+        )
+        assert timestamp.group(2) == expected
+        assert datetime.fromisoformat(timestamp.group(1)) == datetime.fromisoformat(expected)
+    correction = next(item for item in items if "Custody correction of" in item)
+    assert f"Custody correction of “{registered.get_kind_display()}” ({registration})" in correction
+
     reference = correction_row.split("</th>", 1)[0]
     assert registration in strip_tags(reference)
     link = re.search(rf'<a\b[^>]*href="{re.escape(correct_url)}"[^>]*>(.*?)</a>', placed_row, re.S)

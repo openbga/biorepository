@@ -48,7 +48,8 @@ compliance or accreditation.
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked
   unknown. Specimen action forms accept times with up to six fractional digits and a source UTC
   offset. If an entry precedes the latest event, the form shows when that event happened.
-  Custody events and their corrections show the exact occurrence time and UTC offset. When a
+  Specimen History shows exact event times and UTC offsets. Both History and Custody events
+  identify a corrected custody event by its kind and exact occurrence time. When a
   manager corrects a specimen movement, the form and specimen history identify the original
   movement by its exact time, kind and recorded route.
 - **Holds and disposal:** disposal, use and all-use holds; disposal as a request, a decision by a

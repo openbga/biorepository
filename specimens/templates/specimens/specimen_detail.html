@@ -181,7 +181,7 @@ A distributed specimen has no custodian and no position: both read "Outside the 
 {% endpanel %}
 
 {% history_panel events=history class="mt-3" collapsible=True empty_title="No recorded events yet" %}
-  {% for item in history %}{% history_item title=item.title at=item.at actor=item.actor reason=item.reason detail=item.detail changes=item.changes %}{% endfor %}
+  {% for item in history %}{% history_item title=item.title at=item.at at_label=item.display_time actor=item.actor reason=item.reason detail=item.detail changes=item.changes %}{% endfor %}
 {% endhistory_panel %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}
