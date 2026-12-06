@@ -11,6 +11,7 @@ from datetime import UTC
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
 from accounts.roles import require_role
@@ -18,7 +19,7 @@ from core.audit import record_event
 from storage import queries as storage_queries
 
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
-from .models import OutputRecord
+from .models import CustodyEvent, OutputRecord
 from .queries import catalogue_queryset, specimen_queryset
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
@@ -80,12 +81,20 @@ SPECIMEN_HEADER = (
     "checked_out",
     "on_hold",
     "location",
+    "registration_occurred_at_utc",
 )
 
 
 def export_specimens(*, actor, filters, sort="accession"):
     require_role(actor, *READ_ROLES)
-    queryset = specimen_queryset(filters, sort).select_related("parent")
+    registration = CustodyEvent.objects.filter(
+        specimen=OuterRef("pk"), kind=CustodyEvent.Kind.REGISTER
+    )
+    queryset = (
+        specimen_queryset(filters, sort)
+        .select_related("parent")
+        .annotate(registration_occurred_at=Subquery(registration.values("occurred_at")[:1]))
+    )
     specimens = _bounded_rows(queryset)
     paths = storage_queries.locations(
         actor=actor, occupancy_ids=[s.occupancy_id for s in specimens]
@@ -113,6 +122,7 @@ def export_specimens(*, actor, filters, sort="accession"):
                 "yes" if s.open_checkout_id else "no",
                 "yes" if s.held else "no",
                 path["display"] if path else "",
+                s.registration_occurred_at,
             )
         )
     data = _csv(SPECIMEN_HEADER, rows)

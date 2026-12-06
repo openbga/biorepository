@@ -59,6 +59,7 @@ compliance or accreditation.
   pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
   review collection and processing times for each row before registration. They can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
+  The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
   They can download the specimen import register to review file states and validation counts.
   Specimen and temperature-reading CSVs flag local times that repeat or are skipped when clocks change.
   Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
