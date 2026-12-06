@@ -1,0 +1,1 @@
+{% load equipment %}{% with parts=measured_at|reading_time_parts %}{% if parts %}<data class="vr-id text-wrap" value="{{ measured_at.isoformat|default:measured_at }}"><span class="vr-nowrap">{{ parts.0 }}</span> <span class="vr-nowrap">{{ parts.1 }}</span></data>{% else %}—{% endif %}{% endwith %}

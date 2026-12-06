@@ -200,7 +200,11 @@ Acceptance outcomes:
     Staff can review every validated reading from an imported CSV in file order before committing
     the whole file, and revisit those rows after commit. From a committed file, staff can open and
     export just its current readings, even when another upload has the same file name. The register
-    shows corrected values and omits withdrawn readings. All staff can export the seven
+    shows corrected values and omits withdrawn readings. The file preview, readings register,
+    equipment record and excursion show measurement times in the repository time zone with
+    seconds, any fractional seconds and the UTC offset. The readings CSV appends the exact UTC
+    timestamp to the existing columns so staff can distinguish readings within the same second or
+    repeated hour. All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.
 15. A study governs collections; consent records and withdrawals are recorded per coded participant

@@ -26,7 +26,7 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
-          <th scope="row" class="vr-nowrap"><time datetime="{{ row.measured_at|date:'c' }}">{{ row.measured_at|date:"Y-m-d H:i" }}</time>{% if row.corrects_id %} <span class="vr-muted small">corrected</span>{% endif %}</th>
+          <th scope="row" class="vr-nowrap">{% include "equipment/_reading_time.html" with measured_at=row.measured_at only %}{% if row.corrects_id %} <span class="vr-muted small">corrected</span>{% endif %}</th>
           <td><a class="vr-id" href="{% url 'equipment:equipment-detail' row.equipment_id %}">{{ row.equipment.code }}</a></td>
           <td class="text-end vr-id">{{ row.value }}</td>
           <td>{% reading_limit_status row %}</td>
