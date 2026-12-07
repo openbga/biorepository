@@ -99,11 +99,37 @@ def test_old_pending_validation_at_quantity_text_limit_needs_a_new_upload(
     assert commit(actor, ordinary).specimen_ids
 
 
-def test_the_same_file_again_warns_but_is_not_deduplicated(people, world):
-    first = validate(people["technician"], GOOD)
-    second = validate(people["technician"], GOOD)
-    assert first.sha256 == second.sha256 and first.pk != second.pk
-    assert second.warnings and not first.warnings
+@override_settings(TIME_ZONE="America/New_York")
+def test_repeat_upload_reports_the_latest_registration_despite_later_validations(people, world):
+    actor = people["technician"]
+    content = csv_bytes(GOOD)
+    first = importing.validate_import(actor=actor, csv_bytes=content, filename="example.csv")
+    assert first.warnings == []
+
+    renamed = importing.validate_import(actor=actor, csv_bytes=content, filename="renamed.csv")
+    validated_at = first.recorded_at.astimezone(ZoneInfo("America/New_York")).isoformat(sep=" ")
+
+    # The batch validated first is registered last.
+    commit(actor, renamed)
+    latest = commit(actor, first)
+    registered_at = latest.recorded_at.astimezone(ZoneInfo("America/New_York")).isoformat(sep=" ")
+    pending = validate(actor, GOOD)
+    with timezone.override("UTC"):
+        repeat = validate(people["manager"], GOOD)
+    expected = [
+        f"Specimens from this file were last registered on {registered_at}. "
+        "Register again only if these are separate specimens."
+    ]
+    assert pending.warnings == expected
+    assert repeat.warnings == expected
+    assert renamed.warnings == [f"The same file was last validated on {validated_at}."]
+    assert len(commit(people["manager"], repeat).specimen_ids) == 1
+    assert Specimen.objects.count() == 3
+
+    changed = importing.validate_import(
+        actor=actor, csv_bytes=csv_bytes(GOOD.replace("R1", "R2")), filename="example.csv"
+    )
+    assert changed.warnings == []
 
 
 def test_unknown_and_missing_headers_are_refused(people, world):

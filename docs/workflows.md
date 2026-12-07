@@ -286,7 +286,10 @@ An operating role uploads a CSV with a fixed header (`row_key`, specimen type, c
 amount, unit, collected, processing start and completion, participant code, collection code, box code,
 position label and prior thaws). Unknown columns are errors. **Validation** creates no specimen, ID
 or claim: it stores an immutable result with every row and column error and the rows as understood
-(at most 1000 rows and 2 MiB), and shows the same file's earlier use as a warning. **Commit** revalidates every row
+(at most 1000 rows and 2 MiB). When file contents match an earlier upload, the warning shows
+when specimens from those contents were last registered, even if someone validated the file again
+afterward. If it has only been validated, the warning gives the latest validation time.
+**Commit** revalidates every row
 against the current catalogues and positions and registers and places all rows in one transaction,
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The

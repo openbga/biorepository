@@ -44,7 +44,7 @@
         },
         {
           "label": "Validate file",
-          "description": "Reads and checks the whole file and opens the import page, even when errors were found. Nothing is registered, no specimen ID is used and no position is claimed. Cancel returns to Imports."
+          "description": "Reads and checks the whole file and opens the import page, even when errors were found. If identical contents were uploaded before, a notice gives their latest registration time or, if they were only validated, their latest validation time. Nothing is registered, no specimen ID is used and no position is claimed. Cancel returns to Imports."
         }
       ]
     },
