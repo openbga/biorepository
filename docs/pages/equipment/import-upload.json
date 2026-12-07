@@ -24,7 +24,7 @@
     }
   ],
   "good_to_know": [
-    "Checking records nothing.",
+    "If a probe position or note exceeds its character limit, correct the cell and upload the file again. One row error blocks the whole file.",
     "Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record.",
     "Equipment and monitors are given by asset ID and must be registered and not retired."
   ],
@@ -56,7 +56,7 @@
         },
         {
           "label": "probe_position",
-          "description": "Optional, up to 80 characters (longer is cut)."
+          "description": "Optional. Where the probe was placed. Up to 80 characters after trimming surrounding whitespace."
         },
         {
           "label": "device",
@@ -64,7 +64,7 @@
         },
         {
           "label": "note",
-          "description": "Optional text."
+          "description": "Optional. Up to 4,000 characters after trimming surrounding whitespace."
         }
       ]
     },
@@ -85,7 +85,7 @@
       "title": "What the check does",
       "paragraphs": [
         "Every row is checked against the register. A row is refused when the equipment or monitor is unknown, the time or value is invalid or in the future, the same equipment, time and probe position appears twice in the file, or a reading with that equipment, time and probe position is already recorded. Warnings do not block: readings outside the limits set on their equipment, and a file with exactly the same content that was committed before.",
-        "An unreadable file, a file over a limit, or a missing or repeated heading produces an error on this form. Correct the file and choose it again. If equipment is absent from the header, choose Equipment on the form. After the file can be read, Validate file opens the result, including any row errors. The check expires after 24 hours."
+        "An unreadable file, a file over the size or row limit, or a missing or repeated heading produces an error on this form. Correct the file and choose it again. If equipment is absent from the header, choose Equipment on the form. After the file can be read, Validate file opens the result, including any row errors. The check expires after 24 hours."
       ]
     }
   ],

@@ -1445,6 +1445,40 @@ class TestImport:
         assert not TemperatureReading.objects.exists()
         assert not ReadingImportCommit.objects.exists()
 
+    def test_overlong_reading_text_blocks_the_entire_file(self, people, tank):
+        actor = people["technician"]
+        probe = "P" * 80
+        measured_at = iso(30)
+        text = (
+            "measured_at,temperature_c,probe_position,note\n"
+            f"{measured_at},-182.00,{probe},valid row\n"
+            f"{measured_at},-181.00,{probe}X,longer probe at the same time\n"
+            f"{iso(10)},-180.00,Top,{'N' * 4001}\n"
+        )
+        batch = validate(actor, text, tank)
+        assert batch.errors == [
+            {"row": 3, "field": "probe_position", "message": "Use at most 80 characters."},
+            {"row": 4, "field": "note", "message": "Use at most 4000 characters."},
+        ]
+        assert batch.row_count == 1 and batch.normalized_rows == []
+        with rejected(code="invalid_import"):
+            services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        assert not TemperatureReading.objects.exists()
+        assert not ReadingImportCommit.objects.exists()
+
+    def test_reading_text_at_the_limits_is_recorded_in_full(self, people, tank):
+        actor = people["technician"]
+        probe = "P" * 79 + "α"
+        note = "N" * 3999 + "β"
+        text = (
+            f"measured_at,temperature_c,probe_position,note\n{iso(30)},-182.00, {probe} , {note} \n"
+        )
+        batch = validate(actor, text, tank)
+        assert batch.is_valid
+        services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        reading = TemperatureReading.objects.get(batch=batch)
+        assert (reading.probe_position, reading.note) == (probe, note)
+
     def test_quoted_csv_records_keep_their_cells_at_commit(self, people, tank):
         actor = people["technician"]
         text = (

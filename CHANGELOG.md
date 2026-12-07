@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Upload readings now identifies missing or repeated column headings. If a data row has too few or too many cells, the result shows its row number so you can correct the file before recording any readings.
 
+- **Fixed:** Catch overlong probe positions and notes in logger files (2026-12-06, Temperature readings)
+
+  When a probe position exceeds 80 characters or a note exceeds 4,000, Upload readings now shows the row and column to correct. If a file you checked before this change may have exceeded either limit, upload the original CSV again before recording it. Its saved preview may already contain shortened text.
+
 - **Fixed:** Distinguish temperature readings within a second or a repeated hour (2026-12-06, Temperature readings)
 
   Read the exact measurement time, including fractional seconds and the UTC offset, in the logger file preview, readings list, equipment record and excursion. The readings CSV includes the exact instant in its new final column, Measured at (UTC).

@@ -805,6 +805,13 @@ def correct_ln2(*, actor, entry_id, reason, void=False, **values):
 # ------------------------------------------------------------------ temperature readings
 
 
+def _reading_text(values):
+    return {
+        "probe_position": _text(values.get("probe_position"), "probe_position", 80),
+        "note": _text(values.get("note"), "note"),
+    }
+
+
 def _reading_values(equipment, values, *, now, keep_device=None):
     if not equipment.takes_readings:
         raise _error(
@@ -819,11 +826,10 @@ def _reading_values(equipment, values, *, now, keep_device=None):
     return {
         "measured_at": measured_at,
         "value": value,
-        "probe_position": _text(values.get("probe_position"), "probe_position", 80),
+        **_reading_text(values),
         "device": _related_equipment(
             values.get("device"), "device", kinds=("monitor",), label="a monitor", keep=keep_device
         ),
-        "note": _text(values.get("note"), "note"),
     }
 
 
@@ -1064,7 +1070,13 @@ def validate_reading_import(*, actor, file, equipment_id=None):
             if device is None or device.kind != Equipment.Kind.MONITOR or device.is_retired:
                 fail("device", f"No monitor with asset ID {raw['device']!r}.")
                 continue
-        probe = raw.get("probe_position", "")[:80]
+        try:
+            reading_text = _reading_text(raw)
+        except ValidationError as exc:
+            for field, messages in exc.message_dict.items():
+                fail(field, messages[0])
+            continue
+        probe = reading_text["probe_position"]
         key = (equipment.pk, measured_at, probe)
         if key in seen:
             fail("measured_at", "The same reading appears twice in this file.")
@@ -1084,9 +1096,8 @@ def validate_reading_import(*, actor, file, equipment_id=None):
                 "equipment_code": equipment.code,
                 "measured_at": measured_at.isoformat(),
                 "value": str(value),
-                "probe_position": probe,
                 "device": str(device.pk) if device else "",
-                "note": raw.get("note", "")[:TEXT_LIMIT],
+                **reading_text,
             }
         )
     if outside:
