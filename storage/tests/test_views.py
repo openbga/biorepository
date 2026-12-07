@@ -3,6 +3,7 @@ services, denied roles get 403, and CSV exports are filtered, safe and audited."
 
 import csv
 import io
+import json
 import re
 from datetime import datetime, timedelta
 from unittest.mock import patch
@@ -23,6 +24,7 @@ from storage.models import (
     Position,
     StorageClass,
     StorageGate,
+    StorageTemplate,
     StorageUnit,
 )
 
@@ -406,6 +408,49 @@ def test_move_default_follows_recent_placement_during_repeated_hour(client, tree
     assert client.post(url, data).status_code == 302
     event = MoveEvent.objects.get(kind="container_move")
     assert event.occurred_at == when and event.members.count() == 1
+
+
+def test_template_create_keeps_both_box_lists_for_correction(client, people, template):
+    client.force_login(people["manager"])
+    url = reverse("storage:template-create")
+    # A second, empty boxes list would otherwise replace the list containing the box.
+    shelf = template.definition["nodes"][0]["children"][0]
+    assert shelf["boxes"]
+    original = json.dumps(shelf)
+    repeated = original[:-1] + ', "boxes": []}'
+    recipe = json.dumps(template.definition).replace(original, repeated, 1)
+    payload = {"code": "SYN-LAYOUT", "name": "Synthetic layout", "definition": recipe}
+    response = client.post(url, payload)
+    assert response.status_code == 422
+    form = response.context["form"]
+    assert '"boxes"' in form.errors["definition"][0]
+    assert form["definition"].value() == recipe
+    assert not StorageTemplate.objects.filter(code=payload["code"]).exists()
+
+    payload["definition"] = json.dumps(template.definition)
+    assert client.post(url, payload).status_code == 302
+    saved = StorageTemplate.objects.get(code=payload["code"])
+    assert saved.definition == template.definition
+
+
+def test_template_edit_rejects_repeated_root_key(client, people, template):
+    client.force_login(people["manager"])
+    recipe = '{"schema": 1, ' + json.dumps(template.definition)[1:]
+    revision = template.revision
+    response = client.post(
+        reverse("storage:template-edit", args=[template.pk]),
+        {
+            "name": "Changed name",
+            "definition": recipe,
+            "is_active": "on",
+            "reason": "Correct a synthetic layout",
+            "expected_revision": revision,
+        },
+    )
+    assert response.status_code == 422
+    assert '"schema"' in response.context["form"].errors["definition"][0]
+    template.refresh_from_db()
+    assert template.name == "Tank" and template.revision == revision
 
 
 def test_template_apply_creates_a_unit(client, tree, people, template):

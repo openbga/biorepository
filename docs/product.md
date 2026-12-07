@@ -96,6 +96,8 @@ Acceptance outcomes:
    with a grid and a numbering scheme. A manager can save an active layout as a template and apply it to a new unit.
    Within the template size limits, all four levels, top-level slot numbers and box grid versions
    carry over. The manager can review and edit the unique code suffixes before saving.
+   If the layout recipe repeats a key in the same JSON object, the form names the key and keeps
+   the submitted recipe for correction.
    Staff can open the complete register of active and retired units from their storage class,
    including units beyond the first 100 shown on the class record. Staff can review the full
    change history for sites, rooms, units, racks and shelves, boxes, storage classes, container
