@@ -1882,6 +1882,29 @@ class TestImport:
             )
         assert not TemperatureReading.objects.exists()
 
+    @pytest.mark.parametrize("changed_role", ["equipment", "device"])
+    def test_changed_equipment_kind_prevents_commit(
+        self, people, tank, freezer, monitor, changed_role
+    ):
+        technician, manager = people["technician"], people["manager"]
+        batch = validate(
+            technician,
+            "equipment,measured_at,temperature_c,device\n"
+            f"{tank.code},{iso(40)},-180.00,\n"
+            f"{freezer.code},{iso(30)},-75.00,{monitor.code}\n",
+        )
+        assert batch.is_valid
+        if changed_role == "equipment":
+            edit(manager, freezer, kind="monitor", lower_limit=None, upper_limit=None)
+        else:
+            edit(manager, monitor, kind="other")
+        with pytest.raises(ValidationError, match="Row 3") as exc:
+            services.commit_reading_import(actor=technician, batch_id=batch.pk, reason="Download")
+        assert exc.value.code == "invalid_import"
+        assert not batch.readings.exists()
+        assert not ReadingImportCommit.objects.exists()
+        assert not audit("equipment.import_committed").exists()
+
     def test_limits_in_force_at_commit_are_kept_with_the_readings(self, people, tank):
         batch = validate(people["technician"], HEADER + f"{iso(30)},-140.00,Top\n", tank)
         edit(people["manager"], tank, upper_limit=Decimal("-100.00"))

@@ -18,6 +18,10 @@ The same list is shown in the application under What's new.
 
   Specimen CSV validation flags quantities longer than 80 characters and identifies the row to correct. Registration keeps the complete quantity text alongside the amount and unit. If an older pending validation may have shortened a quantity, upload the original CSV for a fresh check.
 
+- **Fixed:** Recheck equipment and monitors when recording a logger file (2026-12-07, Temperature readings)
+
+  When you record a checked temperature CSV, the form flags the row if the equipment or its named monitor is retired or its current kind is ineligible. The whole file stays uncommitted. After a register correction, you can retry the same file until the check expires.
+
 - **Fixed:** Catch ambiguous columns in temperature logger files (2026-12-06, Temperature readings)
 
   Upload readings now identifies missing or repeated column headings. If a data row has too few or too many cells, the result shows its row number so you can correct the file before recording any readings.

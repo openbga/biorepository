@@ -28,7 +28,7 @@
     }
   ],
   "good_to_know": [
-    "All readings are recorded or none. If anything changed since the check, nothing is recorded.",
+    "If equipment or a named monitor is retired when you record the file, the form identifies the row and the whole file stays uncommitted.",
     "Each reading keeps the limits set on its equipment when recorded.",
     "Committing does not open excursions.",
     "A checked import is never edited."
@@ -68,7 +68,8 @@
       "title": "Committing",
       "paragraphs": [
         "Technicians, managers and administrators see the commit form; viewers are told who can. The Reason is required, up to 4,000 characters, and is kept with the import, for example the logger download it came from. Do not enter donor, patient or participant names or other text that could identify a person.",
-        "Record n readings revalidates the rows against the register and records all of them together, or none if anything changed since the check (equipment retired, a duplicate now present, or the check expired). Each reading keeps the limits set on its equipment at that moment and is marked Imported. A file is committed at most once. Imported readings can later be corrected one by one from the readings list.",
+        "When you record the file, each row’s equipment must still accept readings and any named device must still be a temperature monitor. A current status of Retired on either asset blocks the file. Out of service equipment and monitors can still be used. If the form identifies a row, check its asset IDs against the register. After a register correction, you can retry the same checked file until it expires. If you change the CSV, upload it again.",
+        "A duplicate reading or an expired check also blocks the file. Each recorded reading keeps the limits in force at commit and is marked Imported. A file can be committed once. You can correct individual readings from the readings list.",
         "A commit does not open excursions. Imported readings outside the limits are listed under the Outside the recorded limits filter."
       ]
     }

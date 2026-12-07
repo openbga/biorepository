@@ -19,6 +19,7 @@ from equipment.models import (
     Excursion,
     ExcursionEvent,
     LN2Entry,
+    ReadingImportCommit,
     ServiceEvent,
     TemperatureReading,
 )
@@ -27,7 +28,7 @@ from specimens.models import Hold
 from specimens.tests.test_concurrency import HoldFirst as HoldSpecimenFirst
 from specimens.tests.test_concurrency import race, run
 
-from .conftest import ago, make_user, place, register
+from .conftest import ago, csv_file, make_user, place, register
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -74,6 +75,56 @@ def test_two_people_recording_the_same_reading_leave_one(people, tank, monkeypat
     assert isinstance(first, TemperatureReading)
     assert codes(second) == {"unique"}
     assert TemperatureReading.objects.filter(equipment=tank).count() == 1
+
+
+def test_import_waits_for_monitor_retirement_and_rechecks_it(people, tank, monitor, monkeypatch):
+    technician, manager = people["technician"], people["manager"]
+    batch = services.validate_reading_import(
+        actor=technician,
+        equipment_id=tank.pk,
+        file=csv_file(
+            "measured_at,temperature_c,device\n"
+            f"{ago(40).isoformat()},-182.00,\n"
+            f"{ago(30).isoformat()},-181.00,{monitor.code}\n"
+        ),
+    )
+    assert batch.is_valid
+
+    def retire():
+        return services.change_status(
+            actor=manager,
+            equipment_id=monitor.pk,
+            expected_revision=monitor.revision,
+            status="retired",
+            occurred_at=ago(10),
+            reason="Equipment review",
+        )
+
+    def commit():
+        return services.commit_reading_import(
+            actor=technician, batch_id=batch.pk, reason="Download"
+        )
+
+    first, second = race(HoldFirst(monkeypatch), retire, commit)
+    assert first.status == "retired"
+    assert codes(second) == {"invalid_import"} and "Row 3" in str(second)
+    assert not batch.readings.exists()
+    assert not ReadingImportCommit.objects.filter(batch=batch).exists()
+
+    monitor.refresh_from_db()
+    services.change_status(
+        actor=manager,
+        equipment_id=monitor.pk,
+        expected_revision=monitor.revision,
+        status="out_of_service",
+        occurred_at=ago(5),
+        reason="Retirement corrected during equipment review",
+    )
+    assert commit().reading_count == 2
+    assert list(batch.readings.order_by("measured_at").values_list("device_id", flat=True)) == [
+        None,
+        monitor.pk,
+    ]
 
 
 def test_two_reviewers_closing_one_excursion_leave_one_close(people, world, tank, monkeypatch):

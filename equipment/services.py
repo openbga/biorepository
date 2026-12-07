@@ -933,6 +933,10 @@ IMPORT_COLUMNS = ("equipment", "measured_at", "temperature_c", "probe_position",
 REQUIRED_COLUMNS = ("measured_at", "temperature_c")
 
 
+def _available_monitor(device):
+    return device is not None and device.kind == Equipment.Kind.MONITOR and not device.is_retired
+
+
 def _parse_time(text):
     try:
         value = datetime.fromisoformat(text.strip())
@@ -1067,7 +1071,7 @@ def validate_reading_import(*, actor, file, equipment_id=None):
         device = None
         if raw.get("device"):
             device = by_code.get(raw["device"].upper())
-            if device is None or device.kind != Equipment.Kind.MONITOR or device.is_retired:
+            if not _available_monitor(device):
                 fail("device", f"No monitor with asset ID {raw['device']!r}.")
                 continue
         try:
@@ -1146,17 +1150,31 @@ def commit_reading_import(*, actor, batch_id, reason):
     now = tz.now()
     if batch.expires_at < now:
         raise _error("This check has expired. Upload the file again.", "invalid_import")
-    ids = sorted({row["equipment"] for row in batch.normalized_rows})
+    ids = {row["equipment"] for row in batch.normalized_rows}
+    ids.update(row["device"] for row in batch.normalized_rows if row["device"])
+    # Lock both roles in the same order across imports. Foreign-key references can still be added.
     locked = {
         str(e.pk): e
-        for e in Equipment.objects.select_for_update().filter(pk__in=ids).order_by("pk")
+        for e in Equipment.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by("pk")
     }
     readings = []
     for row in batch.normalized_rows:
         equipment = locked.get(row["equipment"])
         if equipment is None or equipment.is_retired:
             raise _error(
-                f"Row {row['row']}: the equipment is no longer in service.", "invalid_import"
+                f"Row {row['row']}: the selected equipment is missing or retired.", "invalid_import"
+            )
+        if not equipment.takes_readings:
+            raise _error(
+                f"Row {row['row']}: {equipment.code} is now a monitor. "
+                "Choose the equipment it monitors and upload the file again.",
+                "invalid_import",
+            )
+        if row["device"] and not _available_monitor(locked.get(row["device"])):
+            raise _error(
+                f"Row {row['row']}: the selected device must be a temperature monitor "
+                "with a status other than Retired.",
+                "invalid_import",
             )
         measured_at = datetime.fromisoformat(row["measured_at"])
         if _duplicate_reading(equipment, measured_at, row["probe_position"]):

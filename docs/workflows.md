@@ -353,7 +353,11 @@ units. The change since the previous entry is derived when shown, not stored, an
 latest level is below the low level the repository set is flagged.
 
 **Temperature readings.** Readings are entered one by one or imported from a CSV (checked first,
-then committed with a reason; a checked file expires after 24 hours). A reading at the same time and
+then committed with a reason; a checked file expires after 24 hours). At commit, each row’s
+equipment must still accept readings and any named device must still be a temperature monitor.
+If either asset is retired, the whole file stays uncommitted. Check the asset IDs on the indicated
+row against the register. After a register correction, you can retry the same file until its
+check expires. Upload a new copy if the CSV needs correction. A reading at the same time and
 probe position as an existing one for the equipment is refused. Each reading keeps the limits in
 force when it was recorded. The register and CSV distinguish readings within those bounds from
 readings with neither bound, even after the equipment limits change. A reading outside

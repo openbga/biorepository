@@ -57,7 +57,7 @@ form (ImportCommitForm), crumbs, can_operate.
     {% if can_operate %}
     {% with n=batch.row_count|stringformat:"s" s=batch.row_count|pluralize %}{% with label="Record "|add:n|add:" reading"|add:s %}
     {% form_page form=form action=request.get_full_path local=True submit_label=label title="Record these readings" %}
-      {% fill note %}All {{ batch.row_count }} readings are recorded together, or none if anything changed since the check. Each keeps the limits set on its equipment when it is recorded. The check expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
+      {% fill note %}All {{ batch.row_count }} readings are recorded together. If a row fails the final check, the whole file stays uncommitted. Each keeps the limits set on its equipment when it is recorded. The check expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
       <fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>
     {% endform_page %}
     {% endwith %}{% endwith %}

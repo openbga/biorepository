@@ -82,7 +82,9 @@ compliance or accreditation.
   readings with no recorded limits. Logger CSV validation flags missing or repeated headings and
   rows with the wrong number of cells. It also flags probe positions over 80 characters and notes
   over 4,000 before staff record any readings. From the Imports tab, staff can review every reading in a checked
-  CSV in file order and export the filtered register of logger files. A committed file links to its
+  CSV in file order and export the filtered register of logger files. Recording the file rechecks each row’s
+  equipment and optional monitor. If either is retired or its current kind is ineligible, the form
+  identifies the row and the whole file stays uncommitted. A committed file links to its
   current readings, including corrections, for review or CSV export. The preview, readings list,
   equipment record and excursion show measurement times with fractional seconds and the UTC
   offset. The readings CSV includes the exact measurement time in UTC.
