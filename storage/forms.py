@@ -298,6 +298,18 @@ class ContainerTypeForm(DefinitionForm):
                 self.fields.pop(name)
 
 
+def _unique_recipe_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise forms.ValidationError(
+                f"The key {json.dumps(key)} appears more than once in the same object. "
+                "Keep one entry for this key."
+            )
+        result[key] = value
+    return result
+
+
 class JSONTextField(forms.CharField):
     widget = forms.Textarea
 
@@ -315,7 +327,7 @@ class JSONTextField(forms.CharField):
         if not value:
             return value
         try:
-            return json.loads(value)
+            return json.loads(value, object_pairs_hook=_unique_recipe_keys)
         except json.JSONDecodeError as exc:
             message = f"Not valid JSON: {exc.msg} (line {exc.lineno})."
             raise forms.ValidationError(message) from None

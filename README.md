@@ -31,7 +31,8 @@ compliance or accreditation.
   exact time and UTC offset of each move. A correction identifies the original move by that time.
   Open History on a storage record and use Next page to see older changes.
   Templates copy up to four levels of racks and shelves, preserving slot numbers and box grids.
-  Staff can review the proposed codes before saving the template. Storage lists and catalogues offer CSV
+  Staff can review the proposed codes before saving. The template form flags repeated keys in the same
+  recipe object so a second list of racks or boxes cannot overwrite the first. Storage lists and catalogues offer CSV
   downloads for valid selections of up to 10,000 rows. If a selection grows past that limit before download,
   staff return to the list with their filters and sort order so they can narrow the selection. Each download records
   its row count in the audit trail.

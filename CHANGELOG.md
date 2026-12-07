@@ -112,6 +112,10 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
+- **Fixed:** Flag repeated keys in storage template recipes (2026-12-07, Storage templates)
+
+  When a layout recipe repeats a key in the same object, the template form names the key and keeps both entries on screen for correction. This prevents a second list of boxes or shelves from silently replacing the first.
+
 - **Changed:** Find specimen import rows by their starting line (2026-12-06, Imports)
 
   File line in new specimen imports points to the start of each row in the original CSV, even after a quoted field spans several lines. Earlier imports show their saved CSV record numbers.

@@ -25,7 +25,7 @@
   ],
   "good_to_know": [
     "An existing code adds the next version.",
-    "The recipe is plain data, checked against the same rules as creating units directly.",
+    "If [[Layout recipe]] flags a repeated key, check both entries. For example, put all boxes for one shelf in a single boxes list.",
     "Once a unit is created from a version, its recipe is no longer offered for editing."
   ],
   "sections": [
@@ -61,7 +61,7 @@
     {
       "title": "Layout recipe",
       "paragraphs": [
-        "The recipe is plain data, not a script. Unknown keys are rejected. Limits: at most 400 nodes, 400 boxes and 40,000 positions, and 4 levels. Codes in a recipe are suffixes; applying the template puts the new unit's code and a hyphen before each (VP-02 and T01 become VP-02-T01).",
+        "Each key can appear once per JSON object. Separate shelves can each have a boxes list. If a key repeats, the form names it and keeps the recipe for correction. Unknown keys are also rejected. Limits: at most 400 nodes, 400 boxes and 40,000 positions, and 4 levels. Codes in a recipe are suffixes; applying the template puts the new unit's code and a hyphen before each (VP-02 and T01 become VP-02-T01).",
         "When copying a unit, the form uses its rack, shelf and box codes as suffixes where possible, removing the unit prefix. If a suffix repeats or does not fit the format, the form suggests a unique numbered suffix. The source unit keeps its codes."
       ],
       "items": [
