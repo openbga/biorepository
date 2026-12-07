@@ -78,7 +78,8 @@ compliance or accreditation.
   history on equipment and excursion records. Each excursion lists every effective temperature
   reading from its start through its end, or through now for an ongoing excursion. Staff can filter and export
   readings with no recorded limits. Logger CSV validation flags missing or repeated headings and
-  rows with the wrong number of cells. From the Imports tab, staff can review every reading in a checked
+  rows with the wrong number of cells. It also flags probe positions over 80 characters and notes
+  over 4,000 before staff record any readings. From the Imports tab, staff can review every reading in a checked
   CSV in file order and export the filtered register of logger files. A committed file links to its
   current readings, including corrections, for review or CSV export. The preview, readings list,
   equipment record and excursion show measurement times with fractional seconds and the UTC

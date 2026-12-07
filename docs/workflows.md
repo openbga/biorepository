@@ -362,6 +362,8 @@ instant. In a readings export, **Measured at** gives local time to the second an
 (UTC)** gives the exact instant, including fractional seconds. Each logger CSV column needs a name that is unique after
 ignoring case and surrounding spaces. Every nonblank record needs one cell per heading. If a row
 has too few or too many cells, the check identifies its row number and blocks the entire import.
+A probe position can contain up to 80 characters and a note up to 4,000. Surrounding spaces do
+not count. If a value exceeds its limit, correct the indicated cell and upload the file again.
 
 **Excursions.** A technician, manager or admin opens an excursion on a piece of equipment and fills
 in what is known: period, extreme reached, how it was detected, cause, action taken and impact
