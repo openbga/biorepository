@@ -26,7 +26,7 @@
   "good_to_know": [
     "If a probe position or note exceeds its character limit, correct the cell and upload the file again. One row error blocks the whole file.",
     "Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record.",
-    "Equipment and monitors are given by asset ID and must be registered and not retired."
+    "Use registered asset IDs for equipment and monitors. Their kinds and retirement status are checked again when you record the readings."
   ],
   "sections": [
     {

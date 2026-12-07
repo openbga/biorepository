@@ -204,8 +204,11 @@ Acceptance outcomes:
     characters and notes up to 4,000 after trimming surrounding whitespace, as in manual entry.
     If either value is too long, the result identifies the row and column and blocks the whole file.
     Staff can review every validated reading from an imported CSV in file order before committing
-    the whole file, and revisit those rows after commit. From a committed file, staff can open and
-    export just its current readings, even when another upload has the same file name. The register
+    the whole file, and revisit those rows after commit. When staff record a file, the target must
+    still accept readings and any named device must still be a temperature monitor. If either
+    asset is retired, the whole file stays uncommitted and the error identifies the affected row.
+    From a committed file, staff can open and export just its current readings, even when
+    another upload has the same file name. The register
     shows corrected values and omits withdrawn readings. The file preview, readings register,
     equipment record and excursion show measurement times in the repository time zone with
     seconds, any fractional seconds and the UTC offset. The readings CSV appends the exact UTC
