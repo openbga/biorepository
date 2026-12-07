@@ -59,7 +59,8 @@ compliance or accreditation.
   pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
   review collection and processing times before registration and match each assigned specimen ID
   to its CSV row key and starting file line after registration. If a quoted field is unfinished
-  or has extra text after its closing quote, validation identifies the row’s starting line. Staff can
+  or has extra text after its closing quote, validation identifies the row’s starting line. It also flags
+  quantity text over 80 characters so the initial ledger entry can retain the complete value. Staff can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
   The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
   They can download the specimen import register to review file states and validation counts.

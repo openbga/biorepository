@@ -289,6 +289,9 @@ against the current catalogues and positions and registers and places all rows i
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
+The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
+keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
+pending validation reached the 80-character cutoff, upload the original file for a fresh check.
 
 In **Imports**, administrators, managers and technicians can export the six summary columns for
 up to 10,000 matching validations across pages. The download uses the applied file-name search

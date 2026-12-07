@@ -31,6 +31,7 @@ from .models import (
     ImportBatch,
     ImportCommit,
     Participant,
+    QuantityEntry,
     QuantityUnit,
     SpecimenContainerType,
     SpecimenType,
@@ -67,7 +68,9 @@ MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were foun
 SHOWN = 40  # characters of a supplied value repeated in an error
 MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
-SCHEMA_VERSION = 2  # Row references use the starting file line. Version 1 counted CSV records.
+MAX_QUANTITY_TEXT = QuantityEntry._meta.get_field("supplied_text").max_length
+# v2 introduced starting file lines. v3 keeps the complete supplied quantity.
+SCHEMA_VERSION = 3
 
 
 def template_csv():
@@ -151,11 +154,14 @@ def _validate_row(number, row, now, seen_keys, seen_positions):
             out["unit"] = {"id": str(unit.pk), "code": unit.code}
         except ValueError as exc:
             fail("unit", str(exc))
-    if row.get("quantity") and unit is not None:
+    quantity_text = row.get("quantity", "")
+    if len(quantity_text) > MAX_QUANTITY_TEXT:
+        fail("quantity", f"Use at most {MAX_QUANTITY_TEXT} characters for the quantity.")
+    elif quantity_text and unit is not None:
         try:
-            quantity = parse_quantity(row["quantity"], unit)
+            quantity = parse_quantity(quantity_text, unit)
             out["quantity"] = str(quantity)
-            out["supplied_text"] = row["quantity"][:80]
+            out["supplied_text"] = quantity_text
         except ValidationError as exc:
             fail("quantity", " ".join(exc.messages))
     times = {}
@@ -360,6 +366,19 @@ def _registration(row, actor):
     )
 
 
+def quantity_recheck_message(batch):
+    # Earlier previews kept at most 80 characters, and the file itself was discarded.
+    if batch.schema_version < 3:
+        for row in batch.normalized_rows:
+            if len(row.get("supplied_text", "")) == 80:
+                return (
+                    f"{batch.line_label} {row['line']} ({row['row_key']}): this earlier validation "
+                    "may have shortened the quantity text. Upload the original CSV to check it "
+                    "again before registering these specimens."
+                )
+    return ""
+
+
 @storage.operation()
 def commit_import(*, actor, batch_id, expected_sha256, reason):
     """Register every row of a valid, unexpired batch, or nothing. Idempotent per batch."""
@@ -381,6 +400,9 @@ def commit_import(*, actor, batch_id, expected_sha256, reason):
         raise _error(
             "The validation expired after 24 hours. Upload the file again.", "invalid_import"
         )
+    recheck = quantity_recheck_message(batch)
+    if recheck:
+        raise _error(recheck, "invalid_import")
     created, problems = [], []
     for row in batch.normalized_rows:
         try:

@@ -48,6 +48,7 @@
         "Errors gives the number of problems found and lists file problems and then each row problem with its line, row key, column and reason. At most 200 problems are kept: when there are more, a note says how many are shown; correct those and upload the file again to see the rest. A supplied value repeated in a message is shortened to 40 characters. Rows as read shows what the system understood from each row: specimen types, containers and collections by name with their codes, the exact amount with its unit, the participant code, the position (or Not placed) and prior thaws (Unknown when blank).",
         "File line is the line where the row starts in the original text file. A quoted field can span several lines. If a quoted field is unfinished or has text after its closing quote, the CSV reading error identifies the starting line of that record. Earlier imports use CSV record. Their error messages and tables count a multiline row once. Both counts start at 1 for the header and include blank records.",
         "Collected, Processing started and Processing completed show the times recorded for that row in repository time, with seconds, any fractional seconds and the UTC offset. If converting a date would put it outside the supported calendar, the preview shows the offset saved with that time. A dash means there is no validated time for that field.",
+        "A quantity longer than 80 characters after trimming surrounding whitespace blocks the file. Check the amount against the source and upload a corrected CSV. If an earlier validation asks you to upload the original CSV, its saved quantity text reached the old cutoff and may be incomplete.",
         "If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
       ]
     },
@@ -61,6 +62,10 @@
         {
           "label": "Ready to commit",
           "description": "No errors. The commit form is shown."
+        },
+        {
+          "label": "Upload again",
+          "description": "The original check passed, but an earlier validation may have shortened a quantity. Upload the original CSV for a new check before registering these specimens."
         },
         {
           "label": "Expired",

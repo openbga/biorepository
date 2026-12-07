@@ -66,7 +66,7 @@
         },
         {
           "label": "quantity, unit",
-          "description": "Required. The initial amount as an exact decimal in the unit given. It must fit the unit (whole numbers for count units)."
+          "description": "Required. The initial amount as an exact decimal in the unit given. Use up to 80 characters for the quantity, excluding surrounding whitespace. Registration keeps this text in the initial quantity entry. Count units require whole numbers."
         },
         {
           "label": "collected_at",
