@@ -226,6 +226,13 @@ def _validate_row(number, row, now, seen_keys, seen_positions):
     return out, errors
 
 
+def _csv_read_error(line):
+    return (
+        f"File line {line} could not be read as CSV. Check the placement of double quotes "
+        f"and keep each field within {csv.field_size_limit():,} characters."
+    )
+
+
 def parse(csv_bytes):
     """(rows as dicts with their line numbers, file-level errors)."""
     if len(csv_bytes) > MAX_BYTES:
@@ -234,13 +241,13 @@ def parse(csv_bytes):
         text = csv_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
         return [], ["The file is not UTF-8 text. Save it as CSV UTF-8 and upload it again."]
-    reader = csv.reader(io.StringIO(text, newline=""))
+    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     try:
         header = next(reader)
     except StopIteration:
         return [], ["The file is empty."]
-    except csv.Error as exc:
-        return [], [f"The file is not valid CSV: {exc}"]
+    except csv.Error:
+        return [], [_csv_read_error(1)]
     header = [h.strip() for h in header]
     problems = []
     unknown = [h for h in header if h not in COLUMNS]
@@ -274,8 +281,8 @@ def parse(csv_bytes):
                 )
                 continue
             rows.append((line, {h: c.strip() for h, c in zip(header, cells, strict=True)}))
-    except csv.Error as exc:
-        problems.append(f"The file is not valid CSV: {exc}")
+    except csv.Error:
+        problems.append(_csv_read_error(next_line))
     if not rows and not problems:
         problems.append("The file has a header but no rows.")
     return rows, problems

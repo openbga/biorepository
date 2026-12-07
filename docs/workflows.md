@@ -294,8 +294,10 @@ In **Imports**, administrators, managers and technicians can export the six summ
 up to 10,000 matching validations across pages. The download uses the applied file-name search
 and sort order. Open an individual import to inspect its specimen rows and validation messages.
 Use **File line** to find the start of a row in the original text file. A quoted field can
-span several lines. Earlier validations show **CSV record**, which counts a multiline row
-once. Both counts start at 1 for the header and include blank records. After a commit,
+span several lines. Inside a quoted field, write a literal double quote as two double quotes.
+If a quoted field is unfinished or has extra text after its closing quote, validation reports
+the starting line of that record. Correct the file and upload it again. Earlier validations show
+**CSV record**, which counts a multiline row once. Both counts start at 1 for the header and include blank records. After a commit,
 use the row key and source reference in Registered specimens to find the assigned ID. Select the ID to open the specimen record, or print labels in registration order. Imports with more than 200 specimens show
 a link for each range, with up to 200 labels per PDF.
 

@@ -160,7 +160,9 @@ Acceptance outcomes:
     Specimen and temperature-reading CSV validation flags offset-free times that repeat or
     do not occur in the deployment time zone. Explicit offsets identify the recorded instant.
     New specimen imports identify each row by its starting line in the source file, including
-    after quoted fields spanning several lines. Earlier imports retain their CSV record numbers.
+    after quoted fields spanning several lines. Validation identifies the starting line of a record
+    with an unfinished quoted field or extra text after its closing quote and blocks registration
+    for the whole file. Earlier imports retain their CSV record numbers.
     On a committed import, each linked specimen ID appears beside the row key and source reference
     saved during validation, in file order. Staff can preview and download labels for every registered specimen
     in file order, in groups of up to 200 per PDF.
