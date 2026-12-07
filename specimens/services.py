@@ -62,6 +62,7 @@ OPERATE_ROLES = storage.OPERATE_ROLES
 MANAGE_ROLES = storage.MANAGE_ROLES
 INITIAL_REASON = "Initial definition"
 MAX_CHILDREN = 50
+MAX_QUANTITY_TEXT = QuantityEntry._meta.get_field("supplied_text").max_length
 MAX_BASELINE_THAWS = 1000
 TEXT_LIMIT = 2000
 CORRECTABLE_FIELDS = (
@@ -1283,6 +1284,7 @@ def derive_specimens(
     _no_all_use_hold(parent, "split or processed")
     _in_hand(parent, occupancy, "split")
     used = parse_quantity(consumed, parent.unit, "consumed")
+    supplied_text = _text(str(consumed), "consumed", MAX_QUANTITY_TEXT)
     if used > parent.quantity_on_hand:
         raise _error(
             f"Only {format(parent.quantity_on_hand.normalize(), 'f')} {parent.unit.code} is on "
@@ -1364,7 +1366,7 @@ def derive_specimens(
         parent,
         kind=QuantityEntry.Kind.DERIVE,
         delta=-used,
-        supplied_text=format(used.normalize(), "f"),
+        supplied_text=supplied_text,
         occurred_at=occurred_at,
         reason=reason,
         derivation=derivation,

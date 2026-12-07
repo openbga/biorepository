@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Keep the amount as entered on the parent of a split (2026-12-07, Specimens)
+
+  After making aliquots or derivatives, open the parent’s Amount ledger. The Entered as column keeps the quantity typed in Taken from the parent, including trailing zeros such as 1.2500.
+
 - **Fixed:** Keep the entered quantity intact when importing specimens (2026-12-07, Imports)
 
   Specimen CSV validation flags quantities longer than 80 characters and identifies the row to correct. Registration keeps the complete quantity text alongside the amount and unit. If an older pending validation may have shortened a quantity, upload the original CSV for a fresh check.
