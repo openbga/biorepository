@@ -58,7 +58,7 @@
         },
         {
           "label": "Taken from the parent",
-          "description": "Required. Exact decimal in the parent's unit (shown beside the box). For aliquots the rows' amounts must add up to it."
+          "description": "Required. Exact decimal in the parent's unit (shown beside the box). For aliquots the rows' amounts must add up to it. After saving, open the parent’s Amount ledger to see the value as entered, including trailing zeros."
         },
         {
           "label": "Procedure",

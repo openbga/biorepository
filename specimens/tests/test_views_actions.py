@@ -450,6 +450,7 @@ def test_derive_two_aliquots_with_positions(client, people, world):
     ]
     parent.refresh_from_db()
     assert parent.quantity_on_hand == Decimal("1")
+    assert parent.ledger.get(kind="derive").supplied_text == "1.0"
     text = " ".join(str(m) for m in get_messages(response.wsgi_request))
     assert f"Made {children[0].accession}, {children[1].accession} from {parent.accession}" in text
 

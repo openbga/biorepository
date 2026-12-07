@@ -69,7 +69,7 @@ def out(world, actor, **kwargs):
 def test_aliquots_debit_the_parent_and_must_add_up(people, world):
     t = people["technician"]
     parent = out(world, t, quantity="2")
-    kids = derive(t, parent, [child(world, "0.5"), child(world, "0.75")], "1.25")
+    kids = derive(t, parent, [child(world, "0.5"), child(world, "0.75")], "1.2500")
     parent = fresh(parent)
     assert parent.quantity_on_hand == D("0.75") and parent.status == "available"
     assert sorted(k.quantity_on_hand for k in kids) == [D("0.5"), D("0.75")]
@@ -79,7 +79,8 @@ def test_aliquots_debit_the_parent_and_must_add_up(people, world):
     assert derivation.consumed == D("1.25") and derivation.children.count() == 2
     for specimen in (parent, *kids):
         assert_ledger(specimen)
-    assert parent.ledger.get(kind="derive").delta == D("-1.25")
+    debit = parent.ledger.get(kind="derive")
+    assert (debit.delta, debit.unit_id, debit.supplied_text) == (D("-1.25"), world.ml.pk, "1.2500")
     assert AuditEvent.objects.filter(action="specimens.specimen_derived").count() == 1
 
 
@@ -102,11 +103,12 @@ def test_aliquots_keep_the_parent_type_and_unit_but_derivatives_may_change_them(
         t,
         parent,
         [child(world, "900", specimen_type_id=world.serum.pk, unit_id=world.ul.pk)],
-        "1",
+        D("1.00"),
         kind="derivative",
     )
     assert (kids[0].specimen_type_id, kids[0].unit_id) == (world.serum.pk, world.ul.pk)
     assert kids[0].derivation_kind == "derivative" and fresh(parent).quantity_on_hand == D("1")
+    assert parent.ledger.get(kind="derive").supplied_text == "1.00"
     assert_ledger(kids[0])
 
 
@@ -123,6 +125,11 @@ def test_derivation_input_is_exact(people, world):
     parent = out(world, t, quantity="2")
     refused("invalid", derive, t, parent, [child(world, "1")], 1.0)
     refused("invalid", derive, t, parent, [child(world, "1")], D("1.0000001"))
+    with pytest.raises(ValidationError, match="at most 80 characters") as exc:
+        derive(t, parent, [child(world, "1")], "0" * 80 + "1")
+    assert "consumed" in exc.value.message_dict
+    assert not Derivation.objects.filter(parent=parent).exists()
+    assert fresh(parent).quantity_on_hand == D("2")
     refused("invalid", derive, t, parent, [], "1")
     refused("invalid", derive, t, parent, [child(world, "0")], "0")
 

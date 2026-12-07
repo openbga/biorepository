@@ -209,7 +209,9 @@ earlier one (an observed thaw counts 1, or 0 if it did not happen).
 
 **Aliquots and derivatives.** A specimen that is checked out, or has never been stored, can be split
 into 1 to 50 new specimens, each with its own ID, container, amount and optionally a position, and
-the parent is reduced by what was consumed, all in one transaction. Aliquots keep the parent's type
+the parent is reduced by what was consumed, all in one transaction. For new splits, the parent’s
+**Amount ledger** keeps the text from **Taken from the parent** in the **Entered as** column,
+including trailing zeros. **Change** shows the debit in the parent’s unit. Aliquots keep the parent's type
 and unit and their amounts add up to the amount consumed; any process loss is a separate consumption
 entry. Derivatives may have another type and unit (for example an extract measured in µL from material
 measured in mL), with no conversion implied. Children take the parent's participant, collection, collection time,

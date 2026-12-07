@@ -31,7 +31,6 @@ from .models import (
     ImportBatch,
     ImportCommit,
     Participant,
-    QuantityEntry,
     QuantityUnit,
     SpecimenContainerType,
     SpecimenType,
@@ -39,6 +38,7 @@ from .models import (
 from .services import (
     MANAGE_ROLES,
     MAX_BASELINE_THAWS,
+    MAX_QUANTITY_TEXT,
     OPERATE_ROLES,
     Registration,
     _error,
@@ -68,7 +68,6 @@ MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were foun
 SHOWN = 40  # characters of a supplied value repeated in an error
 MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
-MAX_QUANTITY_TEXT = QuantityEntry._meta.get_field("supplied_text").max_length
 # v2 introduced starting file lines. v3 keeps the complete supplied quantity.
 SCHEMA_VERSION = 3
 

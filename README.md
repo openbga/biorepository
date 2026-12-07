@@ -37,7 +37,8 @@ compliance or accreditation.
   its row count in the audit trail.
 - **Specimens:** registration with an opaque ID (`VP-000123` style) that carries no location or
   participant meaning, a coded participant (no names or record numbers), exact decimal amounts
-  with units kept as a ledger, aliquots and derivatives with their lineage. At registration, staff can
+  with units kept as a ledger, aliquots and derivatives with their lineage. For a new split, the
+  parent’s amount ledger keeps the quantity as entered, including trailing zeros. At registration, staff can
   enter collection, processing and registration times to the microsecond and use the source UTC offset
   when a local time occurs twice. The specimen record shows exact collection, processing and registration
   times with their UTC offsets. If the system recorded the registration at a different instant, it

@@ -168,7 +168,7 @@
         },
         {
           "label": "Amount ledger",
-          "description": "Every change to the amount, oldest first: the entry kind (Initial amount, Consumed, Used for aliquots or derivatives, Adjusted, Reversal, Disposed, Distributed, Returned), the change, the balance after it, the amount as it was entered, when, by whom and why. Entries are never edited. A Consumed or Adjusted entry that has not been reversed shows Reverse for admin and manager; a reversal adds a new entry that cancels it and marks the old one Reversed."
+          "description": "Every change to the amount, oldest first: the entry kind (Initial amount, Consumed, Used for aliquots or derivatives, Adjusted, Reversal, Disposed, Distributed, Returned), the change, the balance after it, the amount as it was entered, when, by whom and why. For new splits, Entered as shows the quantity typed in Taken from the parent, including trailing zeros. Entries are never edited. A Consumed or Adjusted entry that has not been reversed shows Reverse for admin and manager; a reversal adds a new entry that cancels it and marks the old one Reversed."
         },
         {
           "label": "Holds",

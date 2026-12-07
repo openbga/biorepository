@@ -123,8 +123,8 @@ Acceptance outcomes:
 4. Labels print as a PDF with a barcode; scanning or typing an ID in the top bar opens the record.
 5. A specimen is placed in a free position. Two people cannot store into the same position.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a
-   parent link and its own ID, amount and position. The parent's amount is reduced by a ledger
-   entry, not edited.
+   parent link and its own ID, amount and position. The parent’s ledger records the debit in
+   the parent’s unit and preserves the quantity entered for the split, including trailing zeros.
 7. Check-out and check-in are recorded events with who, when and why. Time out of storage is
    computed, never typed. For placement, relocation, check-out, check-in, hand-over, splits,
    quantity changes, holds, observed thaws and disposal, the occurrence time defaults to the
