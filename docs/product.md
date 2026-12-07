@@ -97,7 +97,9 @@ Acceptance outcomes:
    Within the template size limits, all four levels, top-level slot numbers and box grid versions
    carry over. The manager can review and edit the unique code suffixes before saving.
    If the layout recipe repeats a key in the same JSON object, the form names the key and keeps
-   the submitted recipe for correction.
+   the submitted recipe for correction. The schema version requires the number 1. Each node has
+   one kind written as text. If a manager supplies a list or object for the kind, the error names
+   the node and the manager can correct the recipe before saving.
    Staff can open the complete register of active and retired units from their storage class,
    including units beyond the first 100 shown on the class record. Staff can review the full
    change history for sites, rooms, units, racks and shelves, boxes, storage classes, container

@@ -67,7 +67,7 @@
       "items": [
         {
           "label": "schema",
-          "description": "Required; the number 1."
+          "description": "Enter the number 1. A boolean such as true is rejected."
         },
         {
           "label": "storage_class",
@@ -87,7 +87,7 @@
         },
         {
           "label": "node: suffix, name, kind",
-          "description": "suffix is required, 1 to 30 letters, digits, '.', '_' or '-', starting with a letter or digit and unique across all nodes and boxes of the recipe. name is optional, up to 160 characters. kind is shelf, rack, tower or canister; a shelf holds racks, the others hold shelves."
+          "description": "suffix is required, 1 to 30 letters, digits, '.', '_' or '-', starting with a letter or digit and unique across all nodes and boxes of the recipe. name is optional, up to 160 characters. Enter one kind in quotes. Choose from \"shelf\", \"rack\", \"tower\" or \"canister\". A shelf holds racks and the other kinds hold shelves. If the kind is invalid, the error names the node by its suffix."
         },
         {
           "label": "node: slot",
