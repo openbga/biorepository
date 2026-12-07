@@ -433,6 +433,30 @@ def test_template_create_keeps_both_box_lists_for_correction(client, people, tem
     assert saved.definition == template.definition
 
 
+@pytest.mark.parametrize("value", [True, ["shelf"], {"kind": "shelf"}])
+def test_template_rejects_wrong_recipe_types_before_creating_a_version(
+    client, people, template, value
+):
+    client.force_login(people["manager"])
+    definition = template.definition
+    if value is True:
+        definition["schema"] = value
+        message = "schema"
+    else:
+        shelf = definition["nodes"][0]["children"][0]
+        shelf["kind"] = value
+        message = f"{shelf['suffix']}: kind"
+    recipe = json.dumps(definition, indent=2)
+    response = client.post(
+        reverse("storage:template-create"),
+        {"code": template.code, "name": "Synthetic layout", "definition": recipe},
+    )
+    assert response.status_code == 422
+    field = response.context["form"]["definition"]
+    assert field.value() == recipe and message in field.errors[0]
+    assert StorageTemplate.objects.filter(code=template.code).count() == 1
+
+
 def test_template_edit_rejects_repeated_root_key(client, people, template):
     client.force_login(people["manager"])
     recipe = '{"schema": 1, ' + json.dumps(template.definition)[1:]

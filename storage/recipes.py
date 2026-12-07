@@ -101,8 +101,9 @@ def validate_definition(definition):
     }
     if unknown:
         _fail(f"Unknown template keys: {', '.join(sorted(unknown))}.")
-    if definition.get("schema") != SCHEMA:
-        _fail(f"Template schema must be {SCHEMA}.")
+    schema = definition.get("schema")
+    if isinstance(schema, bool) or schema != SCHEMA:
+        _fail(f"Template schema must be the number {SCHEMA}.")
     class_code = definition.get("storage_class")
     if not isinstance(class_code, str) or not class_code.strip():
         _fail("Name the storage class by its code.")
@@ -166,7 +167,7 @@ def _nodes(items, parent, depth, where, seen, counts, grids):
         suffix = _suffix(item.get("suffix"), here, seen)
         here = f"{where} > {suffix}"
         kind = item.get("kind")
-        if kind not in CHILD_KINDS:
+        if not isinstance(kind, str) or kind not in CHILD_KINDS:
             _fail(f"{here}: kind must be shelf, rack, tower or canister.")
         if parent and kind not in CHILD_KINDS[parent["kind"]]:
             _fail(f"{here}: a {parent['kind']} cannot hold a {kind}.")

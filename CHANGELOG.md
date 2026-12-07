@@ -116,6 +116,10 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
+- **Fixed:** Correct invalid schema versions and node kinds in storage templates (2026-12-07, Storage templates)
+
+  The layout editor flags a boolean schema version and identifies the rack, shelf, tower or canister whose kind needs correction. Your recipe stays in the form so you can fix it and save again.
+
 - **Fixed:** Flag repeated keys in storage template recipes (2026-12-07, Storage templates)
 
   When a layout recipe repeats a key in the same object, the template form names the key and keeps both entries on screen for correction. This prevents a second list of boxes or shelves from silently replacing the first.
