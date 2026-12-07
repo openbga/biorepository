@@ -22,6 +22,10 @@ The same list is shown in the application under What's new.
 
   When you record a checked temperature CSV, the form flags the row if the equipment or its named monitor is retired or its current kind is ineligible. The whole file stays uncommitted. After a register correction, you can retry the same file until the check expires.
 
+- **Fixed:** See when a repeated CSV last registered specimens (2026-12-07, Imports)
+
+  When you upload a specimen CSV again, the import shows when specimens were last registered from identical file contents. That warning still appears if someone later validated the file without registering it.
+
 - **Fixed:** Catch ambiguous columns in temperature logger files (2026-12-06, Temperature readings)
 
   Upload readings now identifies missing or repeated column headings. If a data row has too few or too many cells, the result shows its row number so you can correct the file before recording any readings.

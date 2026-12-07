@@ -17,12 +17,13 @@ from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone as tz
 from django.utils.dateparse import parse_datetime
 
 from accounts.roles import has_role, require_role
 from core.audit import record_event
-from core.timezones import resolve_repository_time
+from core.timezones import format_recorded_time, resolve_repository_time
 from storage import services as storage
 from storage.models import Position
 
@@ -311,14 +312,19 @@ def validate_import(*, actor, csv_bytes, filename=""):
         normalized.append(out)
         errors.extend(row_errors)
     warnings = []
-    prior = ImportBatch.objects.filter(sha256=digest).order_by("-recorded_at").first()
-    if prior is not None:
-        when = tz.localtime(prior.recorded_at).strftime("%Y-%m-%d %H:%M")
-        committed = " and committed" if hasattr(prior, "commit") else ""
+    prior = ImportBatch.objects.filter(sha256=digest).aggregate(
+        validated_at=Max("recorded_at"), registered_at=Max("commit__recorded_at")
+    )
+    zone = tz.get_default_timezone()
+    if prior["registered_at"]:
+        when = format_recorded_time(prior["registered_at"], zone)
         warnings.append(
-            f"The same file was validated before, on {when}{committed}. Commit again only "
-            "if these are separate specimens."
+            f"Specimens from this file were last registered on {when}. "
+            "Register again only if these are separate specimens."
         )
+    elif prior["validated_at"]:
+        when = format_recorded_time(prior["validated_at"], zone)
+        warnings.append(f"The same file was last validated on {when}.")
     with transaction.atomic():
         batch = ImportBatch.objects.create(
             actor=actor,

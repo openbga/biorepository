@@ -157,6 +157,9 @@ Acceptance outcomes:
 10. Specimens import in bulk from CSV with a validation pass before anything is committed.
     Administrators, managers and technicians can download the six import register columns for
     all files matching their search, in the selected order. Each validation has its own row.
+    When file contents match a previous upload, validation reports the latest registration
+    from those contents. If no registration exists, it reports the latest validation.
+    Staff can still register a separate set of specimens from a new validation.
     The initial quantity entry retains the supplied decimal text and unit. CSV validation flags a
     quantity longer than 80 characters after trimming surrounding whitespace and blocks the file.
     The row preview shows collection, processing start and processing completion in repository

@@ -65,7 +65,8 @@ compliance or accreditation.
   quantity text over 80 characters so the initial ledger entry can retain the complete value. Staff can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
   The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
-  They can download the specimen import register to review file states and validation counts.
+  A repeat upload shows when specimens were last registered from identical file contents, even
+  after a later validation. Staff can download the import register to review file states and validation counts.
   Specimen and temperature-reading CSVs flag local times that repeat or are skipped when clocks change.
   Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
   selected order and show the row limit when staff need to narrow their filters. The audit
