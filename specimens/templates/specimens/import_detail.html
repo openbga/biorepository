@@ -8,13 +8,15 @@ state, file_errors, row_errors, rows, commit, created (specimen, source row), la
 form (ImportCommitForm).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
-{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% status label=st.label tone=st.tone size="lg" %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
+{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if label_groups|length == 1 %}<a class="btn btn-outline-secondary" href="{% url 'specimens:import-label-preview' batch.pk 1 %}">{% icon name="printer" %}Print labels</a>{% endif %}{% endblock %}
 {% block content %}
 {% for warning in batch.warnings %}
 {% notice tone="warning" label="Check" %}{{ warning }}{% endnotice %}
 {% endfor %}
-{% if state == "invalid" %}
+{% if quantity_recheck %}
+{% notice tone="warning" label="Upload again" blocking=True %}{{ quantity_recheck }}{% endnotice %}
+{% elif state == "invalid" %}
 {% specimen_status_parts "import" state as st %}{% notice tone=st.tone label=st.label blocking=True %}Nothing can be registered from this file. Correct the errors below in your file and upload it again.{% if batch.schema_version == 1 %} Line numbers in these messages count CSV records, starting with the header as 1.{% endif %}{% endnotice %}
 {% elif state == "expired" %}
 {% specimen_status_parts "import" state as st %}{% notice tone=st.tone label=st.label %}This validation expired <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>. Upload the file again to validate it against the current catalogues and positions.{% endnotice %}
@@ -77,7 +79,7 @@ form (ImportCommitForm).
 {% endpanel %}
 {% endif %}
 
-{% if state == "valid" %}
+{% if state == "valid" and not quantity_recheck %}
 {% panel title="Register these specimens" heading_id="commit-heading" class="mb-3" %}
 {% if may_commit %}
     {% url 'specimens:import-commit' batch.pk as commit_url %}

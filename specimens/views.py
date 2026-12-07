@@ -736,6 +736,7 @@ def import_template(request):
 def import_detail(request, pk):
     batch = get_object_or_404(ImportBatch.objects.select_related("actor", "commit__actor"), pk=pk)
     state = batch.state_at(timezone.now(), error_total=batch.total_errors)
+    quantity_recheck = importing.quantity_recheck_message(batch) if state == "valid" else ""
     commit = getattr(batch, "commit", None) if state == "committed" else None
     created = []
     label_groups = []
@@ -764,6 +765,7 @@ def import_detail(request, pk):
             "page_title": batch.name,
             "batch": batch,
             "state": state,
+            "quantity_recheck": quantity_recheck,
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
             "rows": _with_names(

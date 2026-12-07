@@ -10,6 +10,7 @@ import pytest
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from core.models import AuditEvent
@@ -53,6 +54,49 @@ def test_validation_registers_nothing_and_stores_the_normalized_rows(people, wor
     row = batch.normalized_rows[0]
     assert row["specimen_type"]["code"] == "PLASMA" and row["quantity"] == "1.500000"
     assert AuditEvent.objects.filter(action="specimens.import_validated").count() == 1
+
+
+def test_overlong_quantity_blocks_the_entire_import(people, world):
+    actor = people["technician"]
+    too_long = "0" * 80 + "1"
+    batch = validate(actor, GOOD, GOOD.replace("R1", "LONG").replace("1.5", too_long))
+    assert [(e["line"], e["row_key"], e["column"]) for e in batch.errors] == [
+        (3, "LONG", "quantity")
+    ]
+    assert "80 characters" in messages(batch)
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, batch)
+    assert codes(exc.value) == {"invalid_import"}
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
+def test_quantity_at_text_limit_reaches_initial_ledger_intact(people, world):
+    actor = people["technician"]
+    supplied = "0" * 79 + "1"
+    batch = validate(actor, GOOD.replace("1.5", f"  {supplied}  "))
+    assert batch.errors == []
+    commit(actor, batch)
+    entry = Specimen.objects.get().ledger.get()
+    assert (entry.supplied_text, entry.delta, entry.unit.code) == (supplied, Decimal("1"), "mL")
+
+
+def test_old_pending_validation_at_quantity_text_limit_needs_a_new_upload(
+    client, people, world, monkeypatch
+):
+    actor = people["technician"]
+    monkeypatch.setattr(importing, "SCHEMA_VERSION", 2)
+    ordinary = validate(actor, GOOD)
+    old = validate(actor, GOOD.replace("1.5", "0" * 79 + "1"))
+    client.force_login(actor)
+    page = client.get(reverse("specimens:import-detail", args=[old.pk]))
+    assert "Upload the original CSV" in page.text
+    assert reverse("specimens:import-commit", args=[old.pk]) not in page.text
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, old)
+    assert codes(exc.value) == {"invalid_import"}
+    assert "Upload the original CSV" in str(exc.value)
+    assert not Specimen.objects.exists()
+    assert commit(actor, ordinary).specimen_ids
 
 
 def test_the_same_file_again_warns_but_is_not_deduplicated(people, world):

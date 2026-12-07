@@ -52,7 +52,7 @@
         },
         {
           "label": "State",
-          "description": "Has errors (nothing can be registered), Ready to commit, Expired (validated more than 24 hours ago) or Committed."
+          "description": "Has errors, Ready to commit, Expired (validated more than 24 hours ago) or Committed. Open a pending import to check it before registration. An older validation that may have shortened a quantity asks you to upload the original CSV again."
         },
         {
           "label": "Rows",

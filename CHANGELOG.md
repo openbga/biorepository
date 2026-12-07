@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-06)
+## December 2026 (2026-12-02 to 2026-12-07)
 
 ### Medium impact
+
+- **Fixed:** Keep the entered quantity intact when importing specimens (2026-12-07, Imports)
+
+  Specimen CSV validation flags quantities longer than 80 characters and identifies the row to correct. Registration keeps the complete quantity text alongside the amount and unit. If an older pending validation may have shortened a quantity, upload the original CSV for a fresh check.
 
 - **Fixed:** Catch ambiguous columns in temperature logger files (2026-12-06, Temperature readings)
 
