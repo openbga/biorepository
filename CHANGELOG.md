@@ -100,6 +100,10 @@ The same list is shown in the application under What's new.
 
   File line in new specimen imports points to the start of each row in the original CSV, even after a quoted field spans several lines. Earlier imports show their saved CSV record numbers.
 
+- **Fixed:** Flag incomplete or misquoted fields in specimen CSVs (2026-12-06, Imports)
+
+  When a quoted field is unfinished or has extra text after its closing quote, specimen import validation reports the row’s starting file line. Correct the file and upload it again before registering its specimens.
+
 - **Fixed:** Distinguish custody events by their exact times (2026-12-05, Specimens)
 
   Custody events on the specimen record show seconds, any fractional seconds and the UTC offset. Use the same exact time to identify an event on the correction form or see which entry a correction refers to.

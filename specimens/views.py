@@ -704,8 +704,9 @@ def import_upload(request):
             apply_errors(form, exc)
         else:
             if batch.total_errors:
+                noun = "error" if batch.total_errors == 1 else "errors"
                 messages.warning(
-                    request, f"The file has {batch.total_errors} errors. Nothing was registered."
+                    request, f"The file has {batch.total_errors} {noun}. Nothing was registered."
                 )
             else:
                 messages.success(

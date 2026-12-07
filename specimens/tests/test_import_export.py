@@ -132,6 +132,29 @@ def test_validation_reports_the_starting_file_line_after_multiline_records(peopl
     assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
 
 
+@pytest.mark.parametrize(
+    "malformed",
+    [GOOD.replace("R1", '"SYN"42'), GOOD.removesuffix("0") + '"0'],
+)
+def test_bad_quoted_field_blocks_commit_and_identifies_its_file_line(people, world, malformed):
+    actor = people["technician"]
+    first = GOOD.replace("R1", '"Box, ""A""\nrow"')
+    batch = validate(actor, first, "", malformed)
+    assert [row["row_key"] for row in batch.normalized_rows] == ['Box, "A"\nrow']
+    assert batch.total_errors == 1
+    assert "File line 5" in messages(batch)
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, batch)
+    assert codes(exc.value) == {"invalid_import"}
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
+def test_quoted_header_with_trailing_text_is_rejected(people, world):
+    batch = validate(people["technician"], GOOD, header=HEADER.replace("row_key", '"row"_key'))
+    assert batch.row_count == 0 and batch.total_errors == 1
+    assert "File line 1" in messages(batch)
+
+
 def test_row_errors_name_the_line_and_column(people, world):
     rows = [
         "R1,PLASMA,CRYOVIAL-2ML,1.1234567,mL,2026-01-01T09:00:00Z,,,,,,,0",  # seven places

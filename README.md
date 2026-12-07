@@ -58,7 +58,8 @@ compliance or accreditation.
 - **Throughput:** Code 128 label PDFs, scan-to-lookup in the top bar, CSV import with a validation
   pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
   review collection and processing times before registration and match each assigned specimen ID
-  to its CSV row key and starting file line after registration. They can
+  to its CSV row key and starting file line after registration. If a quoted field is unfinished
+  or has extra text after its closing quote, validation identifies the row’s starting line. Staff can
   print labels for every specimen in a committed import, in file order, in groups of up to 200.
   The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
   They can download the specimen import register to review file states and validation counts.
