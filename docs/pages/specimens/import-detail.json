@@ -49,7 +49,7 @@
         "File line is the line where the row starts in the original text file. A quoted field can span several lines. If a quoted field is unfinished or has text after its closing quote, the CSV reading error identifies the starting line of that record. Earlier imports use CSV record. Their error messages and tables count a multiline row once. Both counts start at 1 for the header and include blank records.",
         "Collected, Processing started and Processing completed show the times recorded for that row in repository time, with seconds, any fractional seconds and the UTC offset. If converting a date would put it outside the supported calendar, the preview shows the offset saved with that time. A dash means there is no validated time for that field.",
         "A quantity longer than 80 characters after trimming surrounding whitespace blocks the file. Check the amount against the source and upload a corrected CSV. If an earlier validation asks you to upload the original CSV, its saved quantity text reached the old cutoff and may be incomplete.",
-        "If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
+        "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
       ]
     },
     {

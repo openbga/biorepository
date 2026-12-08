@@ -23,7 +23,12 @@ from django.utils.dateparse import parse_datetime
 
 from accounts.roles import has_role, require_role
 from core.audit import record_event
-from core.timezones import format_recorded_time, resolve_repository_time
+from core.timezones import (
+    as_utc_instant,
+    format_recorded_time,
+    resolve_repository_time,
+    validate_timestamp_precision,
+)
 from storage import services as storage
 from storage.models import Position
 
@@ -85,11 +90,12 @@ def template_csv():
 
 def _time(value, now):
     """ISO 8601; a time without an offset is read in the deployment time zone (TIME_ZONE)."""
+    validate_timestamp_precision(value)
     parsed = parse_datetime(value.replace(" ", "T", 1)) if value else None
     if parsed is None:
         raise ValueError("Use ISO 8601 date and time, e.g. 2026-11-01T09:30:00-05:00.")
     parsed = resolve_repository_time(parsed)
-    if parsed > now:
+    if as_utc_instant(parsed) > now:
         raise ValueError("The time cannot be in the future.")
     return parsed
 

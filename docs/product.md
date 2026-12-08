@@ -182,6 +182,8 @@ Acceptance outcomes:
     time, including each recorded second, fractional second and UTC offset.
     Specimen and temperature-reading CSV validation flags offset-free times that repeat or
     do not occur in the deployment time zone. Explicit offsets identify the recorded instant.
+    On new uploads, a collection, processing or measurement timestamp with more than six fractional
+    digits blocks the whole file. The result identifies the row and column for correction.
     New specimen imports identify each row by its starting line in the source file, including
     after quoted fields spanning several lines. Validation identifies the starting line of a record
     with an unfinished quoted field or extra text after its closing quote and blocks registration

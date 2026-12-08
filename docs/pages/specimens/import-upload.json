@@ -52,7 +52,7 @@
       "title": "Columns",
       "paragraphs": [
         "Blank lines are skipped. A quoted field ends at its closing quote, followed by a comma, a line ending or the end of the file. Write two double quotes inside a quoted field to keep one literal double quote.",
-        "Times are ISO 8601, for example 2026-11-01T09:30:00-05:00; a time without an offset is read in repository time, and no time may be in the future. Catalogue values are given by code, and the code must exist and be active. Unit codes keep their case (mL).",
+        "Use ISO 8601 times with up to six fractional digits, for example 2026-11-01T09:30:00.123456-05:00. Times without an offset use repository time. Times must be in the past or present. Catalogue values are given by code, and the code must exist and be active. Unit codes keep their case (mL).",
         "For collection, processing start and processing completion, a time such as 01:30 may occur twice when clocks go back. Use the offset recorded at the source to identify which instant you mean. When clocks go forward, check any time in the skipped interval against the source before uploading."
       ],
       "items": [

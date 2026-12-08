@@ -229,7 +229,9 @@ allows. Application append-only records alone do not prove resistance to databas
 stronger tamper evidence is a future policy choice.
 
 Use deployment `TIME_ZONE` for new forms and CSV input; `Repository.timezone` is a recorded setup
-copy only. Never reinterpret old records.
+copy only. Never reinterpret old records. Specimen and temperature-reading CSV validations retain the
+resolved UTC offset with each accepted timestamp. Database comparisons and writes use the equivalent
+UTC instant, including when the source offset contains fractional seconds.
 
 Initially store bounded PDFs/attachments in PostgreSQL: each file once, as an immutable attachment
 record with metadata and checksum that event versions reference; list queries must not fetch

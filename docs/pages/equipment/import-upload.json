@@ -44,7 +44,7 @@
       "items": [
         {
           "label": "measured_at",
-          "description": "Required. ISO 8601 date and time, for example 2026-11-12T08:30. Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record. The measurement cannot be in the future."
+          "description": "Required. Use an ISO 8601 measurement time with up to six fractional digits, for example 2026-11-12T08:30:00.123456-05:00. Times without an offset use repository time. If a local time repeats, include the source UTC offset. If the clock skipped that time, check the source record. The measurement cannot be in the future."
         },
         {
           "label": "temperature_c",
