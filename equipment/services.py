@@ -29,7 +29,7 @@ from accounts.models import User
 from accounts.roles import has_role, require_role
 from core.attachments import attachment_fields, store_attachment
 from core.audit import record_event
-from core.timezones import resolve_repository_time
+from core.timezones import as_utc_instant, resolve_repository_time, validate_timestamp_precision
 from specimens import services as specimen_services
 from specimens.models import Hold, Specimen
 from storage import services as storage
@@ -938,6 +938,7 @@ def _available_monitor(device):
 
 
 def _parse_time(text):
+    validate_timestamp_precision(text)
     try:
         value = datetime.fromisoformat(text.strip())
     except ValueError:
@@ -1057,10 +1058,11 @@ def validate_reading_import(*, actor, file, equipment_id=None):
             continue
         try:
             measured_at = _parse_time(raw.get("measured_at", ""))
+            measured_utc = as_utc_instant(measured_at)
         except ValueError as exc:
             fail("measured_at", str(exc))
             continue
-        if measured_at > now:
+        if measured_utc > now:
             fail("measured_at", "The time is in the future.")
             continue
         try:
@@ -1081,12 +1083,12 @@ def validate_reading_import(*, actor, file, equipment_id=None):
                 fail(field, messages[0])
             continue
         probe = reading_text["probe_position"]
-        key = (equipment.pk, measured_at, probe)
+        key = (equipment.pk, measured_utc, probe)
         if key in seen:
             fail("measured_at", "The same reading appears twice in this file.")
             continue
         seen.add(key)
-        if _duplicate_reading(equipment, measured_at, probe):
+        if _duplicate_reading(equipment, measured_utc, probe):
             fail("measured_at", DUPLICATE_READING)
             continue
         if (equipment.upper_limit is not None and value > equipment.upper_limit) or (
@@ -1176,7 +1178,10 @@ def commit_reading_import(*, actor, batch_id, reason):
                 "with a status other than Retired.",
                 "invalid_import",
             )
-        measured_at = datetime.fromisoformat(row["measured_at"])
+        try:
+            measured_at = as_utc_instant(datetime.fromisoformat(row["measured_at"]))
+        except ValueError as exc:
+            raise _error(f"Row {row['row']}: {exc}", "invalid_import") from exc
         if _duplicate_reading(equipment, measured_at, row["probe_position"]):
             raise _error(f"Row {row['row']}: {DUPLICATE_READING}", "invalid_import")
         readings.append(

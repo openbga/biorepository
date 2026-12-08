@@ -531,10 +531,11 @@ def import_upload(request):
     def success(batch):
         if batch.is_valid:
             return f"The file is valid: {batch.row_count} readings ready to record."
+        count = len(batch.errors)
+        noun = "error" if count == 1 else "errors"
         return (
             messages.WARNING,
-            f"The file has {len(batch.errors)} errors. Nothing was recorded; fix the file and "
-            "upload it again.",
+            f"The file has {count} {noun}. Nothing was recorded. Fix the file and upload it again.",
         )
 
     columns = ", ".join(services.IMPORT_COLUMNS)
@@ -552,7 +553,8 @@ def import_upload(request):
             "Uploading only checks the file; nothing is recorded until you commit it.",
             f"Columns: {columns}. Required: measured_at and temperature_c. "
             "Use asset IDs for equipment and device.",
-            "Times are ISO 8601. Times without an offset use repository time. "
+            "Use ISO 8601 times with up to six fractional digits. "
+            "Times without an offset use repository time. "
             "If a local time repeats, include the source UTC offset. "
             "If the clock skipped that time, check the source record.",
         ),

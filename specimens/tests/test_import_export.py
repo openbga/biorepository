@@ -258,6 +258,53 @@ def test_naive_times_are_read_in_the_deployment_time_zone(people, world):
     assert Specimen.objects.get().collected_at.astimezone(UTC).utcoffset() == timedelta(0)
 
 
+def test_excess_timestamp_precision_blocks_the_entire_specimen_import(people, world):
+    actor = people["technician"]
+    batch = validate(
+        actor,
+        GOOD,
+        "EXTRA,PLASMA,CRYOVIAL-2ML,1,mL,2026-01-01T09:00:00.1234560Z,"
+        '"2026-01-01T09:01:00,1234567+00:00",2026-01-01T09:02:00.123456789Z,,,,,0',
+        "COMPACT,PLASMA,CRYOVIAL-2ML,1,mL,20260101T0900001234567Z,,,,,,,0",
+    )
+    assert {(e["line"], e["row_key"], e["column"]) for e in batch.errors} == {
+        (3, "EXTRA", "collected_at"),
+        (3, "EXTRA", "processing_started_at"),
+        (3, "EXTRA", "processing_completed_at"),
+        (4, "COMPACT", "collected_at"),
+    }
+    assert all("six fractional digits" in e["message"] for e in batch.errors)
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, batch)
+    assert codes(exc.value) == {"invalid_import"}
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
+def test_utc_calendar_underflow_is_refused_on_upload_and_on_a_pending_commit(people, world):
+    actor = people["technician"]
+    earliest = "0001-01-01T00:00:00+01:00"
+    early_row = GOOD.replace("R1", "EARLY").replace("2026-01-01T09:00:00Z", earliest)
+    batch = validate(actor, GOOD, early_row)
+    assert [(e["line"], e["column"]) for e in batch.errors] == [(3, "collected_at")]
+    assert "supported UTC date range" in messages(batch)
+
+    # Earlier validators stored this offset as supplied and marked the whole file valid.
+    good, early = batch.normalized_rows
+    pending = ImportBatch.objects.create(
+        actor=actor,
+        sha256=batch.sha256,
+        schema_version=3,
+        row_count=2,
+        normalized_rows=[good, {**early, "collected_at": earliest}],
+        expires_at=batch.expires_at,
+    )
+    with pytest.raises(ValidationError) as exc:
+        commit(actor, pending)
+    assert codes(exc.value) == {"invalid_import"}
+    assert "File line 3 (EARLY)" in str(exc.value) and "collected_at" in str(exc.value)
+    assert not Specimen.objects.exists() and not ImportCommit.objects.exists()
+
+
 @override_settings(TIME_ZONE="America/New_York")
 def test_clock_change_errors_name_every_affected_specimen_time(people, world):
     actor = people["technician"]
@@ -290,15 +337,19 @@ def test_clock_change_offsets_keep_exact_specimen_times_at_commit(people, world)
     with timezone.override("UTC"):
         batch = validate(
             actor,
-            "FOLD,PLASMA,CRYOVIAL-2ML,1,mL,2024-11-03T00:30:00,"
-            "2024-11-03T01:30:00.123456-04:00,2024-11-03T01:30:00.123456-05:00,,,,,0",
+            "FOLD,PLASMA,CRYOVIAL-2ML,1,mL,20241103.003000000009,"
+            '2024-11-03T01:30:00.123456-04:00,"2024-11-03T01:30:00,123456-050000000009",,,,,0',
         )
     assert batch.errors == []
+    assert batch.normalized_rows[0]["processing_completed_at"].endswith("-05:00:00.000009")
     commit(actor, batch)
     specimen = Specimen.objects.get()
-    assert specimen.collected_at == datetime(2024, 11, 3, 4, 30, tzinfo=UTC)
+    assert specimen.collected_at == datetime(2024, 11, 3, 4, 30, 0, 9, tzinfo=UTC)
     assert specimen.processing_started_at == datetime(2024, 11, 3, 5, 30, 0, 123456, tzinfo=UTC)
-    assert specimen.processing_completed_at == datetime(2024, 11, 3, 6, 30, 0, 123456, tzinfo=UTC)
+    assert specimen.processing_completed_at == datetime(2024, 11, 3, 6, 30, 0, 123465, tzinfo=UTC)
+    audit = AuditEvent.objects.get(action="specimens.specimen_registered")
+    for field in ("collected_at", "processing_started_at", "processing_completed_at"):
+        assert audit.after[field] == batch.normalized_rows[0][field]
 
 
 def test_viewers_cannot_validate_or_commit(people, world):

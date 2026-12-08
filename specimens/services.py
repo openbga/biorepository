@@ -31,7 +31,7 @@ from django.utils import timezone as tz
 from accounts.models import User
 from accounts.roles import can_approve_disposal, effective_roles, has_role, require_role
 from core.audit import record_event
-from core.timezones import format_recorded_time
+from core.timezones import as_utc_instant, format_recorded_time
 from storage import services as storage
 from storage.models import MoveMember, Occupancy
 
@@ -757,6 +757,17 @@ def _create_specimen(
     derivation=None,
 ):
     """New storage key, specimen, initial ledger entry, register custody and baseline thaw."""
+    # Keep the supplied times for the audit record and bind UTC instants to PostgreSQL.
+    stored_times = {}
+    for field_name, value in (
+        ("collected_at", collected_at),
+        ("processing_started_at", processing_started_at),
+        ("processing_completed_at", processing_completed_at),
+    ):
+        try:
+            stored_times[field_name] = as_utc_instant(value) if value is not None else None
+        except ValueError as exc:
+            raise _error(f"{field_name}: {exc}", "invalid_time", field_name) from exc
     occupancy = storage.new_occupancy(actor=actor, occurred_at=occurred_at)
     specimen = Specimen.objects.create(
         accession=next_accession(),
@@ -767,9 +778,7 @@ def _create_specimen(
         collection=collection,
         parent=parent,
         derivation_kind=derivation_kind,
-        collected_at=collected_at,
-        processing_started_at=processing_started_at,
-        processing_completed_at=processing_completed_at,
+        **stored_times,
         registered_by=actor,
         unit=unit,
         quantity_on_hand=quantity,

@@ -1661,6 +1661,26 @@ class TestImport:
         assert parsed == datetime(2026, 1, 15, 6, 30, tzinfo=UTC)
         assert parsed.utcoffset() == timedelta(hours=2)
 
+    def test_excess_timestamp_precision_blocks_the_entire_reading_import(self, people, tank):
+        actor = people["technician"]
+        batch = validate(
+            actor,
+            HEADER + "2026-01-15T08:30:00.123456Z,-180.00,Top\n"
+            "2026-01-15T08:31:00.1234567Z,-181.00,Top\n"
+            '"2026-01-15T08:32:00,1234560+00:00",-182.00,Top\n'
+            "2026-01-15T08:33:00+0100001234567,-182.00,Top\n",
+            tank,
+        )
+        assert [(e["row"], e["field"]) for e in batch.errors] == [
+            (3, "measured_at"),
+            (4, "measured_at"),
+            (5, "measured_at"),
+        ]
+        assert all("six fractional digits" in e["message"] for e in batch.errors)
+        with rejected(code="invalid_import"):
+            services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
+        assert not TemperatureReading.objects.exists() and not ReadingImportCommit.objects.exists()
+
     @override_settings(TIME_ZONE="America/New_York")
     def test_clock_change_errors_block_the_whole_reading_import(self, people, tank):
         actor = people["technician"]
@@ -1689,10 +1709,12 @@ class TestImport:
                 actor,
                 HEADER + "2024-11-03T00:30:00,-180,Top\n"
                 "2024-11-03T01:30:00.123456-04:00,-181,Top\n"
-                "2024-11-03T01:30:00.123456-05:00,-182,Top\n",
+                '"2024-11-03T01:30:00,123456-05:00",-182,Top\n'
+                "2024-11-03T01:30:01-050000000009,-182,Top\n",
                 tank,
             )
         assert batch.errors == []
+        assert batch.normalized_rows[-1]["measured_at"].endswith("-05:00:00.000009")
         services.commit_reading_import(actor=actor, batch_id=batch.pk, reason="Logger download")
         times = TemperatureReading.objects.order_by("measured_at").values_list(
             "measured_at", flat=True
@@ -1701,6 +1723,7 @@ class TestImport:
             datetime(2024, 11, 3, 4, 30, tzinfo=UTC),
             datetime(2024, 11, 3, 5, 30, 0, 123456, tzinfo=UTC),
             datetime(2024, 11, 3, 6, 30, 0, 123456, tzinfo=UTC),
+            datetime(2024, 11, 3, 6, 30, 1, 9, tzinfo=UTC),
         ]
 
     def test_outside_limit_rows_warn(self, people, tank):

@@ -40,7 +40,7 @@
         "The header shows the state, the number of readings, the equipment chosen on the form (if any), and who checked the file and when. Warnings appear as Check notices at the top: readings outside the limits set on their equipment, ignored columns, or an earlier commit of identical content; commit again only if these are different readings.",
         "Errors shows the row number saved during validation for each problem. The header is row 1. Whole row means the cell count differs from the header. Add any missing empty cells or remove extra cells, then upload the corrected file. If a probe position exceeds 80 characters or a note exceeds 4,000, correct that cell and upload the file again. Any row error blocks the whole file.",
         "Readings as read lists every validated reading in file order, 50 per page. Each row shows its CSV row number, equipment, measurement time in the repository time zone with seconds, any fractional seconds and the UTC offset, exact temperature, probe position, monitor and note. You can move between pages before or after recording the file. The Record button applies to the whole file from any page.",
-        "If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
+        "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
       ]
     },
     {

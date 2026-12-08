@@ -77,6 +77,7 @@ compliance or accreditation.
   A repeat upload shows when specimens were last registered from identical file contents, even
   after a later validation. Staff can download the import register to review file states and validation counts.
   Specimen and temperature-reading CSVs flag local times that repeat or are skipped when clocks change.
+  Both imports reject timestamps with more than six fractional digits and identify the row and column to check.
   Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
   selected order and show the row limit when staff need to narrow their filters. The audit
   trail records the number of data rows in each download. If a disposal request or specimen import

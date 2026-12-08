@@ -22,6 +22,10 @@ The same list is shown in the application under What's new.
 
   Choose Boxes in this location on a rack or shelf to see active and retired boxes recorded there and in its nested locations. You can also choose a retired location in the Boxes register and export the matching rows.
 
+- **Fixed:** Flag excess timestamp precision in CSV imports (2026-12-08, CSV imports)
+
+  Specimen and temperature-reading imports now flag timestamps with more than six fractional digits. The validation result identifies the row and column to check before you can register specimens or record readings from the file.
+
 - **Fixed:** Choose a storage destination that fits (2026-12-07, Racks and shelves)
 
   When you move a box or rack, or correct its location, Move to lists destinations with a free slot that can hold the container and everything inside it. You can choose the current location when another slot is free.
