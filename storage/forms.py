@@ -10,6 +10,7 @@ from django.utils import timezone
 from core.form_fields import RepositoryDateTimeField
 
 from .models import (
+    ABSOLUTE_ZERO,
     MAX_DEPTH,
     ContainerType,
     LayoutNode,
@@ -138,7 +139,7 @@ class UnitForm(DefinitionForm):
         label="Nominal temperature",
         max_digits=6,
         decimal_places=2,
-        min_value=-273.15,
+        min_value=ABSOLUTE_ZERO,
         widget=forms.NumberInput(attrs={"unit": "°C"}),
         help_text="The unit's nominal set point as stated, e.g. -160.00. A definition, not a "
         "measurement; it never blocks storing an item.",
