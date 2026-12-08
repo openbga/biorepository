@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "Positions and their labels do not change. Only the location does.",
+    "A destination needs a free slot. You can move to a different slot in the current rack, shelf or unit.",
     "A move is not time out of storage. Use check-out for material that leaves storage.",
     "Moves are never edited or deleted. A correction adds a new linked move.",
     "If storage changed after you opened the form, the move is refused. Check and submit again."
@@ -39,11 +39,11 @@
       "items": [
         {
           "label": "Move to",
-          "description": "Required. Boxes: active racks or shelves offering box slots. Nodes: the top level of an active unit, or an active node offering node slots (not itself or its contents). A shelf can go only into a rack, and a rack, tower or canister only into a shelf; layouts stay within 4 levels. Each choice shows how many of its slots are free."
+          "description": "Required. For a box, choose a location with a free box slot. For a rack or shelf, choose the top level of a unit or a compatible parent with a free node slot. A shelf fits inside a rack, tower or canister. A rack fits inside a shelf. Towers and canisters can move only to the top level. The whole layout must fit within four levels. Each rack or shelf choice shows its free slot count."
         },
         {
           "label": "Slot",
-          "description": "Required whole number from 1 to the destination's slot count (any number from 1 at a unit's top level). It must be free, and different from the current place."
+          "description": "Required whole number from 1 to the destination’s slot count, or from 1 to 1,000,000 at the top level of a unit. Choose a free slot different from the container’s current place."
         },
         {
           "label": "Moved at",
@@ -53,6 +53,9 @@
           "label": "Reason for the move",
           "description": "Required, up to 2000 characters. Kept in the history of the container and of every item inside it."
         }
+      ],
+      "paragraphs": [
+        "If Move to has no destinations, use Cancel and reopen the form when a suitable slot is available. Staff can move within the current parent if another slot is free."
       ]
     },
     {
@@ -73,7 +76,7 @@
       "paragraphs": [
         "The page states the current location and how many stored items will move with the container. Positions and their labels do not change. The move, its checks and its audit entries are saved together; one recorded move lists each item carried.",
         "If Moved at is too early, the field error shows the earliest allowed time in the repository time zone, including seconds, any fractional seconds and the UTC offset. Check the move time against the source record.",
-        "If storage changed after you opened the form (another placement or move was recorded) the move is refused as stale. The form reloads with current values and your entries; check the contents, then submit again.",
+        "If storage changes after you open the form, review the current location and item count before retrying. If the selected destination has filled, choose another destination and check its slot number. The form keeps your move time and reason.",
         "A move is a location update, not a record of time out of storage; use check-out for material that leaves storage. Recorded moves are never edited or deleted; a wrong move is corrected by a new one."
       ],
       "items": [

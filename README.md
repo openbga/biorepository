@@ -26,7 +26,8 @@ compliance or accreditation.
   The Boxes register sorts container types by code and numeric version.
   Retired boxes keep their position labels and show every position as unavailable.
   Staff can search or block positions and move boxes and racks with their contents in one
-  recorded event. Move and correction forms accept seconds, up to six fractional digits and a UTC
+  recorded event. When moving a container or correcting its location, staff choose from locations
+  with a free slot that can hold its whole layout. Move and correction forms accept seconds, up to six fractional digits and a UTC
   offset. The Moves table lists all moves for that container, newest first, with the
   exact time and UTC offset of each move. A correction identifies the original move by that time.
   Open History on a storage record and use Next page to see older changes.
