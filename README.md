@@ -19,7 +19,8 @@ compliance or accreditation.
 
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
   shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
-  unit, rack and box. Select a Free count in a storage list or on a location record to open
+  unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal
+  places, including the lower limit of −273.15 °C. Select a Free count in a storage list or on a location record to open
   the available positions there. Open a storage class to find all its active and retired units.
   The storage unit record and the Racks and shelves, Boxes and Free positions registers show full
   rack or shelf paths within the unit. Select a box’s holding path to open that rack or shelf.

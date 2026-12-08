@@ -6,6 +6,7 @@ import io
 import json
 import re
 from datetime import datetime, timedelta
+from decimal import Decimal
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
@@ -273,6 +274,51 @@ def test_retired_box_keeps_its_positions_and_block_reason_without_offering_stora
             'data-state="unavailable"></span>Unavailable</dt><dd class="vr-id">81</dd>' in content
         )
         assert "Specimens are stored in its positions" not in content
+
+
+def test_nominal_temperature_floor_on_unit_form(client, tree, people):
+    manager = people["manager"]
+    client.force_login(manager)
+    data = {
+        "room": tree.room.pk,
+        "code": "SYN-BOUND",
+        "name": "Synthetic boundary check",
+        "technology": "mechanical",
+        "storage_class": tree.cryogenic.pk,
+        "nominal_temperature": "-273.15",
+    }
+    created = client.post(reverse("storage:unit-create"), data)
+    assert created.status_code == 302
+    unit = StorageUnit.objects.get(code=data["code"])
+    assert unit.nominal_temperature == Decimal("-273.15")
+    events = AuditEvent.objects.filter(object_type="storage.storageunit", object_id=str(unit.pk))
+    creation = events.get(action="storage.unit_created")
+    assert creation.after["nominal_temperature"] == "-273.15"
+    assert creation.after["temperature_unit"] == "°C"
+
+    edit_url = reverse("storage:unit-edit", args=[unit.pk])
+    edit = {
+        "name": "Renamed synthetic unit",
+        "storage_class": tree.cryogenic.pk,
+        "nominal_temperature": "-273.16",
+        "reason": "Corrected unit name",
+        "expected_revision": unit.revision,
+    }
+    rejected = client.post(edit_url, edit)
+    assert rejected.status_code == 422
+    field = rejected.context["form"]["nominal_temperature"]
+    assert field.errors and field.value() == "-273.16"
+    unit.refresh_from_db()
+    assert unit.name == data["name"] and unit.nominal_temperature == Decimal("-273.15")
+    assert events.count() == 1
+
+    edit["nominal_temperature"] = "-273.15"
+    assert client.post(edit_url, edit).status_code == 302
+    unit.refresh_from_db()
+    assert unit.name == edit["name"] and unit.nominal_temperature == Decimal("-273.15")
+    change = events.get(action="storage.unit_updated")
+    assert change.before["nominal_temperature"] == change.after["nominal_temperature"] == "-273.15"
+    assert change.actor == manager and change.reason == edit["reason"]
 
 
 def test_manager_defines_storage_through_the_forms(client, tree, people):

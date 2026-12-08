@@ -57,7 +57,7 @@
         },
         {
           "label": "Nominal temperature (°C)",
-          "description": "Required exact decimal from -273.15 to 9999.99 with at most two decimal places, for example -160.00."
+          "description": "Required. Enter the stated set point in °C with up to two decimal places, for example -160.00. The form accepts values from -273.15 through 9999.99, including both endpoints."
         },
         {
           "label": "Reason for the change",
