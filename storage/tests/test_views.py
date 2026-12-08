@@ -738,6 +738,62 @@ def test_node_register_locations_match_full_paths_in_the_sorted_csv(client, tree
     assert [(row["Code"], row["Path"]) for row in exported] == displayed
 
 
+def test_viewer_opens_box_register_and_csv_for_active_and_retired_locations(client, tree, people):
+    manager = people["manager"]
+    for shelf, code in ((tree.shelf2, "BOX-002"), (tree.rack, "BOX-OUTSIDE")):
+        services.create_box(
+            actor=manager,
+            node_id=shelf.pk,
+            code=code,
+            name=code,
+            slot=1,
+            container_type_id=tree.grid.pk,
+        )
+    for kind, record in (("box", tree.box), ("node", tree.shelf1)):
+        services.retire_storage(
+            actor=manager,
+            kind=kind,
+            object_id=record.pk,
+            expected_revision=record.revision,
+            reason="Example shelf and box replaced",
+        )
+
+    client.force_login(people["viewer"])
+    for location, expected_rows in (
+        (tree.tower, [(tree.box.code, "Retired"), ("BOX-002", "Active")]),
+        (tree.shelf1, [(tree.box.code, "Retired")]),
+    ):
+        detail = client.get(reverse("storage:node-detail", args=[location.pk]))
+        register = reverse("storage:box-list", query={"node": location.pk, "status": "all"})
+        assert f'href="{escape(register)}"' in detail.content.decode()
+
+        response = client.get(register)
+        assert response.context["filter_form"].is_valid()
+        assert [box.code for box in response.context["page_obj"]] == [
+            code for code, _ in expected_rows
+        ]
+        export = client.get(response.context["export_url"])
+        assert export.status_code == 200
+        rows = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+        assert [(row["Code"], row["Status"]) for row in rows] == expected_rows
+
+    lookup = reverse("lookup", args=["box-locations"])
+    assert client.get(lookup, {"q": tree.shelf1.code}).json()["results"] == [
+        {"value": str(tree.shelf1.pk), "text": f"{tree.shelf1.code} (retired)"}
+    ]
+    malformed = client.get(reverse("storage:box-list"), {"node": "unknown-location"})
+    assert malformed.status_code == 200
+    assert "node" in malformed.context["filter_form"].errors
+    assert malformed.context["export_url"] is None
+
+    active_only = client.get(reverse("storage:box-list"), {"node": tree.shelf1.pk})
+    assert active_only.context["filter_form"].is_valid()
+    assert not active_only.context["page_obj"].paginator.count
+    free = client.get(reverse("storage:free-position-list"), {"node": tree.shelf1.pk})
+    assert "node" in free.context["filter_form"].errors
+    assert free.context["export_url"] is None
+
+
 def test_box_register_links_the_complete_rack_or_shelf_path(client, tree, people):
     rack_box = services.create_box(
         actor=people["manager"],

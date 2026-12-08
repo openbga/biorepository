@@ -16,6 +16,7 @@
 {% block content %}
 {% if not node.is_active %}{% notice tone="neutral" label="Retired" %}Retired <time datetime="{{ node.retired_at|date:'c' }}">{{ node.retired_at|date:"Y-m-d H:i" }}</time> by {{ node.retired_by.get_full_name|default:node.retired_by.get_username }}: {{ node.retirement_reason }}{% endnotice %}{% endif %}
 {% panel heading_id="node-facts" class="mb-3" %}{% fill title %}{{ node.get_kind_display }}{% endfill %}
+{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-list' %}?node={{ node.pk }}&amp;status=all">Boxes in this location</a>{% endfill %}
 <dl class="vr-facts">
     {% fact label="Code" class="vr-id" %}{{ node.code }}{% endfact %}
     {% fact label="Name" %}{{ node.name }}{% endfact %}

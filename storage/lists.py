@@ -21,6 +21,8 @@ from django.db.models import (
 )
 from django.db.models.functions import Concat
 
+from core.lookups import RemoteSelect, box_location_label
+
 from .models import (
     Box,
     ContainerType,
@@ -165,13 +167,8 @@ def _unit():
     )
 
 
-def _node():
-    return forms.ModelChoiceField(
-        label="Rack or shelf",
-        queryset=LayoutNode.objects.filter(is_active=True).order_by("unit__code", "path"),
-        required=False,
-        empty_label="Anywhere",
-    )
+class BoxLocationChoice(forms.ModelChoiceField):
+    label_from_instance = staticmethod(box_location_label)
 
 
 def _class():
@@ -238,7 +235,13 @@ class BoxFilter(StorageFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["unit"] = _unit()
-        self.fields["node"] = _node()
+        self.fields["node"] = BoxLocationChoice(
+            label="Rack or shelf",
+            queryset=LayoutNode.objects.all(),
+            required=False,
+            empty_label="Anywhere",
+            widget=RemoteSelect("box-locations"),
+        )
         self.fields["free"] = _free()
         self.fields["container_type"] = _grid()
         self.fields["site"] = _site()
@@ -251,7 +254,12 @@ class FreePositionFilter(StorageFilter):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget.attrs["placeholder"] = "Box code"
         self.fields["unit"] = _unit()
-        self.fields["node"] = _node()
+        self.fields["node"] = forms.ModelChoiceField(
+            label="Rack or shelf",
+            queryset=LayoutNode.objects.filter(is_active=True).order_by("unit__code", "path"),
+            required=False,
+            empty_label="Anywhere",
+        )
         self.fields["container_type"] = _grid()
         self.fields["box"] = forms.ModelChoiceField(
             label="Box",

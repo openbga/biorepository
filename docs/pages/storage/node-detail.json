@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Find the boxes recorded here",
+      "steps": [
+        "Select [[Boxes in this location]] to see active and retired boxes at this location and in its nested racks or shelves.",
+        "Use [[Status]] to narrow the list or [[Export CSV]] to download the matching boxes."
+      ]
+    },
+    {
       "title": "Add a box or shelf in a free slot",
       "steps": [
         "Admin and manager: select the Add button in the slots section, for example [[Add box]]."
@@ -70,6 +77,10 @@
         {
           "label": "Unit conditions",
           "description": "Technology and the unit's stated nominal temperature; a set point, not a measurement."
+        },
+        {
+          "label": "Boxes in this location",
+          "description": "Opens Boxes for this location and its descendants with Status set to Active and retired. The link stays available after retirement and opens an empty list if no boxes match."
         }
       ]
     },
@@ -147,6 +158,7 @@
     "templates/includes/pagination.html",
     "templates/includes/history_panel.html",
     "storage/templates/storage/_free_count.html",
-    "storage/templates/storage/free_position_list.html"
+    "storage/templates/storage/free_position_list.html",
+    "storage/tests/test_views.py"
   ]
 }

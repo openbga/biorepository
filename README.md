@@ -24,6 +24,7 @@ compliance or accreditation.
   the available positions there. Open a storage class to find all its active and retired units.
   The storage unit record and the Racks and shelves, Boxes and Free positions registers show full
   rack or shelf paths within the unit. Select a box’s holding path to open that rack or shelf.
+  Choose **Boxes in this location** there to find active and retired boxes at that location and below it.
   When adding a rack, shelf or box, choose a location with a free slot of the right kind.
   Open a container type version to find every box using its grid, or a template version to find
   every unit created from its layout. Both registers include retired records when opened this way.
