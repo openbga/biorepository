@@ -3,7 +3,7 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% if meta %}{% page_meta %}{% for item in meta %}{% meta_item value=item %}{% endfor %}{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
-{% form_page form=form cancel_url=back_url submit_label=submit_label destructive=destructive times=has_times %}
+{% form_page form=form cancel_url=back_url submit_label=submit_label destructive=destructive times=has_times no_submit=form.no_destinations %}
   {% fill note %}{% for note in notes %}{{ note }}{% if not forloop.last %} {% endif %}{% endfor %}{% endfill %}
   {% form_sections form=form %}
 {% endform_page %}

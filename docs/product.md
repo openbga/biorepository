@@ -148,7 +148,9 @@ Acceptance outcomes:
    marked unknown.
 8. A box or rack moves with all its contents in one recorded event. Staff can page through
    all moves recorded for that container, with the original route, item count, actor and reason.
-   When recording or correcting a move, staff can use the exact time the form opened or enter
+   Move and correction forms list destinations with a free slot of the right kind and enough
+   levels for the container and its contents. Staff can move within the same parent when another
+   slot is free. When recording or correcting a move, staff can use the exact time the form opened or enter
    the occurrence time to microsecond precision. A UTC offset distinguishes repeated local times.
    The storage overview, container record and correction form show when a move occurred in the
    repository time zone, including seconds, any fractional seconds and the UTC offset.

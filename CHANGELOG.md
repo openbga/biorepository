@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Fixed:** Choose a storage destination that fits (2026-12-07, Racks and shelves)
+
+  When you move a box or rack, or correct its location, Move to lists destinations with a free slot that can hold the container and everything inside it. You can choose the current location when another slot is free.
+
 - **Fixed:** Keep the amount as entered on the parent of a split (2026-12-07, Specimens)
 
   After making aliquots or derivatives, open the parent’s Amount ledger. The Entered as column keeps the quantity typed in Taken from the parent, including trailing zeros such as 1.2500.

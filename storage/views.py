@@ -1169,6 +1169,7 @@ def container_move(request, kind, pk):
     action = "Correct move" if corrects else f"Move {noun}"
     gate = StorageGate.objects.filter(pk=1).values_list("revision", flat=True).first() or 1
     form = MoveForm(request.POST or None, kind=kind, obj=obj, gate_revision=gate)
+    refresh_revisions = False
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         target_kind, target_id = data["target"]
@@ -1188,10 +1189,7 @@ def container_move(request, kind, pk):
             )
         except ValidationError as exc:
             apply_errors(form, exc)
-            if any(e.code == "stale_revision" for e in _errors(exc)):
-                form.data = form.data.copy()
-                form.data["expected_gate_revision"] = gate
-                form.data["expected_revision"] = KIND_MODELS[kind].objects.get(pk=obj.pk).revision
+            refresh_revisions = any(e.code == "stale_revision" for e in _errors(exc))
         else:
             count = event.members.count()
             messages.success(
@@ -1201,6 +1199,23 @@ def container_move(request, kind, pk):
                 f"item{'s' if count != 1 else ''}.",
             )
             return redirect(detail)
+    elif form.is_bound and form.has_error("target", "invalid_choice"):
+        # A destination can fill before submit, invalidating the choice before the lock check.
+        refresh_revisions = (
+            form.cleaned_data.get("expected_gate_revision") != gate
+            or form.cleaned_data.get("expected_revision") != obj.revision
+        )
+        if refresh_revisions:
+            form.add_error(
+                None,
+                "Storage changed since you opened this form. "
+                "Check the current location and contents before moving.",
+            )
+    if refresh_revisions:
+        obj.refresh_from_db()
+        form.data = form.data.copy()
+        form.data["expected_gate_revision"] = gate
+        form.data["expected_revision"] = obj.revision
     capacity = queries.capacity_of(queries.scope_positions(kind, obj.pk))
     location = services.container_location(obj)
     notes = [

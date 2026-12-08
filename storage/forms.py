@@ -4,12 +4,13 @@ import json
 import zoneinfo
 
 from django import forms
-from django.db.models import Count, Q
+from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 
 from core.form_fields import RepositoryDateTimeField
 
 from .models import (
+    MAX_DEPTH,
     ContainerType,
     LayoutNode,
     Room,
@@ -17,6 +18,7 @@ from .models import (
     StorageClass,
     StorageUnit,
 )
+from .recipes import CHILD_KINDS, MAX_TOP_LEVEL_SLOT
 
 TIMEZONES = sorted(zoneinfo.available_timezones())
 
@@ -363,7 +365,12 @@ class TemplateForm(DefinitionForm):
 
 
 class MoveForm(GroupedForm, forms.Form):
-    target = forms.ChoiceField(label="Move to")
+    target = forms.ChoiceField(
+        label="Move to",
+        error_messages={
+            "invalid_choice": "This destination is unavailable. Choose a location with a free slot."
+        },
+    )
     target_slot = forms.IntegerField(
         label="Slot",
         min_value=1,
@@ -393,6 +400,7 @@ class MoveForm(GroupedForm, forms.Form):
             for node in (
                 LayoutNode.objects.filter(is_active=True, box_slots__gt=0, unit__is_active=True)
                 .annotate(used=Count("boxes", filter=Q(boxes__is_active=True)))
+                .filter(used__lt=F("box_slots"))
                 .select_related("unit")
                 .order_by("unit__code", "path")
             ):
@@ -405,13 +413,35 @@ class MoveForm(GroupedForm, forms.Form):
                     )
                 )
         else:
-            for unit in StorageUnit.objects.filter(is_active=True).order_by("code"):
+            for unit in (
+                StorageUnit.objects.filter(is_active=True)
+                .annotate(
+                    used=Count("nodes", filter=Q(nodes__parent__isnull=True, nodes__is_active=True))
+                )
+                .filter(used__lt=MAX_TOP_LEVEL_SLOT)
+                .order_by("code")
+            ):
                 choices.append((f"unit:{unit.pk}", f"{unit.code}: top level"))
+            descendants = Q(path__startswith=obj.path + "/")
+            # A move carries retired descendants too, and preserves their relative depths.
+            deepest = LayoutNode.objects.filter(descendants).aggregate(
+                depth=Max("depth", default=obj.depth)
+            )["depth"]
+            subtree_height = deepest - obj.depth + 1
+            parent_kinds = [
+                parent for parent, children in CHILD_KINDS.items() if obj.kind in children
+            ]
             for node in (
-                LayoutNode.objects.filter(is_active=True, child_slots__gt=0, unit__is_active=True)
-                .exclude(pk=obj.pk)
-                .exclude(path__startswith=obj.path + "/")
+                LayoutNode.objects.filter(
+                    is_active=True,
+                    unit__is_active=True,
+                    kind__in=parent_kinds,
+                    depth__lte=MAX_DEPTH - subtree_height,
+                    child_slots__gt=0,
+                )
+                .exclude(Q(pk=obj.pk) | descendants)
                 .annotate(used=Count("children", filter=Q(children__is_active=True)))
+                .filter(used__lt=F("child_slots"))
                 .select_related("unit")
                 .order_by("unit__code", "path")
             ):
@@ -424,7 +454,15 @@ class MoveForm(GroupedForm, forms.Form):
                         "free)",
                     )
                 )
-        self.fields["target"].choices = [("", "Choose…"), *choices]
+        target = self.fields["target"]
+        target.choices = [("", "Choose…" if choices else "No destinations available"), *choices]
+        self.no_destinations = not choices
+        if self.no_destinations:
+            for field in self.fields.values():
+                field.widget.attrs["disabled"] = True
+            target.help_text = (
+                "No compatible location has a free slot. Reopen the form when a slot is available."
+            )
 
     def clean_target(self):
         kind, _, pk = self.cleaned_data["target"].partition(":")
