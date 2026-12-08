@@ -121,7 +121,9 @@ Acceptance outcomes:
    The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
    Free positions show the path to the rack or shelf holding each box. These paths match the
    CSV exports. The storage unit record shows the same paths for its racks, shelves and boxes.
-   Selecting a box’s rack or shelf path opens its current holding location. Sorting Boxes by
+   Selecting a box’s rack or shelf path opens its current holding location. From an active or
+   retired rack or shelf, staff can list and export active and retired boxes recorded there or
+   in its descendants. Sorting Boxes by
    container type orders the rows by grid code and numeric version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection

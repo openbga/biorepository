@@ -18,6 +18,7 @@ from django import forms
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import Q
 from django.http import Http404, JsonResponse
@@ -100,6 +101,21 @@ register(
 )
 
 
+def box_location_label(node):
+    return node.code if node.is_active else f"{node.code} (retired)"
+
+
+register(
+    Lookup(
+        "box-locations",
+        staff(lambda request: model("storage.LayoutNode").objects.all()),
+        ("code", "name", "unit__code"),
+        ("unit__code", "path"),
+        label=box_location_label,
+    )
+)
+
+
 def audit_boxes(request):
     from quality.services import available_boxes  # app services load after this module
 
@@ -167,8 +183,18 @@ class RemoteSelect(forms.Select):
         options = []
         if not self.allow_multiple_selected and field.empty_label is not None:
             options.append(self.create_option(name, "", field.empty_label, not selected, 0))
-        to_field = field.to_field_name or "pk"
-        chosen = field.queryset.filter(**{f"{to_field}__in": selected}) if selected else []
+        # Invalid submitted keys already have field errors. Keep the valid selections renderable.
+        opts = field.queryset.model._meta
+        key = (
+            opts.pk if field.to_field_name in (None, "pk") else opts.get_field(field.to_field_name)
+        )
+        valid_keys = []
+        for raw in selected:
+            try:
+                valid_keys.append(key.to_python(raw))
+            except ValidationError:
+                continue
+        chosen = field.queryset.filter(**{f"{key.name}__in": valid_keys})
         for obj in chosen:
             option_value = field.prepare_value(obj)
             options.append(

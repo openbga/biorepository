@@ -5,7 +5,7 @@ from django import forms
 from django.urls import reverse
 
 from accounts.models import User
-from core.lookups import LOOKUPS, RemoteSelect
+from core.lookups import LOOKUPS, RemoteSelect, RemoteSelectMultiple
 from specimens.models import Participant
 
 
@@ -112,6 +112,20 @@ def test_remote_select_validates_with_the_field_queryset(participants):
     form = ParticipantForm({"participant": str(active.pk)})
     assert form.is_valid() and form.cleaned_data["participant"] == active
     assert not ParticipantForm({"participant": "00000000-0000-0000-0000-000000000000"}).is_valid()
+
+
+def test_invalid_key_preserves_valid_remote_selections(participants):
+    class SelectionForm(forms.Form):
+        records = forms.ModelMultipleChoiceField(
+            queryset=Participant.objects.all(), widget=RemoteSelectMultiple("active-participants")
+        )
+
+    active, _, other = participants
+    form = SelectionForm({"records": [str(active.pk), "unknown-record"]})
+    assert "records" in form.errors
+    html = str(form["records"])
+    assert active.code in html
+    assert other.code not in html
 
 
 def test_unknown_lookup_name_fails_at_import():

@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Open a container type version to find every box using its grid, including retired boxes. Open a storage template version to find every unit created from that layout. You can search either register or export the selection to CSV.
 
+- **Changed:** Find boxes in active and retired racks and shelves (2026-12-08, Boxes)
+
+  Choose Boxes in this location on a rack or shelf to see active and retired boxes recorded there and in its nested locations. You can also choose a retired location in the Boxes register and export the matching rows.
+
 - **Fixed:** Choose a storage destination that fits (2026-12-07, Racks and shelves)
 
   When you move a box or rack, or correct its location, Move to lists destinations with a free slot that can hold the container and everything inside it. You can choose the current location when another slot is free.

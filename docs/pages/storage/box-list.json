@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Find boxes in a retired location",
+      "steps": [
+        "Open [[Rack or shelf]] and search by location code, location name or unit code. Choose the location marked (retired).",
+        "Under [[More filters]], set [[Status]] to Retired or Active and retired, then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Add a box",
       "steps": [
         "Admin and manager: select [[New box]], or use Add box on a rack or shelf page."
@@ -41,7 +48,7 @@
         },
         {
           "label": "Rack or shelf",
-          "description": "Limit to a rack or shelf and everything inside it."
+          "description": "Include boxes recorded directly in this location or anywhere beneath it. Search by location code, location name or unit code. Retired choices are marked (retired). Boxes in this location on a location record selects it and sets Status to Active and retired."
         },
         {
           "label": "Free positions",
@@ -133,6 +140,7 @@
     "storage/urls.py",
     "storage/views.py",
     "storage/lists.py",
+    "core/lookups.py",
     "storage/models.py",
     "storage/queries.py",
     "storage/exports.py",
