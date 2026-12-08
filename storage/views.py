@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -532,10 +532,15 @@ def _unit_crumbs(unit=None, *rest):
 @staff_role_required(*READ)
 def unit_detail(request, pk):
     unit = get_object_or_404(lists.units(), pk=pk)
-    nodes = lists.nodes().filter(unit=unit).order_by("path")
+    preview_limit = 100
+    node_counts = unit.nodes.aggregate(
+        total=Count("pk"), active=Count("pk", filter=Q(is_active=True))
+    )
+    # Count positions and used slots only for the locations shown on the record.
+    node_ids = unit.nodes.order_by("path").values("pk")[:preview_limit]
+    nodes = lists.nodes().filter(pk__in=node_ids).order_by("path")
     boxes = lists.boxes().filter(node__unit=unit, is_active=True).order_by("node__path", "slot")
     label, tone = _status(unit)
-    active_nodes = [n for n in nodes if n.is_active]
     return render(
         request,
         "storage/unit_detail.html",
@@ -544,11 +549,13 @@ def unit_detail(request, pk):
             "page_title": unit.code,
             "unit": unit,
             "nodes": nodes,
-            "boxes": boxes,
+            "node_count": node_counts["total"],
+            "boxes": boxes[:preview_limit],
+            "box_count": boxes.count(),
             "status_label": label,
             "status_tone": tone,
             "retire_blocked": "Retire or move its racks, towers and shelves first."
-            if active_nodes
+            if node_counts["active"]
             else "",
             "history": history_page(unit, request.GET.get("history_page")),
             **flags(request.user),

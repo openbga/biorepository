@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Changed:** Find all racks, shelves and boxes from a storage unit (2026-12-08, Storage units)
+
+  Open a storage unit to see its first 100 racks and shelves and its first 100 active boxes. Select Racks and shelves in this unit or Boxes in this unit to search the full register, including retired records.
+
 - **Added:** Find boxes and storage units by the version they use (2026-12-08, Storage)
 
   Open a container type version to find every box using its grid, including retired boxes. Open a storage template version to find every unit created from that layout. You can search either register or export the selection to CSV.
