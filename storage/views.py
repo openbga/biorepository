@@ -877,11 +877,15 @@ def _catalogue_save(request, kind, obj, form, values, success):
     return saved
 
 
+def _unit_preview(obj):
+    preview_limit = 100
+    units = list(obj.units.select_related("room__site").order_by("code")[: preview_limit + 1])
+    return {"units": units[:preview_limit], "has_more_units": len(units) > preview_limit}
+
+
 @staff_role_required(*READ)
 def class_detail(request, pk):
     obj = get_object_or_404(lists.classes(), pk=pk)
-    preview_limit = 100
-    units = list(obj.units.select_related("room__site").order_by("code")[: preview_limit + 1])
     return render(
         request,
         "storage/class_detail.html",
@@ -889,8 +893,7 @@ def class_detail(request, pk):
             "page_title": obj.code,
             "obj": obj,
             "crumbs": _catalogue_crumbs("class", None, (obj.code, None)),
-            "units": units[:preview_limit],
-            "has_more_units": len(units) > preview_limit,
+            **_unit_preview(obj),
             "history": history_page(obj, request.GET.get("history_page")),
             **flags(request.user),
         },
@@ -1031,7 +1034,7 @@ def template_detail(request, pk):
             "storage_class": StorageClass.objects.filter(
                 code=obj.definition.get("storage_class")
             ).first(),
-            "units": obj.units.select_related("room__site").order_by("code"),
+            **_unit_preview(obj),
             "versions": StorageTemplate.objects.filter(code=obj.code).order_by("version"),
             "history": history_page(obj, request.GET.get("history_page")),
             **flags(request.user),

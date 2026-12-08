@@ -7,6 +7,7 @@ import json
 import re
 from datetime import datetime, timedelta
 from decimal import Decimal
+from html import unescape
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
@@ -29,7 +30,7 @@ from storage.models import (
     StorageUnit,
 )
 
-from .conftest import new_item, place
+from .conftest import grid, new_item, place
 from .test_occupancy import cell
 
 pytestmark = pytest.mark.django_db
@@ -209,6 +210,167 @@ def test_viewer_opens_all_units_of_a_class_including_retired_units_beyond_previe
     final_page = client.get(register + "&per_page=100&page=2").context["page_obj"]
     assert final_page.paginator.count == 101
     assert [unit.pk for unit in final_page] == [last.pk]
+
+
+def test_viewer_follows_container_type_version_to_its_retired_box(client, tree, people):
+    manager = people["manager"]
+    next_grid = grid(manager, code=tree.grid.code, rows=2, columns=2)
+    client.force_login(people["viewer"])
+    unused = client.get(reverse("storage:container-type-detail", args=[next_grid.pk]))
+    assert unused.status_code == 200
+    assert b">All boxes using this version</a>" not in unused.content
+
+    services.create_box(
+        actor=manager,
+        node_id=tree.rack.pk,
+        code="BOX-NEXT",
+        name="Box using next grid version",
+        slot=1,
+        container_type_id=next_grid.pk,
+    )
+    services.retire_storage(
+        actor=manager,
+        kind="box",
+        object_id=tree.box.pk,
+        expected_revision=tree.box.revision,
+        reason="Example box replaced",
+    )
+
+    detail = reverse("storage:container-type-detail", args=[tree.grid.pk])
+    register = reverse("storage:box-list", query={"container_type": tree.grid.pk, "status": "all"})
+    response = client.get(detail)
+    assert response.status_code == 200
+    assert response.context["obj"].box_count == 0
+    assert (
+        f'href="{escape(register)}">All boxes using this version</a>' in response.content.decode()
+    )
+
+    response = client.get(register)
+    assert response.status_code == 200
+    assert [(box.pk, box.is_active) for box in response.context["page_obj"]] == [
+        (tree.box.pk, False)
+    ]
+    client.force_login(people["nobody"])
+    assert client.get(detail).status_code == 403
+    assert client.get(register).status_code == 403
+
+
+def test_viewer_follows_inactive_template_version_from_preview_to_register_and_csv(
+    client, tree, people, template
+):
+    manager = people["manager"]
+    detail = reverse("storage:template-detail", args=[template.pk])
+    register = reverse("storage:unit-list", query={"template": template.pk, "status": "all"})
+    register_link = f'href="{escape(register)}">All units from this version</a>'
+    client.force_login(people["viewer"])
+    unused = client.get(detail)
+    assert unused.status_code == 200
+    assert b"Not applied yet" in unused.content
+    assert b">All units from this version</a>" not in unused.content
+
+    codes = [f"EXAMPLE-TANK-{number:03d}" for number in range(1, 102)]
+    units = StorageUnit.objects.bulk_create(
+        [
+            StorageUnit(
+                code=code,
+                name=code,
+                room=tree.room,
+                storage_class=tree.cryogenic,
+                technology=tree.unit.technology,
+                nominal_temperature=tree.unit.nominal_temperature,
+                template=template,
+                created_by=manager,
+            )
+            for code in reversed(codes[:100])
+        ]
+    )
+    first = units[-1]
+    services.retire_storage(
+        actor=manager,
+        kind="unit",
+        object_id=first.pk,
+        expected_revision=first.revision,
+        reason="Example tank replaced",
+    )
+    full = client.get(detail)
+    assert full.status_code == 200
+    assert [unit.code for unit in full.context["units"]] == codes[:100]
+    assert b'<span class="vr-count">100</span>' in full.content
+    assert register_link in full.content.decode()
+
+    last = services.instantiate_template(
+        actor=manager,
+        template_id=template.pk,
+        room_id=tree.room.pk,
+        unit_code=codes[-1],
+        unit_name="Example tank past preview",
+    )
+    next_template = services.save_storage_catalogue(
+        actor=manager,
+        kind="template",
+        object_id=None,
+        expected_revision=None,
+        values={
+            "code": template.code,
+            "name": "New tank layout",
+            "definition": template.definition,
+        },
+        reason="",
+    )
+    services.instantiate_template(
+        actor=manager,
+        template_id=next_template.pk,
+        room_id=tree.room.pk,
+        unit_code="EXAMPLE-TANK-NEXT",
+        unit_name="Example tank using next template version",
+    )
+    services.save_storage_catalogue(
+        actor=manager,
+        kind="template",
+        object_id=template.pk,
+        expected_revision=template.revision,
+        values={"is_active": False},
+        reason="Example template replaced",
+    )
+
+    preview = client.get(detail)
+    assert preview.status_code == 200
+    assert [unit.code for unit in preview.context["units"]] == codes[:100]
+    assert not preview.context["units"][0].is_active
+    assert b'<span class="vr-count">First 100 shown</span>' in preview.content
+    assert last.code.encode() not in preview.content
+    assert register_link in preview.content.decode()
+
+    first_page = client.get(f"{register}&per_page=100")
+    assert first_page.status_code == 200
+    assert [unit.code for unit in first_page.context["page_obj"]] == codes[:100]
+    next_link = re.search(r'href="([^"]+)" rel="next"', first_page.content.decode())
+    assert next_link
+    next_url = unescape(next_link[1])
+    assert parse_qs(urlsplit(next_url).query) == {
+        "template": [str(template.pk)],
+        "status": ["all"],
+        "per_page": ["100"],
+        "page": ["2"],
+    }
+    second_page = client.get(reverse("storage:unit-list") + next_url)
+    assert second_page.status_code == 200
+    assert [unit.pk for unit in second_page.context["page_obj"]] == [last.pk]
+
+    download = second_page.context["export_url"]
+    assert f'href="{escape(download)}"' in second_page.content.decode()
+    export = client.get(download)
+    assert export.status_code == 200
+    rows = csv.DictReader(io.StringIO(export.content.decode(), newline=""))
+    assert [(row["Code"], row["Status"]) for row in rows] == [
+        (codes[0], "Retired"),
+        *((code, "Active") for code in codes[1:]),
+    ]
+
+    client.force_login(people["nobody"])
+    assert client.get(detail).status_code == 403
+    assert client.get(register).status_code == 403
+    assert client.get(download).status_code == 403
 
 
 def test_box_page_shows_grid_states(client, tree, people):

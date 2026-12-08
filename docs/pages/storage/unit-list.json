@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Find units created from a template",
+      "steps": [
+        "Under [[More filters]], choose the code and version in [[Storage template]].",
+        "To include retired units, set [[Status]] to Active and retired. Select [[Apply]]."
+      ]
+    },
+    {
       "title": "Add a storage unit",
       "steps": [
         "Admin and manager: select [[New storage unit]]. To create a whole layout at once, apply a storage template instead."
@@ -42,6 +49,10 @@
         {
           "label": "Storage class",
           "description": "Limit to one class."
+        },
+        {
+          "label": "Storage template",
+          "description": "Limit to units created from one template version, including versions that are now inactive. Following the link from a template selects its version and includes active and retired units."
         },
         {
           "label": "Free positions",

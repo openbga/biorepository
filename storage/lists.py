@@ -206,6 +206,12 @@ class UnitFilter(StorageFilter):
         self.fields["site"] = _site()
         self.fields["room"] = _room()
         self.fields["storage_class"] = _class()
+        self.fields["template"] = forms.ModelChoiceField(
+            label="Storage template",
+            queryset=StorageTemplate.objects.only("code", "version"),
+            required=False,
+            empty_label="Any template",
+        )
         self.fields["technology"] = forms.ChoiceField(
             label="Technology",
             choices=[("", "Any technology"), *StorageUnit.Technology.choices],
@@ -304,6 +310,8 @@ def refine_units(queryset, cleaned):
         queryset = queryset.filter(room=cleaned["room"])
     if cleaned.get("storage_class"):
         queryset = queryset.filter(storage_class=cleaned["storage_class"])
+    if cleaned.get("template"):
+        queryset = queryset.filter(template=cleaned["template"])
     if cleaned.get("technology"):
         queryset = queryset.filter(technology=cleaned["technology"])
     return _free_filter(_status_filter(queryset, cleaned), cleaned)
@@ -425,7 +433,7 @@ SPECS = {
         search_fields=("code", "name"),
         refine=refine_units,
         inline=("site", "storage_class", "free"),
-        more=("room", "technology", "status"),
+        more=("room", "template", "technology", "status"),
         export_columns=(
             ("Code", lambda o: o.code),
             ("Name", lambda o: o.name),

@@ -49,7 +49,7 @@
         },
         {
           "label": "Container type",
-          "description": "The box grid, by code and version."
+          "description": "Limit to one grid version. Following the link from a container type selects that version and includes active and retired boxes."
         },
         {
           "label": "Site, Room",
