@@ -95,6 +95,9 @@ Acceptance outcomes:
    temperature), racks, towers, canisters or shelves, boxes, and positions from a container type
    with a grid and a numbering scheme. Creating or editing a unit accepts an exact nominal
    temperature from −273.15 through 9999.99 °C, with up to two decimal places.
+   When adding a box, the manager can choose an active location with a free box slot.
+   A rack or shelf can go at the top level of the unit or inside a location with a free node slot
+   in the first three levels. Creating either record rechecks the slot before saving.
    A manager can save an active layout as a template and apply it to a new unit.
    Within the template size limits, all four levels, top-level slot numbers and box grid versions
    carry over. The manager can review and edit the unique code suffixes before saving.

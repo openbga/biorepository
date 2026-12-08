@@ -25,6 +25,7 @@
   ],
   "good_to_know": [
     "Only the name can be changed later. Use Move to relocate it.",
+    "Choose Top level of the unit in [[Inside]] to start a new branch. For a nested rack or shelf, look for a location with a free node slot in the first three levels.",
     "A shelf holds racks; a rack, tower or canister holds shelves.",
     "Codes are stored in capitals and never reused."
   ],
@@ -33,7 +34,7 @@
       "title": "Fields",
       "paragraphs": [
         "Only the admin and manager roles can open or submit this form.",
-        "Only the name can be edited later; moving a node uses the Move action. Opening the form from a unit or node page preselects the unit, and the parent and first kind that can be held."
+        "Use Move on the record to relocate it. Opening the form from a unit preselects that unit. Opening it from an available parent also selects that parent and the kind it can hold. If the parent in an Add link has become unavailable, the link returns you to its record with a warning."
       ],
       "items": [
         {
@@ -42,11 +43,11 @@
         },
         {
           "label": "Inside",
-          "description": "Create only. Optional. Leave as Top level of the unit, or choose a node that offers node slots. Must belong to the chosen unit."
+          "description": "Create only. Choose Top level of the unit or a parent in the selected unit. The list offers active parents in active units with a free node slot and room for another level. A fourth-level rack or shelf is already at the depth limit."
         },
         {
           "label": "Slot",
-          "description": "Create only. Required whole number, at least 1. Inside a parent it can be no higher than the parent's node slots. Must be unused by another active node in the same place."
+          "description": "Create only. Enter a free slot number from 1 to the parent's number of node slots, or from 1 to 1,000,000 at the top level. Retiring a rack or shelf makes its slot available again."
         },
         {
           "label": "Kind",
@@ -77,6 +78,7 @@
     {
       "title": "Saving",
       "paragraphs": [
+        "If someone takes the last node slot before you save, choose another parent and a slot there, or choose Top level of the unit. If the parent still has a free slot, you can change the slot number. The form keeps your other entries.",
         "Editing needs a reason (up to 2000 characters), which is kept in the history with the values before and after. Creating records the setup without asking for a reason. If the record changed since you opened the form, the save is refused with a message to reload; your entries stay on the page, but check the current values before saving again. A save with nothing changed is refused."
       ],
       "items": [
@@ -92,6 +94,7 @@
     }
   ],
   "sources": [
+    "storage/tests/test_creation_locations.py",
     "storage/urls.py",
     "storage/views.py",
     "storage/lists.py",

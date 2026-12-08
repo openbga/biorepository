@@ -35,7 +35,7 @@
     }
   ],
   "good_to_know": [
-    "A node holds either racks and shelves or boxes, never both.",
+    "A node holds either racks and shelves or boxes, never both. The fourth level is the deepest you can add a rack or shelf.",
     "A move carries every box and item inside in one event. Positions and labels do not change.",
     "Retiring is blocked while it still holds active racks, shelves or boxes.",
     "Open [[History]] and use [[Next page]] if you need to see older changes."
@@ -88,7 +88,7 @@
       "items": [
         {
           "label": "Add box / Add shelf / Add rack",
-          "description": "Shown to admin and manager roles while the node is active and has a free slot. Add box opens the box form for this node with the first free slot chosen; Add rack (on a shelf) or Add shelf opens the rack or shelf form with this node as parent."
+          "description": "Administrators and managers can add to an active location with a free slot. Add box opens the box form with the first free slot selected. Add rack or Add shelf opens the form with this parent selected. Only the first three levels can hold another rack or shelf. A fourth-level location can still hold boxes if it has box slots."
         }
       ]
     },
@@ -132,6 +132,7 @@
     }
   ],
   "sources": [
+    "storage/tests/test_creation_locations.py",
     "storage/urls.py",
     "storage/views.py",
     "core/timezones.py",

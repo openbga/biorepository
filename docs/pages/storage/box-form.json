@@ -23,6 +23,7 @@
     }
   ],
   "good_to_know": [
+    "If a location is missing from [[Rack or shelf]], check whether it has a free box slot. Empty positions inside an existing box do not make room for another box.",
     "Check the physical box matches the container type's grid. The grid never changes later.",
     "Only the name can be changed later. Use Move box to relocate it.",
     "Codes are stored in capitals and never reused."
@@ -37,11 +38,11 @@
       "items": [
         {
           "label": "Rack or shelf",
-          "description": "Create only. Required; active nodes that offer box slots, shown with their unit and path. Preselected when opened from a node page."
+          "description": "Create only. Choose an active location with a free box slot in an active unit. Each choice shows its unit and path. Opening the form from an available location selects it. If that location has become unavailable, the Add box link returns you to its record with a warning."
         },
         {
           "label": "Box slot",
-          "description": "Create only. Required whole number from 1 to the node's box slots; must be free of another active box. Opened from a node page, it starts at the first free slot."
+          "description": "Create only. Enter a free slot number from 1 to the location's number of box slots. Retiring a box makes its slot available again. Opening the form from an available location selects the first free slot."
         },
         {
           "label": "Container type",
@@ -64,6 +65,8 @@
     {
       "title": "Saving",
       "paragraphs": [
+        "No locations available means every active location lacks a free box slot. Create box is unavailable. Reopen the form after a box slot becomes available.",
+        "If someone takes the last box slot before you save, choose another location and a slot there. If another slot is still free at the same location, you can change the slot number. The form keeps your other entries.",
         "Editing needs a reason (up to 2000 characters), which is kept in the history with the values before and after. Creating records the setup without asking for a reason. If the record changed since you opened the form, the save is refused with a message to reload; your entries stay on the page, but check the current values before saving again. A save with nothing changed is refused."
       ],
       "items": [
@@ -79,6 +82,7 @@
     }
   ],
   "sources": [
+    "storage/tests/test_creation_locations.py",
     "storage/urls.py",
     "storage/views.py",
     "storage/lists.py",

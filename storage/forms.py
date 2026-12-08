@@ -75,6 +75,31 @@ class CodeField(forms.CharField):
         self.widget.attrs.update({"autocapitalize": "characters", "spellcheck": "false"})
 
 
+def available_box_parents():
+    return (
+        LayoutNode.objects.filter(is_active=True, unit__is_active=True, box_slots__gt=0)
+        .annotate(used=Count("boxes", filter=Q(boxes__is_active=True)))
+        .filter(used__lt=F("box_slots"))
+        .select_related("unit")
+        .order_by("unit__code", "path")
+    )
+
+
+def available_node_parents(subtree_height=1):
+    return (
+        LayoutNode.objects.filter(
+            is_active=True,
+            unit__is_active=True,
+            child_slots__gt=0,
+            depth__lte=MAX_DEPTH - subtree_height,
+        )
+        .annotate(used=Count("children", filter=Q(children__is_active=True)))
+        .filter(used__lt=F("child_slots"))
+        .select_related("unit")
+        .order_by("unit__code", "path")
+    )
+
+
 class NodeChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, node):
         holds = (
@@ -171,9 +196,10 @@ class NodeForm(DefinitionForm):
     )
     parent = NodeChoiceField(
         label="Inside",
-        queryset=LayoutNode.objects.filter(is_active=True, child_slots__gt=0).select_related(
-            "unit"
-        ),
+        queryset=available_node_parents(),
+        error_messages={
+            "invalid_choice": "Choose an available parent or the top level of the unit."
+        },
         required=False,
         empty_label="Top level of the unit",
         help_text="A shelf holds racks; a rack, tower or canister holds shelves.",
@@ -217,11 +243,23 @@ class NodeForm(DefinitionForm):
                 self.add_error("box_slots", "Give node slots or box slots: one of them, not both.")
         return data
 
+    def retain_selected_parent(self):
+        # A missing selected option would silently display the optional top-level choice.
+        value = self["parent"].value()
+        if value:
+            parent = self.fields["parent"]
+            choices = [choice for choice in parent.choices]
+            if not any(str(pk) == str(value) for pk, _ in choices):
+                choices.append((value, "Previous location (unavailable)"))
+            parent.choices = choices
+
 
 class BoxForm(DefinitionForm):
     node = NodeChoiceField(
         label="Rack or shelf",
-        queryset=LayoutNode.objects.filter(is_active=True, box_slots__gt=0).select_related("unit"),
+        queryset=available_box_parents(),
+        help_text="Choose a location with a free box slot.",
+        error_messages={"invalid_choice": "Choose an available location with a free box slot."},
     )
     slot = forms.IntegerField(label="Box slot", min_value=1)
     container_type = forms.ModelChoiceField(
@@ -239,6 +277,15 @@ class BoxForm(DefinitionForm):
         ("Box", ["container_type", "code", "name"]),
         ("Change", ["reason"]),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "node" in self.fields:
+            node = self.fields["node"]
+            self.no_destinations = not node.queryset.exists()
+            if self.no_destinations:
+                node.empty_label = "No locations available"
+                node.help_text = "Reopen this form when a location has a free box slot."
 
 
 class ClassForm(DefinitionForm):
@@ -398,13 +445,7 @@ class MoveForm(GroupedForm, forms.Form):
         self.initial.setdefault("expected_gate_revision", gate_revision)
         choices = []
         if kind == "box":
-            for node in (
-                LayoutNode.objects.filter(is_active=True, box_slots__gt=0, unit__is_active=True)
-                .annotate(used=Count("boxes", filter=Q(boxes__is_active=True)))
-                .filter(used__lt=F("box_slots"))
-                .select_related("unit")
-                .order_by("unit__code", "path")
-            ):
+            for node in available_box_parents():
                 free = node.box_slots - node.used
                 choices.append(
                     (
@@ -433,18 +474,9 @@ class MoveForm(GroupedForm, forms.Form):
                 parent for parent, children in CHILD_KINDS.items() if obj.kind in children
             ]
             for node in (
-                LayoutNode.objects.filter(
-                    is_active=True,
-                    unit__is_active=True,
-                    kind__in=parent_kinds,
-                    depth__lte=MAX_DEPTH - subtree_height,
-                    child_slots__gt=0,
-                )
+                available_node_parents(subtree_height)
+                .filter(kind__in=parent_kinds)
                 .exclude(Q(pk=obj.pk) | descendants)
-                .annotate(used=Count("children", filter=Q(children__is_active=True)))
-                .filter(used__lt=F("child_slots"))
-                .select_related("unit")
-                .order_by("unit__code", "path")
             ):
                 free = node.child_slots - node.used
                 choices.append(
