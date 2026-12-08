@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-07)
+## December 2026 (2026-12-02 to 2026-12-08)
 
 ### Medium impact
 
@@ -119,6 +119,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Choose a location with room for a new box, rack or shelf (2026-12-08, Storage)
+
+  When you add a box, rack or shelf, the location list shows parents with a free slot. For a rack or shelf, you can choose the top level of a unit or a parent with room for another level.
 
 - **Fixed:** Accept the exact lower limit for storage unit temperatures (2026-12-07, Storage units)
 

@@ -39,7 +39,7 @@
     </tbody></table></div>
 {% endpanel %}
 {% else %}
-{% panel title="Node slots" heading_id="node-slots" table=True class="mb-3" %}{% fill count %}{{ node.child_count }} of {{ node.child_slots }} used{% endfill %}{% fill actions %}{% if can_manage and node.is_active and node.child_count < node.child_slots %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:node-create' %}?parent={{ node.pk }}">{% icon name="plus-lg" %}Add {% if node.kind == "shelf" %}rack{% else %}shelf{% endif %}</a>{% endif %}{% endfill %}
+{% panel title="Node slots" heading_id="node-slots" table=True class="mb-3" %}{% fill count %}{{ node.child_count }} of {{ node.child_slots }} used{% endfill %}{% fill actions %}{% if can_manage and can_add_child %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:node-create' %}?parent={{ node.pk }}">{% icon name="plus-lg" %}Add {% if node.kind == "shelf" %}rack{% else %}shelf{% endif %}</a>{% endif %}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col" class="text-end">Slot</th><th scope="col">Holds</th><th scope="col">Kind</th><th scope="col" class="text-end">Positions</th><th scope="col" class="text-end">Occupied</th><th scope="col" class="text-end">Free</th></tr></thead>
     <tbody>{% for slot, child in slots %}

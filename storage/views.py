@@ -40,6 +40,7 @@ from .forms import (
     apply_errors,
 )
 from .models import (
+    MAX_DEPTH,
     Box,
     ContainerType,
     LayoutNode,
@@ -640,6 +641,9 @@ def node_detail(request, pk):
             "page_title": node.code,
             "node": node,
             "chain": chain,
+            "can_add_child": node.is_active
+            and node.depth < MAX_DEPTH
+            and len(children) < node.child_slots,
             "slots": _slots(node.child_slots, children) if node.child_slots else [],
             "box_slots": _slots(node.box_slots, node_boxes) if node.box_slots else [],
             "status_label": label,
@@ -657,20 +661,20 @@ def node_detail(request, pk):
 @require_http_methods(["GET", "POST"])
 def node_edit(request, pk=None):
     node = get_object_or_404(LayoutNode, pk=pk) if pk else None
-    initial = {}
-    if not node:
-        parent = None
-        if _uuid(request.GET.get("parent")):
-            parent = LayoutNode.objects.filter(pk=request.GET["parent"]).first()
-        if parent:
-            initial = {
-                "parent": parent.pk,
-                "unit": parent.unit_id,
-                "kind": sorted(services.CHILD_KINDS[parent.kind])[0],
-            }
+    form = NodeForm(request.POST or None, instance=node)
+    if not node and request.method == "GET":
+        if "parent" in request.GET:
+            parent, available = _creation_parent(request.GET["parent"], form.fields["parent"])
+            if not available:
+                messages.warning(request, "This location cannot hold another rack or shelf.")
+                return redirect("storage:node-detail", pk=parent.pk)
+            form.initial.update(
+                parent=parent.pk,
+                unit=parent.unit_id,
+                kind=sorted(services.CHILD_KINDS[parent.kind])[0],
+            )
         elif _uuid(request.GET.get("unit")):
-            initial = {"unit": request.GET["unit"]}
-    form = NodeForm(request.POST or None, instance=node, initial=initial or None)
+            form.initial["unit"] = request.GET["unit"]
     if request.method == "POST" and form.is_valid():
         if node:
             done = _edit(
@@ -704,6 +708,8 @@ def node_edit(request, pk=None):
                     request, f"Created {created.get_kind_display().lower()} {created.code}."
                 )
                 return redirect("storage:node-detail", pk=created.pk)
+    if not node:
+        form.retain_selected_parent()
     back = reverse("storage:node-detail", args=[node.pk]) if node else reverse("storage:node-list")
     title = f"Edit {node.code}" if node else "New rack or shelf"
     return form_page(
@@ -723,6 +729,13 @@ def _uuid(value):
     except TypeError, ValueError:
         return False
     return True
+
+
+def _creation_parent(value, field):
+    if not _uuid(value):
+        raise Http404
+    parent = get_object_or_404(LayoutNode, pk=value)
+    return parent, field.queryset.filter(pk=parent.pk).exists()
 
 
 # --- boxes ----------------------------------------------------------------------------------
@@ -777,14 +790,15 @@ def box_detail(request, pk):
 @require_http_methods(["GET", "POST"])
 def box_edit(request, pk=None):
     box = get_object_or_404(Box, pk=pk) if pk else None
-    initial = {}
-    if not box and _uuid(request.GET.get("node")):
-        node = LayoutNode.objects.filter(pk=request.GET["node"], box_slots__gt=0).first()
-        if node:
-            used = set(Box.objects.filter(node=node, is_active=True).values_list("slot", flat=True))
-            free = next((s for s in range(1, node.box_slots + 1) if s not in used), None)
-            initial = {"node": node.pk, "slot": free}
-    form = BoxForm(request.POST or None, instance=box, initial=initial or None)
+    form = BoxForm(request.POST or None, instance=box)
+    if not box and request.method == "GET" and "node" in request.GET:
+        node, available = _creation_parent(request.GET["node"], form.fields["node"])
+        if not available:
+            messages.warning(request, "This location has no available box slot.")
+            return redirect("storage:node-detail", pk=node.pk)
+        used = set(Box.objects.filter(node=node, is_active=True).values_list("slot", flat=True))
+        free = next((s for s in range(1, node.box_slots + 1) if s not in used), None)
+        form.initial.update(node=node.pk, slot=free)
     if request.method == "POST" and form.is_valid():
         if box:
             done = _edit(
