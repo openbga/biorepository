@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "Only active racks and shelves are listed until you change [[Status]].",
+    "Opening the list from a storage unit includes its active and retired locations. Use [[Status]] to narrow the list.",
     "Counts include everything inside the node.",
     "Read [[Location]] from left to right, from the top of the unit to the location listed in the row."
   ],

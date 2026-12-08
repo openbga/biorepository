@@ -18,7 +18,8 @@
       "title": "Locate a box in the unit",
       "steps": [
         "Find the box code in [[Boxes]]. Follow [[Rack or shelf]] from the first code to the last to trace its location.",
-        "Select the path to open the rack or shelf holding that box."
+        "Select the path to open the rack or shelf holding that box.",
+        "For a retired box or one beyond the first 100, select [[Boxes in this unit]] and search by code or name."
       ]
     },
     {
@@ -45,7 +46,7 @@
     "The code is fixed and never reused, even after retirement.",
     "Retirement is permanent. The record and its history are kept.",
     "Nominal temperature is a set point, not a measurement. It never blocks storing an item.",
-    "Retired boxes are not listed here. Find them in the Boxes list.",
+    "The box count covers active boxes. [[Boxes in this unit]] also includes retired boxes.",
     "Open [[History]] and use [[Next page]] if you need to see older changes."
   ],
   "sections": [
@@ -103,9 +104,13 @@
     {
       "title": "Racks and shelves",
       "paragraphs": [
-        "Every rack, tower, shelf and canister in the unit, including retired ones, ordered by path."
+        "The count includes every rack, tower, shelf and canister in this unit. The table shows the first 100 by path, including retired locations."
       ],
       "items": [
+        {
+          "label": "Racks and shelves in this unit",
+          "description": "Open the full register for this unit with Active and retired selected. Search, filter or export the matching locations there."
+        },
         {
           "label": "Location",
           "description": "The full path within the unit, from the top-level rack, tower, shelf or canister to this row. A top-level location shows just its own code."
@@ -131,9 +136,13 @@
     {
       "title": "Boxes",
       "paragraphs": [
-        "Active boxes in the unit only, by rack path then slot. Retired boxes are not listed; find them through the Boxes list with status Active and retired."
+        "The count includes all active boxes in this unit. The table shows the first 100 active boxes by rack or shelf path, then slot."
       ],
       "items": [
+        {
+          "label": "Boxes in this unit",
+          "description": "Open the full register of active and retired boxes in this unit. Use Status to narrow the list or Export CSV to download the matching boxes."
+        },
         {
           "label": "Rack or shelf",
           "description": "The full path within the unit to the rack or shelf holding the box. Select the path to open that location."

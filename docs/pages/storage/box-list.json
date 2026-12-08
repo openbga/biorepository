@@ -29,7 +29,7 @@
     }
   ],
   "good_to_know": [
-    "Only active boxes are listed until you change [[Status]].",
+    "The list opens with active boxes by default. Links from a storage unit or rack or shelf include retired boxes too.",
     "Sort by [[Container type]] to group boxes by grid code and order their versions numerically.",
     "Retired boxes offer no free capacity."
   ],

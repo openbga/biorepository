@@ -120,7 +120,9 @@ Acceptance outcomes:
    box retains its grid and recorded block reasons. Every position is shown as unavailable.
    The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
    Free positions show the path to the rack or shelf holding each box. These paths match the
-   CSV exports. The storage unit record shows the same paths for its racks, shelves and boxes.
+   CSV exports. The storage unit record shows these paths for the first 100 racks and shelves
+   and the first 100 active boxes, alongside the full counts. From either panel, staff can open
+   the unit’s complete register, including retired records, and search or export it.
    Selecting a box’s rack or shelf path opens its current holding location. From an active or
    retired rack or shelf, staff can list and export active and retired boxes recorded there or
    in its descendants. Sorting Boxes by
