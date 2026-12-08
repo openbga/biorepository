@@ -14,6 +14,12 @@
       ]
     },
     {
+      "title": "Find units created from this layout",
+      "steps": [
+        "If a unit was created from this layout, select [[All units from this version]] to search the full list, including retired units."
+      ]
+    },
+    {
       "title": "Change the layout",
       "steps": [
         "Select [[New version]] once a unit has been created from this one, or [[Edit]] before that."
@@ -86,7 +92,13 @@
     {
       "title": "Units created from this version",
       "paragraphs": [
-        "Units applied from this version, with room and status."
+        "The preview shows up to 100 active and retired units in code order, with each unit’s room and status. First 100 shown means there are more units in the register."
+      ],
+      "items": [
+        {
+          "label": "All units from this version",
+          "description": "Opens Storage units with this template version and both statuses selected. The link appears once a unit has been created from the version."
+        }
       ]
     },
     {

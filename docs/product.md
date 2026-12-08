@@ -110,7 +110,10 @@ Acceptance outcomes:
    change history for sites, rooms, units, racks and shelves, boxes, storage classes, container
    types and templates. The first History page shows the latest changes. Each page lists up to
    50 entries in chronological order. Staff can follow older pages without losing their place
-   in Moves on a box or rack record.
+   in Moves on a box or rack record. Staff can open a register of all boxes using a particular
+   container type version, including retired boxes that still fix the grid. A template version
+   previews the first 100 units by code and links to the full register of active and retired
+   units created from that version. CSV exports respect the selected version and status.
 2. Occupancy is visible per unit, rack and box. From a storage list or a location record, staff
    can select a positive Free count to see available positions in that room, unit, rack, shelf or
    box. Selecting a position opens its cell in the box grid. A retired

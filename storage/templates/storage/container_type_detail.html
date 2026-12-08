@@ -6,6 +6,7 @@
 {% block page_actions %}{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'storage:container-type-create' %}?from={{ obj.pk }}">New version</a><a class="btn btn-outline-secondary" href="{% url 'storage:container-type-edit' obj.pk %}">Edit</a>{% endif %}{% endblock %}
 {% block content %}
 {% panel title="Container type" heading_id="grid-facts" class="mb-3" %}
+{% fill actions %}{% if used %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-list' %}?container_type={{ obj.pk }}&amp;status=all">All boxes using this version</a>{% endif %}{% endfill %}
 <dl class="vr-facts">
     {% fact label="Code and version" class="vr-id" %}{{ obj.code }} v{{ obj.version }}{% endfact %}
     {% fact label="Name" %}{{ obj.name }}{% endfact %}

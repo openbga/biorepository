@@ -22,7 +22,9 @@
       <tr><th scope="row" class="vr-id">{{ node.suffix }}</th><td>{{ node.kind|capfirst }}</td><td class="text-end vr-id">{{ depth|add:1 }}</td><td class="text-end vr-id">{{ node.slot }}</td><td>{% if node.box_slots %}{{ node.box_slots }} box slots{% else %}{{ node.child_slots }} node slots{% endif %}</td><td class="vr-id">{% for b in boxes %}{{ b.suffix }} (slot {{ b.slot }}, {{ b.container_type.code }} v{{ b.container_type.version }}){% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}</td></tr>
     {% endfor %}</tbody></table></div>
 {% endpanel %}
-{% panel title="Units created from this version" heading_id="tpl-units" table=True class="mb-3" %}{% fill count %}{{ units|length }}{% endfill %}
+{% panel title="Units created from this version" heading_id="tpl-units" table=True class="mb-3" %}
+{% fill count %}{% if has_more_units %}First {{ units|length }} shown{% else %}{{ units|length }}{% endif %}{% endfill %}
+{% fill actions %}{% if units %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:unit-list' %}?template={{ obj.pk }}&amp;status=all">All units from this version</a>{% endif %}{% endfill %}
 {% if units %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Room</th><th scope="col">Status</th></tr></thead>
