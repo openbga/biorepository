@@ -789,9 +789,106 @@ def test_viewer_opens_box_register_and_csv_for_active_and_retired_locations(clie
     active_only = client.get(reverse("storage:box-list"), {"node": tree.shelf1.pk})
     assert active_only.context["filter_form"].is_valid()
     assert not active_only.context["page_obj"].paginator.count
-    free = client.get(reverse("storage:free-position-list"), {"node": tree.shelf1.pk})
-    assert "node" in free.context["filter_form"].errors
+    for picker, code in (
+        ("active-storage-nodes", tree.shelf1.code),
+        ("active-storage-boxes", tree.box.code),
+    ):
+        options = client.get(reverse("lookup", args=[picker]), {"q": code})
+        assert options.json()["results"] == []
+    free = client.get(
+        reverse("storage:free-position-list"), {"node": tree.shelf1.pk, "box": tree.box.pk}
+    )
+    assert set(free.context["filter_form"].errors) == {"node", "box"}
     assert free.context["export_url"] is None
+
+
+def test_free_position_location_pickers_search_the_path_and_keep_selected_codes(
+    client, tree, people
+):
+    box = services.create_box(
+        actor=people["manager"],
+        node_id=tree.shelf1.pk,
+        code="BOX-002",
+        name="Example reserve",
+        slot=2,
+        container_type_id=tree.grid.pk,
+    )
+    client.force_login(people["viewer"])
+    url = reverse("storage:free-position-list")
+    initial = client.get(url).content.decode()
+    filtered = client.get(url, {"node": tree.shelf1.pk, "box": box.pk})
+    for field, picker, term, record in (
+        ("node", "active-storage-nodes", "shelf vp-01 t-01/t-01-s1", tree.shelf1),
+        ("box", "active-storage-boxes", "reserve vp-01 t-01/t-01-s1", box),
+    ):
+        lookup = reverse("lookup", args=[picker])
+        results = client.get(lookup, {"q": term}).json()
+        assert results == {
+            "results": [{"value": str(record.pk), "text": record.code}],
+            "more": False,
+        }
+        pattern = rf'<select\b[^>]*\bname="{field}"[^>]*>.*?</select>'
+        blank = re.search(pattern, initial, re.S)[0]
+        selected = re.search(pattern, filtered.content.decode(), re.S)[0]
+        assert f'data-vr-lookup="{lookup}"' in blank
+        assert blank.count("<option") == 1
+        assert selected.count("<option") == 2
+        assert re.search(
+            rf'<option value="{record.pk}" selected[^>]*>{record.code}</option>', selected
+        )
+
+    assert filtered.context["page_obj"].paginator.count == 81
+    export = client.get(filtered.context["export_url"])
+    rows = list(csv.DictReader(io.StringIO(export.content.decode(), newline="")))
+    assert [(row["Box"], row["Position"]) for row in rows] == [
+        (box.code, label)
+        for label in box.positions.order_by("ordinal").values_list("label", flat=True)
+    ]
+
+
+def test_free_position_lookups_distinguish_siblings_at_the_end_of_a_long_path(client, tree, people):
+    manager = people["manager"]
+    parent = None
+    for depth, kind in enumerate(("rack", "shelf", "rack"), start=1):
+        parent = services.create_node(
+            actor=manager,
+            unit_id=tree.unit.pk,
+            parent_id=parent.pk if parent else None,
+            kind=kind,
+            code=f"EXAMPLE-NORTH-ARCHIVE-STORAGE-LEVEL-{depth}",
+            name=f"Level {depth}",
+            slot=2,
+            child_slots=2,
+            box_slots=0,
+        )
+    locations = []
+    for slot in (1, 2):
+        shelf = services.create_node(
+            actor=manager,
+            unit_id=tree.unit.pk,
+            parent_id=parent.pk,
+            kind="shelf",
+            code=f"EXAMPLE-SHELF-{slot}",
+            name=f"Shelf {slot}",
+            slot=slot,
+            child_slots=0,
+            box_slots=1,
+        )
+        box = services.create_box(
+            actor=manager,
+            node_id=shelf.pk,
+            code=f"EXAMPLE-BOX-{slot}",
+            name=f"Box {slot}",
+            slot=1,
+            container_type_id=tree.grid.pk,
+        )
+        locations.append((shelf, box))
+    client.force_login(people["viewer"])
+    assert len(parent.path) > 100
+    for shelf, box in locations:
+        for lookup, expected in (("active-storage-nodes", shelf), ("active-storage-boxes", box)):
+            result = client.get(reverse("lookup", args=[lookup]), {"q": shelf.path}).json()
+            assert result["results"] == [{"value": str(expected.pk), "text": expected.code}]
 
 
 def test_box_register_links_the_complete_rack_or_shelf_path(client, tree, people):

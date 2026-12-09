@@ -86,6 +86,10 @@ Intentional divergences from Environmental LIMS (keep this list current):
   Environmental LIMS gave release authority to the `approver` group.
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.
+- The shared remote select in `core/lookups.py` registers biorepository choices for coded
+  participants, storage locations and inventory audits. The Free positions lookups accept the
+  full length of a four-level rack path. In `static/js/controls.js`, a typed remote search
+  shows the records returned for that query while preserving the submitted selection.
 - `core/security_headers.py` has no PDF-preview framing exception (Environmental LIMS reporting).
 - The `action_label` history filter is `core/templatetags/history.py` (Environmental LIMS
   `laboratory_extras`).

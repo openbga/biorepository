@@ -116,7 +116,9 @@ Acceptance outcomes:
    units created from that version. CSV exports respect the selected version and status.
 2. Occupancy is visible per unit, rack and box. From a storage list or a location record, staff
    can select a positive Free count to see available positions in that room, unit, rack, shelf or
-   box. Selecting a position opens its cell in the box grid. A retired
+   box. On Free positions, staff can search active racks, shelves and boxes by code, name,
+   path within the unit or storage unit code. The location pickers load matches in pages.
+   Selecting a position opens its cell in the box grid. A retired
    box retains its grid and recorded block reasons. Every position is shown as unavailable.
    The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
    Free positions show the path to the rack or shelf holding each box. These paths match the
