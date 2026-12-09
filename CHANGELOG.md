@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-08)
+## December 2026 (2026-12-02 to 2026-12-09)
 
 ### Medium impact
+
+- **Added:** Read blocked position reasons on a box (2026-12-09, Boxes)
+
+  Select the Blocked count on an active box to see which positions are out of use and why. Each position label takes you back to its well in the grid.
 
 - **Changed:** Find all racks, shelves and boxes from a storage unit (2026-12-08, Storage units)
 

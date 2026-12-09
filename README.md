@@ -32,6 +32,8 @@ compliance or accreditation.
   Open a container type version to find every box using its grid, or a template version to find
   every unit created from its layout. Both registers include retired records when opened this way.
   The Boxes register sorts container types by code and numeric version.
+  On an active box, select the **Blocked** count to see each affected position and the recorded
+  reason. Select a position label in the list to locate its well in the grid.
   Retired boxes keep their position labels and show every position as unavailable.
   Staff can search or block positions and move boxes and racks with their contents in one
   recorded event. When moving a container or correcting its location, staff choose from locations
