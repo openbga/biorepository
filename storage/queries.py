@@ -9,7 +9,8 @@ from datetime import datetime
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Subquery, Value
+from django.db.models.functions import Concat
 from django.utils import timezone
 
 from accounts.roles import require_role
@@ -62,6 +63,15 @@ def _bounded(offset, limit):
         raise ValidationError(f"Limit must be from 1 to {MAX_PAGE}.", code="invalid")
 
 
+def within_node(node_field, node):
+    """Match a location and its descendants at the time the rows are read."""
+    # The selected node or one of its parents can move after the form validates.
+    path = LayoutNode.objects.filter(pk=node.pk).order_by().values("path")
+    return Q(**{node_field: node.pk}) | Q(
+        **{f"{node_field}__path__startswith": Concat(Subquery(path), Value("/"))}
+    )
+
+
 def scope_positions(kind, object_id):
     """Positions in active boxes within a unit, node (and everything under it) or box.
 
@@ -73,7 +83,7 @@ def scope_positions(kind, object_id):
         scope = Q(box__node__unit=unit)
     elif kind == "node":
         node = LayoutNode.objects.get(pk=object_id)
-        scope = Q(box__node=node) | Q(box__node__path__startswith=node.path + "/")
+        scope = within_node("box__node", node)
     elif kind == "box":
         box = Box.objects.get(pk=object_id)
         scope = Q(box=box)
@@ -171,9 +181,7 @@ def occupants(*, actor, kind, object_id):
         scope = Q(position__box__node__unit_id=object_id)
     elif kind == "node":
         node = LayoutNode.objects.get(pk=object_id)
-        scope = Q(position__box__node=node) | Q(
-            position__box__node__path__startswith=node.path + "/"
-        )
+        scope = within_node("position__box__node", node)
     elif kind == "box":
         Box.objects.get(pk=object_id)
         scope = Q(position__box_id=object_id)

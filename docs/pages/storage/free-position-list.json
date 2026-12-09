@@ -25,6 +25,7 @@
   ],
   "good_to_know": [
     "Nothing is reserved. A position is taken only when an item is stored in it.",
+    "If the selected rack moves, refresh the list or select [[Export CSV]] to find its free positions at the new path. Any unit or room filter still applies.",
     "The order is fixed so boxes fill in sequence. Columns cannot be sorted.",
     "Retired boxes and structure are never included."
   ],
@@ -44,7 +45,7 @@
         },
         {
           "label": "Rack or shelf",
-          "description": "Search active locations by code, name, path within the unit or storage unit code. Select a location to include boxes there and in its nested locations."
+          "description": "Search active locations by code, name, path within the unit or storage unit code. Select a location to include boxes there and in its nested locations. The list and CSV use the rack or shelf’s path when they read the free positions."
         },
         {
           "label": "Box",
@@ -125,6 +126,7 @@
     "storage/templates/storage/_path.html",
     "storage/templatetags/storage_labels.py",
     "templates/includes/list_results.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "storage/tests/test_concurrency.py"
   ]
 }

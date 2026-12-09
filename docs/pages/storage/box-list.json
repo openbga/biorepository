@@ -30,6 +30,7 @@
   ],
   "good_to_know": [
     "The list opens with active boxes by default. Links from a storage unit or rack or shelf include retired boxes too.",
+    "If the selected rack moves, refresh the list or select [[Export CSV]] to see the boxes at its current path. Any unit or room filter still applies.",
     "Sort by [[Container type]] to group boxes by grid code and order their versions numerically.",
     "Retired boxes offer no free capacity."
   ],
@@ -48,7 +49,7 @@
         },
         {
           "label": "Rack or shelf",
-          "description": "Include boxes recorded directly in this location or anywhere beneath it. Search by location code, location name or unit code. Retired choices are marked (retired). Boxes in this location on a location record selects it and sets Status to Active and retired."
+          "description": "Include boxes recorded directly in this location or anywhere beneath it. The list and CSV use the rack or shelf’s path when they read the boxes. Search by location code, location name or unit code. Retired choices are marked (retired). Boxes in this location on a location record selects it and sets Status to Active and retired."
         },
         {
           "label": "Free positions",
@@ -151,6 +152,7 @@
     "storage/templates/storage/_free_count.html",
     "storage/templates/storage/_list_actions.html",
     "templates/includes/list_results.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "storage/tests/test_concurrency.py"
   ]
 }

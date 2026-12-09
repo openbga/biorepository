@@ -34,7 +34,7 @@ from .models import (
     StorageTemplate,
     StorageUnit,
 )
-from .queries import FREE_ORDER
+from .queries import FREE_ORDER, within_node
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
 ACTIVE_POSITIONS = Q(
@@ -342,15 +342,11 @@ def refine_nodes(queryset, cleaned):
     return _free_filter(_status_filter(queryset, cleaned), cleaned)
 
 
-def _within_node(prefix, node):
-    return Q(**{f"{prefix}node": node}) | Q(**{f"{prefix}node__path__startswith": node.path + "/"})
-
-
 def refine_boxes(queryset, cleaned):
     if cleaned.get("unit"):
         queryset = queryset.filter(node__unit=cleaned["unit"])
     if cleaned.get("node"):
-        queryset = queryset.filter(_within_node("", cleaned["node"]))
+        queryset = queryset.filter(within_node("node", cleaned["node"]))
     if cleaned.get("container_type"):
         queryset = queryset.filter(container_type=cleaned["container_type"])
     if cleaned.get("site"):
@@ -364,7 +360,7 @@ def refine_free(queryset, cleaned):
     if cleaned.get("unit"):
         queryset = queryset.filter(box__node__unit=cleaned["unit"])
     if cleaned.get("node"):
-        queryset = queryset.filter(_within_node("box__", cleaned["node"]))
+        queryset = queryset.filter(within_node("box__node", cleaned["node"]))
     if cleaned.get("box"):
         queryset = queryset.filter(box=cleaned["box"])
     if cleaned.get("container_type"):

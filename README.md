@@ -22,7 +22,9 @@ compliance or accreditation.
   unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal
   places, including the lower limit of −273.15 °C. Select a Free count in a storage list or on a location record to open
   the available positions there. In **Free positions**, find a rack, shelf or box by its code,
-  name, rack path or storage unit code. Open a storage class to find all its active and retired units.
+  name, rack path or storage unit code. In **Boxes** and **Free positions**, a rack or shelf filter follows that
+  location and its contents if the rack moves during a search or CSV download.
+  Open a storage class to find all its active and retired units.
   The storage unit record and the Racks and shelves, Boxes and Free positions registers show full
   rack or shelf paths within the unit. Select a box’s holding path to open that rack or shelf.
   Choose **Boxes in this location** on the rack or shelf to find active and retired boxes there and below it.

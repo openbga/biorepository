@@ -74,7 +74,7 @@
     {
       "title": "Rules",
       "paragraphs": [
-        "The page states the current location and how many stored items will move with the container. Positions and their labels do not change. The move, its checks and its audit entries are saved together; one recorded move lists each item carried.",
+        "The page states the current location and how many stored items will move with the container. The count includes items in boxes throughout the selected rack or shelf, even if its parent moves while the form opens. Positions and their labels do not change. The move, its checks and its audit entries are saved together; one recorded move lists each item carried.",
         "If Moved at is too early, the field error shows the earliest allowed time in the repository time zone, including seconds, any fractional seconds and the UTC offset. Check the move time against the source record.",
         "If storage changes after you open the form, review the current location and item count before retrying. If the selected destination has filled, choose another destination and check its slot number. The form keeps your move time and reason.",
         "A move is a location update, not a record of time out of storage; use check-out for material that leaves storage. Recorded moves are never edited or deleted; a wrong move is corrected by a new one."
