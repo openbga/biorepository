@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Choose Specimens in this location on a rack or shelf to see what is stored in its boxes, including boxes in nested locations. The same filter is available under More filters on Specimens and carries through to Export CSV.
 
+- **Fixed:** Keep nested boxes and free positions in results when a rack moves (2026-12-09, Boxes)
+
+  If a rack or shelf moved during a search or CSV download, its nested boxes and free positions could disappear from the results. Both registers now follow the selected location and show the path where each row matched.
+
 - **Added:** Read blocked position reasons on a box (2026-12-09, Boxes)
 
   Select the Blocked count on an active box to see which positions are out of use and why. Each position label takes you back to its well in the grid.

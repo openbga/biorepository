@@ -9,6 +9,7 @@ import csv
 import io
 import threading
 import time
+from contextlib import contextmanager
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -16,10 +17,11 @@ from django.db import connection
 from django.urls import reverse
 
 from core.models import AuditEvent
-from storage import services
+from storage import queries, services
 from storage.models import Box, MoveEvent, Occupancy, Position, Site, StorageGate
 
 from .conftest import ago, gate_revision, new_item, place
+from .test_moves import move
 from .test_occupancy import cell
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -221,3 +223,133 @@ def test_storage_export_uses_the_downloaded_rows_for_the_limit_and_audit(
         rows = list(csv.reader(io.StringIO(response.content.decode())))[1:]
         assert [row[0] for row in rows] == ["EXAMPLE-A", "EXAMPLE-B"]
         assert audits.get().after["rows"] == len(rows)
+
+
+@pytest.fixture
+def moving_subtree(tree, people):
+    manager = people["manager"]
+
+    def add_node(code, kind, parent, slot, *, child_slots=0, box_slots=0):
+        return services.create_node(
+            actor=manager,
+            unit_id=tree.unit.pk,
+            parent_id=parent.pk,
+            code=code,
+            name=code,
+            kind=kind,
+            slot=slot,
+            child_slots=child_slots,
+            box_slots=box_slots,
+        )
+
+    ancestor = add_node("SYN-SHELF", "shelf", tree.tower, 3, child_slots=2)
+    selected = add_node("SYN-RACK", "rack", ancestor, 1, child_slots=1)
+    sibling = add_node("SYN-RACK-2", "rack", ancestor, 2, box_slots=1)
+    move(manager, tree.shelf1, selected, 1, ago(45))
+    sibling_box = services.create_box(
+        actor=manager,
+        node_id=sibling.pk,
+        code="BOX-NEIGHBOR",
+        name="Neighbor box",
+        slot=1,
+        container_type_id=tree.grid.pk,
+    )
+    item = new_item(manager)
+    place(manager, item, cell(tree.box, "A1"))
+    place(manager, new_item(manager), cell(sibling_box, "A1"))
+
+    @contextmanager
+    def commit_before_reading(model):
+        outcomes = {}
+
+        def move_before_selection(execute, sql, params, many, context):
+            # The location ID has been validated. Commit the ancestor's move just before
+            # PostgreSQL reads the matching rows (or counts them for pagination).
+            if f'FROM "{model._meta.db_table}"' in sql and not outcomes:
+                worker = run(
+                    "writer",
+                    lambda: move(manager, ancestor, tree.other_unit, 2, target_kind="unit"),
+                    outcomes,
+                    {},
+                )
+                worker.join(15)
+                assert isinstance(outcomes.get("writer"), MoveEvent), outcomes
+            return execute(sql, params, many, context)
+
+        with connection.execute_wrapper(move_before_selection):
+            yield
+        assert "writer" in outcomes
+
+    path = f"{ancestor.code}/{selected.code}/{tree.shelf1.code}"
+    return selected, item, path, commit_before_reading
+
+
+@pytest.mark.parametrize(
+    ("kind", "view", "model"),
+    [("box", "box-list", Box), ("position", "free-position-list", Position)],
+    ids=["boxes", "free-positions"],
+)
+@pytest.mark.parametrize("download", [False, True], ids=["list", "csv"])
+def test_subtree_register_follows_ancestor_move(
+    client, tree, people, moving_subtree, kind, view, model, download
+):
+    selected, _, expected_path, commit_before_reading = moving_subtree
+    client.force_login(people["viewer"])
+    filters = {"node": str(selected.pk), "unit": str(tree.other_unit.pk)}
+    labels = [""]
+    if kind == "position":
+        labels = list(
+            tree.box.positions.exclude(label="A1")
+            .order_by("ordinal")
+            .values_list("label", flat=True)
+        )
+    expected_rows = [
+        (tree.box.code, label, tree.other_unit.code, expected_path) for label in labels
+    ]
+
+    if download:
+        url = reverse("storage:export", args=[kind])
+        with commit_before_reading(model):
+            response = client.get(url, filters)
+        assert response.status_code == 200
+        rows = csv.DictReader(io.StringIO(response.content.decode(), newline=""))
+        code_column = "Code" if kind == "box" else "Box"
+        assert [
+            (row[code_column], row.get("Position", ""), row["Storage unit"], row["Rack or shelf"])
+            for row in rows
+        ] == expected_rows
+        audit = AuditEvent.objects.get(action="storage.exported", object_id=kind)
+        assert audit.actor == people["viewer"]
+        assert audit.after["filters"] == filters and audit.after["rows"] == len(expected_rows)
+    else:
+        url = reverse(f"storage:{view}")
+        with commit_before_reading(model):
+            response = client.get(url, filters)
+        assert response.status_code == 200 and response.context["filter_form"].is_valid()
+        page = response.context["page_obj"]
+        assert page.paginator.count == len(expected_rows)
+        actual = []
+        for row in page:
+            box, label = (row, "") if kind == "box" else (row.box, row.label)
+            actual.append((box.code, label, box.node.unit.code, box.node.path))
+        assert actual == expected_rows[: page.paginator.per_page]
+        old_unit = client.get(url, {**filters, "unit": tree.unit.pk})
+        assert old_unit.context["page_obj"].paginator.count == 0
+
+
+@pytest.mark.parametrize("model", [Position, Occupancy], ids=["capacity", "occupants"])
+def test_node_reads_follow_ancestor_move(tree, people, moving_subtree, model):
+    selected, item, path, commit_before_reading = moving_subtree
+    scope = {"actor": people["viewer"], "kind": "node", "object_id": selected.pk}
+    with commit_before_reading(model):
+        if model is Position:
+            result = queries.capacity(**scope)
+        else:
+            result = queries.occupants(**scope)
+
+    if model is Position:
+        assert result == queries.Capacity(installed=81, blocked=0, usable=81, occupied=1, free=80)
+    else:
+        assert [occupant.occupancy_id for occupant in result] == [item.pk]
+        codes = [tree.other_unit.code, *path.split("/"), tree.box.code, "A1"]
+        assert result[0].path["display"] == " / ".join(codes)
