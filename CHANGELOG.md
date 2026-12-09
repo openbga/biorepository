@@ -26,6 +26,10 @@ The same list is shown in the application under What's new.
 
   Specimen and temperature-reading imports now flag timestamps with more than six fractional digits. The validation result identifies the row and column to check before you can register specimens or record readings from the file.
 
+- **Fixed:** Keep the exact measurement time when correcting a reading (2026-12-08, Temperature readings)
+
+  Correcting a temperature reading’s note or value now preserves its exact measurement time, including for readings imported from CSV. On Record reading and Correct reading, you can enter up to six fractional digits and include a UTC offset to distinguish readings taken during a repeated hour.
+
 - **Fixed:** Choose a storage destination that fits (2026-12-07, Racks and shelves)
 
   When you move a box or rack, or correct its location, Move to lists destinations with a free slot that can hold the container and everything inside it. You can choose the current location when another slot is free.

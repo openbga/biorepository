@@ -99,7 +99,8 @@ compliance or accreditation.
   identifies the row and the whole file stays uncommitted. A committed file links to its
   current readings, including corrections, for review or CSV export. The preview, readings list,
   equipment record and excursion show measurement times with fractional seconds and the UTC
-  offset. The readings CSV includes the exact measurement time in UTC.
+  offset. Staff can enter a reading at that precision and correct other details without changing
+  its measurement time. The readings CSV includes the exact measurement time in UTC.
   If an equipment, inventory audit, deviation or training CSV exceeds 10,000 rows at download
   time, staff return to its register with their filters and sort order so they can narrow the selection. The limits,
   low levels and due dates are the repository's own: the product sets none, and it does not

@@ -24,6 +24,7 @@
   ],
   "good_to_know": [
     "The limits set on the equipment now are saved with the reading.",
+    "If the local clock showed the same time twice, include the UTC offset from the measurement.",
     "Vapor-phase temperature varies with height, so the probe position matters.",
     "Temperatures keep up to two decimals, exactly as typed."
   ],
@@ -32,7 +33,7 @@
       "title": "Who can use it and when",
       "paragraphs": [
         "Technicians, managers and administrators. Viewers are refused. Equipment that is retired, and temperature monitors, are not offered: record the reading against the tank or freezer the monitor watches and name the monitor in the Monitor field. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
-        "Times are repository local time, to the second, and cannot be in the future."
+        "The measurement time must be in the past or present."
       ]
     },
     {
@@ -44,7 +45,7 @@
         },
         {
           "label": "Read at",
-          "description": "Required. When the temperature was read; defaults to now."
+          "description": "Required. Defaults to the time you opened the form. Enter the date and time in the repository time zone or include a UTC offset. Seconds are optional and can have up to six fractional digits. For a repeated local hour, enter the source offset, for example 2026-11-01T01:30:00.123456-04:00. If the clock skipped the time you entered, check the source time and offset."
         },
         {
           "label": "Temperature",
@@ -77,6 +78,8 @@
     "accounts/roles.py",
     "equipment/action_views.py",
     "equipment/forms.py",
+    "core/form_fields.py",
+    "core/timezones.py",
     "equipment/services.py",
     "equipment/templates/equipment/form.html"
   ]

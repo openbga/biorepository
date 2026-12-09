@@ -236,7 +236,11 @@ Acceptance outcomes:
     equipment record and excursion show measurement times in the repository time zone with
     seconds, any fractional seconds and the UTC offset. The readings CSV appends the exact UTC
     timestamp to the existing columns so staff can distinguish readings within the same second or
-    repeated hour. All staff can export the seven
+    repeated hour. When entering or correcting one reading, staff can supply the measurement
+    time to six fractional digits and include a UTC offset for a repeated local hour. Correcting
+    another field preserves the exact measurement time, including for imported readings.
+    New audit entries for manual readings and corrections retain that precision.
+    All staff can export the seven
     temperature-reading import register columns across pages for the selected file name search,
     validation state and sort.
 15. A study governs collections; consent records and withdrawals are recorded per coded participant

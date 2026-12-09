@@ -6,6 +6,26 @@ from django.utils import timezone
 from .timezones import format_recorded_time, resolve_repository_time
 
 
+def prepare_correction_times(form, record, names):
+    """Restore unchanged whole-second inputs from a correction form opened before rollout."""
+    format_key = form.add_prefix("time_format")
+    legacy_form = form.is_bound and format_key not in form.data
+    if legacy_form:
+        form.data = form.data.copy()
+        form.data[format_key] = form.fields["time_format"].initial
+    for name in names:
+        exact = form.fields[name].prepare_value(getattr(record, name))
+        form.initial.setdefault(name, exact)
+        if legacy_form and exact:
+            key = form.add_prefix(name)
+            old_display = exact[:19]
+            # Browsers omit the seconds from datetime-local when they are zero.
+            if form.data.get(key) == old_display or (
+                old_display.endswith(":00") and form.data.get(key) == old_display[:16]
+            ):
+                form.data[key] = exact
+
+
 class RepositoryDateTimeField(forms.RegexField):
     """A stored instant can include microseconds and a repeated local hour."""
 

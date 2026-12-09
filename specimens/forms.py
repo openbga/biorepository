@@ -12,9 +12,8 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import ROLES, has_role
-from core.form_fields import RepositoryDateTimeField
+from core.form_fields import RepositoryDateTimeField, prepare_correction_times
 from core.lookups import RemoteSelect
-from core.timezones import format_recorded_time
 from storage.models import Box, MoveEvent, Position
 from storage.queries import free_positions
 
@@ -674,24 +673,9 @@ class CorrectForm(ActionForm):
             current = getattr(specimen, f"{name}_id")
             self.fields[name].queryset = catalogue(model, current)
             self.initial.setdefault(name, current)
-        format_key = self.add_prefix("time_format")
-        legacy_form = self.is_bound and format_key not in self.data
-        if legacy_form:
-            # An open form from the previous release submits only whole local seconds.
-            self.data = self.data.copy()
-            self.data[format_key] = self.fields["time_format"].initial
-        zone = timezone.get_default_timezone()
-        for name in ("collected_at", "processing_started_at", "processing_completed_at"):
-            exact = format_recorded_time(getattr(specimen, name), zone, separator="T")
-            self.initial.setdefault(name, exact)
-            if legacy_form and exact:
-                key = self.add_prefix(name)
-                old_display = exact[:19]
-                posted = self.data.get(key)
-                if posted == old_display or (
-                    old_display.endswith(":00") and posted == old_display[:16]
-                ):
-                    self.data[key] = exact
+        prepare_correction_times(
+            self, specimen, ("collected_at", "processing_started_at", "processing_completed_at")
+        )
         if specimen.parent_id:
             for name in INHERITED:
                 self.fields[name].disabled = True
