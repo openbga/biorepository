@@ -174,7 +174,6 @@ def specimen_list(request):
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
     page_obj = _page(queryset, grid)
     rows = list(page_obj.object_list)
-    paths = queries.locations_for(actor=request.user, specimens=rows) if rows else {}
     # How long each checked-out row has been out, for its clock: one query for the page.
     out_since = {
         pk: (occurred_at, kind)
@@ -184,7 +183,6 @@ def specimen_list(request):
     }
     now = timezone.now()
     for row in rows:
-        row.path = paths.get(row.pk)
         since, kind = out_since.get(row.open_checkout_id, (None, None))
         row.out_for = queries.format_duration(now - since) if since else ""
         row.returned = kind == CustodyEvent.Kind.RETURN  # in hand after a return, as on the record

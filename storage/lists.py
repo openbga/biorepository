@@ -167,8 +167,17 @@ def _unit():
     )
 
 
-class BoxLocationChoice(forms.ModelChoiceField):
+class RackOrShelfFilter(forms.ModelChoiceField):
     label_from_instance = staticmethod(box_location_label)
+
+    def __init__(self):
+        super().__init__(
+            label="Rack or shelf",
+            queryset=LayoutNode.objects.all(),
+            required=False,
+            empty_label="Anywhere",
+            widget=RemoteSelect("box-locations"),
+        )
 
 
 def _class():
@@ -235,13 +244,7 @@ class BoxFilter(StorageFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["unit"] = _unit()
-        self.fields["node"] = BoxLocationChoice(
-            label="Rack or shelf",
-            queryset=LayoutNode.objects.all(),
-            required=False,
-            empty_label="Anywhere",
-            widget=RemoteSelect("box-locations"),
-        )
+        self.fields["node"] = RackOrShelfFilter()
         self.fields["free"] = _free()
         self.fields["container_type"] = _grid()
         self.fields["site"] = _site()

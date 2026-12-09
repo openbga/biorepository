@@ -21,6 +21,13 @@
       ]
     },
     {
+      "title": "List the specimens in a rack or shelf",
+      "steps": [
+        "Open [[More filters]]. Under [[Rack or shelf]], search by location code, name or storage unit code.",
+        "Choose the location and select [[Apply]]. Select [[Export CSV]] to download the matches across all pages."
+      ]
+    },
+    {
       "title": "Print labels",
       "steps": [
         "Tick the specimens on this page.",
@@ -90,6 +97,10 @@
         {
           "label": "Unit",
           "description": "Specimens measured in one unit of amount."
+        },
+        {
+          "label": "Rack or shelf",
+          "description": "Choose a rack, tower, shelf or canister to see specimens currently stored in its boxes, including boxes in nested locations. You can combine it with Box code or any other filter. Retired locations are marked in the picker and have no current specimens."
         },
         {
           "label": "Box code",
@@ -189,11 +200,15 @@
     "specimens/queries.py",
     "accounts/roles.py",
     "specimens/list_forms.py",
+    "storage/lists.py",
+    "storage/models.py",
+    "core/lookups.py",
     "specimens/exports.py",
     "specimens/templates/specimens/specimen_list.html",
     "templates/includes/list_results.html",
     "templates/layouts/document.html",
     "specimens/tests/test_views_records.py",
-    "specimens/tests/test_outputs.py"
+    "specimens/tests/test_outputs.py",
+    "specimens/tests/test_concurrency.py"
   ]
 }

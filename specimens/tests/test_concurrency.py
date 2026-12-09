@@ -5,6 +5,8 @@ commit) while "second" runs; PostgreSQL's `pg_blocking_pids` confirms "second" w
 the first one holds (the StorageGate), then "first" commits and "second" revalidates.
 """
 
+import csv
+import io
 import threading
 import time
 
@@ -12,11 +14,13 @@ import pytest
 from django.contrib.messages import get_messages
 from django.db import connection
 from django.urls import reverse
+from django.utils import timezone
 
 from core.models import AuditEvent
 from specimens import services
 from specimens.models import DisposalDecision, OutputRecord, Participant, Specimen
-from storage.models import Occupancy
+from storage import services as storage
+from storage.models import MoveEvent, Occupancy
 
 from .conftest import (
     ago,
@@ -24,6 +28,7 @@ from .conftest import (
     catalogue,
     codes,
     fresh,
+    gate_revision,
     make_user,
     occ_rev,
     register,
@@ -210,3 +215,72 @@ def test_export_refuses_rows_added_over_the_limit_before_download(
     assert not AuditEvent.objects.filter(
         action__in=["specimens.export", "specimens.catalogue_export"]
     ).exists()
+
+
+@pytest.mark.parametrize("move_first", [True, False], ids=["before-selection", "after-selection"])
+def test_location_export_uses_one_storage_snapshot(client, people, world, move_first):
+    actor = people["manager"]
+    specimen = stored(actor, world)
+    rack, parent = [
+        storage.create_node(
+            actor=actor,
+            unit_id=world.unit.pk,
+            parent_id=None,
+            code=code,
+            name=code,
+            kind=kind,
+            slot=slot,
+            child_slots=1,
+            box_slots=0,
+        )
+        for code, kind, slot in [("SYN-RACK", "rack", 2), ("SYN-SHELF", "shelf", 3)]
+    ]
+
+    def move_into(node, destination):
+        return storage.move_container(
+            actor=actor,
+            kind="node",
+            object_id=node.pk,
+            expected_revision=fresh(node).revision,
+            expected_gate_revision=gate_revision(),
+            target_kind="node",
+            target_id=destination.pk,
+            target_slot=1,
+            occurred_at=timezone.now(),
+            reason="Synthetic layout change",
+        )
+
+    move_into(world.shelf1, rack)
+    outcomes = {}
+
+    def move_rack():
+        writer = run("writer", lambda: move_into(rack, parent), outcomes, {})
+        writer.join(15)
+        assert isinstance(outcomes.get("writer"), MoveEvent), outcomes
+
+    def interleave(execute, sql, params, many, context):
+        if 'FROM "specimens_specimen"' not in sql or "ORDER BY" not in sql or outcomes:
+            return execute(sql, params, many, context)
+        if move_first:
+            move_rack()
+        result = execute(sql, params, many, context)
+        if not move_first:
+            move_rack()
+        return result
+
+    client.force_login(people["viewer"])
+    with connection.execute_wrapper(interleave):
+        response = client.get(reverse("specimens:export"), {"node": rack.pk})
+    assert "writer" in outcomes and response.status_code == 200
+    rows = csv.DictReader(io.StringIO(response.content.decode()))
+    path = [
+        world.unit.code,
+        *([parent.code] if move_first else []),
+        rack.code,
+        world.shelf1.code,
+        world.box.code,
+        "A1",
+    ]
+    assert [(row["accession"], row["location"]) for row in rows] == [
+        (specimen.accession, " / ".join(path))
+    ]

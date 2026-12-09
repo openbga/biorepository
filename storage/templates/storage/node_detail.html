@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load storage_labels ui %}
 {% comment %}A rack, tower, shelf or canister: facts, occupancy, its slots (child nodes or boxes), moves, history. Context: node (annotated), chain (top-level node down to it), slots or box_slots [(slot, node/box or None)], status_label, status_tone, retire_blocked, moves, history, can_manage, can_operate.{% endcomment %}
 {% block breadcrumbs %}{% url 'storage:node-list' as list_url %}{% breadcrumbs section="Racks and shelves" section_url=list_url current=node.code %}{% endblock %}
 {% block page_heading %}<span class="vr-id">{{ node.code }}</span>{% endblock %}
@@ -16,7 +16,10 @@
 {% block content %}
 {% if not node.is_active %}{% notice tone="neutral" label="Retired" %}Retired <time datetime="{{ node.retired_at|date:'c' }}">{{ node.retired_at|date:"Y-m-d H:i" }}</time> by {{ node.retired_by.get_full_name|default:node.retired_by.get_username }}: {{ node.retirement_reason }}{% endnotice %}{% endif %}
 {% panel heading_id="node-facts" class="mb-3" %}{% fill title %}{{ node.get_kind_display }}{% endfill %}
-{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-list' %}?node={{ node.pk }}&amp;status=all">Boxes in this location</a>{% endfill %}
+{% fill actions %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-list' %}?node={{ node.pk }}&amp;status=all">Boxes in this location</a>
+  {% if "specimens"|app_installed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:specimen-list' %}?node={{ node.pk }}">Specimens in this location</a>{% endif %}
+{% endfill %}
 <dl class="vr-facts">
     {% fact label="Code" class="vr-id" %}{{ node.code }}{% endfact %}
     {% fact label="Name" %}{{ node.name }}{% endfact %}
