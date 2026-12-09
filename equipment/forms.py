@@ -1,7 +1,7 @@
 """Equipment forms. Transport and input shape only; equipment.services repeats every rule.
 
-Temperatures, levels and amounts are DecimalFields (never floats); times are entered in the
-repository's time zone to the second, as in the specimen forms.
+Temperatures, levels and amounts are DecimalFields. Reading times can include microseconds
+and a UTC offset.
 """
 
 from django import forms
@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from core.attachments import AttachmentField
+from core.form_fields import RepositoryDateTimeField, prepare_correction_times
 from specimens.models import Hold
 from specimens.services import TEXT_LIMIT as HOLD_REASON_LIMIT
 from storage.models import StorageUnit
@@ -482,7 +483,8 @@ class ReadingForm(GroupedForm):
         queryset=Equipment.objects.none(),
         help_text="The tank or freezer read, not the monitor.",
     )
-    measured_at = when_field("Read at")
+    measured_at = RepositoryDateTimeField(label="Read at")
+    time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     value = temperature_field("Temperature", required=True)
     probe_position = forms.CharField(
         label="Probe position",
@@ -511,16 +513,22 @@ class ReadingForm(GroupedForm):
         super().__init__(*args, **kwargs)
         keep = original.device_id if original else None
         self.fields["device"].queryset = equipment_choices(kinds=("monitor",), keep=keep)
+        self.fields["measured_at"].help_text = (
+            f"Use {timezone.get_default_timezone_name()} time or include a UTC offset, "
+            "for example 2026-11-01T01:30:00.123456-04:00. A repeated hour needs its offset."
+        )
         if original is None:
-            for name in ("void", "reason"):
+            for name in ("void", "reason", "time_format"):
                 del self.fields[name]
             self.fields["equipment"].queryset = equipment_choices(exclude_kinds=("monitor",))
-            self.initial.setdefault("measured_at", now_to_the_second())
+            self.initial.setdefault("measured_at", timezone.now())
             return
         del self.fields["equipment"]
+        prepare_correction_times(self, original, ("measured_at",))
         for name in READING_VALUES:
-            value = getattr(original, "device_id" if name == "device" else name)
-            self.initial.setdefault(name, local(value) if name == "measured_at" else value)
+            self.initial.setdefault(
+                name, getattr(original, "device_id" if name == "device" else name)
+            )
 
 
 class ImportUploadForm(GroupedForm):

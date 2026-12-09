@@ -850,6 +850,15 @@ def _duplicate_reading(equipment, measured_at, probe_position, *, exclude=None):
 DUPLICATE_READING = "A reading at this time and probe position is already recorded."
 
 
+def _reading_state(reading):
+    # DjangoJSONEncoder would truncate the measurement time to milliseconds.
+    return {
+        **state(reading, READING_FIELDS),
+        "reading": str(reading.pk),
+        "measured_at": reading.measured_at.isoformat(),
+    }
+
+
 @transaction.atomic
 def record_reading(*, actor, equipment_id, **values):
     """Append one temperature reading entered by hand; the current limits are kept with it."""
@@ -876,7 +885,7 @@ def record_reading(*, actor, equipment_id, **values):
         actor,
         "equipment.reading_recorded",
         equipment,
-        after={"reading": str(reading.pk), **state(reading, READING_FIELDS)},
+        after=_reading_state(reading),
     )
     return reading
 
@@ -920,8 +929,8 @@ def correct_reading(*, actor, reading_id, reason, void=False, **values):
         actor,
         "equipment.reading_withdrawn" if void else "equipment.reading_corrected",
         equipment,
-        before={"reading": str(original.pk), **state(original, READING_FIELDS)},
-        after={"reading": str(reading.pk), **state(reading, READING_FIELDS), "voided": void},
+        before=_reading_state(original),
+        after={**_reading_state(reading), "voided": void},
         reason=reason,
     )
     return reading

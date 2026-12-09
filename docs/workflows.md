@@ -370,7 +370,9 @@ matching file validation, including its state and the row and error counts. Open
 and select **Readings from this file** to review or export its current readings. **Readings as read**
 shows the rows saved at validation. On these pages and on equipment and excursion records, the
 measurement time includes seconds, any fractional seconds and the repository’s UTC offset at that
-instant. In a readings export, **Measured at** gives local time to the second and **Measured at
+instant. **Record reading** and **Correct reading** accept up to six fractional digits. Include
+the source UTC offset when the local hour repeats. To correct only a note or another detail,
+leave **Read at** as shown. In a readings export, **Measured at** gives local time to the second and **Measured at
 (UTC)** gives the exact instant, including fractional seconds. Each logger CSV column needs a name that is unique after
 ignoring case and surrounding spaces. Every nonblank record needs one cell per heading. If a row
 has too few or too many cells, the check identifies its row number and blocks the entire import.

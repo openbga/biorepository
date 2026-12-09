@@ -262,6 +262,192 @@ def test_readings_are_recorded_and_corrected_by_their_recorder_or_a_manager(clie
     assert "already corrected" in again.content.decode()
 
 
+def test_note_only_correction_preserves_the_exact_imported_measurement(
+    client, people, tank, settings
+):
+    settings.TIME_ZONE = "America/New_York"
+    measured_at = "2024-02-12T12:15:28.123456+00:00"
+    technician = people["technician"]
+    batch = services.validate_reading_import(
+        actor=technician,
+        file=csv_file(f"measured_at,temperature_c,note\n{measured_at},-181.25,Logger A\n"),
+        equipment_id=tank.pk,
+    )
+    services.commit_reading_import(actor=technician, batch_id=batch.pk, reason="Logger download")
+    original = batch.readings.get()
+    moment = datetime.fromisoformat(measured_at)
+    assert original.measured_at == moment
+
+    login(client, technician)
+    url = reverse("equipment:reading-correct", args=[original.pk])
+    with timezone.override("UTC"):
+        page = client.get(url)
+    assert page.status_code == 200
+    html = page.content.decode()
+    rendered = re.search(r'name="measured_at" value="([^"]+)"', html)
+    assert rendered
+    data = {
+        "measured_at": rendered[1],
+        "value": "-181.25",
+        "note": "Logger B",
+        "reason": "Corrected the logger name",
+        "time_format": "iso8601",
+    }
+
+    login(client, people["technician2"])
+    assert client.post(url, data).status_code == 403
+    login(client, technician)
+    with timezone.override("UTC"):
+        result = client.post(url, data)
+    assert result.status_code == 302
+    corrected = TemperatureReading.objects.get(corrects=original)
+    assert corrected.measured_at == moment
+    assert rendered[1] == "2024-02-12T07:15:28.123456-05:00"
+    assert 'name="time_format" value="iso8601"' in html
+    assert "2024-02-12 07:15:28.123456-05:00" in strip_tags(html)
+
+    original.refresh_from_db()
+    assert (original.measured_at, original.note) == (moment, "Logger A")
+    assert corrected.note == data["note"] and corrected.correction_reason == data["reason"]
+    assert (corrected.batch_id, corrected.source) == (batch.pk, original.source)
+    assert (corrected.value, corrected.lower_limit, corrected.upper_limit) == (
+        original.value,
+        original.lower_limit,
+        original.upper_limit,
+    )
+    unchanged_url = reverse("equipment:reading-correct", args=[corrected.pk])
+    no_change = client.post(unchanged_url, data)
+    assert no_change.status_code == 422
+    assert "Nothing to correct" in no_change.context["form"].non_field_errors()[0]
+    assert client.post(url, data).status_code == 409
+    assert set(batch.readings.all()) == {original, corrected}
+    audit = AuditEvent.objects.get(action="equipment.reading_corrected")
+    assert (audit.actor, audit.reason) == (technician, data["reason"])
+    assert (audit.before["reading"], audit.after["reading"]) == (
+        str(original.pk),
+        str(corrected.pk),
+    )
+    assert datetime.fromisoformat(audit.before["measured_at"]) == moment
+    assert datetime.fromisoformat(audit.after["measured_at"]) == moment
+
+
+def test_reading_forms_store_exact_local_times_and_both_repeated_hour_offsets(
+    client, people, tank, settings
+):
+    settings.TIME_ZONE = "America/New_York"
+    login(client, people["technician"])
+    url = reverse("equipment:reading-create")
+    for timestamp in (
+        "2024-02-12T07:15:28.123456",
+        "2024-11-03T01:15:28.123456-04:00",
+        "2024-11-03T01:15:28.123456-05:00",
+    ):
+        with timezone.override("UTC"):
+            response = client.post(
+                url, {"equipment": tank.pk, "measured_at": timestamp, "value": "-181.25"}
+            )
+        assert response.status_code == 302, timestamp
+    expected = [
+        datetime.fromisoformat(timestamp)
+        for timestamp in (
+            "2024-02-12T12:15:28.123456+00:00",
+            "2024-11-03T05:15:28.123456+00:00",
+            "2024-11-03T06:15:28.123456+00:00",
+        )
+    ]
+    assert list(TemperatureReading.objects.values_list("measured_at", flat=True)) == expected
+    audited_times = AuditEvent.objects.filter(action="equipment.reading_recorded").values_list(
+        "after__measured_at", flat=True
+    )
+    assert [datetime.fromisoformat(timestamp) for timestamp in audited_times] == expected
+
+    original = TemperatureReading.objects.get(measured_at=expected[1])
+    corrected_at = original.measured_at + timedelta(microseconds=1)
+    response = client.post(
+        reverse("equipment:reading-correct", args=[original.pk]),
+        {
+            "measured_at": "2024-11-03T01:15:28.123457-04:00",
+            "value": "-181.25",
+            "reason": "Checked the logger timestamp",
+            "time_format": "iso8601",
+        },
+    )
+    assert response.status_code == 302
+    assert TemperatureReading.objects.get(corrects=original).measured_at == corrected_at
+    audit = AuditEvent.objects.get(action="equipment.reading_corrected")
+    assert datetime.fromisoformat(audit.before["measured_at"]) == expected[1]
+    assert datetime.fromisoformat(audit.after["measured_at"]) == corrected_at
+
+
+def test_old_reading_correction_forms_keep_the_instant_when_the_displayed_time_is_unchanged(
+    client, people, tank, settings
+):
+    settings.TIME_ZONE = "America/New_York"
+    technician = people["technician"]
+    moment = datetime.fromisoformat("2024-11-03T06:15:28.123456+00:00")
+    original = services.record_reading(
+        actor=technician, equipment_id=tank.pk, measured_at=moment, value=Decimal("-181.25")
+    )
+    login(client, technician)
+    old_form = {
+        "measured_at": "2024-11-03T01:15:28",
+        "value": "-181.25",
+        "note": "Checked the logger",
+        "reason": "Added a note",
+    }
+    response = client.post(reverse("equipment:reading-correct", args=[original.pk]), old_form)
+    assert response.status_code == 302
+    note_edit = TemperatureReading.objects.get(corrects=original)
+    assert note_edit.measured_at == moment and note_edit.note == old_form["note"]
+
+    current_form = {
+        **old_form,
+        "measured_at": "2024-11-03T01:15:28-05:00",
+        "reason": "Corrected to a whole second",
+        "time_format": "iso8601",
+    }
+    response = client.post(reverse("equipment:reading-correct", args=[note_edit.pk]), current_form)
+    assert response.status_code == 302
+    assert TemperatureReading.objects.get(corrects=note_edit).measured_at == moment.replace(
+        microsecond=0
+    )
+
+
+@pytest.mark.parametrize(
+    ("timestamp", "message"),
+    [
+        ("2024-11-03T01:15:28", "occurs twice"),
+        ("2024-03-10T02:15:28", "was skipped"),
+        ("2024-11-03T01:15:28.1234567-05:00", "six fractional digits"),
+    ],
+)
+def test_reading_forms_reject_inexact_times_without_recording_them(
+    client, people, tank, settings, timestamp, message
+):
+    settings.TIME_ZONE = "America/New_York"
+    technician = people["technician"]
+    original = services.record_reading(
+        actor=technician, equipment_id=tank.pk, measured_at=ago(30), value=Decimal("-181.25")
+    )
+    login(client, technician)
+    data = {"measured_at": timestamp, "value": "-180.25"}
+    for url, payload in (
+        (reverse("equipment:reading-create"), {**data, "equipment": tank.pk}),
+        (
+            reverse("equipment:reading-correct", args=[original.pk]),
+            {**data, "reason": "Checked the logger", "time_format": "iso8601"},
+        ),
+    ):
+        response = client.post(url, payload)
+        assert response.status_code == 422
+        field = response.context["form"]["measured_at"]
+        assert field.value() == timestamp
+        assert message in field.errors[0]
+    assert TemperatureReading.objects.get() == original
+    assert AuditEvent.objects.filter(action="equipment.reading_recorded").count() == 1
+    assert not AuditEvent.objects.filter(action="equipment.reading_corrected").exists()
+
+
 def service_target(event):
     return f"?service_page=event-{event.pk}#service-{event.pk}"
 

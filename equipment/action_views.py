@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import staff_role_required
+from core.timezones import format_recorded_time
 
 from . import services
 from .forms import (
@@ -484,6 +485,7 @@ def reading_correct(request, pk):
     )
     blocked = _correctable(request.user, reading, "reading")
     form = ReadingForm(_post(request), original=reading)
+    measured_at = format_recorded_time(reading.measured_at, timezone.get_default_timezone())
     return _action(
         request,
         form,
@@ -506,7 +508,7 @@ def reading_correct(request, pk):
         blocked=blocked,
         facts=(
             ("Equipment", f"{reading.equipment.code} · {reading.equipment.name}"),
-            ("Reading", f"{reading.value} °C at {_when(reading.measured_at)}"),
+            ("Reading", f"{reading.value} °C at {measured_at}"),
             ("Limits recorded", _limits(reading.lower_limit, reading.upper_limit)),
             ("Recorded", f"{_when(reading.recorded_at)} by {_who(reading.recorded_by)}"),
         ),
