@@ -1609,7 +1609,7 @@ def test_box_wells_and_table_name_specimens_through_the_specimens_tag(client, pe
     assert 'data-state="held"></span>On hold</dt><dd class="vr-id">1</dd>' in page
 
 
-def test_box_and_unit_pages_render_without_the_specimens_and_equipment_apps(
+def test_storage_records_render_without_the_specimens_and_equipment_apps(
     client, tree, people, monkeypatch
 ):
     from django.apps import apps
@@ -1639,6 +1639,12 @@ def test_box_and_unit_pages_render_without_the_specimens_and_equipment_apps(
     assert "Occupied, storage key" in page and specimen_list not in page
     assert "storage/_attach_specimens.html" not in [t.name for t in response.templates]
     assert equipment not in client.get(unit).content.decode()
+    rack = client.get(reverse("storage:node-detail", args=[tree.tower.pk]))
+    assert rack.status_code == 200
+    assert reverse("storage:box-list") + f"?node={tree.tower.pk}" in rack.content.decode()
+    assert (
+        reverse("specimens:specimen-list") + f"?node={tree.tower.pk}" not in rack.content.decode()
+    )
 
 
 def test_storage_python_does_not_import_specimens_or_equipment():

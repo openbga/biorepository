@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Concat
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
@@ -100,7 +101,7 @@ def specimen_queryset(filters, sort="accession"):
             "participant",
             "collection",
             "custodian",
-            "occupancy__position__box",
+            "occupancy__position__box__node__unit",
         )
     )
     values = {k: v for k, v in filters.items() if v not in (None, "", [], ())}
@@ -131,9 +132,16 @@ def specimen_queryset(filters, sort="accession"):
     if "node" in values:
         node = values["node"]
         node = node if isinstance(node, LayoutNode) else LayoutNode.objects.get(pk=node)
+        # The selected rack or one of its parents can move after the form validates.
+        # Resolve its path in the same statement that reads the occupants and their locations.
+        current_path = LayoutNode.objects.filter(pk=node.pk).order_by().values("path")
         queryset = queryset.filter(
             Q(occupancy__position__box__node=node)
-            | Q(occupancy__position__box__node__path__startswith=node.path + "/")
+            | Q(
+                occupancy__position__box__node__path__startswith=Concat(
+                    Subquery(current_path), Value("/")
+                )
+            )
         )
     if "held" in values:
         queryset = queryset.filter(held=_flag(values["held"], "On hold"))

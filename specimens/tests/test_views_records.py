@@ -30,9 +30,10 @@ from specimens.models import (
     Participant,
     Specimen,
 )
+from storage import services as storage
 from storage.models import Occupancy
 
-from .conftest import catalogue, check_out, place, register
+from .conftest import catalogue, check_out, move_box, place, register
 
 pytestmark = pytest.mark.django_db
 
@@ -404,6 +405,75 @@ def csv_from_list_action(client, response, export_path):
     download = client.get(url)
     assert download.status_code == 200 and download["Content-Type"].startswith("text/csv")
     return list(csv.reader(io.StringIO(download.content.decode(), newline="")))
+
+
+def test_location_register_and_download_follow_current_contents(client, people, world, specimens):
+    tech = people["technician"]
+    second = register(tech, world, position=world.position("A1", world.box2))
+    tower = world.shelf1.parent
+    other_rack = storage.create_node(
+        actor=people["manager"],
+        unit_id=world.unit.pk,
+        parent_id=None,
+        code=tower.code + "0",
+        name="Adjacent example rack",
+        kind="rack",
+        slot=2,
+        child_slots=0,
+        box_slots=1,
+    )
+    login(client, people["viewer"])
+    list_url = reverse("specimens:specimen-list")
+    export_url = reverse("specimens:export")
+    for location in (tower, world.shelf1):
+        detail = client.get(reverse("storage:node-detail", args=[location.pk]))
+        scoped_url = reverse("specimens:specimen-list", query={"node": location.pk})
+        assert f'href="{scoped_url}">Specimens in this location</a>' in html(detail)
+        page = client.get(list_url, {"node": location.pk, "sort": "-accession"})
+        expected = [second.accession, specimens["stored"].accession]
+        assert [s.accession for s in page.context["page_obj"]] == expected
+        exported = csv_from_list_action(client, page, export_url)
+        assert [row[0] for row in exported[1:]] == expected
+        download = OutputRecord.objects.latest("recorded_at")
+        assert download.actor == people["viewer"] and download.count == 2
+        assert download.details == {"filters": {"node": str(location.pk)}, "sort": "-accession"}
+
+    # Move the box and its occupant to a rack whose code shares the tower's prefix.
+    move_box(tech, world.box2, other_rack)
+    updated = client.get(list_url, {"node": tower.pk})
+    assert list(updated.context["page_obj"]) == [specimens["stored"]]
+    combined = client.get(list_url, {"node": tower.pk, "box": world.box2.code})
+    assert not list(combined.context["page_obj"])
+    assert len(csv_from_list_action(client, combined, export_url)) == 1
+    assert OutputRecord.objects.latest("recorded_at").count == 0
+    reached = client.get(list_url, {"node": other_rack.pk})
+    assert list(reached.context["page_obj"]) == [second]
+
+
+def test_location_filter_distinguishes_retired_and_invalid_locations(client, people, world):
+    storage.retire_storage(
+        actor=people["manager"],
+        kind="node",
+        object_id=world.shelf2.pk,
+        expected_revision=world.shelf2.revision,
+        reason="Synthetic shelf removed",
+    )
+    login(client, people["viewer"])
+    list_url = reverse("specimens:specimen-list")
+    export_url = reverse("specimens:export")
+    retired = client.get(list_url, {"node": world.shelf2.pk})
+    assert not retired.context["filter_form"].errors
+    assert f"{world.shelf2.code} (retired)" in html(retired)
+    assert len(csv_from_list_action(client, retired, export_url)) == 1
+    for invalid in ("missing-rack", str(UUID(int=0))):
+        page = client.get(list_url, {"node": invalid})
+        assert "node" in page.context["filter_form"].errors
+        assert page.context["export_url"] is None and not list(page.context["page_obj"])
+        refused = client.get(export_url, {"node": invalid})
+        assert refused.status_code == 302 and refused.url == f"{list_url}?node={invalid}"
+    login(client, people["nobody"])
+    assert client.get(export_url, {"node": world.shelf1.pk}).status_code == 403
+    assert OutputRecord.objects.count() == 1
 
 
 @pytest.mark.parametrize(

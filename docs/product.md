@@ -128,7 +128,9 @@ Acceptance outcomes:
    the unit’s complete register, including retired records, and search or export it.
    Selecting a box’s rack or shelf path opens its current holding location. From an active or
    retired rack or shelf, staff can list and export active and retired boxes recorded there or
-   in its descendants. Sorting Boxes by
+   in its descendants. They can also list and export the specimens currently stored in those boxes.
+   The same rack or shelf filter is available in the Specimens register. Each row shows the location
+   where the specimen matched the filter, even if a rack moves during the read. Sorting Boxes by
    container type orders the rows by grid code and numeric version across pages and in the CSV.
 3. A technician registers a specimen. The system assigns an opaque ID. Type, container, amount
    with unit, collection and processing times, and an optional coded participant and collection

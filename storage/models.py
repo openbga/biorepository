@@ -391,6 +391,12 @@ class Position(models.Model):
     def __str__(self):
         return f"{self.box.code} {self.label}"
 
+    @property
+    def code_path(self):
+        """Unit, location chain, box and well in the same format as LayoutNode.path."""
+        box = self.box
+        return f"{box.node.unit.code}/{box.node.path}/{box.code}/{self.label}"
+
 
 class Occupancy(models.Model):
     """The opaque, permanent storage key of one stored item (a specimen, owned by specimens).

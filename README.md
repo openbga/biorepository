@@ -26,6 +26,7 @@ compliance or accreditation.
   The storage unit record and the Racks and shelves, Boxes and Free positions registers show full
   rack or shelf paths within the unit. Select a box’s holding path to open that rack or shelf.
   Choose **Boxes in this location** on the rack or shelf to find active and retired boxes there and below it.
+  **Specimens in this location** lists the specimens currently stored in those boxes and lets staff export them to CSV.
   From the storage unit record, open **Racks and shelves in this unit** or **Boxes in this unit**
   to search its full inventory, including retired records.
   When adding a rack, shelf or box, choose a location with a free slot of the right kind.

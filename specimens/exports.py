@@ -16,7 +16,6 @@ from django.utils import timezone
 
 from accounts.roles import require_role
 from core.audit import record_event
-from storage import queries as storage_queries
 
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
 from .models import CustodyEvent, OutputRecord
@@ -96,12 +95,9 @@ def export_specimens(*, actor, filters, sort="accession"):
         .annotate(registration_occurred_at=Subquery(registration.values("occurred_at")[:1]))
     )
     specimens = _bounded_rows(queryset)
-    paths = storage_queries.locations(
-        actor=actor, occupancy_ids=[s.occupancy_id for s in specimens]
-    )
     rows = []
     for s in specimens:
-        path = paths.get(s.occupancy_id)
+        position = s.occupancy.position
         rows.append(
             (
                 s.accession,
@@ -121,7 +117,7 @@ def export_specimens(*, actor, filters, sort="accession"):
                 s.custodian.get_username() if s.custodian else "",  # blank while distributed
                 "yes" if s.open_checkout_id else "no",
                 "yes" if s.held else "no",
-                path["display"] if path else "",
+                position.code_path.replace("/", " / ") if position else "",
                 s.registration_occurred_at,
             )
         )

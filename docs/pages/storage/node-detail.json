@@ -15,10 +15,11 @@
       ]
     },
     {
-      "title": "Find the boxes recorded here",
+      "title": "Find boxes or specimens here",
       "steps": [
         "Select [[Boxes in this location]] to see active and retired boxes at this location and in its nested racks or shelves.",
-        "Use [[Status]] to narrow the list or [[Export CSV]] to download the matching boxes."
+        "If Specimens is installed, choose [[Specimens in this location]] on the rack or shelf to list the specimens currently stored there.",
+        "Use [[Export CSV]] on either list to download the matching records."
       ]
     },
     {
@@ -81,6 +82,10 @@
         {
           "label": "Boxes in this location",
           "description": "Opens Boxes for this location and its descendants with Status set to Active and retired. The link stays available after retirement and opens an empty list if no boxes match."
+        },
+        {
+          "label": "Specimens in this location",
+          "description": "Available when Specimens is installed. Opens the list of specimens currently in boxes held here or in nested locations. An empty or retired location can still be opened and exported."
         }
       ]
     },
@@ -159,6 +164,9 @@
     "templates/includes/history_panel.html",
     "storage/templates/storage/_free_count.html",
     "storage/templates/storage/free_position_list.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "specimens/list_forms.py",
+    "specimens/queries.py",
+    "specimens/tests/test_views_records.py"
   ]
 }

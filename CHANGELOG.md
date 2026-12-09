@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Changed:** Find specimens stored in a rack or shelf (2026-12-09, Specimens)
+
+  Choose Specimens in this location on a rack or shelf to see what is stored in its boxes, including boxes in nested locations. The same filter is available under More filters on Specimens and carries through to Export CSV.
+
 - **Added:** Read blocked position reasons on a box (2026-12-09, Boxes)
 
   Select the Blocked count on an active box to see which positions are out of use and why. Each position label takes you back to its well in the grid.
