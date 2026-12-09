@@ -118,8 +118,9 @@ Acceptance outcomes:
    can select a positive Free count to see available positions in that room, unit, rack, shelf or
    box. On Free positions, staff can search active racks, shelves and boxes by code, name,
    path within the unit or storage unit code. The location pickers load matches in pages.
-   Selecting a position opens its cell in the box grid. A retired
-   box retains its grid and recorded block reasons. Every position is shown as unavailable.
+   Selecting a position opens its cell in the box grid. On an active box, staff can follow the
+   Blocked count to read the recorded reasons in grid order and locate each affected well.
+   A retired box retains its grid and recorded block reasons. Every position is shown as unavailable.
    The Racks and shelves register shows the full path within the unit to each listed location. Boxes and
    Free positions show the path to the rack or shelf holding each box. These paths match the
    CSV exports. The storage unit record shows these paths for the first 100 racks and shelves

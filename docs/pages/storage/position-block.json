@@ -23,7 +23,7 @@
   "good_to_know": [
     "A blocked position is never offered as free.",
     "An occupied position cannot be blocked. Move the item out first.",
-    "The block reason shows on hover over the Blocked tag."
+    "Staff can read the current reason under Blocked positions on the box record."
   ],
   "sections": [
     {
@@ -37,7 +37,7 @@
       "items": [
         {
           "label": "Reason for the change",
-          "description": "Required, up to 2000 characters. Kept in the history. When blocking, it is also stored as the block reason and shown on hover over the Blocked tag."
+          "description": "Required, up to 2000 characters. Kept in the history. When a position is blocked, staff can read this reason on the box record. Unblocking removes the position from the current list."
         }
       ]
     },

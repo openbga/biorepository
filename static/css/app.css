@@ -4351,6 +4351,19 @@ a.vr-boxmap-cell:focus-visible {
   white-space: pre;
 }
 
+/* Keep line breaks and spacing in a recorded reason, including on narrow box records. */
+.vr-table > tbody > tr > .vr-block-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* On touch screens a tooltip can stay over navigation after a well links to its reason. */
+@media (hover: none), (any-pointer: coarse) {
+  .vr-block-reason-tooltip {
+    display: none;
+  }
+}
+
 /* Storage paths (unit / rack / shelf / box / position) in table cells wrap between their parts
    instead of pushing the last column off the card. */
 .vr-id.vr-path,

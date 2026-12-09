@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load storage_labels ui %}
-{% comment %}A box: facts, the position grid with its occupancy counts (as seen from the labelled top-left corner), occupied positions with their specimen IDs (when the specimens app is installed) or storage keys, moves, history. Context: box (annotated), chain, grid_rows [(row, [Position with .claim])], columns, occupied, status_label, status_tone, retire_blocked, moves, history, can_manage, can_operate. Storage imports nothing from specimens: _attach_specimens.html (included only when specimens is installed) sets p.claim.specimen through the specimens tag library; without it the storage key shows.{% endcomment %}
+{% comment %}A box: facts, the position grid with its occupancy counts (as seen from the labelled top-left corner), blocked positions and reasons, occupied positions with their specimen IDs (when the specimens app is installed) or storage keys, moves, history. Context: box (annotated), chain, grid_rows [(row, [Position with .claim])], columns, blocked_positions, occupied, status_label, status_tone, retire_blocked, moves, history, can_manage, can_operate. Storage imports nothing from specimens: _attach_specimens.html (included only when specimens is installed) sets p.claim.specimen through the specimens tag library; without it the storage key shows.{% endcomment %}
 {% block breadcrumbs %}{% url 'storage:box-list' as list_url %}{% breadcrumbs section="Boxes" section_url=list_url current=box.code %}{% endblock %}
 {% block page_heading %}<span class="vr-id">{{ box.code }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}{% meta_item %}{% status label=status_label tone=status_tone size="lg" %}{% endmeta_item %}{% meta_item label="Container type" %}{{ box.container_type.name }} <span class="vr-muted vr-id">{{ box.container_type }}</span>{% endmeta_item %}{% meta_item label="Unit" value=box.node.unit.code class="vr-id" %}{% if box.is_active %}{% meta_item label="Occupied" %}{{ box.occupied }} of {{ box.installed }}{% endmeta_item %}{% else %}{% meta_item label="Grid positions" value=box.container_type.capacity %}{% endif %}{% endpage_meta %}{% endblock %}
@@ -32,7 +32,7 @@
       {% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="occupied"></span>Occupied{% endfill %}{{ box.occupied }}{% endfact %}
       {% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="free"></span>Free{% endfill %}{% include "storage/_free_count.html" with count=box.free scope="box" location=box only %}{% endfact %}
       {% if "specimens"|app_installed %}{% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="held"></span>On hold{% endfill %}{% with held=occupied|count_held %}{% if held %}{{ held }}{% else %}<span class="vr-muted">0</span>{% endif %}{% endwith %}{% endfact %}{% endif %}
-      {% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="blocked"></span>Blocked{% endfill %}{% if box.blocked_count %}{{ box.blocked_count }}{% else %}<span class="vr-muted">0</span>{% endif %}{% endfact %}
+      {% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="blocked"></span>Blocked{% endfill %}{% if blocked_positions %}<a href="#box-blocked">{{ blocked_positions|length }}<span class="visually-hidden"> blocked position{{ blocked_positions|pluralize }} in {{ box.code }}</span></a>{% else %}<span class="vr-muted">0</span>{% endif %}{% endfact %}
       {% fact label="Positions" class="vr-id" %}{{ box.installed }}{% endfact %}
     {% else %}
       {% fact class="vr-id" %}{% fill label %}<span class="vr-boxmap-swatch" data-state="unavailable"></span>Unavailable{% endfill %}{{ box.container_type.capacity }}{% endfact %}
@@ -53,8 +53,16 @@
             </td>
             {% else %}
             {% if p.claim.specimen.held %}{% firstof "held" as state %}{% elif p.claim %}{% firstof "occupied" as state %}{% elif p.blocked %}{% firstof "blocked" as state %}{% else %}{% firstof "free" as state %}{% endif %}
-            <td id="position-{{ p.pk }}" data-state="{{ state }}"{% if p.claim.specimen %} title="{{ p.claim.specimen.accession }} · {{ p.claim.specimen.type_code }}"{% elif p.claim %} title="Occupied, storage key {{ p.claim.pk|stringformat:'s'|slice:':8' }}"{% elif p.blocked %} title="Blocked{% if p.block_reason %}: {{ p.block_reason }}{% endif %}"{% endif %}>
-              {% if p.claim.specimen %}<a class="vr-boxmap-cell" href="{{ p.claim.specimen.url }}"><span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, {{ state }}: {{ p.claim.specimen.accession }}</span></a>{% else %}{% if can_manage and not p.claim %}<a class="vr-boxmap-cell" href="{% url 'storage:position-block' p.pk %}">{% else %}<span class="vr-boxmap-cell">{% endif %}<span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, {{ state }}</span>{% if can_manage and not p.claim %}</a>{% else %}</span>{% endif %}{% endif %}
+            <td id="position-{{ p.pk }}" data-state="{{ state }}"{% if p.claim.specimen %} title="{{ p.claim.specimen.accession }} · {{ p.claim.specimen.type_code }}"{% elif p.claim %} title="Occupied, storage key {{ p.claim.pk|stringformat:'s'|slice:':8' }}"{% elif p.blocked %} tabindex="-1" data-bs-custom-class="vr-block-reason-tooltip" title="Blocked: {{ p.block_reason }}"{% endif %}>
+              {% if p.claim.specimen %}
+              <a class="vr-boxmap-cell" href="{{ p.claim.specimen.url }}"><span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, {{ state }}: {{ p.claim.specimen.accession }}</span></a>
+              {% elif can_manage and not p.claim %}
+              <a class="vr-boxmap-cell" href="{% url 'storage:position-block' p.pk %}"{% if p.blocked %} aria-describedby="block-reason-{{ p.pk }}"{% endif %}><span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, {{ state }}</span></a>
+              {% elif p.blocked %}
+              <a class="vr-boxmap-cell" href="#blocked-{{ p.pk }}" aria-describedby="block-reason-{{ p.pk }}"><span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, blocked. Read reason</span></a>
+              {% else %}
+              <span class="vr-boxmap-cell"><span class="vr-boxmap-label">{{ p.label }}</span><span class="visually-hidden">, {{ state }}</span></span>
+              {% endif %}
             </td>
             {% endif %}
             {% endfor %}
@@ -67,11 +75,24 @@
     <p class="vr-muted small mb-0">A checked-out item's position counts as free; free positions are not reserved.</p>
     {% else %}
     <p>All positions are unavailable because the box is retired.</p>
-    {% for row, cells in grid_rows %}{% for p in cells %}{% if p.blocked %}
+    {% for p in blocked_positions %}
     <p id="prior-block-{{ p.pk }}" class="vr-wrap"><a class="vr-id" href="#position-{{ p.pk }}">{{ p.label }}</a> was blocked at retirement. {{ p.block_reason }}</p>
-    {% endif %}{% endfor %}{% endfor %}
+    {% endfor %}
     {% endif %}
 {% endpanel %}
+{% if box.is_active and blocked_positions %}
+{% panel title="Blocked positions" heading_id="box-blocked" table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Position</th><th scope="col">Reason</th></tr></thead>
+    <tbody>{% for p in blocked_positions %}
+      <tr>
+        <th scope="row"><a class="vr-id vr-row-link" id="blocked-{{ p.pk }}" href="#position-{{ p.pk }}" aria-describedby="block-reason-{{ p.pk }}">{{ p.label }}<span class="visually-hidden"> in the grid</span></a></th>
+        <td class="vr-block-reason" id="block-reason-{{ p.pk }}">{{ p.block_reason }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+{% endpanel %}
+{% endif %}
 {% panel title="Occupied positions" heading_id="box-occupied" table=True class="mb-3" %}{% fill count %}{{ occupied|length }}{% endfill %}{% fill actions %}{% if occupied and "specimens"|app_installed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:specimen-list' %}?box={{ box.code|urlencode }}">Specimens in this box</a>{% endif %}{% endfill %}
 {% if occupied %}
   <div class="vr-table-wrap"><table class="table vr-table">

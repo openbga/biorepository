@@ -15,6 +15,7 @@ from uuid import UUID
 import pytest
 from django.urls import reverse
 from django.utils.html import escape, strip_tags
+from pytest_django.asserts import assertContains
 
 from core.models import AuditEvent
 from storage import services
@@ -384,6 +385,52 @@ def test_box_page_shows_grid_states(client, tree, people):
     zero = '<dd class="vr-id"><span class="vr-muted">0</span></dd>'
     blocked = 'data-state="blocked"></span>Blocked</dt>' + zero
     assert blocked in content  # zero is shown, not left blank
+
+
+def test_active_box_links_current_block_reasons_to_their_positions(client, tree, people):
+    manager = people["manager"]
+    first = cell(tree.box, "B2")
+    last = cell(tree.box, "I9")
+    reasons = [(first, "Cracked well"), (last, "Inspect <rim> & base\nSlot  A\tB")]
+    for position, reason in reversed(reasons):
+        services.set_position_blocked(
+            actor=manager,
+            position_id=position.pk,
+            expected_revision=position.revision,
+            blocked=True,
+            reason=reason,
+        )
+
+    url = reverse("storage:box-detail", args=[tree.box.pk])
+    for role in ("viewer", "technician", "manager"):
+        client.force_login(people[role])
+        response = client.get(url)
+        assertContains(response, 'href="#box-blocked"')
+        content = response.content.decode()
+        assert content.index(f'id="blocked-{first.pk}"') < content.index(f'id="blocked-{last.pk}"')
+        for position, reason in reasons:
+            assertContains(response, f'id="block-reason-{position.pk}">{escape(reason)}</td>')
+            assertContains(response, f'href="#position-{position.pk}"')
+            manage = reverse("storage:position-block", args=[position.pk])
+            if role == "manager":
+                assertContains(response, f'href="{manage}"')
+            else:
+                assertContains(response, f'href="#blocked-{position.pk}"')
+                assert manage not in content
+
+    for position in (first, last):
+        position.refresh_from_db()
+        services.set_position_blocked(
+            actor=manager,
+            position_id=position.pk,
+            expected_revision=position.revision,
+            blocked=False,
+            reason="Well returned to use",
+        )
+        content = client.get(url).content.decode()
+        assert f'id="block-reason-{position.pk}"' not in content
+    assert 'href="#box-blocked"' not in content
+    assert 'id="box-blocked"' not in content
 
 
 def test_retired_box_keeps_its_positions_and_block_reason_without_offering_storage(

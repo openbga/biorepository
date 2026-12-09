@@ -782,6 +782,7 @@ def box_detail(request, pk):
             "grid_rows": rows,
             "columns": range(1, box.container_type.columns + 1),
             "occupied": [p for p in positions if p.claim],
+            "blocked_positions": [p for p in positions if p.blocked],
             "status_label": label,
             "status_tone": tone,
             "retire_blocked": "Move or dispose of the items in it first." if claims else "",

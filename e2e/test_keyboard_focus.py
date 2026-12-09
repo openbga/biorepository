@@ -42,6 +42,51 @@ def test_sign_in_skip_link_is_first_stop_visible_and_moves_focus_to_main(page: P
     expect(page.locator("main#main")).to_be_focused()
 
 
+def test_viewer_can_read_a_block_reason_and_return_to_its_well(page: Page, sign_in_as):
+    from django.contrib.auth import get_user_model
+
+    from storage import services
+    from storage.models import Position
+
+    sign_in_as("viewer")
+    well = Position.objects.get(box__code="BOX-003", label="B2")
+    reason = "Synthetic inspection\nRim  A\tB"
+    services.set_position_blocked(
+        actor=get_user_model().objects.get(username="demo_manager"),
+        position_id=well.pk,
+        expected_revision=well.revision,
+        blocked=True,
+        reason=reason,
+    )
+    page.goto(reverse("storage:box-detail", args=[well.box_id]))
+    page.get_by_role("link", name="2 blocked positions in BOX-003").press("Enter")
+    page.keyboard.press("Tab")
+    label = page.get_by_role("link", name="B2 in the grid")
+    expect(label).to_be_focused()
+    assert page.get_by_role("row").filter(has=label).get_by_role("cell").inner_text() == reason
+    page.keyboard.press("Enter")
+    grid_cell = page.locator(f"#position-{well.pk}")
+    expect(grid_cell).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(grid_cell.get_by_role("link", name=re.compile("Read reason"))).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(label).to_be_focused()
+
+
+@pytest.mark.browser_context_args(
+    is_mobile=True, has_touch=True, viewport={"width": 390, "height": 844}
+)
+def test_tapping_a_blocked_well_leaves_its_reason_visible_without_a_tooltip(page: Page, sign_in_as):
+    from storage.models import Box
+
+    sign_in_as("viewer")
+    box = Box.objects.get(code="BOX-003")
+    page.goto(reverse("storage:box-detail", args=[box.pk]))
+    page.get_by_role("link", name=re.compile(r"^I9\s*, blocked\. Read reason")).tap()
+    expect(page.get_by_role("link", name="I9 in the grid")).to_be_focused()
+    expect(page.get_by_role("tooltip")).to_be_hidden()
+
+
 def test_sign_in_focus_order_reaches_every_control_in_reading_order(page: Page, demo):
     make_announcement("Synthetic sign-in notice")
     page.goto("/accounts/login/")

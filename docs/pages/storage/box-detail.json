@@ -5,12 +5,13 @@
   ],
   "title": "Box",
   "purpose": "Review one box: its facts, the grid of positions with their state and counts, the specimen IDs and storage keys of what is stored, recorded moves and history.",
-  "summary": "One box: its grid of positions, the specimens stored in it, recorded moves and history.",
+  "summary": "Review the box grid, its specimens, the reasons positions are blocked, and the box’s moves and history.",
   "tasks": [
     {
       "title": "See what is in a position",
       "steps": [
-        "Hover over a filled well, or select it to open the specimen record."
+        "Hover over a filled well, or select it to open the specimen record.",
+        "Select a positive [[Blocked]] count to read the reasons positions are out of use. Select a position label in that list to locate its well."
       ]
     },
     {
@@ -83,11 +84,18 @@
     {
       "title": "Positions",
       "paragraphs": [
-        "The grid shows the box as seen from its labelled top-left corner: column numbers across the top, row labels down the side, one well per position with its label. In an active box, a filled well is occupied, an open ring is free, and a hatched, dashed ring is blocked (the block reason appears on hover); with the specimens module, a well whose specimen has an unreleased hold is marked as on hold. The key above the grid counts occupied, free, on hold and blocked positions and the total; a count of zero is muted. The grid is created in full with the box and never changes.",
+        "The grid shows the box as seen from its labelled top-left corner: column numbers across the top, row labels down the side, one well per position with its label. In an active box, a filled well is occupied, an open ring is free, and a hatched ring is blocked. With the specimens module, a well whose specimen has an unreleased hold is marked as on hold. The key above the grid counts occupied, free, on hold and blocked positions and the total; a count of zero is muted. The grid is created in full with the box and never changes.",
         "In a retired box, Grid positions gives the original grid size. Unavailable counts every position. Below the grid, each position that was blocked at retirement links to its cell and shows the recorded reason.",
         "In an active box, administrators and managers can select a free or blocked position to block or unblock it. Move an occupying item out before blocking its position.",
         "An occupied well that holds a specimen links to that specimen's record; hover shows its specimen ID and type, and screen readers hear the specimen ID after the position. Where no specimen can be shown, hover shows the storage key instead.",
         "A positive Free count opens the available positions in filling order. A zero count has no link. Checking out an item frees its position. Storing an item claims the position."
+      ]
+    },
+    {
+      "title": "Blocked positions",
+      "paragraphs": [
+        "When an active box has blocked positions, the Blocked count links to the table below the grid. Each row gives the position label and the recorded reason, in grid order. Select the label to return to that well. Unblocking a position removes it from this table.",
+        "Viewers and technicians can also select a blocked well to read its reason. For administrators and managers, selecting the well opens Unblock position and shows the current reason."
       ]
     },
     {
