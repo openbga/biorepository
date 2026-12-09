@@ -59,6 +59,10 @@
           "description": "Required fields are marked. Validation errors identify fields or the reason an action is blocked. After a failed page submission, focus moves to the first invalid field or the error summary when no field is invalid. Every form opens in a dialog over the page it was opened from; close or Cancel leaves that page as it was. Sign-in steps and record pages stay pages. A form opened by its address opens in the same dialog over the page it belongs to (where Cancel returns), and the address becomes that page's. Leaving a form with unsaved changes asks first in a small Discard unsaved changes? pop-up: Keep editing returns to the form, Discard changes closes it. Sticky action buttons stay at the bottom while long forms scroll. Save applies the form only when server checks pass. A stale-edit message requires refreshing and checking current values before retrying."
         },
         {
+          "label": "Searchable record lists",
+          "description": "Type in the list to find a record. If there are no matches, try another search. Your current selection stays in the field until you choose another record or clear the selection."
+        },
+        {
           "label": "Footer / Source code",
           "description": "Every staff, sign-in and error page ends with the product name, a Source code link and the AGPL-3.0-only licence. Source code opens the published source of the software this deployment runs, which the licence requires to be offered to its users; a deployment running modified code points it at its own source. It opens an external site and changes no records."
         }
@@ -105,6 +109,8 @@
     "templates/includes/whats_new_button.html",
     "static/js/whats-new.js",
     "static/js/documentation.js",
+    "static/js/controls.js",
+    "core/lookups.py",
     "templates/includes/source_footer.html",
     "core/templatetags/source_code.py",
     "core/request_limits.py",

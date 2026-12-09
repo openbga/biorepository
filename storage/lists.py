@@ -259,6 +259,7 @@ class FreePositionFilter(StorageFilter):
             queryset=LayoutNode.objects.filter(is_active=True).order_by("unit__code", "path"),
             required=False,
             empty_label="Anywhere",
+            widget=RemoteSelect("active-storage-nodes"),
         )
         self.fields["container_type"] = _grid()
         self.fields["box"] = forms.ModelChoiceField(
@@ -266,6 +267,7 @@ class FreePositionFilter(StorageFilter):
             queryset=Box.objects.filter(is_active=True).order_by("code"),
             required=False,
             empty_label="Any box",
+            widget=RemoteSelect("active-storage-boxes"),
         )
         self.fields["site"] = _site()
         self.fields["room"] = _room()

@@ -74,6 +74,58 @@ def test_filter_bar_select_waits_for_apply(page: Page, sign_in_as):
     assert page.locator("select#id_status").evaluate("el => el.classList.contains('tomselected')")
 
 
+def test_remote_box_filter_only_offers_matches_and_keeps_its_selection(page: Page, sign_in_as):
+    from django.contrib.auth import get_user_model
+
+    from storage import services
+    from storage.models import Box, LayoutNode
+
+    sign_in_as("viewer")
+    selected = Box.objects.select_related("node").get(code="BOX-003")
+    manager = get_user_model().objects.get(username="demo_manager")
+    retired = services.create_box(
+        actor=manager,
+        node_id=LayoutNode.objects.get(code="T-01-S3").pk,
+        code="E2E-RETIRED",
+        name="Synthetic retired box",
+        slot=1,
+        container_type_id=selected.container_type_id,
+    )
+    services.retire_storage(
+        actor=manager,
+        kind="box",
+        object_id=retired.pk,
+        expected_revision=retired.revision,
+        reason="Synthetic box retired for picker test",
+    )
+
+    page.goto(reverse("storage:free-position-list", query={"box": selected.pk}))
+    box = page.get_by_role("combobox", name="Box", exact=True)
+    native = page.locator("select[name=box]")
+    search = page.locator("select[name=box] + .ts-wrapper").get_by_label("Filter options")
+    expect(box).to_contain_text(selected.code)
+    box.click()
+    menu = menu_of(box)
+    options = menu.get_by_role("option")
+    expect(menu.get_by_role("option", name="Any box", exact=True)).to_be_visible()
+
+    search.fill(retired.code)
+    expect(menu.get_by_text(f"No matches for “{retired.code}”.")).to_be_visible()
+    expect(options).to_have_count(0)
+    search.press("Enter")
+    expect(menu).to_be_visible()
+    expect(native).to_have_value(str(selected.pk))
+
+    # The server can match the storage path. The option label contains just the box code.
+    search.fill(selected.node.path.lower())
+    expect(options).to_have_text([selected.code])
+    search.fill("")
+    expect(menu.get_by_role("option", name="Any box", exact=True)).to_be_visible()
+    expect(menu.get_by_role("option", name=selected.code, exact=True)).to_be_visible()
+    expect(native).to_have_value(str(selected.pk))
+    assert page.console_errors == []
+
+
 def test_date_picker_typed_entry_keyboard_shortcut_and_validation_in_a_dialog(
     page: Page, sign_in_as
 ):

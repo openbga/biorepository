@@ -224,14 +224,53 @@
 
   function remoteSettings(select) {
     var base = select.getAttribute("data-vr-lookup");
+    var resultQuery;
+    var resultValues = new Set();
+    var defaultPageLoaded = false;
+    var reloadDefaultPage = false;
     function url(query, page) {
       return base + (base.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query) + "&page=" + page;
+    }
+    function loadFirstPage(picker, query) {
+      picker.clearPagination();
+      picker.setNextUrl(query, url(query, 1));
+      picker.load(query);
     }
     return {
       valueField: "value",
       labelField: "text",
       searchField: [],
-      score: function () { return function () { return 1; }; }, // The server has filtered.
+      onInitialize: function () {
+        var search = this.search.bind(this);
+        this.hook("instead", "search", function (query) {
+          var results = search(query);
+          if (!query) {
+            return results;
+          }
+          // Virtual scroll keeps the initial options and selected items. Only render them
+          // during a search if the server returned their values for that query.
+          var matches = results.items.filter(function (item) {
+            return query === resultQuery && resultValues.has(item.id);
+          });
+          return Object.assign({}, results, { items: matches, total: matches.length });
+        });
+      },
+      onDropdownOpen: function () {
+        // A search can interrupt the first load. Try again the next time the empty menu opens.
+        if (this.inputValue()) {
+          return;
+        }
+        if (reloadDefaultPage) {
+          loadFirstPage(this, "");
+        } else if (!defaultPageLoaded) {
+          this.load("");
+        }
+      },
+      onType: function (query) {
+        if (query || reloadDefaultPage) {
+          loadFirstPage(this, query);
+        }
+      },
       loadThrottle: 250,
       shouldLoad: function () { return true; }, // An empty query lists the first page.
       firstUrl: function (query) { return url(query, 1); },
@@ -239,16 +278,38 @@
         var picker = this;
         var address = picker.getUrl(query);
         fetch(address, { credentials: "same-origin", headers: { Accept: "application/json" } })
-          .then(function (response) { return response.ok ? response.json() : Promise.reject(response.status); })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .catch(function () { return null; })
           .then(function (data) {
+            if (query !== picker.inputValue()) {
+              callback([]); // Virtual scroll discards the response and settles its loading state.
+              if (!picker.loading && picker.isOpen) {
+                picker.refreshOptions(false); // Remove the last loading notice.
+              }
+              return;
+            }
+            if (!data) {
+              // Virtual scroll saves the first blank response as its defaults, even on error.
+              // Refetch that page when the menu returns to its unfiltered state.
+              if (!query && !defaultPageLoaded) {
+                reloadDefaultPage = true;
+              }
+              callback([]);
+              return;
+            }
+            var page = Number(new URL(address, window.location.href).searchParams.get("page")) || 1;
+            if (query !== resultQuery || page === 1) {
+              resultQuery = query;
+              resultValues.clear();
+            }
+            data.results.forEach(function (option) { resultValues.add(String(option.value)); });
+            if (!query) {
+              defaultPageLoaded = true;
+            }
             if (data.more) {
-              var page = Number(new URL(address, window.location.href).searchParams.get("page")) || 1;
               picker.setNextUrl(query, url(query, page + 1));
             }
             callback(data.results);
-          })
-          .catch(function () {
-            callback();
           });
       },
     };
@@ -400,16 +461,6 @@
       Object.assign(settings, remoteSettings(select));
     }
     var picker = new window.TomSelect(select, settings);
-    if (remote) {
-      // The first page loads when the menu opens, not on focus: a load that finishes while the
-      // control has focus would open the menu by itself (a dialog's first field is focused).
-      picker.on("dropdown_open", function () {
-        if (!picker.vrLoaded) {
-          picker.vrLoaded = true;
-          picker.load("");
-        }
-      });
-    }
     copyState(select, picker);
     followNative(select, picker);
     floatDropdown(picker);

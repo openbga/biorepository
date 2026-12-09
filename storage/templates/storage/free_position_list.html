@@ -5,6 +5,7 @@
 {% block content %}
 {% panel title="Free positions" heading_id="free-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter free positions" q=q placeholder="Box code" inline=inline more=more more_open=more_open grid="storage.free" %}
+  <noscript><p>To find free positions by location, open <a href="{% url 'storage:node-list' %}">Racks and shelves</a> or <a href="{% url 'storage:box-list' %}">Boxes</a> and select the location’s Free count.</p></noscript>
   {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No free positions" empty_body="Every position in an active box is occupied or blocked. Add a box, or unblock a position." no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above." %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="storage.free" data-vr-grid-version="1" aria-labelledby="free-heading">

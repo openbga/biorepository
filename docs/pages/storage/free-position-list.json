@@ -10,7 +10,8 @@
     {
       "title": "Find the next free position",
       "steps": [
-        "Choose the [[Storage unit]], [[Rack or shelf]] or [[Box]], then select [[Apply]].",
+        "Choose a [[Storage unit]], or type a code, name or rack path in [[Rack or shelf]] or [[Box]] and choose a match.",
+        "Select [[Apply]].",
         "Read the path in [[Rack or shelf]] to locate the box within the unit. Select the first [[Position]] to open its cell in the box."
       ]
     },
@@ -32,6 +33,7 @@
       "title": "Search, filters and sorting",
       "paragraphs": [
         "Search matches part of the box code, ignoring capitals.",
+        "With JavaScript turned off, use the Free count in Racks and shelves or Boxes to open the list for a location.",
         "The list has no create button and no status filter: only active boxes under active structure are ever included.",
         "Columns are not sortable. The order is fixed: unit code, rack path, box code, then position number, so boxes fill in sequence. Choose 25, 50 or 100 rows per page; the default is 25."
       ],
@@ -42,11 +44,11 @@
         },
         {
           "label": "Rack or shelf",
-          "description": "Limit to a rack or shelf and everything inside it."
+          "description": "Search active locations by code, name, path within the unit or storage unit code. Select a location to include boxes there and in its nested locations."
         },
         {
           "label": "Box",
-          "description": "Limit to one active box."
+          "description": "Search active boxes by box code, box name, rack or shelf path, or storage unit code. Select a box to list its free positions. An active box can have no free positions."
         },
         {
           "label": "Container type, Site, Room",
@@ -114,6 +116,8 @@
     "storage/urls.py",
     "storage/views.py",
     "storage/lists.py",
+    "core/lookups.py",
+    "static/js/controls.js",
     "storage/queries.py",
     "storage/exports.py",
     "storage/templates/storage/free_position_list.html",

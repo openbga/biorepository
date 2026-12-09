@@ -27,7 +27,9 @@ from django.views.decorators.http import require_GET
 
 from accounts.roles import ROLES, require_staff
 
-MAX_QUERY = 100  # characters of search text considered
+MAX_QUERY = 100  # characters of search text considered by default
+# A unit and box code, a four-level rack path and a record name fit in one search.
+STORAGE_QUERY_LENGTH = 512
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,7 @@ class Lookup:
     label: object = str
     page_size: int = 20
     value: object = field(default=lambda obj: str(obj.pk))
+    max_query_length: int = MAX_QUERY
 
 
 LOOKUPS = {}
@@ -115,6 +118,25 @@ register(
     )
 )
 
+register(
+    Lookup(
+        "active-storage-nodes",
+        staff(lambda request: model("storage.LayoutNode").objects.filter(is_active=True)),
+        ("path", "name", "unit__code"),
+        ("unit__code", "path"),
+        max_query_length=STORAGE_QUERY_LENGTH,
+    )
+)
+register(
+    Lookup(
+        "active-storage-boxes",
+        staff(lambda request: model("storage.Box").objects.filter(is_active=True)),
+        ("code", "name", "node__path", "node__unit__code"),
+        ("code",),
+        max_query_length=STORAGE_QUERY_LENGTH,
+    )
+)
+
 
 def audit_boxes(request):
     from quality.services import available_boxes  # app services load after this module
@@ -146,7 +168,9 @@ def lookup(request, name):
     if entry is None:
         raise Http404("No such lookup.")
     queryset = entry.queryset(request)
-    queryset = search(queryset, entry.search_fields, request.GET.get("q", "")[:MAX_QUERY])
+    queryset = search(
+        queryset, entry.search_fields, request.GET.get("q", "")[: entry.max_query_length]
+    )
     paginator = Paginator(queryset.order_by(*entry.ordering), entry.page_size)
     try:
         page = paginator.page(request.GET.get("page") or 1)
