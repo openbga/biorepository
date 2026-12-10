@@ -337,11 +337,13 @@ rule" means no source read states it; it is a design choice.
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Next, in the order of its four items |
+| 7. AI assistant access (MCP) | A Model Context Protocol server inside the application, off until an administrator switches it on, through which a person connects an AI assistant that reads as that person: connections first, then look-ups. Read only | Next, in the order of its two increments |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-Milestone 6 is next. Build its items in the order below; each is sized for one increment. Later
-and exploring items need a demonstrated repository need or the dependencies described below.
+Milestones 6 and 7 are next, in that order. Build their items in the order below; each is sized
+for one increment. Later and exploring items need a demonstrated repository need or the
+dependencies described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
@@ -549,6 +551,192 @@ Rules for every item in this milestone:
   recorded), cost figures, per-study or per-participant breakdowns, targets and exports of the
   page.
 
+### Milestone 7: AI assistant access (MCP)
+
+Decided 2026-12-09. Staff who use an AI assistant want it to find a specimen, a free position, a
+shipment or an excursion without copying text by hand, and the Model Context Protocol is the
+common way an assistant connects to an application. The roadmap listed this as an exploring item
+("MCP support"); it is now planned. An assistant reads only what the signed-in person can already
+see, with the same permissions, and every change still happens in the application with its audit
+trail. Nothing is changed, decided, approved or signed through an assistant.
+
+Why this shape. Whoever runs an assistant holds what is sent to it, so the repository decides
+which assistants connect and what they receive: the list of allowed assistants starts empty, and
+every kind of content beyond record facts starts off. An assistant has no rights of its own; each
+call is checked as the person stands at that moment, so a role removed or an account deactivated
+takes effect on the next call. Text in a record is data, and an assistant can be misled by it, so
+look-ups are narrow, paged and limited. Assistant access adds no count or indicator of its own.
+
+What the product holds that shapes the classes below. The product is designed to hold no donor
+identity: a participant is a coded identifier with no name, contact, record number or birth date
+(working assumptions, above). It does store exact collection and processing times, consent and
+withdrawal records, agreements, and requester and recipient contact details. Every role reads all
+of these on the pages today, consent and agreement pages included, so what an assistant receives
+is narrowed by the classes of fields, not by role. All date elements except the year are
+identifiers under the de-identification rule the manifest default already follows (Dates on
+manifests, in Domain rules), and so is any unique code; hence collection and processing times are
+returned by year and the participant code is withheld unless the repository switches the
+participant-level class on. Whether a repository's use of an assistant is covered by an agreement,
+and which rules apply to the repository, is the repository's decision; the software records what
+it sent and to whom.
+
+Rules for both increments:
+
+- **Roles.** The code's roles are used as they are: `viewer`, `technician`, `manager`, `admin`,
+  and the per-person permissions `accounts.approve_disposal` and `accounts.approve_distribution`.
+  There are no requester, client or portal accounts. No role is added.
+- **Settings.** An Assistant access page under Repository, for the `admin` role only, built like
+  Announcements: the role is checked on the server, the form carries the stale-edit token so a
+  change made by someone else in the meantime is refused with the input kept, and each change
+  writes an audit event in the same transaction. Beyond that pattern, each change asks for the
+  person's password again (the confirmation step the account pages already use) and takes a
+  reason, recorded with the event. Settings are not signed; the product has no electronic
+  signatures.
+- **Records.** Every approval, refusal, renewal, ended connection and call is recorded,
+  append-only, with the account, the connection and its assistant, what was asked for by name,
+  the outcome and the request identifier, never the content of a request or of an answer. A
+  look-up is recorded the way an export or a printed manifest is today: who, which assistant,
+  which look-up, how many rows, which classes were included, and for a look-up that opens one
+  record, which record; never the search text and never what was returned.
+- **Text in a record is data.** The wording of a look-up and the server's instructions to an
+  assistant are fixed text in the code and never contain anything from a record. Answers are
+  structured and described.
+- **No figures of its own.** Where a look-up would overlap a dashboard count, it returns the
+  records and leaves the figure to the page that defines it.
+
+#### 7.1 Connections
+
+- **Delivers:** a Model Context Protocol server inside the application, off until an
+  administrator switches it on, through which a person connects an AI assistant that then acts
+  as that person and as nobody else. The Assistant access page holds the switch; the roles that
+  may connect, none at the start; the assistants allowed, as hosts whose client metadata
+  documents are accepted and as clients registered by hand with their redirect addresses, also
+  none at the start, so nobody connects until the repository names a role and an assistant;
+  whether a second factor is required to connect, on at the start, because the product does not
+  enforce one at sign-in; the longest life of a connection, 1 to 90 days and 30 at the start; the
+  days without use after which a connection ends, 1 to 30 and 7 at the start; and the calls a
+  connection may make in a minute, 60 at the start. Changes follow the settings rule above. While
+  the switch is off, the server's address and its discovery addresses answer as not found, and
+  switching it off ends every connection. To connect, a person signs in as they always do,
+  confirms their password, and approves a page that names the assistant, the host they will be
+  sent back to, with a warning when that is their own computer, and what the assistant will be
+  able to read. While a second factor is required, an account without one is refused at that page
+  and told how to add one. The application is the authorization server for this one address:
+  authorization code with PKCE (S256) only, redirect addresses matched exactly, the issuer
+  returned with the code, tokens issued for this deployment's address and refused when issued for
+  another, kept only as digests, an access token good for at most 15 minutes and a refresh token
+  replaced at each use, where a replaced one presented again ends the connection. A client's
+  metadata document is fetched over HTTPS, from public addresses only, without following
+  redirects, within a size and a time limit. Each person sees their connections on their account
+  pages, with the assistant, the day approved, the last use and the end, and ends any of them;
+  administrators see every connection and end one with a reason. The server speaks the current
+  revision of the protocol over HTTPS with one JSON answer to each request, no session and no
+  stream, checks the request's headers against its body and its origin against the deployment's
+  hosts, and also answers clients of the earlier revisions that open with a handshake. Each call
+  is checked as the person stands at that moment: an account that is deactivated, no longer holds
+  a role allowed to connect, or lacks a second factor the setting requires gets no answer, and
+  the application's session cookies are never accepted at this address. In this increment an
+  assistant can ask one thing, whom it acts for: the person's name and roles, the repository's
+  name and which groups of look-up the connection may use. Nothing from a specimen or any other
+  record leaves.
+- **Adds, because the product lacks it today:** the product keeps no record of reads, so this
+  increment adds the append-only record of approvals and calls described above; audit events
+  carry no request identifier, so the identifier the application already returns with each
+  response is stored on every assistant access record and on every audit event written from then
+  on; no page lists audit events across records, so an Assistant access records page, for `admin`
+  and `manager`, lists approvals, ended connections and calls with filters by person, assistant,
+  look-up, outcome and date, and exports them as CSV like other registers, the export itself
+  recorded as an output; browser sessions have no time limit set by the product, so connections
+  carry their own longest life and idle end and never borrow a browser session; the second
+  factor is optional and not enforced, hence the setting above; and sign-in limits are counted in
+  each server process's memory, so the per-minute call limit of a connection is counted in the
+  database and holds across server processes.
+- **Basis:** the Model Context Protocol specification, revision 2026-07-28: one address that
+  accepts POST and answers in JSON, no session, a discovery call every server answers, request
+  headers that match the body, and authorization as an OAuth 2.1 resource server with protected
+  resource metadata (RFC 9728), authorization server metadata (RFC 8414), resource indicators
+  (RFC 8707), the issuer in the authorization response (RFC 9207) and client ID metadata
+  documents (an Internet-Draft, not yet a standard); the same revision deprecates registration of
+  clients by the clients themselves.
+- **Depends on:** nothing unbuilt. The public demonstration allows no assistant unless its
+  operator names one in a deployment setting, so the tests stand in for a connection.
+- **Done means:** with the switch off, the server and discovery addresses answer as not found; an
+  account connects only when its role and the assistant are allowed and, while the setting is
+  on, it has a second factor; a deactivated account or a removed role gets no answer on the next
+  call; a session cookie alone gets no answer; a refresh token used twice ends the connection;
+  each settings change asked for the password and a reason and wrote an audit event; every
+  approval and call appears on Assistant access records with its request identifier and without
+  its content. Page help for the new pages; changelog entry.
+- **Leaves out:** look-ups of records, which are 7.2; every change; registration of clients by
+  the clients themselves; tokens a person copies into a client by hand; the protocol's resources,
+  prompts, subscriptions and streams; assistants approved through an identity provider; and a
+  model the application calls itself.
+
+#### 7.2 Look-ups
+
+- **Delivers:** look-ups an assistant makes as the person, each with fixed wording, a described
+  input and a described answer, in groups the administrator switches on or off on the Assistant
+  access page: storage (sites, rooms, storage units, racks and shelves, boxes, free positions);
+  specimens (find by identifier, type, status, location or hold, and open one with its custody
+  events and thaw events); disposal requests and their decisions; equipment, service events, LN2
+  entries and temperature readings with their excursions; studies, consent and agreements;
+  specimen requests, allocations and shipments; and inventory audits, deviations and training.
+  The list of look-ups an assistant is given is the list that person may use at that moment. Every
+  look-up applies the rules of the page that shows the same records, through the same server-side
+  checks; a record the person may not open, or one in a group switched off, answers as not found.
+  Answers come in pages of at most 50 rows in a stated order, and each record carries the address
+  of its page in the application.
+- **Classes of fields.** Every field a look-up can return is declared in one class:
+  - *Record facts:* specimen and container identifiers, types, statuses, locations, holds,
+    quantities with units, equipment and reading values with their limits, who recorded an
+    event as the pages name them, and dates: collection and processing times by year only, every
+    other date and time in full.
+  - *Participant level:* the participant code, and collection and processing times in full.
+  - *Consent and withdrawal:* consent decisions and dates, answers per scope category,
+    restrictions, no-contact marks, withdrawals and escalations.
+  - *Studies and agreements:* investigators, ethics and document references, data level and
+    permitted use.
+  - *Requester and recipient details:* institution addresses, investigator emails and
+    telephones, ship-to and emergency contacts, and the names of who handed over, received or
+    unpacked a shipment.
+  - *Personnel records:* training assignments, completion and assessment evidence.
+  - *Text people wrote:* reasons, notes, request purposes and conditions, deviation and
+    excursion narratives.
+
+  Record facts are returned when a group is on. Every other class is a setting on the Assistant
+  access page, off at the start, and the page says that text people wrote can hold identifying
+  text the product cannot detect. With the participant-level class off, no look-up returns the
+  participant code or accepts one as input, and collection and processing times are returned as
+  the year. A field with no class is never returned, and a test fails the build when a look-up
+  would return one. Attachments and uploaded files, labels, pick lists and manifests are never
+  returned, whatever the settings. The page lists every look-up with the fields it returns under
+  the settings as they stand, from the declarations the server itself uses. Each look-up is
+  recorded as described in the rules above.
+- **Basis:** the Model Context Protocol specification, revision 2026-07-28, on tools (inputs
+  validated, access controlled, calls limited and outputs cleaned by the server; the list of
+  tools may differ with the authorization presented; a described answer conforms to its
+  description); 45 CFR 164.514(b)(2)(i) for dates other than the year and for unique codes, as
+  already cited under Dates on manifests.
+- **Depends on:** 7.1, and the built storage, specimen, distribution, equipment and quality
+  areas the look-ups read.
+- **Done means:** a call made as each role returns only what that role's pages show; each class
+  switched off removes its fields from every answer, and with the participant-level class off no
+  answer holds a participant code or a collection or processing time finer than the year; a
+  group switched off is not listed and answers as not found; no answer holds an attachment, label,
+  pick list or manifest; every call appears on Assistant access records with its row count and
+  classes and without its content; the settings page lists the same fields the tests observe.
+  Page help; changelog entry.
+- **Leaves out:** every change (registering, placing, moving, checking out or in, holding,
+  requesting, approving or executing disposal, deciding, allocating, picking, packing,
+  dispatching, recording consent or withdrawal: all stay in the application); files and their
+  content; the audit trail and history of records; accounts, roles and settings; counts and
+  indicators, which belong to the pages that define them; search across all text; and a model the
+  application calls itself.
+
+Open decisions, with the default applied: an assistant may connect, off until the repository
+switches it on (decided 2026-12-09); its place in the order, which the maintainers can move; and
+an assistant changes nothing.
+
 ### Future research: spatial storage maps
 
 Explore a visual way to find stored material through buildings, floors and rooms, with cabinets,
@@ -588,8 +776,9 @@ The product leaves these to the repository that runs it: whether real collection
 stored exactly; which roles exist and who may approve disposal and decide requests; whether
 viewers may read agreements; any time-out-of-storage or thaw limits (recorded outside the product
 today); label stock, adhesion at storage temperature and scanner verification; hosting, backup and
-recovery ownership; MFA enforcement and account recovery; and its own validation of the system
-for its intended use.
+recovery ownership; MFA enforcement and account recovery; whether to switch on assistant access,
+for which roles, assistants and classes of fields, and whether an agreement with whoever runs the
+assistant is needed; and its own validation of the system for its intended use.
 
 ## Project decisions
 
@@ -603,6 +792,7 @@ for its intended use.
 | 2026-11-15 | Deviation defaults: open, awaiting review and closed states; investigation/action/effectiveness narratives before submission; review by a manager other than the creator and latest submitter; retained history on return and reopening | Working default |
 | 2026-11-15 | Training defaults: manager-managed assignments and evidence, optional competency assessment and dates, staff read access, retained corrections/cancellation; no automatic qualification or access gates | Working default |
 | 2026-11-17 | Withdrawal escalation: retain an active no-use withdrawal and its holds while appending a destruction instruction; ordinary disposal approval remains separate; reinstatement excludes both instruction recorders | Working default |
+| 2026-12-09 | AI assistant access (MCP) moves from Exploring to milestone 7: off until the repository switches it on, read only, record facts only until the repository switches other classes on | Working default |
 
 ## Evidence and limits
 
@@ -618,6 +808,10 @@ for its intended use.
   manager access and optional renewal dates are product choices, not mandatory intervals.
 - Rechecked NCI C.3.1–C.3.2 directly on 2026-11-15 for the deviation register. These are voluntary
   quality-management recommendations; the review sequence and required fields above are product choices.
+- Read directly on 2026-12-09 for milestone 7: the Model Context Protocol specification,
+  revision 2026-07-28 (changelog, transport, authorization and tools pages). The RFCs it names
+  (RFC 8414, RFC 8707, RFC 9207, RFC 9728) were read as the specification cites them, not in
+  full. The date rule reused for look-ups is the 45 CFR 164.514 text read for the manifest default.
 - Read directly on 2026-11-12: NCI Best Practices for Biospecimen Resources, 4th edition (January
   2026), the sections cited above; ISBER Best Practices: Recommendations for Repositories, 5th
   edition (2023), the sections cited above; IARC Technical Publication No. 44 (2017), glossary and
@@ -643,3 +837,5 @@ for its intended use.
 | De-identification, limited data sets, data use agreements | [45 CFR 164.514](https://www.ecfr.gov/current/title-45/part-164/section-164.514) |
 | Shipment classification, Category B packaging, dry ice | [49 CFR 173.134](https://www.ecfr.gov/current/title-49/part-173/section-173.134), [173.199](https://www.ecfr.gov/current/title-49/part-173/section-173.199), [173.217](https://www.ecfr.gov/current/title-49/part-173/section-173.217) |
 | Hazmat employee training | [49 CFR 172.704](https://www.ecfr.gov/current/title-49/part-172/section-172.704) |
+| Assistant access protocol | [Model Context Protocol specification, revision 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog) ([authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)) |
+| Assistant access authorization | [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207), [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) |
