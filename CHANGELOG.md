@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find a stored specimen’s well in the box grid (2026-12-09, Specimens)
+
+  Select the location of a stored specimen in the Specimens register or on its record. The box opens with the specimen’s position highlighted.
+
 - **Added:** Find specimens by storage unit (2026-12-09, Specimens)
 
   Select Specimens in this unit on a freezer or tank record to list or export its current occupants. In Specimens, use the Storage unit filter on its own or with a rack, box or quantity unit.

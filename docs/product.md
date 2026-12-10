@@ -147,6 +147,8 @@ Acceptance outcomes:
    open Correct specimen and correct collection and processing times with the same precision and offset options.
 4. Labels print as a PDF with a barcode; scanning or typing an ID in the top bar opens the record.
 5. A specimen is placed in a free position. Two people cannot store into the same position.
+   On the Specimens register and the specimen record, the current storage path opens the box grid
+   at the occupied well. After check-out the link disappears. On check-in it points to the new position.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a
    parent link and its own ID, amount and position. The parent’s ledger records the debit in
    the parent’s unit and preserves the quantity entered for the split, including trailing zeros.
