@@ -46,7 +46,7 @@
     "The code is fixed and never reused, even after retirement.",
     "Retirement is permanent. The record and its history are kept.",
     "Nominal temperature is a set point, not a measurement. It never blocks storing an item.",
-    "The box count covers active boxes. [[Boxes in this unit]] also includes retired boxes.",
+    "With Specimens installed, [[Specimens in this unit]] lists occupants across all racks and boxes. Use [[Export CSV]] on that list to download up to 10,000 matches.",
     "Open [[History]] and use [[Next page]] if you need to see older changes."
   ],
   "sections": [
@@ -91,6 +91,10 @@
         {
           "label": "Set up",
           "description": "When and by whom the unit was created."
+        },
+        {
+          "label": "Specimens in this unit",
+          "description": "Available when Specimens is installed. Opens the register with Storage unit set to this freezer or tank, including every rack and box. An empty or retired unit has no current specimens."
         }
       ]
     },
@@ -195,6 +199,9 @@
     "storage/tests/test_definitions.py",
     "storage/templates/storage/_path.html",
     "storage/templatetags/storage_labels.py",
-    "e2e/test_storage_journey.py"
+    "e2e/test_storage_journey.py",
+    "specimens/list_forms.py",
+    "specimens/queries.py",
+    "specimens/views.py"
   ]
 }

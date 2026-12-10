@@ -21,10 +21,11 @@
       ]
     },
     {
-      "title": "List the specimens in a rack or shelf",
+      "title": "List specimens by storage location",
       "steps": [
-        "Open [[More filters]]. Under [[Rack or shelf]], search by location code, name or storage unit code.",
-        "Choose the location and select [[Apply]]. Select [[Export CSV]] to download the matches across all pages."
+        "Open [[More filters]]. Choose a freezer or tank under [[Storage unit]], a location under [[Rack or shelf]], or both.",
+        "To find a rack or shelf, search by location code, name or storage unit code.",
+        "Select [[Apply]]. Select [[Export CSV]] to download the matches across all pages."
       ]
     },
     {
@@ -95,8 +96,12 @@
           "description": "Specimens in one collection."
         },
         {
-          "label": "Unit",
+          "label": "Quantity unit",
           "description": "Specimens measured in one unit of amount."
+        },
+        {
+          "label": "Storage unit",
+          "description": "Choose a freezer or tank by code to list specimens currently occupying a position in any of its boxes. Checked-out specimens have no position. A retired storage unit has no current occupants."
         },
         {
           "label": "Rack or shelf",

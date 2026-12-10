@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find specimens by storage unit (2026-12-09, Specimens)
+
+  Select Specimens in this unit on a freezer or tank record to list or export its current occupants. In Specimens, use the Storage unit filter on its own or with a rack, box or quantity unit.
+
 - **Changed:** Find specimens stored in a rack or shelf (2026-12-09, Specimens)
 
   Choose Specimens in this location on a rack or shelf to see what is stored in its boxes, including boxes in nested locations. The same filter is available under More filters on Specimens and carries through to Export CSV.

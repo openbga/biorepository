@@ -158,7 +158,7 @@ def _room():
     )
 
 
-def _unit():
+def storage_unit_filter():
     return forms.ModelChoiceField(
         label="Storage unit",
         queryset=StorageUnit.objects.order_by("code"),
@@ -230,7 +230,7 @@ class UnitFilter(StorageFilter):
 class NodeFilter(StorageFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["unit"] = _unit()
+        self.fields["unit"] = storage_unit_filter()
         self.fields["kind"] = forms.ChoiceField(
             label="Kind", choices=[("", "Any kind"), *LayoutNode.Kind.choices], required=False
         )
@@ -243,7 +243,7 @@ class NodeFilter(StorageFilter):
 class BoxFilter(StorageFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["unit"] = _unit()
+        self.fields["unit"] = storage_unit_filter()
         self.fields["node"] = RackOrShelfFilter()
         self.fields["free"] = _free()
         self.fields["container_type"] = _grid()
@@ -256,7 +256,7 @@ class FreePositionFilter(StorageFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget.attrs["placeholder"] = "Box code"
-        self.fields["unit"] = _unit()
+        self.fields["unit"] = storage_unit_filter()
         self.fields["node"] = forms.ModelChoiceField(
             label="Rack or shelf",
             queryset=LayoutNode.objects.filter(is_active=True).order_by("unit__code", "path"),

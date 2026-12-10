@@ -33,7 +33,7 @@ from specimens.models import (
 from storage import services as storage
 from storage.models import Occupancy
 
-from .conftest import catalogue, check_out, move_box, place, register
+from .conftest import catalogue, check_out, gate_revision, move_box, place, register
 
 pytestmark = pytest.mark.django_db
 
@@ -66,6 +66,19 @@ def specimens(people, world):
         reason="Sample quality failure",
     )
     return {"stored": stored, "out": out, "loose": loose, "request": request}
+
+
+@pytest.fixture
+def other_storage_unit(people, world):
+    return storage.create_unit(
+        actor=people["manager"],
+        room_id=world.unit.room_id,
+        code="VP-02",
+        name="Example tank 2",
+        storage_class_id=world.unit.storage_class_id,
+        technology=world.unit.technology,
+        nominal_temperature=world.unit.nominal_temperature,
+    )
 
 
 def login(client, user):
@@ -473,6 +486,114 @@ def test_location_filter_distinguishes_retired_and_invalid_locations(client, peo
         assert refused.status_code == 302 and refused.url == f"{list_url}?node={invalid}"
     login(client, people["nobody"])
     assert client.get(export_url, {"node": world.shelf1.pk}).status_code == 403
+    assert OutputRecord.objects.count() == 1
+
+
+def test_storage_unit_register_and_csv_follow_current_positions(
+    client, people, world, specimens, other_storage_unit
+):
+    tech = people["technician"]
+    rack = storage.create_node(
+        actor=people["manager"],
+        unit_id=world.unit.pk,
+        parent_id=None,
+        code="R-02",
+        name="Example rack 2",
+        kind="rack",
+        slot=2,
+        child_slots=0,
+        box_slots=1,
+    )
+    nested = register(tech, world, position=world.position("A2"), unit_id=world.ul.pk)
+    second = register(tech, world, position=world.position("A1", world.box2), unit_id=world.ul.pk)
+    third = register(tech, world, position=world.position("A2", world.box2))
+    move_box(tech, world.box2, rack)
+
+    login(client, people["viewer"])
+    list_url = reverse("specimens:specimen-list")
+    export_url = reverse("specimens:export")
+    scope = {"storage_unit": world.unit.pk}
+    scoped_url = reverse("specimens:specimen-list", query=scope)
+    detail = client.get(reverse("storage:unit-detail", args=[world.unit.pk]))
+    assert f'href="{scoped_url}">Specimens in this unit</a>' in html(detail)
+
+    page = client.get(scoped_url)
+    assert {"storage_unit", "unit"} <= {field.name for field in page.context["more"]}
+    assert 'name="storage_unit"' in html(page)
+    paths = {
+        specimens["stored"].accession: "VP-01 / T-01 / T-01-S1 / BOX-001 / A1",
+        nested.accession: "VP-01 / T-01 / T-01-S1 / BOX-001 / A2",
+        second.accession: "VP-01 / R-02 / BOX-002 / A1",
+        third.accession: "VP-01 / R-02 / BOX-002 / A2",
+    }
+    assert [specimen.accession for specimen in page.context["page_obj"]] == list(paths)
+    displayed = re.findall(r"<tr>(.*?)</tr>", html(page), re.DOTALL)
+    for accession, path in paths.items():
+        row = next(row for row in displayed if f">{accession}</a>" in row)
+        assert path in strip_tags(row)
+    header, *rows = csv_from_list_action(client, page, export_url)
+    assert {row[0]: row[header.index("location")] for row in rows} == paths
+
+    combined = client.get(list_url, {**scope, "node": rack.pk, "unit": world.ul.pk})
+    assert list(combined.context["page_obj"]) == [second]
+    header, *rows = csv_from_list_action(client, combined, export_url)
+    assert [(row[0], row[header.index("unit")]) for row in rows] == [
+        (second.accession, world.ul.code)
+    ]
+    download = OutputRecord.objects.latest("recorded_at")
+    assert download.actor == people["viewer"] and download.count == 1
+    assert download.details == {
+        "filters": {
+            "storage_unit": str(world.unit.pk),
+            "node": str(rack.pk),
+            "unit": str(world.ul.pk),
+        },
+        "sort": "accession",
+    }
+
+    # Move the rack with its specimens to a different unit before reusing the export link.
+    storage.move_container(
+        actor=tech,
+        kind="node",
+        object_id=rack.pk,
+        expected_revision=rack.revision,
+        expected_gate_revision=gate_revision(),
+        target_kind="unit",
+        target_id=other_storage_unit.pk,
+        target_slot=1,
+        occurred_at=timezone.now(),
+        reason="Synthetic unit transfer",
+    )
+    updated = client.get(scoped_url)
+    assert list(updated.context["page_obj"]) == [specimens["stored"], nested]
+    _, *rows = csv_from_list_action(client, page, export_url)
+    assert [row[0] for row in rows] == [specimens["stored"].accession, nested.accession]
+
+
+def test_storage_unit_filter_accepts_retired_units_and_refuses_invalid_ids(
+    client, people, world, other_storage_unit
+):
+    register(people["technician"], world, position=world.position("A1"))
+    storage.retire_storage(
+        actor=people["manager"],
+        kind="unit",
+        object_id=other_storage_unit.pk,
+        expected_revision=other_storage_unit.revision,
+        reason="Synthetic unit removed",
+    )
+    login(client, people["viewer"])
+    list_url = reverse("specimens:specimen-list")
+    export_url = reverse("specimens:export")
+    retired = client.get(list_url, {"storage_unit": other_storage_unit.pk})
+    assert not retired.context["filter_form"].errors
+    assert not list(retired.context["page_obj"])
+    assert len(csv_from_list_action(client, retired, export_url)) == 1
+    for invalid in ("missing-unit", str(UUID(int=0))):
+        page = client.get(list_url, {"storage_unit": invalid})
+        assert "storage_unit" in page.context["filter_form"].errors
+        assert page.context["export_url"] is None and not list(page.context["page_obj"])
+        refused = client.get(export_url, {"storage_unit": invalid})
+        assert refused.status_code == 302 and refused.url == f"{list_url}?storage_unit={invalid}"
     assert OutputRecord.objects.count() == 1
 
 
