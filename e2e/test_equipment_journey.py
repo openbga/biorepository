@@ -247,7 +247,9 @@ def test_excursion_is_recorded_reviewed_by_a_second_person_and_lists_the_specime
     expect(page.locator("main")).to_contain_text("-141.30")
 
     page.goto("/")
-    queue = page.get_by_role("link", name="Readings outside limits without an excursion")
+    queue = page.get_by_role(
+        "link", name="Readings outside limits without an excursion", exact=True
+    )
     expect(queue).to_be_visible()
     queue.click()
     expect(page.get_by_text("-141.30")).to_be_visible()

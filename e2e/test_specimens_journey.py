@@ -313,6 +313,9 @@ def test_first_journey_from_registration_to_disposal(page: Page, tmp_path, trans
     sign_out(page, r"specimens_tech")
 
     sign_in(page, approver.username, PASSWORD)
+    page.get_by_role("navigation", name="Other dashboards").get_by_role(
+        "link", name="Dashboard", exact=True
+    ).click()
     queues = page.get_by_role("region", name="Your work queues")
     queues.get_by_role("link", name=re.compile("awaiting my approval", re.I)).click()
     export = page.get_by_role("link", name="Export CSV", exact=True)
