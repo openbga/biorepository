@@ -11,6 +11,7 @@ from django.urls import reverse
 from accounts.roles import has_role
 
 from . import lists, queries
+from .models import Excursion
 from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
 
@@ -72,10 +73,11 @@ def _overdue_maintenance(user):
     )
 
 
-def _level_and_maintenance_risks(user, *, show_dates):
-    levels = {"oldest_at": Min("latest_level_at")} if show_dates else {}
-    maintenance = {"due_on": Min("next_due_on")} if show_dates else {}
+def status_risks(user):
+    if not has_role(user, *READ_ROLES):
+        return []
     return [
+        _open_excursions(user),
         _queue(
             user,
             "equipment",
@@ -84,26 +86,28 @@ def _level_and_maintenance_risks(user, *, show_dates):
             label="LN2 vessels below their low level",
             tone="warning",
             note="Latest recorded level is below the level your repository set.",
-            **levels,
+            oldest_at=Min("latest_level_at"),
         ),
         _overdue_maintenance(user),
-        _queue(
-            user,
-            "due",
-            {"state": "upcoming", "within": queries.DASHBOARD_HORIZON},
-            key="maintenance_upcoming",
-            label=f"Maintenance and calibration due in {queries.DASHBOARD_HORIZON} days",
-            tone="info",
-            **maintenance,
-        ),
     ]
 
 
 def bench_risks(user):
     """Current equipment risks, with the age of measurements and the recorded due dates."""
-    if not has_role(user, *READ_ROLES):
-        return []
-    return [_open_excursions(user), *_level_and_maintenance_risks(user, show_dates=True)]
+    risks = status_risks(user)
+    if risks:
+        risks.append(
+            _queue(
+                user,
+                "due",
+                {"state": "upcoming", "within": queries.DASHBOARD_HORIZON},
+                key="maintenance_upcoming",
+                label=f"Maintenance and calibration due in {queries.DASHBOARD_HORIZON} days",
+                tone="info",
+                due_on=Min("next_due_on"),
+            )
+        )
+    return risks
 
 
 def manager_decisions(user):
@@ -123,18 +127,23 @@ def manager_decisions(user):
     ]
 
 
-def manager_risks(user):
-    if not has_role(user, *MANAGE_ROLES):
-        return []
-    return [_overdue_maintenance(user)]
-
-
-def queues(user):
-    """[{label, count, url, oldest_at, note, tone}] for the user's roles; [] without a read role."""
+def status_waiting(user):
     if not has_role(user, *READ_ROLES):
         return []
-    result = bench_work(user)
-    result.append(_open_excursions(user))
-    result.extend(manager_decisions(user))
-    result.extend(_level_and_maintenance_risks(user, show_dates=False))
-    return result
+    return [
+        _queue(
+            user,
+            "excursion",
+            {"status": Excursion.Status.REVIEW},
+            key="excursion_awaiting_review",
+            label="Excursions awaiting review",
+            tone="progress",
+            oldest_at=Min("submitted_at"),
+        )
+    ]
+
+
+def repository_risks(user):
+    if not has_role(user, *READ_ROLES):
+        return []
+    return [_overdue_maintenance(user)]

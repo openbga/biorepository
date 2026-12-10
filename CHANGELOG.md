@@ -14,6 +14,10 @@ The same list is shown in the application under What's new.
 
   Managers and administrators now start with decisions awaiting their review, how long they have waited, and follow-ups for requests, returns and withdrawals. Open a queue to review its records, or select a storage unit to find its free positions.
 
+- **Added:** See where work is waiting across the repository (2026-12-10, Dashboard)
+
+  Viewers now start on Repository status, where Work waiting shows how many records are in each queue and how long the oldest has waited. Open a count to see its records, check deadlines and equipment risks, or find free positions in the units with the least space available. Technicians with disposal approval or request decision permission can now open their decision queues on the bench dashboard.
+
 - **Added:** Start bench work from the technician dashboard (2026-12-10, Dashboard)
 
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.

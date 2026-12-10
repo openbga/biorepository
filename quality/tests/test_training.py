@@ -15,7 +15,7 @@ from pytest_django.asserts import assertRedirects
 from accounts.models import User
 from core.models import AuditEvent
 from quality import training_services as services
-from quality.dashboard import bench_training, manager_risks
+from quality.dashboard import bench_training, repository_risks
 from quality.models import TrainingEvent, TrainingRecord
 from quality.training_forms import TrainingForm
 
@@ -465,7 +465,7 @@ def test_bench_training_queue_respects_read_access_and_empty_results(client, peo
     )
 
 
-def test_manager_risks_use_current_assignment_and_renewal_dates(client, people):
+def test_repository_risks_use_current_assignment_and_renewal_dates(client, people):
     today = timezone.localdate()
     yesterday = today - timedelta(days=1)
     assigned = create(people, due_on=yesterday)
@@ -477,9 +477,11 @@ def test_manager_risks_use_current_assignment_and_renewal_dates(client, people):
         values=completion(renewal_due=today - timedelta(days=2)),
     )
     change(people, create(people, due_on=yesterday), "cancel")
-    assert manager_risks(people["technician"]) == []
-    client.force_login(people["manager"])
-    assignments, renewals = manager_risks(people["manager"])
+    assert repository_risks(people["nobody"]) == []
+    client.force_login(people["viewer"])
+    viewer_risks = repository_risks(people["viewer"])
+    assert viewer_risks == repository_risks(people["manager"])
+    assignments, renewals = viewer_risks
     for queue, record, due in (
         (assignments, assigned, assigned.due_on),
         (renewals, due_for_renewal, due_for_renewal.renewal_due),

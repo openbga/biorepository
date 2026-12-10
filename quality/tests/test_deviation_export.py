@@ -9,7 +9,7 @@ from django.utils import timezone
 from pytest_django.asserts import assertRedirects
 
 from core.models import AuditEvent
-from quality.dashboard import manager_decisions
+from quality.dashboard import manager_decisions, status_waiting
 from quality.deviation_exports import export_deviations
 from quality.tests.test_deviations import create, review, submit
 
@@ -60,6 +60,24 @@ def test_shared_review_filter_cannot_export_an_unfiltered_register(client, peopl
     assert not page.context["page_obj"] and not page.context["export_url"]
     assert client.get(export_url).status_code == 400
     assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
+
+
+def test_viewer_waiting_age_uses_the_current_submission_from_any_requester(client, people):
+    first = submit(people, create(people, complete=True))
+    other = submit(people, create(people, role="manager", complete=True), role="manager")
+    returned = review(people, first, decision="return")
+    resubmitted = submit(people, returned)
+    create(people)
+    review(people, submit(people, create(people, complete=True)))
+    viewer = people["viewer"]
+
+    (queue,) = status_waiting(viewer)
+    assert queue["count"] == 2 and queue["oldest_at"] == other.submitted_at
+    client.force_login(viewer)
+    register = client.get(queue["url"])
+    assert register.context["filter_form"]["status"].value() == "awaiting_review"
+    assert set(register.context["page_obj"]) == {other, resubmitted}
+    assert status_waiting(people["nobody"]) == []
 
 
 def test_export_matches_register_selection_and_order_across_pages(client, people):

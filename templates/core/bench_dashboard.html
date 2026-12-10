@@ -1,4 +1,0 @@
-{% extends "core/role_dashboard.html" %}
-{% block after_journey %}
-{% if show_recent %}{% include "core/_dashboard_recent.html" with recently_stored=recently_stored recent_error=recent_error only %}{% endif %}
-{% endblock %}

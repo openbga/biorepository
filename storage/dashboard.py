@@ -1,14 +1,11 @@
-"""Storage capacity on the manager dashboard."""
+"""Storage capacity on the manager dashboard and repository status page."""
 
 from fractions import Fraction
 from heapq import nsmallest
 
 from django.urls import reverse
 
-from accounts.roles import require_role
-
 from .pathbar import census
-from .services import MANAGE_ROLES
 
 
 def _share_label(share):
@@ -20,9 +17,8 @@ def _share_label(share):
     return f"{share:.0%} free"
 
 
-def manager_storage(user):
+def storage_capacity(user):
     """Build the path bar and the five units with the least free space from the same census."""
-    require_role(user, *MANAGE_ROLES)
     readings = census(actor=user)
     # Units without installed positions have no free share. Unique unit codes break ties.
     shares = (

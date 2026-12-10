@@ -84,9 +84,10 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - One `staff_role_required` decorator, in `accounts.roles` (Environmental LIMS had one per domain app).
 - No role group receives disposal approval; `setup_repository` creates the four role groups only.
   Environmental LIMS gave release authority to the `approver` group.
-- The bench and manager dashboards use the biorepository’s roles, domain queues and storage
-  census. Counts reuse the filters in the corresponding registers. The manager’s capacity table
-  and the path bar use the same census snapshot. Dashboard figures are read on each visit.
+- The bench and manager dashboards and Repository status use the biorepository’s roles,
+  domain queues and storage census. Counts reuse the filters in the corresponding registers.
+  Repository status and the manager dashboard share the deadline and capacity calculations.
+  The capacity table and path bar use the same census snapshot on each visit.
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.
 - The shared remote select in `core/lookups.py` registers biorepository choices for coded

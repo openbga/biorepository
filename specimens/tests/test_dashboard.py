@@ -1,4 +1,4 @@
-"""The bench dashboard's checkout list uses the current open intervals."""
+"""Dashboard waiting counts and ages come from current custody, holds and requests."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -10,9 +10,43 @@ from specimens import dashboard, services
 from specimens.models import CustodyEvent
 from storage import services as storage
 
-from .conftest import check_in, check_out, fresh, stored
+from .conftest import ago, ask_disposal, check_in, check_out, fresh, hold, release, stored
 
 pytestmark = pytest.mark.django_db
+
+
+def test_viewer_disposal_counts_cover_all_current_requests_and_separate_the_explicit_grant(
+    people, world
+):
+    technician, reviewer = people["technician"], people["approver"]
+    own = ask_disposal(reviewer, stored(technician, world, "A1"))
+    other = ask_disposal(technician, stored(technician, world, "A2"))
+    stale = stored(technician, world, "A3")
+    ask_disposal(technician, stale)
+    hold(technician, stale, occurred_at=timezone.now())
+
+    # A former operator keeps the individual permission but now has only the viewer role.
+    reviewer.groups.set(people["viewer"].groups.all())
+    queues = {row["key"]: row for row in dashboard.status_waiting(reviewer)}
+    assert queues["disposal_pending"]["count"] == 2
+    assert queues["disposal_pending"]["oldest_at"] == own.recorded_at
+    assert queues["disposal_awaiting"]["count"] == 1
+    assert queues["disposal_awaiting"]["oldest_at"] == other.recorded_at
+    assert dashboard.bench_decisions(reviewer) == []
+    assert dashboard.status_waiting(people["nobody"]) == []
+
+
+def test_held_count_is_per_specimen_and_age_comes_from_the_oldest_still_active_hold(people, world):
+    technician = people["technician"]
+    specimen = stored(technician, world)
+    closed = hold(technician, specimen, "use", occurred_at=ago(250))
+    release(people["manager"], closed, occurred_at=ago(240))
+    current = hold(technician, specimen, "disposal", occurred_at=ago(230))
+    hold(technician, specimen, "use", occurred_at=ago(220))
+
+    queues = {row["key"]: row for row in dashboard.status_waiting(people["viewer"])}
+    assert queues["held"]["count"] == 1
+    assert queues["held"]["oldest_at"] == current.occurred_at
 
 
 def test_longest_checkouts_are_bounded_and_keep_the_original_clock_and_actor(

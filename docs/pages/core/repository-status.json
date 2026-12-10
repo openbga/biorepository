@@ -1,0 +1,96 @@
+{
+  "id": "core-repository-status",
+  "routes": ["dashboard", "repository-status"],
+  "title": "Repository status",
+  "purpose": "See where work is waiting across the repository, which records need attention and where storage space is tight.",
+  "summary": "See how long work has been waiting, check approaching or missed dates, and find the storage units with the least space left. Viewers start here.",
+  "tasks": [
+    {
+      "title": "Find the records behind a waiting count",
+      "steps": [
+        "Under [[Work waiting]], compare the counts and the age of the [[Oldest item]] in each queue.",
+        "Select the queue label or its count to open the matching records."
+      ]
+    },
+    {
+      "title": "Check an equipment risk or a deadline",
+      "steps": [
+        "Under [[Risk next]], select the queue for the records you want to check.",
+        "Open a record in the filtered register to see its dates or measurements."
+      ]
+    },
+    {
+      "title": "Find free positions in a nearly full unit",
+      "steps": [
+        "Under [[Storage capacity]], compare [[Share free]] across units.",
+        "Select the unit or its free position count to open [[Free positions]] for that unit."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A submission that goes back for changes starts waiting again when someone resubmits it.",
+    "A specimen can appear in more than one queue. A checked-out specimen on hold appears in both counts.",
+    "Agreement and consent dates use a 60-day planning window. Staff enter the dates, equipment limits and due dates in the repository records.",
+    "Blocked and occupied positions count toward installed capacity. Only unoccupied, unblocked positions count as free."
+  ],
+  "sections": [
+    {
+      "title": "Reading the page",
+      "paragraphs": [
+        "People with the viewer role can open Repository status, including administrators. If you also have the manager or technician role, the links under the title open the dashboards for those roles.",
+        "Figures calculated shows the repository date, time and time zone for this visit. Queue and Waiting both open the filtered register, even when the count is zero. Later changes can appear in the register before you refresh the dashboard.",
+        "A section with all zero counts says Nothing waiting. If a calculation fails, the section gives an error and you can reload the page to try again. Sections appear for the modules available to your repository.",
+        "Current staff announcements appear above the queues. The storage bar lists active units with their nominal temperatures, occupancy and open excursion flags. Select a unit there to open its record."
+      ]
+    },
+    {
+      "title": "Work waiting",
+      "paragraphs": [
+        "The queues cover the whole repository. Oldest item shows the time since the earliest event that put a current record into that queue. An age under a minute reads just now. A dash means there is no time to show."
+      ],
+      "items": [
+        {"label": "Disposal requests awaiting approval", "description": "Current disposal requests still awaiting a decision, whoever requested them. The age runs from the time the request was recorded. Requests marked Out of date have left this queue."},
+        {"label": "Disposal requests awaiting my approval", "description": "Appears if you hold disposal approval permission. Opens pending disposal requests made by someone else. A viewer can read these requests. Recording a decision also requires the technician, manager or administrator role."},
+        {"label": "Requests awaiting a decision", "description": "Submitted specimen requests from any requester. Each request counts once. The age runs from its latest submission for decision."},
+        {"label": "Excursions awaiting review", "description": "Temperature excursions submitted for review, whoever submitted them. The age runs from the current submission."},
+        {"label": "Deviations awaiting review", "description": "Deviations submitted for review, whoever created or submitted them. The age runs from the current submission."},
+        {"label": "Returns awaiting review", "description": "Specimen returns that still need a manager’s review. The age runs from the recorded time the return occurred."},
+        {"label": "Checked out", "description": "Specimens with a current interval out of storage, including returned specimens awaiting placement. The age runs from the earliest start of those intervals."},
+        {"label": "On hold", "description": "Specimens with at least one unreleased hold. Each specimen counts once, even with several holds. The age runs from the oldest hold still in effect."}
+      ]
+    },
+    {
+      "title": "Risk next",
+      "items": [
+        {"label": "Agreements expiring or with reporting due within 60 days", "description": "Executed agreements expiring from today through day 60, or with a reporting deadline already past or due by day 60."},
+        {"label": "Consents expired or expiring within 60 days", "description": "Consents in the Consented state whose current record has an expiry date that has passed or falls between today and day 60."},
+        {"label": "Training assignments overdue", "description": "Staff training records across the repository still in the Assigned state with a due date before today."},
+        {"label": "Training renewals overdue", "description": "Completed staff training records across the repository with a renewal date before today."},
+        {"label": "Maintenance and calibration overdue", "description": "For each equipment item still in service or out of service, includes each type of work whose latest effective service record has a next due date before today. Covers maintenance, calibration, mapping and qualification."},
+        {"label": "Open temperature excursions", "description": "Includes excursions that are open or awaiting review. An excursion submitted for review also appears in Work waiting."},
+        {"label": "LN2 vessels below their low level", "description": "Vessels whose latest effective level is below the recorded low level in the same unit. Retired vessels and vessels without a recorded low level are omitted."}
+      ]
+    },
+    {
+      "title": "Storage capacity",
+      "paragraphs": [
+        "Up to five active units with installed positions appear here. Units with no installed positions still appear in the storage bar. If no active units have installed positions, the table shows an empty state."
+      ],
+      "items": [
+        {"label": "Storage unit", "description": "The path identifies the site, room and unit. Select it to open that unit’s Free positions register."},
+        {"label": "Free positions", "description": "Unoccupied, unblocked positions in active storage. Select the count to see the positions, including the empty list when the count is zero."},
+        {"label": "Installed positions", "description": "All positions in active storage in this unit, including occupied and blocked positions."},
+        {"label": "Share free", "description": "Free positions divided by installed positions. Units with the smallest exact share come first, then unit code breaks ties. Percentages are rounded for display. Shares between zero and 1% read Less than 1% free, and shares between 99% and full availability read More than 99% free."}
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py", "core/views.py", "core/dashboards.py", "accounts/roles.py", "core/announcements.py",
+    "templates/core/role_dashboard.html", "templates/core/_dashboard_queues.html", "templates/core/_dashboard_capacity.html",
+    "templates/includes/storage_path.html",
+    "specimens/dashboard.py", "specimens/queries.py", "specimens/services.py", "distribution/dashboard.py", "distribution/request_lists.py",
+    "distribution/governance_lists.py", "equipment/dashboard.py", "equipment/queries.py", "quality/dashboard.py",
+    "quality/deviation_lists.py", "quality/training_lists.py", "quality/training_services.py", "storage/dashboard.py",
+    "storage/pathbar.py", "tests/test_dashboard_counts.py"
+  ]
+}

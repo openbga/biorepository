@@ -52,6 +52,7 @@ ENTRANCE_ROUTES = {
 
 # Not pages: POST-only actions that redirect, and downloads, PDFs, archives and probes.
 NON_PAGE_ROUTES = {
+    "dashboard-overview",  # Legacy bookmark redirects to the role home.
     "announcement-withdraw",
     "storage:export",
     "storage:catalogue-export",

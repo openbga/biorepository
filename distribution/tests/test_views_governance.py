@@ -614,10 +614,14 @@ def test_dashboard_queues_link_to_filtered_lists(client, people, dist, world):
     viewer = client.get(reverse("dashboard")).content.decode()
     assert "Withdrawals needing follow-up" not in viewer
     assert "Requests awaiting my decision" not in viewer
+    waiting = reverse("distribution:request-list", query={"status": "submitted"})
+    assert f'href="{waiting}"' in viewer
+    assert submitted.number in client.get(waiting).content.decode()
+    assert f'href="{agreements}"' in viewer
 
 
 def test_decision_queue_excludes_requests_the_user_created(people, dist, world):
-    from distribution.dashboard import awaiting_decision
+    from distribution.request_lists import awaiting_decision
 
     from .conftest import new_request
 

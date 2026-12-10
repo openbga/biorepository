@@ -27,12 +27,19 @@ def test_anonymous_is_sent_to_sign_in_and_returns_after_authentication(page: Pag
     assert page.console_errors == []
 
 
-@pytest.mark.parametrize("role", ["manager", "technician", "viewer"])
+@pytest.mark.parametrize(
+    ("role", "landing_title"),
+    [
+        ("manager", "Manager dashboard"),
+        ("technician", "Bench dashboard"),
+        ("viewer", "Repository status"),
+    ],
+)
 def test_non_admin_roles_have_no_announcements_and_the_server_refuses_them(
-    page: Page, sign_in_as, role
+    page: Page, sign_in_as, role, landing_title
 ):
     sign_in_as(role)
-    expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+    expect(page.get_by_role("heading", level=1, name=landing_title, exact=True)).to_be_visible()
     expect(nav_link(page, "Record retention")).to_have_count(1)  # same helper, a granted item
     expect(nav_link(page, "Announcements")).to_have_count(0)
     expect(reveal_nav(page, "Record retention")).to_be_visible()

@@ -11,8 +11,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
-from accounts.roles import ROLES
-
 from .announcements import announcements_for
 
 logger = logging.getLogger(__name__)
@@ -36,13 +34,18 @@ class Dashboard:
     sections: tuple[QueueSection, ...] = ()
 
 
-OVERVIEW = Dashboard("overview", "Dashboard", "dashboard-overview", ROLES)
 BENCH = Dashboard(
     "bench",
     "Bench dashboard",
     "bench-dashboard",
     ("technician", "manager"),
     (
+        QueueSection(
+            "decisions",
+            "Decisions waiting for me",
+            ("specimens", "distribution"),
+            "bench_decisions",
+        ),
         QueueSection("specimens", "Specimen work", ("specimens",), "bench_work"),
         QueueSection("distribution", "Distribution work", ("distribution",), "bench_work"),
         QueueSection("readings", "Temperature readings", ("equipment",), "bench_work"),
@@ -73,12 +76,33 @@ MANAGER = Dashboard(
             "risks",
             "Risk next",
             ("distribution", "quality", "equipment"),
-            "manager_risks",
+            "repository_risks",
             count_only=True,
         ),
     ),
 )
-DASHBOARDS = (BENCH, MANAGER, OVERVIEW)
+STATUS = Dashboard(
+    "status",
+    "Repository status",
+    "repository-status",
+    ("viewer",),
+    (
+        QueueSection(
+            "waiting",
+            "Work waiting",
+            ("specimens", "distribution", "equipment", "quality"),
+            "status_waiting",
+        ),
+        QueueSection(
+            "risks",
+            "Risk next",
+            ("distribution", "quality", "equipment"),
+            "status_risks",
+            count_only=True,
+        ),
+    ),
+)
+DASHBOARDS = (BENCH, MANAGER, STATUS)
 
 
 def default_dashboard(roles):
@@ -86,7 +110,7 @@ def default_dashboard(roles):
         return MANAGER
     if "technician" in roles:
         return BENCH
-    return OVERVIEW
+    return STATUS
 
 
 def other_dashboards(current, roles):
@@ -108,52 +132,36 @@ JOURNEY = (
         "Distribute",
         "send",
         "in progress",
-        ("request_decide", "request_pick", "shipment_packed"),
+        (
+            "request_decide",
+            "request_unallocated",
+            "request_pick",
+            "shipment_packed",
+            "shipment_dispatched",
+        ),
     ),
     ("dispose", "Dispose", "trash3", "in progress", ("disposal_awaiting", "disposal_approved")),
 )
 
 
-def journey(queues, stored, *, separate_counts=False):
-    """[{key, label, icon, count, unit, url, queues}] built from the dashboard queues.
-
-    Receive and Check out / in count their first queue (registered, not stored; checked out) and
-    link to it. Store counts the specimens in storage (`stored`, from the specimen list's In
-    storage filter it links to). Distribute and Dispose count the sum of their queues and link to
-    the first one. Role dashboards show separate counts for work from different lists.
-    A missing stage has no link.
-    """
-    by_key = {queue["key"]: queue for queue in queues if queue.get("key")}
+def journey(queues, stored):
+    """A stage count links to its register. Stages spanning several registers link each queue."""
+    by_key = {queue["key"]: queue for queue in queues}
     stages = []
     for key, label, icon, unit, queue_keys in JOURNEY:
-        if separate_counts and key == "distribute":
-            queue_keys = (
-                "request_decide",
-                "request_unallocated",
-                "request_pick",
-                "shipment_packed",
-                "shipment_dispatched",
-            )
         shown = [by_key[k] for k in queue_keys if k in by_key]
         if key == "store":
-            count, url = (stored["count"], stored["url"]) if stored else (0, None)
-        elif key in ("receive", "out"):
-            first = by_key.get(queue_keys[0])
-            count, url = (first["count"], first["url"]) if first else (0, None)
+            primary = stored
         else:
-            count = sum(queue["count"] for queue in shown)
-            url = shown[0]["url"] if shown else None
-        if separate_counts and key != "store" and len(shown) != 1:
-            # Separate lists have no combined drill-down. An unavailable stage has no count.
-            count, url = None, None
+            primary = shown[0] if len(shown) == 1 else None
         stages.append(
             {
                 "key": key,
                 "label": label,
                 "icon": icon,
-                "count": count,
+                "count": primary["count"] if primary else None,
                 "unit": unit,
-                "url": url,
+                "url": primary["url"] if primary else None,
                 "queues": shown,
             }
         )
@@ -203,8 +211,7 @@ def _queue_context(page, user):
     return context
 
 
-def bench_context(user):
-    context = _queue_context(BENCH, user)
+def _add_bench_details(context, user):
     if apps.is_installed("storage"):
         from storage.pathbar import census
 
@@ -216,17 +223,18 @@ def bench_context(user):
 
         stored = _read("in storage", in_storage, user)
         context["journey_error"] = stored is None or any(
-            s.get("error") for s in context["sections"] if s["key"] in {"specimens", "distribution"}
+            s.get("error")
+            for s in context["sections"]
+            if s["key"] in {"specimens", "distribution", "decisions"}
         )
         if not context["journey_error"]:
-            context["journey"] = journey(context["queues"], stored, separate_counts=True)
+            context["journey"] = journey(context["queues"], stored)
         context["recently_stored"] = _read("recently stored", recently_stored, user, limit=5)
         context["show_recent"] = True
         context["recent_error"] = context["recently_stored"] is None
         context["toc"].extend(
             [("specimen-journey", "Specimen journey"), ("recent-heading", "Recently stored")]
         )
-    return context
 
 
 def _manager_journey(user, section_rows):
@@ -237,21 +245,25 @@ def _manager_journey(user, section_rows):
         from distribution.dashboard import bench_work
 
         work.extend(bench_work(user))
-    return work, journey(section_rows + work, in_storage(user), separate_counts=True)
+    return work, journey(section_rows + work, in_storage(user))
 
 
-def manager_context(user):
-    context = _queue_context(MANAGER, user)
+def dashboard_context(page, user):
+    context = _queue_context(page, user)
+    if page == BENCH:
+        _add_bench_details(context, user)
+        return context
+
     if apps.is_installed("storage"):
-        from storage.dashboard import manager_storage
+        from storage.dashboard import storage_capacity
 
-        storage = _read("storage capacity", manager_storage, user)
+        storage = _read("storage capacity", storage_capacity, user)
         context["show_capacity"] = True
         context["capacity_error"] = storage is None
         if storage is not None:
             context.update(storage)
         context["toc"].append(("capacity", "Storage capacity"))
-    if apps.is_installed("specimens"):
+    if page == MANAGER and apps.is_installed("specimens"):
         # Decisions and follow-ups also feed the journey. A partial total would misstate the work.
         upstream_failed = any(
             section.get("error")
