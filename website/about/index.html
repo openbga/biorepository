@@ -11,8 +11,8 @@
   <link rel="canonical" href="https://openbga.github.io/biorepository/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Biorepository">
-  <meta property="og:title" content="OpenBGA Biorepository: every specimen, every move, on record">
-  <meta property="og:description" content="A free, open-source biorepository management system in development.">
+  <meta property="og:title" content="OpenBGA Biorepository: free, open-source biorepository management">
+  <meta property="og:description" content="A free, open-source biorepository management system in development. Storage, specimens, custody, equipment records, disposal with approval and distribution work today.">
   <meta property="og:url" content="https://openbga.github.io/biorepository/">
   <meta property="og:image" content="https://openbga.github.io/biorepository/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -77,10 +77,10 @@
     <section class="hero" aria-labelledby="intro-title">
       <div class="wrap">
         <div class="hero-inner">
-          <h1 id="intro-title">Every specimen.<br>Every move.</h1>
+          <h1 id="intro-title">A biorepository<br>management system.</h1>
           <div class="hero-description">
-            <p>OpenBGA Biorepository is a free, open-source biorepository management system: where every specimen is, what it is, who handled it and what happened to it.</p>
-            <p>It follows a specimen from registration into a position in a vapor-phase tank or freezer, through aliquots, check-out and check-in, to disposal with a second person's approval, and keeps every step on record.</p>
+            <p>OpenBGA Biorepository is a free, open-source biorepository management system. It records where every specimen is, what it is, who handled it and what happened to it.</p>
+            <p>It follows a specimen from registration into a position in a vapor-phase tank or freezer, through aliquots and check-out and check-in, to disposal with a second person's approval. Every step stays on record.</p>
             <div class="actions">
               <a class="button" href="#start">Get started</a>
               <a class="button button-quiet" href="roadmap/">See the roadmap</a>
@@ -102,8 +102,8 @@
     <section class="section" id="workflow" aria-labelledby="workflow-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="workflow-title">From the tank<br>to the record.</h2>
-          <p>The journey the software is built around, end to end. It works today.</p>
+          <h2 id="workflow-title">From registration<br>to disposal.</h2>
+          <p>The journey the software is built around. Each step works today.</p>
         </div>
         <ol class="workflow">
           <li><h3>Define storage</h3><p>Describe units, racks, boxes and their position grids, with each unit's storage class and temperature.</p></li>
@@ -117,8 +117,8 @@
     <section class="section tinted" id="integrity" aria-labelledby="integrity-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="integrity-title">A history that<br>stays intact.</h2>
-          <p>The record of a specimen is part of the specimen. OpenBGA Biorepository records it as the work happens and keeps it when something later changes.</p>
+          <h2 id="integrity-title">How history<br>is protected.</h2>
+          <p>The system records each specimen's history as the work happens and keeps it when something later changes.</p>
         </div>
         <dl class="principles">
           <div><dt>Nothing is overwritten</dt><dd>Custody, moves, check-out and check-in are appended events. A correction adds a record with its reason, and the database refuses to change or delete history.</dd></div>
@@ -132,15 +132,15 @@
     <section class="section" id="closer-look" aria-labelledby="closer-title">
       <div class="wrap">
         <div class="section-intro">
-          <h2 id="closer-title">A closer look.</h2>
-          <p>Seven moments from the demo repository that ships with the project: a box, a specimen's custody, a disposal waiting for a second person, an import that failed its checks, a temperature excursion that was reviewed and closed, a specimen request on its way to the requester and the shipment it ended in.</p>
+          <h2 id="closer-title">Screens from<br>the demo.</h2>
+          <p>Seven screens from the demo repository that ships with the project: a box, a specimen's custody, a disposal waiting for a second person, an import that failed its checks, a reviewed temperature excursion, a specimen request and the shipment it ended in.</p>
         </div>
 
         <div class="features">
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Storage</p>
-            <h3>See what is where, and what is free.</h3>
+            <h3>Where each specimen is, and what is free</h3>
             <p>Every box shows its positions as a map: occupied, free and blocked. A checked-out specimen's position counts as free, and free positions can be searched by unit, rack or box. Boxes, racks and shelves move with their contents as one recorded event.</p>
           </div>
           <figure class="shot">
@@ -153,7 +153,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Custody</p>
-            <h3>Who had it, when, and for how long.</h3>
+            <h3>Who had a specimen, and for how long</h3>
             <p>Each specimen record lists its custody events and thaw records with who recorded them and why. Time out of storage is computed from check-out and check-in, never typed. A thaw is recorded when it is observed; a history from before registration can stay marked unknown.</p>
           </div>
           <figure class="shot">
@@ -166,7 +166,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Disposal</p>
-            <h3>A second person decides.</h3>
+            <h3>Disposal needs a second person</h3>
             <p>A disposal is a request with a method, destination and reason. A person who holds the approval permission and did not make the request approves or rejects it. A hold blocks it, and the approval lapses if the specimen changes before the disposal is recorded.</p>
           </div>
           <figure class="shot">
@@ -179,7 +179,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Import</p>
-            <h3>Check a file before anything is saved.</h3>
+            <h3>Import validated before anything is saved</h3>
             <p>A CSV of specimens is validated first: every problem is listed by row and column, and nothing is registered, numbered or placed until a file without errors is committed, all rows or none.</p>
           </div>
           <figure class="shot">
@@ -192,7 +192,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Equipment</p>
-            <h3>The tank's own record.</h3>
+            <h3>Equipment records and excursions</h3>
             <p>Each tank and freezer has a record of its service events, LN2 level checks and fills, and temperature readings, entered or imported from a file. When a reading leaves the limits your repository set, an excursion is opened, submitted, and closed by a second person. Closing captures the specimens that were in the unit at the time.</p>
           </div>
           <figure class="shot">
@@ -205,7 +205,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Distribution</p>
-            <h3>From a request to the requester's bench.</h3>
+            <h3>Requests from decision to dispatch</h3>
             <p>A request for specimens is decided by a second person, checked against participant consent and the executed agreement, then allocated, picked, packed and dispatched. The request shows where it stands and what the next step needs. Allocated specimens carry a use hold until they ship.</p>
           </div>
           <figure class="shot">
@@ -218,7 +218,7 @@
         <div class="feature">
           <div class="feature-text">
             <p class="eyebrow">Shipments</p>
-            <h3>What was sent, and that it arrived.</h3>
+            <h3>Shipments and receipt</h3>
             <p>A shipment records its contents, the packing declarations, the courier and the receipt. Packing can be checked by a second person, who must differ from the packer, and the manifest is generated from the record. Returns are reviewed by a manager.</p>
           </div>
           <figure class="shot">
@@ -235,7 +235,7 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="records-title">What the first<br>release covers.</h2>
-          <p>Designed for one repository organization per deployment, with staff access by role. Participants are coded identifiers only: no name, contact or record number is stored.</p>
+          <p>Each deployment serves one repository organization, and staff access depends on role. Participants are coded identifiers only: no name, contact or record number is stored.</p>
         </div>
         <table>
           <caption>Records in the first OpenBGA Biorepository release</caption>
@@ -257,7 +257,7 @@
       <div class="wrap start-inner">
         <div>
           <h2 id="start-title">Try it on<br>your machine.</h2>
-          <p>With Docker and Compose installed, these commands build the application, start it beside a local PostgreSQL database and load a synthetic repository with a few hundred specimens, its equipment records and a distribution workflow with consent records, requests and shipments. It is reachable only from your machine and is meant for evaluation, not for real repository data.</p>
+          <p>With Docker and Compose installed, these commands build the application, start it with a local PostgreSQL database and load a synthetic repository with a few hundred specimens, its equipment records and a distribution workflow with consent records, requests and shipments. It listens only on your machine and is meant for evaluation, not for real repository data.</p>
         </div>
         <div class="terminal">
           <div class="commands" role="region" aria-label="Commands for the Docker trial" tabindex="0">
@@ -277,7 +277,7 @@ docker compose --profile app exec -e DEMO_PASSWORD web \
     <section class="section" id="project" aria-labelledby="project-title">
       <div class="wrap project">
         <div>
-          <h2 id="project-title">Meet the project.</h2>
+          <h2 id="project-title">About the project</h2>
           <p>OpenBGA Biorepository is maintained in <a href="https://github.com/openbga/biorepository">openbga/biorepository</a>. It uses Django and PostgreSQL, with a browser-based workspace for repository staff.</p>
           <p>There is no license fee and no per-user or per-module pricing. The source is published under AGPL-3.0-only, so anyone may use, study, change and share it under that license. BGASoft offers optional paid hosting, support, implementation and validation.</p>
           <p>It is in development. Use synthetic data only. OpenBGA Biorepository supports a repository's own records and quality system; it does not certify compliance or accreditation.</p>

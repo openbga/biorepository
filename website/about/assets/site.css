@@ -228,6 +228,7 @@ thead th { background: var(--surface-2); color: var(--muted); font-size: .875rem
 .tinted thead th { background: var(--surface-hover); }
 tbody th { width: 28%; font-weight: 600; }
 td { color: var(--muted); }
+td p + p { margin-top: .625rem; }
 
 /* Try it: the one deep band, the colour of the cold inside a tank. */
 .start { background: var(--band); color: var(--band-text); }
