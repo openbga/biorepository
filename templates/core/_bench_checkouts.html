@@ -1,0 +1,21 @@
+{% load ui %}
+<h3 class="vr-bench-subheading" id="longest-checkouts-heading">Longest out of storage</h3>
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-labelledby="longest-checkouts-heading">
+    <thead>
+      <tr><th scope="col">Specimen ID</th><th scope="col">Recorded by</th><th scope="col">Time out of storage</th></tr>
+    </thead>
+    <tbody>
+      {% for row in checkouts %}
+      <tr>
+        <th scope="row" class="vr-wrap">
+          <a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' row.id %}">{{ row.accession }}</a>
+          {% if row.open_checkout.kind == "return" %}<div class="vr-muted small fw-normal">Returned, in hand</div>{% endif %}
+        </th>
+        <td class="vr-wrap">{{ row.open_checkout.actor.get_full_name|default:row.open_checkout.actor.get_username }}</td>
+        <td>{% clock value=row.out_for running=True label="Out of storage for" %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

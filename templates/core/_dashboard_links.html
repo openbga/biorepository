@@ -1,0 +1,7 @@
+{% if links %}
+<nav class="vr-dashboard-links" aria-label="Other dashboards">
+  <ul>
+    {% for link in links %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}
+  </ul>
+</nav>
+{% endif %}

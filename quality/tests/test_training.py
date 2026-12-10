@@ -15,6 +15,7 @@ from pytest_django.asserts import assertRedirects
 from accounts.models import User
 from core.models import AuditEvent
 from quality import training_services as services
+from quality.dashboard import bench_training
 from quality.models import TrainingEvent, TrainingRecord
 from quality.training_forms import TrainingForm
 
@@ -381,6 +382,87 @@ def test_list_search_filters_sort_pagination_and_readable_history(client, people
     assert people["manager"].username in response.content.decode()
     assert "Read-only access" in response.content.decode()
     assert "Completed" in response.content.decode()
+
+
+def test_bench_training_queue_matches_register_and_csv(client, people):
+    today = timezone.localdate()
+    first_due = today - timedelta(days=10)
+    horizon = today + timedelta(days=30)
+    next_day = today + timedelta(days=31)
+    trainee = people["technician"]
+    overdue = create(people, due_on=today - timedelta(days=1))
+    due_today = create(people, due_on=today)
+    final_day = create(people, due_on=horizon)
+    future = create(people, due_on=next_day)
+    create(people)  # Assigned without a date.
+    renewal = change(
+        people,
+        create(people, due_on=next_day),
+        "complete",
+        values=completion(completed_on=first_due, renewal_due=first_due),
+    )
+    renewal_final_day = change(
+        people, create(people), "complete", values=completion(renewal_due=horizon)
+    )
+    change(
+        people,
+        create(people, due_on=first_due),
+        "complete",
+        values=completion(renewal_due=next_day),
+    )
+    change(people, create(people, due_on=first_due), "complete", values=completion())
+    change(people, create(people, due_on=first_due), "cancel")
+    cancelled_renewal = change(
+        people, create(people), "complete", values=completion(renewal_due=today)
+    )
+    change(people, cancelled_renewal, "cancel")
+    other = services.create_training(
+        actor=people["manager"],
+        trainee_id=people["technician2"].pk,
+        values={"topic": "Synthetic other assignment", "due_on": today - timedelta(days=30)},
+        reason="Synthetic assignment",
+    )
+
+    client.force_login(trainee)
+    [queue] = bench_training(trainee)
+    expected = {overdue, due_today, final_day, renewal, renewal_final_day}
+    assert queue["due_on"] == first_due
+    page = client.get(queue["url"])
+    assert page.context["page_obj"].paginator.count == queue["count"] == len(expected)
+    assert set(page.context["page_obj"]) == expected
+    assert page.context["filter_form"]["mine"].value() is True
+
+    export = client.get(page.context["export_url"])
+    assert export.status_code == 200
+    _, *rows = csv.reader(io.StringIO(export.content.decode(), newline=""))
+    assert {row[0] for row in rows} == {record.number for record in expected}
+    assert AuditEvent.objects.get(action="quality.training_exported").after["filters"] == {
+        "due": "overdue_or_next_30_days",
+        "mine": True,
+    }
+
+    url = reverse("quality:training-list")
+    page = client.get(url, {"mine": "on"})
+    assert future in page.context["page_obj"] and other not in page.context["page_obj"]
+    page = client.get(url, {"due": "overdue_or_next_30_days"})
+    assert set(page.context["page_obj"]) == expected | {other}
+    page = client.get(f"{queue['url']}&status=completed")
+    assert set(page.context["page_obj"]) == {renewal, renewal_final_day}
+
+
+def test_bench_training_queue_respects_read_access_and_empty_results(client, people):
+    assert bench_training(people["nobody"]) == []
+    [queue] = bench_training(people["technician"])
+    assert queue["count"] == 0 and queue["due_on"] is None
+
+    client.force_login(people["nobody"])
+    assert client.get(queue["url"]).status_code == 403
+    assert (
+        client.get(
+            reverse("quality:training-export"), {"mine": "on", "due": "overdue_or_next_30_days"}
+        ).status_code
+        == 403
+    )
 
 
 def test_export_uses_training_register_filters_and_order_across_pages(client, people):

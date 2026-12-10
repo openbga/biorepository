@@ -1,7 +1,8 @@
 {
   "id": "core-dashboard",
   "routes": [
-    "dashboard"
+    "dashboard",
+    "dashboard-overview"
   ],
   "title": "Dashboard",
   "purpose": "See notices from your repository’s administrators, the specimen journey and the specimen, equipment and distribution work waiting for your roles.",
@@ -52,6 +53,7 @@
     {
       "title": "Access and records",
       "paragraphs": [
+        "Technicians start on Bench dashboard. Select Dashboard there for these combined queues, including any approval work your permissions allow. Managers and administrators can select Bench dashboard under the title. Viewers start here.",
         "Every active account with a repository role (admin, manager, technician or viewer) can open the dashboard; an account without a role is refused. The page header names the repository. The dashboard has no search, sorting or paging controls and stores no tasks of its own: queue counts are live counts of the linked records.",
         "Disposal approval and request decisions are separate per-person permissions; holding one adds its queue. Superuser status does not."
       ]
@@ -72,6 +74,7 @@
     "distribution/governance_lists.py",
     "tests/test_dashboard_counts.py",
     "distribution/request_lists.py",
-    "equipment/lists.py"
+    "equipment/lists.py",
+    "core/dashboards.py"
   ]
 }

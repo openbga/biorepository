@@ -1,0 +1,66 @@
+{
+  "id": "core-bench-dashboard",
+  "routes": ["bench-dashboard"],
+  "title": "Bench dashboard",
+  "purpose": "Find the specimen, distribution, equipment and training records that need attention at the bench.",
+  "summary": "Find specimens to put away or return, distribution work to finish, equipment to check and your own training due. Technicians land here when they sign in.",
+  "tasks": [
+    {
+      "title": "Find work to do next",
+      "steps": [
+        "Select a queue label or its count to open the register with that filter applied.",
+        "For specimens in hand, look under [[Longest out of storage]]. Select a specimen ID to open its record."
+      ]
+    },
+    {
+      "title": "Check your training dates",
+      "steps": [
+        "Select [[My training due]] to see your assignments and renewals through the next 30 days.",
+        "Open a training record to see its due date and history."
+      ]
+    },
+    {
+      "title": "Open the combined staff queues",
+      "steps": ["Select [[Dashboard]] under the page title to see the other work queues available to your roles and permissions."]
+    }
+  ],
+  "good_to_know": [
+    "Time out of storage runs from the recorded start of the current interval. The clock has no expected return time.",
+    "The 30-day windows for training and maintenance help you plan. The dates and equipment limits come from repository records.",
+    "Counts are calculated when you open the page. If someone changes a record before you follow a link, the register can show a different count.",
+    "If a section cannot be calculated, reload the page to try again. Other available sections still show their figures."
+  ],
+  "sections": [
+    {
+      "title": "Reading the dashboard",
+      "paragraphs": [
+        "Technicians, managers and administrators can open this page. A technician also assigned the manager role starts on Dashboard. Viewers use Dashboard. Switching pages keeps all record and approval permissions in force.",
+        "Figures calculated shows the local date, time and time zone for this visit. The storage bar lists active units, their nominal temperature and occupancy. A unit opens its storage record. Current staff announcements appear above the work. Section links jump down the page.",
+        "Queue and Waiting open the same filtered register, including when the count is zero. Oldest item shows how long the earliest item has been waiting. A dash means there is no date to show. Empty sections say Nothing waiting. A calculation error is shown in its section."
+      ]
+    },
+    {
+      "title": "Bench work",
+      "items": [
+        {"label": "Specimen work", "description": "Registered, not stored counts available specimens with no position or open check-out. Checked out counts specimens currently in hand, including returns awaiting placement. Approved disposals to record counts approved requests awaiting the disposal record."},
+        {"label": "Longest out of storage", "description": "Up to five specimens, starting with the one out longest, show the specimen ID, the staff member who recorded the start of the current interval and the elapsed time. Returned, in hand marks an interval started when staff recorded a return. Select the ID for the custody record."},
+        {"label": "Distribution work", "description": "Approved requests with allocations to pick counts requests with an allocation still to pick. Shipments packed, awaiting dispatch counts packed shipments. Dispatched shipments without a recorded receipt counts shipments awaiting receipt."},
+        {"label": "Temperature readings", "description": "Readings outside limits without an excursion counts effective readings outside the repository’s limits that have no covering excursion."},
+        {"label": "My training", "description": "My training due opens Training records filtered to you. Assigned records use their assignment due date. Completed records use their renewal date. Past dates, today and the thirtieth day ahead are included. Earliest due date is the first of those dates."},
+        {"label": "Equipment to check", "description": "Open temperature excursions includes open records and records awaiting review. LN2 vessels below their low level uses each vessel’s latest effective level and the threshold recorded for it. Maintenance and calibration show overdue work and work due in the next 30 days using recorded service dates."}
+      ]
+    },
+    {
+      "title": "Specimen journey and recent storage",
+      "paragraphs": [
+        "The specimen journey shows receipt, storage, check-out, distribution and disposal. Store opens the occupied specimens. Distribution shows separate counts for requests to pick and shipments to dispatch or receive. Each count opens its own register.",
+        "Recently stored shows the five newest placement and check-in events. The specimen ID opens the record. Stored at, Event, Location and By describe that storage event, even if the specimen moved again."
+      ]
+    }
+  ],
+  "sources": [
+    "core/views.py", "core/dashboards.py", "accounts/roles.py", "templates/core/bench_dashboard.html",
+    "specimens/dashboard.py", "equipment/dashboard.py", "distribution/dashboard.py", "quality/dashboard.py",
+    "quality/training_lists.py", "storage/pathbar.py", "tests/test_dashboard_counts.py"
+  ]
+}

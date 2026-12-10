@@ -1,0 +1,25 @@
+{% load ui %}
+{% panel title="Recently stored" heading_id="recent-heading" table=True flush=recently_stored %}
+  {% if recent_error %}
+    {% notice tone="danger" %}Recently stored specimens could not be loaded. Reload the page to try again.{% endnotice %}
+  {% elif recently_stored %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table">
+      <thead><tr><th scope="col">Specimen ID</th><th scope="col">Stored at</th><th scope="col">Event</th><th scope="col">Location</th><th scope="col">By</th></tr></thead>
+      <tbody>
+        {% for event in recently_stored %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' event.specimen_id %}">{{ event.specimen.accession }}</a></th>
+          <td class="vr-nowrap"><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"Y-m-d H:i" }}</time></td>
+          <td>{{ event.get_kind_display }}</td>
+          <td class="vr-id">{{ event.move_event.to_path.display|default:"—" }}</td>
+          <td>{{ event.actor.get_full_name|default:event.actor.get_username }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% empty_state title="No specimens stored yet" body="Specimens appear here once they are registered and placed in a storage position." %}
+  {% endif %}
+{% endpanel %}
