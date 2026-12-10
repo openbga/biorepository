@@ -33,7 +33,7 @@ from specimens.models import (
 from storage import services as storage
 from storage.models import Occupancy
 
-from .conftest import catalogue, check_out, gate_revision, move_box, place, register
+from .conftest import catalogue, check_in, check_out, gate_revision, move_box, place, register
 
 pytestmark = pytest.mark.django_db
 
@@ -395,6 +395,35 @@ def test_lookup_opens_the_record_or_returns_to_the_list(client, people, specimen
     response = client.get(reverse("specimens:lookup"), {"q": "VP-999999"}, follow=True)
     assert response.redirect_chain[-1][0].startswith(reverse("specimens:specimen-list") + "?q=")
     assert "No specimen has ID VP-999999." in html(response)
+
+
+def test_current_location_links_follow_the_specimen_between_boxes(client, people, world):
+    tech = people["technician"]
+    first = world.position("A1")
+    second = world.position("A1", world.box2)
+    specimen = register(tech, world)
+    login(client, people["viewer"])
+    pages = (
+        reverse("specimens:specimen-list", query={"q": specimen.accession}),
+        reverse("specimens:specimen-detail", args=[specimen.pk]),
+    )
+
+    def assert_location(position=None):
+        expected = []
+        if position is not None:
+            box_url = reverse("storage:box-detail", args=[position.box_id])
+            expected = [f"{box_url}#position-{position.pk}"]
+        for url in pages:
+            links = re.findall(r'href="([^"]+#position-[^"]+)"', html(client.get(url)))
+            assert links == expected, url
+
+    assert_location()
+    place(tech, specimen, first)
+    assert_location(first)
+    check_out(tech, specimen, tech)
+    assert_location()
+    check_in(tech, specimen, second)
+    assert_location(second)
 
 
 def test_export_csv_matches_the_filters(client, people, specimens):

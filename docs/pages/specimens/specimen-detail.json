@@ -10,6 +10,7 @@
     {
       "title": "Take it out of storage and put it back",
       "steps": [
+        "Select the path under [[Location]] to find the well in the box grid. Select the occupied well to return to the specimen record.",
         "Select [[Record check-out]] while it is in a position.",
         "When it comes back, select [[Record check-in]] and choose a free position."
       ]
@@ -155,7 +156,7 @@
         },
         {
           "label": "Location",
-          "description": "Full storage path while it is in a position. While it is checked out: since when and to whom (and the destination); after a return from outside the repository: Returned, in hand of whom since when, with a reminder to record a check-in. Otherwise Not in storage, Disposed, or Distributed: outside the repository (with where it was sent)."
+          "description": "While the specimen occupies a position, select its full storage path to open the box grid with that well highlighted. While it is checked out: since when and to whom (and the destination); after a return from outside the repository: Returned, in hand of whom since when, with a reminder to record a check-in. Otherwise Not in storage, Disposed, or Distributed: outside the repository (with where it was sent)."
         }
       ]
     },
@@ -204,6 +205,7 @@
     "specimens/urls.py",
     "core/timezones.py",
     "specimens/views.py",
+    "storage/templates/storage/box_detail.html",
     "specimens/services.py",
     "specimens/queries.py",
     "accounts/roles.py",

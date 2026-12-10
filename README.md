@@ -31,7 +31,8 @@ compliance or accreditation.
   **Specimens in this location** lists the specimens currently stored in those boxes and lets staff export them to CSV.
   From the storage unit record, open **Racks and shelves in this unit** or **Boxes in this unit**
   to search its full inventory, including retired records. Choose **Specimens in this unit**
-  to list or export the specimens currently stored anywhere in the freezer or tank.
+  to list or export the specimens currently stored anywhere in the freezer or tank. Select a
+  specimen’s **Location** in that register or on its record to see its well highlighted in the box grid.
   When adding a rack, shelf or box, choose a location with a free slot of the right kind.
   Open a container type version to find every box using its grid, or a template version to find
   every unit created from its layout. Both registers include retired records when opened this way.
