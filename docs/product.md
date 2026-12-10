@@ -334,14 +334,218 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Next, in the order of its four items |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-No further milestone is currently committed. Later and exploring items need a demonstrated
-repository need or the dependencies described below.
+Milestone 6 is next. Build its items in the order below; each is sized for one increment. Later
+and exploring items need a demonstrated repository need or the dependencies described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
+
+### Milestone 6: role dashboards
+
+Today every role lands on the same dashboard (`core.views.dashboard`): announcements, the storage
+census, the specimen journey, one table of work queues with rows hidden by role or permission,
+and the ten most recently stored specimens. Every queue count already equals the rows its link
+opens (`tests/test_dashboard_counts.py`). Milestone 6 keeps that rule and gives each role the
+page for its own work: what needs the person now, then what is at risk, then, for managers
+only, how the repository is doing.
+
+Why this order: the frame and the bench dashboard come first because the bench is where most
+sign-ins happen and because the frame has to be proven by one real page before others use it.
+The manager dashboard follows because it carries the second-person decisions that hold up other
+people's work. The viewer page reuses the manager page's risk sections. The indicators page comes
+last because it is the only item that calculates period figures from event history. No other
+roadmap item has to come first: nothing is in progress and no review follow-up is recorded.
+
+Rules for every item in this milestone:
+
+- **Roles.** The code's roles are used as they are: `admin`, `manager`, `technician`, `viewer`,
+  and the per-person permissions `accounts.approve_disposal` and `accounts.approve_distribution`.
+  `admin` implies `manager`, so administrators get the manager dashboard. No role is added.
+- **Counts are the lists' counts.** Every number is a link to an existing list with a filter
+  applied, computed with that list's own filtered queryset and the same server-side scope, so the
+  number on the dashboard equals the rows the link opens at the moment of reading. Where a needed
+  filter does not exist, the item adds it to the list (with its page help) rather than building
+  a second list.
+- **Thresholds.** The product sets no time-out-of-storage, thaw, hold-age or turnaround limit
+  (working assumptions). Dashboards show counts, the age of the oldest item and short lists of
+  the oldest; they do not label anything late unless the repository entered a date. The existing
+  display horizons are reused: 30 days for maintenance and training due, 60 days for agreements
+  and consent expiry. They are display choices, said so in page help.
+- **Privacy.** No participant code, collection date, free-text note or other donor-related value
+  appears on any dashboard. Short lists show specimen IDs, storage paths, record numbers and staff
+  names, which the person can already read in the lists. Counts are not broken down by
+  participant. Dashboards are staff-only; there is no portal.
+- **Claims.** A figure counts records. No page says the repository is compliant or that a figure
+  meets a standard.
+- **States.** A queue with nothing waiting is one quiet line that says so; a section where
+  everything is zero says "Nothing waiting" in words. A section the person's roles cannot see is
+  absent, and so is a section whose module (Django app) is not installed. A section whose
+  calculation fails shows an error message in place and the rest of the page renders. Each page
+  shows when its figures were calculated (a `<time>` element in repository time). Pages render on
+  the server; there is no client-side loading state.
+- **Presentation.** Follows `docs/ui-standards.md`: Overview page type, both themes, phone and
+  desktop, keyboard, status capsules with words and icons (never colour alone), queue tables
+  whose label is the link. No chart library is added. At most about seven sections per page.
+- **Cost.** Figures are calculated on each request, not stored. Each page's query count is
+  asserted by a test and does not grow with the number of specimens, units or requests: the
+  same count on the minimal seed and the full demonstration.
+- **Leaves out** for the whole milestone: a dashboard builder, per-person arrangement or hiding of
+  sections, real-time push or polling, email or other notifications, export to business-
+  intelligence tools, comparison between repositories, forecasts.
+
+#### 6.1 Dashboard frame and the bench dashboard
+
+- **Who and why.** `technician`, and anyone whose highest role is technician. The page answers:
+  what do I put away, return or finish next; which equipment needs me today.
+- **Frame.** A small declaration in `core` lists each dashboard (key, title, URL, which roles
+  open it) and its sections (title, module, a visibility check, a function returning queue rows
+  in the existing `{label, count, url, oldest_at, note, tone}` shape). `/` shows the person's
+  default dashboard: the manager dashboard when their effective roles include `manager`, else the
+  bench dashboard when they include `technician`, else the repository status page. Each dashboard
+  also has its own URL, checked on the server; under the title the page links, in its content, to
+  the other dashboards the person may open. Until 6.2 and 6.3 are built, managers and viewers
+  keep today's page at `/` unchanged.
+- **Work first.** Specimens: Registered, not stored; Checked out, with a short list of the five
+  longest out (specimen ID, who checked it out, time out of storage as the clock capsule);
+  Approved disposals to record. Distribution: Approved requests with allocations to pick;
+  Shipments packed, awaiting dispatch; Dispatched shipments without a recorded receipt.
+  Equipment: Readings outside limits without an excursion. Each row: count, age of the oldest
+  item, link to the filtered list. These definitions are the current ones in page help.
+- **Mine.** My training due: training assignments to me that are past their due date or due in
+  the next 30 days, and my completed training whose renewal date has passed or falls in the next
+  30 days, with the earliest date shown. Adds to Training records a "Mine" filter (trainee is the
+  signed-in person) and a Due value "Overdue or due in 30 days" that covers both assignments and
+  renewals; the row links to that combination.
+- **Risk next.** Open temperature excursions; LN2 vessels below their low level; Maintenance and
+  calibration overdue; Maintenance and calibration due in 30 days. Same definitions and links as
+  today. The storage census path bar stays.
+- **Kept from today.** Announcements and the specimen journey drawing (it shows the bench flow).
+  Recently stored moves below the queues and shows five rows instead of ten.
+- **Stored facts.** All figures come from existing records and events; nothing new is recorded.
+  There is no expected-return time on a check-out, so no check-out is called overdue.
+- **Performance.** None on this page.
+- **Done means.** On the public demonstration, `demo_technician` lands on the bench dashboard and
+  every section shows at least one item from the seeded data (the seed adds a training assignment
+  for `demo_technician` due within 30 days if none exists). Each number opens a list with the same
+  count. `demo_manager`, `demo_admin` and `demo_viewer` still see today's page. Page help for the
+  dashboard and Training records is updated; the counts test covers the new rows; a query-count
+  test fixes the page's queries; a browser journey signs in as the technician and follows one
+  queue. Changelog entry added.
+- **Depends on.** Built milestones 2 to 5. **Leaves out** the milestone-wide list above and an
+  overdue rule for check-outs.
+
+#### 6.2 Manager dashboard
+
+- **Who and why.** `manager`, and `admin` through the manager role. The page answers: which
+  decisions are waiting for me and for how long; which follow-ups are open; what expires or falls
+  due soon; where storage is running out.
+- **Decisions waiting for me.** Disposal requests awaiting my approval (only with
+  `approve_disposal`); Requests awaiting my decision (only with `approve_distribution`);
+  Excursions awaiting my review; Deviations awaiting my review: deviations awaiting review that
+  the person neither created nor last submitted (adds an "Awaiting my review" filter to
+  Deviations, using the same exclusion the review service enforces). Each row: count, age of the
+  oldest since it was requested or submitted, link.
+- **Follow-ups.** Approved requests with nothing allocated: approved requests with no allocation
+  in the Allocated, Picked or Shipped state (adds a filter to Requests); Returns awaiting review;
+  Withdrawals needing follow-up (current definitions).
+- **Risk next.** Agreements expiring or with reporting due within 60 days (current); Consents
+  expiring: consents in the Consented state whose current record's expiry date has passed or falls
+  within 60 days (adds an "Expiring within 60 days" filter to Consent); Staff training overdue:
+  assignments past their due date plus completed training past its renewal date (the Training
+  records Due filter, both values, as two rows); Maintenance and calibration overdue (current).
+- **Storage capacity.** The five active storage units with the lowest share of free positions,
+  each with free and installed positions as numbers and the share in words, linking to Free
+  positions filtered to that unit. Figures from the storage census already shown in the path bar.
+- **How are we doing.** One link to Repository indicators (6.4) once it exists; no figures here.
+- **Kept from today.** Announcements, and the specimen journey drawing below the sections above:
+  for a manager it shows how much work stands at each stage.
+- **Basis.** Second-person decisions: product rules above. Capacity: ISBER Best Practices, 5th
+  ed., J8 (monitoring storage space, identifying empty locations).
+- **Done means.** `demo_manager` and `demo_admin` land on this page; every section shows at least
+  one item from the demonstration (the seed adds a deviation submitted by the technician, an
+  approved request without allocation and a consent record expiring within 60 days where none
+  exists). The manager can open the bench dashboard from a link under the title. Counts equal the
+  linked rows for the manager, the administrator and a manager without the approval permissions;
+  a query-count test fixes the page; page help for the dashboard and the three lists with new
+  filters is updated; the presentation site and README screenshot of the dashboard and its alt
+  text are replaced to match the page they now show. Changelog entry added.
+- **Depends on.** 6.1. **Leaves out** an access review of accounts (an open question for
+  administrators; the only account list today is the Django administration site).
+
+#### 6.3 Repository status for viewers
+
+- **Who and why.** `viewer`. Viewers act on nothing; they oversee. The page answers: where is
+  work waiting across the repository and for how long; what is at risk now.
+- **Work waiting, repository-wide.** Counts and oldest age for: disposal requests awaiting
+  approval (any requester), requests awaiting a decision, excursions awaiting review, deviations
+  awaiting review, returns awaiting review, specimens checked out, specimens on hold. These are
+  not personal queues; each links to the list filtered by state. A viewer who holds
+  `approve_disposal` also sees Disposal requests awaiting my approval, which links to the same
+  queue as on the other pages.
+- **Risk.** The manager dashboard's risk and capacity sections, read-only, with the same
+  definitions: agreements and consents in their 60-day horizons, training overdue, maintenance
+  overdue, open excursions, LN2 vessels below their low level, the five fullest units.
+- **Done means.** `demo_viewer` lands on Repository status; every section shows an item from the
+  demonstration; counts equal the linked rows for a viewer; no action button appears; query-count
+  test; page help; changelog entry. After this item nobody sees the old combined page, and it is
+  removed.
+- **Depends on.** 6.2 (its sections and filters). **Leaves out** personal queues for viewers.
+
+#### 6.4 Repository indicators for managers
+
+- **Who and why.** `manager` and `admin`. A report page, linked from the manager dashboard, for
+  periodic review: is decision and dispatch time changing, how many specimens come in and go out,
+  how quickly excursions and deviations are closed, how accurate the inventory is.
+- **Period.** Calendar months in the repository time zone (`TIME_ZONE`): the last 12 complete
+  months and the current month to date, each indicator a table with one row per month and a
+  total line for the 12 complete months beside the total for the 12 months before them. Elapsed
+  times are calendar time (the product has no working-day calendar), reported as median and 90th
+  percentile with the number of cases. Calculated on request.
+- **Indicators.**
+  1. Request decision time: for each request decision recorded in the month, the time from its
+     submission to the decision being recorded. Returned-for-changes decisions count as
+     decisions. Requests cancelled before a decision are not counted. This measures recording in
+     the system, not when a committee met.
+  2. Approval to dispatch: for each shipment dispatched in the month, the time from the latest
+     approval of its request recorded before dispatch to the dispatch. Cancelled shipments are
+     excluded.
+  3. Specimen flow: specimens registered, dispatched, disposed and returned in the month, from
+     the registration, dispatch, disposal and return custody events by occurrence time; an event
+     with a custody correction counts as the specimen's History presents it after the
+     correction. Aliquots and derivatives are counted
+     with primaries and shown separately.
+  4. Excursions: excursions opened in the month, and for excursions closed in the month the time
+     from opening to the latest close; open excursions at month end.
+  5. Deviations: deviations created and closed in the month, the time from creation to the
+     latest close for those closed, and open deviations at month end.
+  6. Inventory accuracy: completed inventory audits in the month, distinct boxes audited,
+     positions audited, and the share of audited positions recorded as missing, unexpected or
+     mismatched (from the counts saved at completion; cancelled audits excluded); and allocations
+     marked "Not found at its location" during picking in the month.
+  7. Recipient-reported exceptions: items on receipts recorded in the month and the share with a
+     receipt exception (missing, damaged, arrived thawed, does not match, other).
+- **Drill-down.** Each month's count links to the list of the records behind it where the list
+  can filter by that date range (adds date-range filters to the lists that lack them); a median
+  or share is not a link.
+- **Presentation.** Tables first. A small server-drawn line per indicator is optional and, if
+  present, is decorative beside its table, which stays the text alternative. No targets are
+  shown: the repository sets its own.
+- **Basis.** ISBER Best Practices, 5th ed., D3.8.4 (key performance indicators such as receiving
+  and distributing rates and remediation of non-conformities) and J8 (periodic inventory audit);
+  NCI Best Practices for Biospecimen Resources, 4th ed. (January 2026), C.1.6 (turnaround time and
+  distribution as indicators) and C.3.2 (key process indicators, inventory audit); ISO 20387:2018
+  clause 8.9 (management review inputs), not read in full and cited for its clause only.
+- **Done means.** On the demonstration, every indicator shows at least one non-zero month (the
+  seed spreads its existing events over the last months if needed); the totals match a direct
+  count in tests; a query-count test bounds the page independently of the number of months'
+  records; page help states each definition; changelog entry added.
+- **Depends on.** 6.2. **Leaves out** satisfaction scores and specimen quality results (not
+  recorded), cost figures, per-study or per-participant breakdowns, targets and exports of the
+  page.
 
 ### Future research: spatial storage maps
 
