@@ -15,6 +15,7 @@
 {% block content %}
 {% if not unit.is_active %}{% notice tone="neutral" label="Retired" %}Retired <time datetime="{{ unit.retired_at|date:'c' }}">{{ unit.retired_at|date:"Y-m-d H:i" }}</time> by {{ unit.retired_by.get_full_name|default:unit.retired_by.get_username }}: {{ unit.retirement_reason }}{% endnotice %}{% endif %}
 {% panel title="Storage unit" heading_id="unit-facts" class="mb-3" %}
+{% fill actions %}{% if "specimens"|app_installed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:specimen-list' %}?storage_unit={{ unit.pk }}">Specimens in this unit</a>{% endif %}{% endfill %}
 <dl class="vr-facts">
     {% fact label="Code" class="vr-id" %}{{ unit.code }}{% endfact %}
     {% fact label="Name" %}{{ unit.name }}{% endfact %}

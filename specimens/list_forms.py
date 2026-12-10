@@ -14,7 +14,7 @@ from django.db.models.functions import Coalesce
 from accounts.roles import can_approve_disposal
 from core.grids import GridRequest
 from storage.forms import GroupedForm
-from storage.lists import RackOrShelfFilter
+from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
 
 from .importing import MAX_BYTES
@@ -104,11 +104,12 @@ class SpecimenFilter(ListFilter):
         empty_label="Any collection",
     )
     unit = forms.ModelChoiceField(
-        label="Unit",
+        label="Quantity unit",
         queryset=QuantityUnit.objects.order_by("code"),
         required=False,
-        empty_label="Any unit",
+        empty_label="Any quantity unit",
     )
+    storage_unit = storage_unit_filter()
     node = RackOrShelfFilter()
     box = CodeChoiceField(Box, "box", label="Box code")
     checked_out = forms.ChoiceField(label="Checked out", choices=YES_NO, required=False)
@@ -120,6 +121,7 @@ class SpecimenFilter(ListFilter):
         "participant",
         "collection",
         "unit",
+        "storage_unit",
         "node",
         "box",
         "checked_out",

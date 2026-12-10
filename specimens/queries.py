@@ -44,6 +44,7 @@ SPECIMEN_FILTERS = {
     "participant",
     "collection",
     "unit",
+    "storage_unit",
     "node",
     "box",
     "held",
@@ -119,6 +120,7 @@ def specimen_queryset(filters, sort="accession"):
         ("participant", "participant"),
         ("collection", "collection"),
         ("unit", "unit"),
+        ("storage_unit", "occupancy__position__box__node__unit"),
     ):
         if name in values:
             queryset = queryset.filter(**{lookup: values[name]})
