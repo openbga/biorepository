@@ -131,7 +131,7 @@ def units_with_open_excursions():
 
 
 def census(*, actor):
-    """Every active storage unit, coldest first, with how many of its positions hold an item.
+    """Every active storage unit, coldest first, with installed, occupied and free positions.
 
     The counts are the overview's own (storage.lists.units: active boxes, nodes and units)."""
     from .lists import units  # lists imports forms; keep this module light for the views
@@ -144,10 +144,12 @@ def census(*, actor):
             {
                 "id": unit.pk,
                 "code": unit.code,
+                "path": f"{unit.room} / {unit.code}",
                 "temp": temperature(unit.nominal_temperature),
                 "ln2": unit.nominal_temperature <= LN2_AT_OR_BELOW,
                 "fridge": unit.nominal_temperature > 0,
                 "occupied": unit.occupied,
+                "free": unit.free,
                 "positions": unit.installed,
                 "fill_step": round(10 * unit.occupied / unit.installed) if unit.installed else 0,
                 "url": reverse("storage:unit-detail", args=[unit.pk]),

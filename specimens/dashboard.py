@@ -12,7 +12,7 @@ from accounts.roles import can_approve_disposal, has_role
 
 from .models import CustodyEvent, Hold
 from .queries import disposal_queryset, format_duration, specimen_queryset
-from .services import OPERATE_ROLES, READ_ROLES
+from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
 UNSTORED = {"status": "available", "placed": "no", "checked_out": "no"}
 CHECKED_OUT = {"checked_out": "yes"}
@@ -47,6 +47,21 @@ def _unstored():
     }
 
 
+def _held():
+    held = specimen_queryset({"held": "yes"})
+    return {
+        "key": "held",
+        "label": "On hold",
+        "count": held.count(),
+        "url": _url("specimens:specimen-list", {"held": "yes"}),
+        "oldest_at": Hold.objects.filter(
+            release__isnull=True, specimen__in=held.values("pk")
+        ).aggregate(at=Min("occurred_at"))["at"],
+        "note": "",
+        "tone": "hold",
+    }
+
+
 def _approved_disposals():
     params = {"state": "approved"}
     return {
@@ -59,6 +74,30 @@ def _approved_disposals():
             count=Count("pk"), oldest_at=Min("decision__recorded_at")
         ),
     }
+
+
+def _awaiting_approval(user):
+    awaiting = disposal_queryset({"awaiting_me": True, "actor": user})
+    return {
+        "key": "disposal_awaiting",
+        "label": "Disposal requests awaiting my approval",
+        "url": _url("specimens:disposal-list", {"awaiting_me": "on"}),
+        "note": "Requests by other people; you cannot approve your own.",
+        "tone": "progress",
+        **awaiting.aggregate(count=Count("pk"), oldest_at=Min("recorded_at")),
+    }
+
+
+def manager_decisions(user):
+    if has_role(user, *MANAGE_ROLES) and can_approve_disposal(user):
+        return [_awaiting_approval(user)]
+    return []
+
+
+def journey_work(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    return [_unstored(), _checked_out(), _held(), _approved_disposals()]
 
 
 def bench_work(user):
@@ -100,34 +139,9 @@ def queues(user):
     """[{label, count, url, oldest_at, note, tone}] for the user's roles; [] without a read role."""
     if not has_role(user, *READ_ROLES):
         return []
-    result = [_checked_out(), _unstored()]
-    held = specimen_queryset({"held": "yes"})
-    result.append(
-        {
-            "key": "held",
-            "label": "On hold",
-            "count": held.count(),
-            "url": _url("specimens:specimen-list", {"held": "yes"}),
-            "oldest_at": Hold.objects.filter(
-                release__isnull=True, specimen__in=held.values("pk")
-            ).aggregate(at=Min("occurred_at"))["at"],
-            "note": "",
-            "tone": "hold",
-        }
-    )
+    result = [_checked_out(), _unstored(), _held()]
     if can_approve_disposal(user):
-        awaiting = disposal_queryset({"awaiting_me": True, "actor": user})
-        result.append(
-            {
-                "key": "disposal_awaiting",
-                "label": "Disposal requests awaiting my approval",
-                "count": awaiting.count(),
-                "url": _url("specimens:disposal-list", {"awaiting_me": "on"}),
-                "oldest_at": awaiting.aggregate(at=Min("recorded_at"))["at"],
-                "note": "Requests by other people; you cannot approve your own.",
-                "tone": "progress",
-            }
-        )
+        result.append(_awaiting_approval(user))
     if has_role(user, *OPERATE_ROLES):
         result.append(_approved_disposals())
     return result

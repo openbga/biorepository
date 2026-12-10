@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_kind %}overview{% endblock %}
+{% block page_intro %}{% include "core/_dashboard_links.html" with links=dashboard_links only %}{% endblock %}
+{% block page_dateline %}
+<p class="vr-dateline"><span class="vr-bench-time-label">Figures calculated</span><time datetime="{{ calculated_at|date:'c' }}">{{ calculated_at|date:"Y-m-d H:i T" }}</time></p>
+{% endblock %}
+
+{% block content %}
+{% if staff_announcements is None %}
+{% notice tone="danger" %}Staff announcements could not be loaded. Reload the page to try again.{% endnotice %}
+{% else %}
+{% include "includes/announcements.html" with announcements=staff_announcements only %}
+{% endif %}
+{% if census_error %}
+{% notice tone="danger" %}The storage census could not be calculated. Reload the page to try again.{% endnotice %}
+{% endif %}
+{% if toc|length >= 4 %}{% page_toc items=toc %}{% endif %}
+{% for section in sections %}
+  {% panel title=section.title heading_id=section.key table=True flush=True class="vr-bench-queues mb-3" %}
+    {% if section.error %}
+    {% panel_section %}
+      {% notice tone="danger" %}These queues could not be calculated. Reload the page to try again.{% endnotice %}
+    {% endpanel_section %}
+    {% else %}
+      {% if section.empty %}<p class="vr-muted">Nothing waiting</p>{% endif %}
+      {% if section.rows %}
+        {% include "core/_dashboard_queues.html" with rows=section.rows section_key=section.key count_only=section.count_only calculated_at=calculated_at only %}
+      {% endif %}
+      {% if section.longest_checkouts %}
+        {% include "core/_bench_checkouts.html" with checkouts=section.longest_checkouts only %}
+      {% endif %}
+    {% endif %}
+  {% endpanel %}
+{% endfor %}
+{% block before_journey %}{% endblock %}
+{% include "core/_dashboard_journey.html" with journey=journey journey_error=journey_error heading_id="specimen-journey" bench=True only %}
+{% block after_journey %}{% endblock %}
+{% endblock %}

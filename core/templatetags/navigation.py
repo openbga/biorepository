@@ -52,7 +52,11 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem(
-        "dashboard", "Dashboard", "dashboard", "house", ("bench-dashboard", "dashboard-overview")
+        "dashboard",
+        "Dashboard",
+        "dashboard",
+        "house",
+        ("bench-dashboard", "manager-dashboard", "dashboard-overview"),
     ),
     NavItem(
         "quality-deviations",

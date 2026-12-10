@@ -1258,7 +1258,7 @@ def test_excursion_is_opened_submitted_and_closed_by_another_manager(client, peo
 
 def test_list_filters_match_the_dashboard_queues(client, people, tank, records):
     login(client, people["manager"])
-    dashboard = client.get(reverse("dashboard")).content.decode()
+    dashboard = client.get(reverse("bench-dashboard")).content.decode()
     for queue in ("Open temperature excursions", "Readings outside limits without an excursion"):
         assert queue in dashboard
     excursions = client.get(reverse("equipment:excursion-list") + "?status=active")

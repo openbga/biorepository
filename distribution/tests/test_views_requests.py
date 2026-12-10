@@ -585,6 +585,39 @@ def test_specimen_filter_finds_requests_and_shipments(client, people, dist, worl
     assert shipment.number not in found and "Nothing matches these filters" in found
 
 
+def test_unallocated_filter_and_csv_follow_allocation_states(client, people, dist, world):
+    request = approved_request(people, dist, world)
+    new_request(people["technician"], dist, world)  # A draft also has no allocations.
+    login(client, people["viewer"])
+    params = {"unallocated": "1"}
+
+    def listed():
+        response = client.get(url("request-list"), params)
+        return [row.pk for row in response.context["page_obj"]]
+
+    assert listed() == [request.pk]
+    allocations = allocate(people, request, dist.specimens[:2])
+    assert listed() == []
+    services.release_allocations(
+        actor=people["manager"],
+        request_id=request.pk,
+        expected_revision=request.revision,
+        allocation_ids=tuple(a.pk for a in allocations),
+        occurred_at=timezone.now(),
+        reason="Hold the specimens for a different request (synthetic).",
+    )
+    assert listed() == [request.pk]
+    exported = client.get(url("export", "requests"), params)
+    assert [row["request"] for row in csv.DictReader(io.StringIO(exported.content.decode()))] == [
+        request.number
+    ]
+    allocations = allocate(people, request, dist.specimens[:2])
+    pick(people, request, allocations)
+    assert listed() == []
+    dispatch(people, packed_shipment(people, request, allocations))
+    assert listed() == []
+
+
 def test_list_csv_export_is_exact_and_audited(client, people, shipped):
     request, shipment = shipped
     login(client, people["viewer"])

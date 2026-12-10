@@ -3,7 +3,7 @@
 from django import forms
 from django.utils import timezone
 
-from accounts.roles import require_role
+from accounts.roles import has_role, require_role
 from equipment.forms import DATETIME, GroupedForm
 from equipment.models import Excursion
 from storage.forms import apply_errors  # noqa: F401 -- shared view error adapter
@@ -114,3 +114,18 @@ class FilterForm(forms.Form):
     status = forms.ChoiceField(
         required=False, choices=[("", "All statuses"), *Deviation.Status.choices]
     )
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        if has_role(actor, *services.MANAGE_ROLES):
+            self.fields["awaiting_me"] = forms.BooleanField(
+                label="Awaiting my review", required=False
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        if "awaiting_me" in self.data and "awaiting_me" not in self.fields:
+            raise forms.ValidationError(
+                "Only managers and administrators can use Awaiting my review."
+            )
+        return cleaned

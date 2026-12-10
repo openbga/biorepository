@@ -40,7 +40,8 @@ def test_each_page_shows_its_own_authored_help(page: Page, sign_in_as):
     panel = page.locator("#vr-documentation")
     shared = doc("core/shared")
     cases = [
-        ("/", "core/dashboard"),
+        ("/", "core/manager-dashboard"),
+        ("/dashboards/overview/", "core/dashboard"),
         ("/repository/record-retention/", "core/retention"),
         ("/repository/announcements/", "core/announcement-list"),
         ("/repository/announcements/new/", "core/announcement-form"),
@@ -72,8 +73,7 @@ def test_help_follows_navigation_and_persists_width_and_closed_state(page: Page,
     sign_in_as("manager")
     open_help(page)
     panel = page.locator("#vr-documentation")
-    dashboard_help = help_id(page)
-    assert dashboard_help == doc("core/dashboard")["id"]
+    assert help_id(page) == doc("core/manager-dashboard")["id"]
     expect(panel.get_by_role("heading", level=2)).to_be_focused()
     # This is a reference sheet, so the page remains keyboard and pointer accessible.
     page.get_by_role("button", name="Setup", exact=True).click()

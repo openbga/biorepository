@@ -5,7 +5,7 @@
       <tr>
         <th scope="col">Queue</th>
         <th scope="col" class="text-end">Waiting</th>
-        <th scope="col">{% if section_key == "training" %}Earliest due date{% elif section_key == "risks" %}Oldest item or due date{% else %}Oldest item{% endif %}</th>
+        {% if not count_only %}<th scope="col">{% if section_key == "training" %}Earliest due date{% elif section_key == "risks" %}Oldest item or due date{% else %}Oldest item{% endif %}</th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -22,6 +22,7 @@
           </a>
           {% endwith %}
         </td>
+        {% if not count_only %}
         <td>
           {% if queue.due_on %}
           <time datetime="{{ queue.due_on|date:'Y-m-d' }}">{{ queue.due_on|date:"Y-m-d" }}</time>
@@ -33,6 +34,7 @@
           <span class="vr-muted">—</span>
           {% endif %}
         </td>
+        {% endif %}
       </tr>
       {% endfor %}
     </tbody>

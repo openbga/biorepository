@@ -20,7 +20,11 @@ compliance or accreditation.
 - **Bench dashboard:** technicians start with specimens to put away or return, disposal and
   distribution work, equipment to check and their own training due. Select a count to open the
   matching register, or select one of the five specimens longest out of storage to see its
-  custody record. Managers and administrators can open this page from their usual dashboard.
+  custody record. Managers and administrators can open this page from Manager dashboard.
+- **Manager dashboard:** managers and administrators start with decisions awaiting their review,
+  the age of the oldest item, unallocated requests, returns and withdrawals to follow up. They
+  can open the matching records for expiring consents and agreements, overdue training and
+  maintenance, or find free positions in the five units with the least space available by share.
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
   shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
   unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal
@@ -156,7 +160,7 @@ append-only and specimens are never deleted. [Workflow rules and limits](docs/wo
 describes each of these in more detail, and what is not built: requester accounts, monitoring and
 alarms come later (see [product scope](docs/product.md)).
 
-![Dashboard: the specimen journey from receipt through storage and check-out to distribution or disposal, with the work waiting at each stage, under the storage units' temperatures](docs/images/dashboard.png)
+![Manager dashboard showing three disposal approvals, one specimen request and one deviation awaiting a decision, followed by an approved request awaiting allocation and a return awaiting review](docs/images/dashboard.png)
 
 ![A cryobox as a position map under its storage path: occupied, on-hold and free positions](docs/images/box.png)
 

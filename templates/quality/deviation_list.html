@@ -7,7 +7,7 @@
   {% grid_toolbar label="Filter deviations" q=q inline=inline grid="quality.deviations" %}
   {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
   {% if can_operate %}{% url 'quality:deviation-create' as create_url %}{% endif %}
-  {% list_results items=page_obj noun="deviations" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No deviations yet" empty_body="Record a quality deviation, investigate it and retain another person's review." action_url=create_url action_label="New deviation" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." %}
+  {% list_results items=page_obj noun="deviations" filtered=filtered invalid=filter_form.errors error_body=filter_form.non_field_errors.0 clear_url=request.path empty_title="No deviations yet" empty_body="Record a quality deviation, investigate it and retain another person's review." action_url=create_url action_label="New deviation" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." %}
   <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="quality.deviations" data-vr-grid-version="1" aria-labelledby="deviations-heading"><thead><tr>
     {% sort_header label="Deviation" asc="number" desc="-number" col="number" locked=True %}
     {% sort_header label="Status" asc="status" desc="-status" col="status" %}

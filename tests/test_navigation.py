@@ -83,7 +83,8 @@ NON_PAGE_ROUTES = {
 
 # Items whose label does not yet equal the title (h1) of the page they open. The page title is
 # what changes (phase D); delete the entry with that change. Stale entries fail the test.
-TITLE_MISMATCHES = {}
+# Dashboard is a shared sidebar item. This test signs in with the administrator role.
+TITLE_MISMATCHES = {"dashboard": "Manager dashboard"}
 
 STAFF_KEYS = {item.key for item in STAFF_NAV}
 

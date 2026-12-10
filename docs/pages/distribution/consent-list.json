@@ -25,6 +25,13 @@
       "steps": [
         "Open the [[Withdrawals]] tab."
       ]
+    },
+    {
+      "title": "Check current consent expiry dates",
+      "steps": [
+        "Open [[More filters]], select [[Expiring within 60 days]] and choose [[Apply]].",
+        "Read [[Expires]] to see which dates have passed and which are coming up."
+      ]
     }
   ],
   "good_to_know": [
@@ -91,6 +98,10 @@
         {
           "label": "More filters: Do not contact",
           "description": "Only consents flagged Do not contact."
+        },
+        {
+          "label": "Expiring within 60 days",
+          "description": "Under More filters. Shows Consented records whose current expiry date has passed or falls between today and 60 days from today, inclusive. Records with no end date are omitted. The manager dashboard uses the same filter. This 60-day window is for planning."
         },
         {
           "label": "Search, filters, Apply, Clear all",
