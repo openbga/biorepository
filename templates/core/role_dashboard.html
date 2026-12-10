@@ -33,7 +33,7 @@
     {% endif %}
   {% endpanel %}
 {% endfor %}
-{% block before_journey %}{% endblock %}
-{% include "core/_dashboard_journey.html" with journey=journey journey_error=journey_error heading_id="specimen-journey" bench=True only %}
-{% block after_journey %}{% endblock %}
+{% if show_capacity %}{% include "core/_dashboard_capacity.html" with capacity=capacity capacity_error=capacity_error only %}{% endif %}
+{% include "core/_dashboard_journey.html" with journey=journey journey_error=journey_error only %}
+{% if show_recent %}{% include "core/_dashboard_recent.html" with recently_stored=recently_stored recent_error=recent_error only %}{% endif %}
 {% endblock %}

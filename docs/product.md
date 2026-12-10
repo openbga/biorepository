@@ -336,13 +336,13 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1 and 6.2 built. 6.3 repository status is next. |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators is next. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-The bench and manager dashboards are built. Repository status for viewers is next, followed by
-monthly indicators for managers. Later and exploring items need a demonstrated repository need
-or the dependencies described below.
+Technicians, managers and viewers each have a dashboard. Monthly indicators for managers are
+next. Later and exploring items need a demonstrated repository need or the dependencies
+described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
@@ -350,10 +350,10 @@ Change it in the same increment when an area ships or the order changes.
 ### Milestone 6: role dashboards
 
 Technicians start on the bench dashboard. Managers and administrators start on the manager
-dashboard. Viewers use the combined staff dashboard. Staff can switch to other dashboards their
-roles allow, including the combined queues for a technician with individual approval permissions.
-The planned viewer page shares the manager's risk and capacity figures. The indicators page
-follows with monthly figures from event history.
+dashboard. Viewers start on Repository status. The links under each title open the other
+dashboards available to that person's roles. A bookmark to the former combined dashboard
+opens the person's current home. The planned indicators page will report monthly figures from
+event history.
 
 Rules for every item in this milestone:
 
@@ -402,6 +402,9 @@ person’s roles on every request. Opening a dashboard leaves records and permis
   approved disposals awaiting recording. The five longest current intervals out of storage
   show the specimen ID, the staff member who recorded the interval and its elapsed time.
   This includes returned specimens awaiting placement. There is no expected return time.
+- **Decisions waiting for me.** Technicians who hold an individual disposal approval or request
+  decision permission see the corresponding queue on their bench dashboard. The queue excludes
+  their own requests under the same rules as the register.
 - **Distribution and equipment.** Requests with allocations to pick, packed shipments awaiting
   dispatch, dispatched shipments awaiting receipt, and readings outside recorded limits without
   a covering excursion. Equipment queues show open excursions, LN2 vessels below their recorded
@@ -415,8 +418,8 @@ person’s roles on every request. Opening a dashboard leaves records and permis
 
 #### 6.2 Manager dashboard
 
-**Built.** Managers and administrators start here. They can open the bench dashboard or the
-combined staff queues from the links under the title.
+**Built.** Managers and administrators start here. Both can open the bench dashboard.
+Staff who also have the viewer role, including administrators, can open Repository status.
 
 - **Decisions waiting for me.** Disposal approvals and specimen request decisions appear only
   for staff with the corresponding individual permission. Excursions and deviations use the
@@ -439,22 +442,22 @@ combined staff queues from the links under the title.
 
 #### 6.3 Repository status for viewers
 
-- **Who and why.** `viewer`. Viewers act on nothing; they oversee. The page answers: where is
-  work waiting across the repository and for how long; what is at risk now.
-- **Work waiting, repository-wide.** Counts and oldest age for: disposal requests awaiting
-  approval (any requester), requests awaiting a decision, excursions awaiting review, deviations
-  awaiting review, returns awaiting review, specimens checked out, specimens on hold. These are
-  not personal queues; each links to the list filtered by state. A viewer who holds
-  `approve_disposal` also sees Disposal requests awaiting my approval, which links to the same
-  queue as on the other pages.
-- **Risk.** The manager dashboard's risk and capacity sections, read-only, with the same
-  definitions: agreements and consents in their 60-day horizons, training overdue, maintenance
-  overdue, open excursions, LN2 vessels below their low level, the five fullest units.
-- **Done means.** `demo_viewer` lands on Repository status; every section shows an item from the
-  demonstration; counts equal the linked rows for a viewer; no action button appears; query-count
-  test; page help; changelog entry. After this item nobody sees the old combined page, and it is
-  removed.
-- **Depends on.** 6.2 (its sections and filters). **Leaves out** personal queues for viewers.
+**Built.** Viewers start here to see where records are waiting across the repository. Each
+count opens the matching register. The dashboard has no workflow actions.
+
+- **Work waiting.** Disposal requests awaiting approval, submitted specimen requests,
+  excursions and deviations submitted for review, returns awaiting review, checked-out
+  specimens and specimens on hold each show their count and the age of the oldest item.
+  Resubmitted records use the current submission. A specimen with multiple active holds
+  counts once and its age runs from the oldest active hold. Viewers with disposal approval
+  permission also see the existing queue for pending requests made by another person.
+- **Risk next.** Agreement and consent deadlines use the manager dashboard’s 60-day
+  windows. Staff training assignments, renewals and maintenance use their recorded due
+  dates. Equipment queues also show open excursions and LN2 vessels below their recorded
+  low level.
+- **Storage capacity.** The five active units with the smallest share of free positions
+  open their Free positions registers. The ranking and census use the same calculation
+  as the manager dashboard.
 
 #### 6.4 Repository indicators for managers
 

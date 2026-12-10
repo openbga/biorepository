@@ -1,10 +1,9 @@
-from django.apps import apps
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import connection
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 
 from accounts.roles import effective_roles, has_role, require_staff
@@ -23,61 +22,23 @@ def dashboard(request, page=None):
     page = page or dashboards.default_dashboard(roles)
     if not roles.intersection(page.roles):
         raise PermissionDenied
-    links = dashboards.other_dashboards(page, roles)
-    if page != dashboards.OVERVIEW:
-        if page == dashboards.BENCH:
-            template, context = "core/bench_dashboard.html", dashboards.bench_context(request.user)
-        else:
-            template, context = (
-                "core/manager_dashboard.html",
-                dashboards.manager_context(request.user),
-            )
-        return render(
-            request,
-            template,
-            {
-                **context,
-                "page_title": page.title,
-                "dashboard_links": links,
-                "page_documentation": documentation_for_route(page.route),
-            },
-        )
-
-    all_queues = []
-    stored = None
-    recent = []
-    census = None
-    if apps.is_installed("specimens"):
-        from specimens.dashboard import in_storage, queues, recently_stored
-
-        all_queues.extend(queues(request.user))
-        stored = in_storage(request.user)
-        recent = recently_stored(request.user)
-    if apps.is_installed("equipment"):
-        from equipment.dashboard import queues as equipment_queues
-
-        all_queues.extend(equipment_queues(request.user))
-    if apps.is_installed("distribution"):
-        from distribution.dashboard import queues as distribution_queues
-
-        all_queues.extend(distribution_queues(request.user))
-    if apps.is_installed("storage"):
-        from storage import pathbar
-
-        census = pathbar.census(actor=request.user)
     return render(
         request,
-        "core/dashboard.html",
+        "core/role_dashboard.html",
         {
+            **dashboards.dashboard_context(page, request.user),
             "page_title": page.title,
-            "dashboard_links": links,
-            "queues": all_queues,
-            "journey": dashboards.journey(all_queues, stored) if stored is not None else [],
-            "recently_stored": recent,
-            "show_recent": apps.is_installed("specimens"),
-            "storage_census": census,
+            "dashboard_links": dashboards.other_dashboards(page, roles),
+            "page_documentation": documentation_for_route(page.route),
         },
     )
+
+
+@login_required
+def dashboard_overview(request):
+    """Take existing bookmarks to the signed-in person's current dashboard."""
+    require_staff(request.user)
+    return redirect("dashboard")
 
 
 def health(request):

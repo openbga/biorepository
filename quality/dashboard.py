@@ -8,6 +8,7 @@ from accounts.roles import has_role
 
 from . import deviation_services, training_services
 from .deviation_lists import deviation_selection
+from .models import Deviation
 from .training_forms import FilterForm as TrainingFilterForm
 from .training_lists import BENCH_TRAINING_FILTERS, filter_training
 
@@ -35,26 +36,48 @@ def bench_training(user):
     ]
 
 
+def _review_queue(user, params, *, key, label):
+    _, _, rows = deviation_selection(actor=user, params=params)
+    return {
+        "key": key,
+        "label": label,
+        "url": reverse("quality:deviation-list", query=params),
+        "tone": "progress",
+        **rows.aggregate(count=Count("pk"), oldest_at=Min("submitted_at")),
+    }
+
+
 def manager_decisions(user):
     if not has_role(user, *deviation_services.MANAGE_ROLES):
         return []
-    params = {"awaiting_me": "on"}
-    _, _, rows = deviation_selection(actor=user, params=params)
     return [
-        {
-            "key": "deviation_review",
-            "label": "Deviations awaiting my review",
-            "url": reverse("quality:deviation-list", query=params),
-            "tone": "progress",
-            **rows.aggregate(count=Count("pk"), oldest_at=Min("submitted_at")),
-        }
+        _review_queue(
+            user,
+            {"awaiting_me": "on"},
+            key="deviation_review",
+            label="Deviations awaiting my review",
+        )
     ]
 
 
-def manager_risks(user):
-    if not has_role(user, *training_services.MANAGE_ROLES):
+def status_waiting(user):
+    if not has_role(user, *deviation_services.READ_ROLES):
         return []
-    training = training_services.training_records(actor=user)
+    return [
+        _review_queue(
+            user,
+            {"status": Deviation.Status.AWAITING_REVIEW},
+            key="deviation_awaiting_review",
+            label="Deviations awaiting review",
+        )
+    ]
+
+
+def repository_risks(user):
+    try:
+        training = training_services.training_records(actor=user)
+    except PermissionDenied:
+        return []
     risks = []
     for due_filter, date_field, label in (
         ("assignment_overdue", "due_on", "Training assignments overdue"),
@@ -72,3 +95,6 @@ def manager_risks(user):
             }
         )
     return risks
+
+
+status_risks = repository_risks

@@ -20,8 +20,11 @@
       ]
     },
     {
-      "title": "Open the combined staff queues",
-      "steps": ["Select [[Dashboard]] under the page title to see the other work queues available to your roles and permissions."]
+      "title": "Find requests you can decide",
+      "steps": [
+        "Under [[Decisions waiting for me]], select [[Disposal requests awaiting my approval]] if you have disposal approval permission.",
+        "Select [[Requests awaiting my decision]] if you have request decision permission."
+      ]
     }
   ],
   "good_to_know": [
@@ -34,9 +37,19 @@
     {
       "title": "Reading the dashboard",
       "paragraphs": [
-        "Technicians, managers and administrators can open this page. A technician who also has the manager role starts on Manager dashboard. Managers and administrators can return there using the link under the title. Viewers use Dashboard. Switching pages keeps all record and approval permissions in force.",
+        "Technicians, managers and administrators can open this page. A technician who also has the manager role starts on Manager dashboard. Managers and administrators can return there using the link under the title. Repository status is also linked for administrators and anyone who has the viewer role.",
         "Figures calculated shows the local date, time and time zone for this visit. The storage bar lists active units, their nominal temperature and occupancy. A unit opens its storage record. Current staff announcements appear above the work. Section links jump down the page.",
         "Queue and Waiting open the same filtered register, including when the count is zero. Oldest item shows how long the earliest item has been waiting. A dash means there is no date to show. Empty sections say Nothing waiting. A calculation error is shown in its section."
+      ]
+    },
+    {
+      "title": "Decisions waiting for me",
+      "paragraphs": [
+        "Technicians with either decision permission see this section on their home page. Managers and administrators find their personal decision queues on Manager dashboard."
+      ],
+      "items": [
+        {"label": "Disposal requests awaiting my approval", "description": "Appears with disposal approval permission. Opens pending disposal requests made by other people. Oldest item runs from the earliest eligible request."},
+        {"label": "Requests awaiting my decision", "description": "Appears with request decision permission. Opens submitted specimen requests that you neither created nor last submitted. Oldest item runs from the earliest current submission among the eligible requests."}
       ]
     },
     {
@@ -59,7 +72,7 @@
     }
   ],
   "sources": [
-    "core/views.py", "core/dashboards.py", "accounts/roles.py", "templates/core/bench_dashboard.html",
+    "core/views.py", "core/dashboards.py", "accounts/roles.py", "templates/core/_bench_checkouts.html",
     "templates/core/role_dashboard.html", "templates/core/_dashboard_queues.html",
     "specimens/dashboard.py", "equipment/dashboard.py", "distribution/dashboard.py", "quality/dashboard.py",
     "quality/training_lists.py", "storage/pathbar.py", "tests/test_dashboard_counts.py"

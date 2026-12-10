@@ -4,13 +4,13 @@ Each queue's count is computed with the same query its linked list runs, so the 
 dashboard equals the number of rows the link shows.
 """
 
-from django.db.models import Count, Min
+from django.db.models import Count, Min, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.roles import can_approve_disposal, has_role
+from accounts.roles import can_approve_disposal, effective_roles, has_role
 
-from .models import CustodyEvent, Hold
+from .models import CustodyEvent
 from .queries import disposal_queryset, format_duration, specimen_queryset
 from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
@@ -48,17 +48,17 @@ def _unstored():
 
 
 def _held():
-    held = specimen_queryset({"held": "yes"})
+    params = {"held": "yes"}
     return {
         "key": "held",
         "label": "On hold",
-        "count": held.count(),
-        "url": _url("specimens:specimen-list", {"held": "yes"}),
-        "oldest_at": Hold.objects.filter(
-            release__isnull=True, specimen__in=held.values("pk")
-        ).aggregate(at=Min("occurred_at"))["at"],
+        "url": _url("specimens:specimen-list", params),
         "note": "",
         "tone": "hold",
+        **specimen_queryset(params).aggregate(
+            count=Count("pk", distinct=True),
+            oldest_at=Min("holds__occurred_at", filter=Q(holds__release__isnull=True)),
+        ),
     }
 
 
@@ -92,6 +92,30 @@ def manager_decisions(user):
     if has_role(user, *MANAGE_ROLES) and can_approve_disposal(user):
         return [_awaiting_approval(user)]
     return []
+
+
+def bench_decisions(user):
+    roles = effective_roles(user)
+    if "technician" in roles and "manager" not in roles and can_approve_disposal(user):
+        return [_awaiting_approval(user)]
+    return []
+
+
+def status_waiting(user):
+    if not has_role(user, *READ_ROLES):
+        return []
+    params = {"state": "pending"}
+    pending = {
+        "key": "disposal_pending",
+        "label": "Disposal requests awaiting approval",
+        "url": _url("specimens:disposal-list", params),
+        "tone": "progress",
+        **disposal_queryset(params).aggregate(count=Count("pk"), oldest_at=Min("recorded_at")),
+    }
+    rows = [pending, _checked_out(), _held()]
+    if can_approve_disposal(user):
+        rows.append(_awaiting_approval(user))
+    return rows
 
 
 def journey_work(user):
@@ -133,18 +157,6 @@ def longest_checkouts(user):
     for row in rows:
         row.out_for = format_duration(now - row.open_checkout.occurred_at)
     return rows
-
-
-def queues(user):
-    """[{label, count, url, oldest_at, note, tone}] for the user's roles; [] without a read role."""
-    if not has_role(user, *READ_ROLES):
-        return []
-    result = [_checked_out(), _unstored(), _held()]
-    if can_approve_disposal(user):
-        result.append(_awaiting_approval(user))
-    if has_role(user, *OPERATE_ROLES):
-        result.append(_approved_disposals())
-    return result
 
 
 def in_storage(user):

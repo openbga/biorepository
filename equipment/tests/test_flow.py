@@ -116,5 +116,5 @@ def test_equipment_flow(people, world, tank, monitor, dewar):
         actor=manager, event_id=newer.pk, reason="Wrong instrument", void=True
     )
     assert queries.due_queryset(state="overdue").count() == 1
-    labels = {q["label"]: q["count"] for q in dashboard.queues(manager)}
+    labels = {q["label"]: q["count"] for q in dashboard.repository_risks(manager)}
     assert labels["Maintenance and calibration overdue"] == 1

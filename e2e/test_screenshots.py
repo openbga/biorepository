@@ -38,6 +38,7 @@ PAGES = {
     "forbidden": ("viewer", ("desktop",)),
     # The full demonstration, as the repository manager sees it.
     "manager-dashboard": ("manager", ("desktop", "narrow")),
+    "repository-status": ("viewer", ("desktop", "narrow")),
     "storage-overview": ("manager", ("desktop", "narrow")),
     "storage-units": ("manager", ("desktop",)),
     "storage-unit": ("manager", ("desktop", "narrow")),
@@ -77,6 +78,7 @@ URLS = {
     "record-retention": "/repository/record-retention/",
     "forbidden": "/repository/announcements/",
     "manager-dashboard": "/",
+    "repository-status": "/",
     "storage-overview": "/storage/",
     "storage-units": "/storage/units/",
     "storage-unit": lambda: reverse("storage:unit-detail", args=[_get(StorageUnit, code="VP-01")]),

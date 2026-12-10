@@ -8,7 +8,7 @@ from storage.models import Position
 from .conftest import new_item, place
 
 
-def test_manager_capacity_counts_the_units_free_positions(client, tree, people):
+def test_capacity_counts_the_units_free_positions_for_both_pages(client, tree, people):
     manager = people["manager"]
     place(manager, new_item(manager), Position.objects.get(box=tree.box, label="A1"))
     services.set_position_blocked(
@@ -30,7 +30,8 @@ def test_manager_capacity_counts_the_units_free_positions(client, tree, people):
         actor=manager, kind="box", object_id=retired.pk, expected_revision=1, reason="Removed"
     )
 
-    storage = dashboard.manager_storage(manager)
+    storage = dashboard.storage_capacity(manager)
+    assert dashboard.storage_capacity(people["viewer"]) == storage
     assert {u["code"]: u["positions"] for u in storage["storage_census"]} == {
         tree.unit.code: 81,
         tree.other_unit.code: 0,
@@ -45,7 +46,7 @@ def test_manager_capacity_counts_the_units_free_positions(client, tree, people):
             "url": reverse("storage:free-position-list", query={"unit": tree.unit.pk}),
         }
     ]
-    client.force_login(manager)
+    client.force_login(people["viewer"])
     register = client.get(storage["capacity"][0]["url"])
     assert register.context["filter_form"].is_valid()
     assert register.context["page_obj"].paginator.count == 79
@@ -68,7 +69,7 @@ def test_capacity_ranks_exact_shares_and_breaks_ties_by_code(people, monkeypatch
         )
     ]
     monkeypatch.setattr(dashboard, "census", lambda *, actor: readings)
-    rows = dashboard.manager_storage(people["admin"])["capacity"]
+    rows = dashboard.storage_capacity(people["admin"])["capacity"]
     assert [(u["code"], u["share"]) for u in rows] == [
         ("FULL", "0% free"),
         ("ALMOST-FULL", "Less than 1% free"),
@@ -78,7 +79,6 @@ def test_capacity_ranks_exact_shares_and_breaks_ties_by_code(people, monkeypatch
     ]
 
 
-def test_manager_capacity_requires_a_management_role(people):
-    for role in ("technician", "viewer", "nobody"):
-        with pytest.raises(PermissionDenied):
-            dashboard.manager_storage(people[role])
+def test_capacity_requires_a_storage_read_role(people):
+    with pytest.raises(PermissionDenied):
+        dashboard.storage_capacity(people["nobody"])

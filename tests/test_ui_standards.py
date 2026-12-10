@@ -199,9 +199,7 @@ BASELINE = {
     "open-view-link": {},
     "variable-in-literal": {},
     # Component rules, pending until the template migration converts each page (2026-11-18).
-    "card-markup": {
-        "templates/core/dashboard.html",
-    },
+    "card-markup": {},
     "alert-markup": {},
     "list-state": {},
     "history-panel": {},
@@ -266,7 +264,7 @@ def test_the_scanner_sees_the_templates():
     names = {name for name, _ in templates()}
     assert "templates/base.html" in names
     assert "templates/includes/entrance_scene.html" in names
-    assert "templates/core/dashboard.html" in names
+    assert "templates/core/role_dashboard.html" in names
     assert len(names) > 50
 
 

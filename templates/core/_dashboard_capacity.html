@@ -1,0 +1,32 @@
+{% load ui %}
+{% panel title="Storage capacity" heading_id="capacity" table=True flush=True class="vr-bench-queues mb-3" %}
+  {% if capacity_error %}
+    {% panel_section %}{% notice tone="danger" %}Storage capacity could not be calculated. Reload the page to try again.{% endnotice %}{% endpanel_section %}
+  {% elif capacity %}
+    <p class="vr-muted">Up to five units with the smallest share of free positions.</p>
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" aria-labelledby="capacity">
+        <thead>
+          <tr>
+            <th scope="col">Storage unit</th>
+            <th scope="col" class="text-end">Free positions</th>
+            <th scope="col" class="text-end">Installed positions</th>
+            <th scope="col" class="text-end">Share free</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for unit in capacity %}
+          <tr>
+            <th scope="row" class="vr-wrap vr-path"><a class="vr-row-link vr-id" href="{{ unit.url }}">{% include "storage/_path.html" with node_path=unit.path only %}</a></th>
+            <td class="text-end"><a class="vr-row-link vr-id" href="{{ unit.url }}" aria-label="{{ unit.free|floatformat:'0g' }} free positions in {{ unit.path }}">{{ unit.free|floatformat:"0g" }}</a></td>
+            <td class="text-end vr-id">{{ unit.installed|floatformat:"0g" }}</td>
+            <td class="text-end vr-id">{{ unit.share }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% panel_section %}<p class="vr-muted">No active storage units have installed positions.</p>{% endpanel_section %}
+  {% endif %}
+{% endpanel %}

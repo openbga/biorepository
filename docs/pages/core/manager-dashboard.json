@@ -44,7 +44,7 @@
     {
       "title": "Reading the dashboard",
       "paragraphs": [
-        "Managers and administrators can open this page directly. Bench dashboard under the title opens the technician’s work queues. Dashboard opens the combined staff queues. Each page checks your roles and permissions.",
+        "Managers and administrators can open this page directly. Bench dashboard under the title opens the technician’s work queues. Administrators and managers who also have the viewer role can select Repository status for waiting times across the repository.",
         "Figures calculated gives the repository date, time and time zone for this visit. The storage bar shows active units with their nominal temperatures and occupancy. Select a unit in the bar to open its record. Current staff announcements appear above the queues.",
         "Use On this page to jump to the available sections. Queue and Waiting open the same filtered register, including when a count is zero. A section with all zero counts says Nothing waiting. A calculation error appears in the affected section. Reload the page to refresh it."
       ]
@@ -76,7 +76,7 @@
         {"label": "Consents expired or expiring within 60 days", "description": "Consents in the Consented state whose current consent record has an expiry date in the past, today or within the next 60 days."},
         {"label": "Training assignments overdue", "description": "Staff training assignments still in the Assigned state with a due date before today."},
         {"label": "Training renewals overdue", "description": "Completed staff training records with a renewal date before today."},
-        {"label": "Maintenance and calibration overdue", "description": "Opens Due dates for equipment still in service or out of service. Each row uses the latest effective maintenance, calibration, mapping or qualification record of that kind for the equipment and a next due date before today."}
+        {"label": "Maintenance and calibration overdue", "description": "Opens Maintenance due for equipment still in service or out of service. Each row uses the latest effective maintenance, calibration, mapping or qualification record of that kind for the equipment and a next due date before today."}
       ]
     },
     {
@@ -89,7 +89,7 @@
   ],
   "sources": [
     "core/views.py", "core/dashboards.py", "accounts/roles.py", "core/announcements.py",
-    "templates/core/manager_dashboard.html", "templates/core/role_dashboard.html",
+    "templates/core/_dashboard_capacity.html", "templates/core/role_dashboard.html",
     "templates/core/_dashboard_queues.html", "templates/core/_dashboard_journey.html", "storage/templates/storage/_path.html",
     "specimens/dashboard.py", "specimens/queries.py", "distribution/dashboard.py",
     "distribution/request_lists.py", "distribution/governance_lists.py", "distribution/services.py", "equipment/dashboard.py",

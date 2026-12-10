@@ -120,6 +120,13 @@ def test_bench_risk_dates_use_current_effective_records(people, tank):
         days(7),
     )
     assert (risks["low_ln2"]["count"], risks["low_ln2"]["oldest_at"]) == (1, fixed.occurred_at)
+    assert dashboard.status_risks(people["viewer"]) == [
+        risks["open_excursions"],
+        risks["low_ln2"],
+        risks["maintenance_overdue"],
+    ]
+    assert dashboard.repository_risks(m) == [risks["maintenance_overdue"]]
+    assert dashboard.status_risks(people["nobody"]) == []
 
 
 # ------------------------------------------------------------------ due dates
@@ -657,6 +664,33 @@ class TestExcursionQueues:
         b = in_review(t, tank)
         close(m, in_review(t, tank))
         assert set(queries.active_excursions()) == {a, b}
+
+    def test_repository_waiting_age_uses_current_submissions_from_all_staff(
+        self, client, people, tank
+    ):
+        tech, manager = people["technician"], people["manager"]
+        first = in_review(tech, tank)
+        other = in_review(manager, tank)
+        returned = services.return_excursion(
+            actor=manager,
+            excursion_id=first.pk,
+            expected_revision=first.revision,
+            note="Add details",
+        )
+        updated = services.submit_excursion(
+            actor=tech, excursion_id=first.pk, expected_revision=returned.revision
+        )
+        open_ex(tech, tank)
+        close(manager, in_review(tech, tank))
+
+        viewer = people["viewer"]
+        (queue,) = dashboard.status_waiting(viewer)
+        assert queue["count"] == 2 and queue["oldest_at"] == other.submitted_at
+        client.force_login(viewer)
+        register = client.get(queue["url"])
+        assert register.context["filter_form"]["status"].value() == "review"
+        assert set(register.context["page_obj"]) == {other, updated}
+        assert dashboard.status_waiting(people["nobody"]) == []
 
     def test_readings_during_an_excursion_are_the_effective_ones_inside_its_period(
         self, people, tank

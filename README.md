@@ -20,11 +20,16 @@ compliance or accreditation.
 - **Bench dashboard:** technicians start with specimens to put away or return, disposal and
   distribution work, equipment to check and their own training due. Select a count to open the
   matching register, or select one of the five specimens longest out of storage to see its
-  custody record. Managers and administrators can open this page from Manager dashboard.
+  custody record. Technicians who can approve disposals or decide requests also see those queues.
+  Managers and administrators can open this page from Manager dashboard.
 - **Manager dashboard:** managers and administrators start with decisions awaiting their review,
   the age of the oldest item, unallocated requests, returns and withdrawals to follow up. They
   can open the matching records for expiring consents and agreements, overdue training and
   maintenance, or find free positions in the five units with the least space available by share.
+- **Repository status** shows viewers how many records are waiting and how long the oldest has
+  waited. Select a count to see the corresponding disposals, specimen requests, reviews,
+  check-outs or holds. Viewers can also check expiring agreements and consents, overdue work,
+  equipment risks and storage units with the least free space.
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
   shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
   unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal

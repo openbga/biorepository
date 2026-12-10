@@ -19,6 +19,8 @@ from django.urls import reverse
 
 from accounts.models import User
 from distribution.models import SpecimenRequest
+from quality.models import Deviation
+from specimens.models import Participant
 
 pytestmark = pytest.mark.django_db
 
@@ -52,30 +54,34 @@ def decider(role):
 
 def test_every_dashboard_count_equals_the_rows_its_link_shows(client, demo, staff):
     people = [User.objects.get(username=f"demo_{role}") for role in ROLES]
-    deciders = [decider(role) for role in ("manager", "technician")]
+    manager, technician, viewer = (decider(role) for role in ("manager", "technician", "viewer"))
     manager_without_grants = staff("counts-manager-no-grants", "manager")
-    people += [*deciders, manager_without_grants]
-    # A submitted request the manager created: their decision queue must leave it out, and so
-    # must the list the queue links to.
+    people += [manager, technician, viewer, manager_without_grants]
+    # A submitted request the manager created stays in the repository queue, outside their
+    # personal decisions. The linked register must make the same distinction.
     submitted = SpecimenRequest.objects.filter(status=SpecimenRequest.Status.SUBMITTED)
     assert submitted.exists(), "the demo needs submitted requests for this check"
-    submitted.filter(pk=submitted.first().pk).update(created_by=deciders[0])
-    checked, labels, mismatches, journey_checks = 0, set(), [], 0
+    submitted.filter(pk=submitted.first().pk).update(created_by=manager)
+    checked, labels, mismatches = 0, set(), []
     for person in people:
         client.force_login(person)
-        # A technician with explicit decision permissions reaches those queues on the overview.
-        route = "dashboard-overview" if person == deciders[1] else "dashboard"
-        dashboard = client.get(reverse(route)).context
+        response = client.get(reverse("dashboard"))
+        assert response.status_code == 200, person.username
+        dashboard = response.context
         queues = dashboard["queues"]
-        if person == deciders[1]:
-            assert {"disposal_awaiting", "request_decide"} <= {q.get("key") for q in queues}
+        if person == technician:
+            decisions = next(s["rows"] for s in dashboard["sections"] if s["key"] == "decisions")
+            assert {q["key"] for q in decisions} == {"disposal_awaiting", "request_decide"}
+        if dashboard["page_title"] == "Repository status":
+            check_status(client, response, disposal_grant=person == viewer)
+        else:
+            check_journey(client, dashboard, granted_technician=person == technician)
         if dashboard["page_title"] == "Manager dashboard":
             decisions = next(s["rows"] for s in dashboard["sections"] if s["key"] == "decisions")
             expected = {"excursion_review", "deviation_review"}
-            if person.username == "demo_manager" or person == deciders[0]:
+            if person.username == "demo_manager" or person == manager:
                 expected.update({"request_decide", "disposal_awaiting"})
             assert {q["key"] for q in decisions} == expected
-        journey_checks += check_journey(client, person, dashboard, mismatches)
         for queue in queues:
             if not queue.get("url"):
                 continue
@@ -109,12 +115,55 @@ def test_every_dashboard_count_equals_the_rows_its_link_shows(client, demo, staf
     assert dashboard.context["storage_census"], "the demo has active storage units"
     assert list(dashboard.context["storage_census"]) == list(overview.context["storage_census"])
     assert b"vr-census" in dashboard.content
-    assert journey_checks >= len(people) * 3
 
 
-def check_journey(client, person, dashboard, mismatches):
-    """Each journey stage that links opens as many rows as it counts (Receive, Store, Check out);
-    Distribute and Dispose count the sum of their queues, which are the dashboard's own."""
+def check_status(client, response, *, disposal_grant):
+    page = response.context
+    sections = {section["key"]: section for section in page["sections"]}
+    assert set(sections) == {"waiting", "risks"}
+    waiting = {row["key"]: row for row in sections["waiting"]["rows"]}
+    expected = {
+        "disposal_pending",
+        "requests_submitted",
+        "excursion_awaiting_review",
+        "deviation_awaiting_review",
+        "returns_review",
+        "checked_out",
+        "held",
+    }
+    if disposal_grant:
+        expected.add("disposal_awaiting")
+    assert set(waiting) == expected
+    assert all(bool(row["oldest_at"]) == bool(row["count"]) for row in waiting.values())
+    assert (
+        waiting["requests_submitted"]["count"]
+        == SpecimenRequest.objects.filter(status=SpecimenRequest.Status.SUBMITTED).count()
+    )
+    risks = {row["key"] for row in sections["risks"]["rows"]}
+    assert risks == {
+        "agreement_horizon",
+        "consent_expiring",
+        "training_assignment_overdue",
+        "training_renewal_overdue",
+        "maintenance_overdue",
+        "open_excursions",
+        "low_ln2",
+    }
+    assert page["capacity"]
+    for unit in page["capacity"]:
+        register = client.get(unit["url"])
+        assert register.status_code == 200
+        assert register.context["page_obj"].paginator.count == unit["free"]
+
+    main = response.content.decode().split("<main ", 1)[1].split("</main>", 1)[0]
+    assert "<form" not in main and "<button" not in main
+    assert "Specimen journey" not in main
+    assert not any(code in main for code in Participant.objects.values_list("code", flat=True))
+    assert not any(note in main for note in Deviation.objects.values_list("description", flat=True))
+
+
+def check_journey(client, dashboard, *, granted_technician):
+    """Single-list counts open that register. Separate queues never claim a combined count."""
     journey, queues = dashboard["journey"], dashboard["queues"]
     assert [stage["key"] for stage in journey] == [
         "receive",
@@ -123,90 +172,62 @@ def check_journey(client, person, dashboard, mismatches):
         "distribute",
         "dispose",
     ]
-    checks = 0
     for stage in journey:
         assert all(any(q is queue for queue in queues) for q in stage["queues"]), stage["key"]
         if stage["key"] == "distribute" and dashboard["page_title"] == "Bench dashboard":
+            keys = ["request_pick", "shipment_packed", "shipment_dispatched"]
+            if granted_technician:
+                keys.insert(0, "request_decide")
+            assert [q["key"] for q in stage["queues"]] == keys
+        if stage["key"] in ("distribute", "dispose") and len(stage["queues"]) != 1:
             assert stage["count"] is None and stage["url"] is None
-            assert [q["key"] for q in stage["queues"]] == [
-                "request_pick",
-                "shipment_packed",
-                "shipment_dispatched",
-            ]
-        elif dashboard["page_title"] == "Manager dashboard" and len(stage["queues"]) > 1:
-            # Each queue has its own register; a combined stage count has no single destination.
-            assert stage["count"] is None and stage["url"] is None
-        elif stage["key"] in ("distribute", "dispose"):
-            total = sum(q["count"] for q in stage["queues"])
-            if stage["count"] != total:
-                mismatches.append(
-                    f"{person.username}: journey {stage['key']} {stage['count']} "
-                    f"is not the sum of its queues ({total})"
-                )
         elif stage["url"]:
-            rows = client.get(stage["url"]).context["page_obj"].paginator.count
-            if rows != stage["count"]:
-                mismatches.append(
-                    f"{person.username}: journey {stage['key']} shows "
-                    f"{stage['count']}, its list {stage['url']} has {rows} rows"
-                )
-        checks += 1
-    return checks
+            register = client.get(stage["url"])
+            assert register.status_code == 200
+            assert register.context["page_obj"].paginator.count == stage["count"], stage["key"]
 
 
 @pytest.mark.parametrize(
-    ("roles", "home", "opens_bench"),
+    ("roles", "home", "also_allowed"),
     [
-        (("technician",), "Bench dashboard", True),
-        (("technician", "viewer"), "Bench dashboard", True),
-        (("manager", "technician"), "Manager dashboard", True),
-        (("manager",), "Manager dashboard", True),
-        (("viewer",), "Dashboard", False),
-        (("admin",), "Manager dashboard", True),
+        (("technician",), "bench-dashboard", ()),
+        (("technician", "viewer"), "bench-dashboard", ("repository-status",)),
+        (("manager", "technician"), "manager-dashboard", ("bench-dashboard",)),
+        (("manager",), "manager-dashboard", ("bench-dashboard",)),
+        (("viewer",), "repository-status", ()),
+        (("admin",), "manager-dashboard", ("bench-dashboard", "repository-status")),
     ],
 )
-def test_dashboard_access_matches_navigation(client, staff, roles, home, opens_bench):
+def test_dashboard_access_matches_navigation(client, staff, roles, home, also_allowed):
     person = staff("synthetic-operator", roles[0])
     for role in roles[1:]:
         person.groups.add(Group.objects.get_or_create(name=role)[0])
     client.force_login(person)
     landing = client.get("/")
-    assert landing.context["page_title"] == home
-    bench_url = reverse("bench-dashboard")
-    overview_url = reverse("dashboard-overview")
-    manager_url = reverse("manager-dashboard")
-    if home == "Bench dashboard":
-        assert landing.context["page_documentation"]["id"] == "core-bench-dashboard"
-        assert landing.context["dashboard_links"] == [{"title": "Dashboard", "url": overview_url}]
-        assert all(section["empty"] for section in landing.context["sections"])
-        assert b"Nothing waiting" in landing.content
-    elif home == "Manager dashboard":
-        assert landing.context["page_documentation"]["id"] == "core-manager-dashboard"
-        assert {link["url"] for link in landing.context["dashboard_links"]} == {
-            bench_url,
-            overview_url,
+    assert landing.status_code == 200
+    assert all(section["empty"] for section in landing.context["sections"])
+    assert b"Nothing waiting" in landing.content
+    assert landing.context["page_documentation"]["id"] == f"core-{home}"
+    obsolete = client.get(reverse("dashboard-overview"))
+    assert obsolete.status_code == 302 and obsolete.url == reverse("dashboard")
+
+    allowed = {home, *also_allowed}
+    for route in ("bench-dashboard", "manager-dashboard", "repository-status"):
+        direct = client.get(reverse(route))
+        if route not in allowed:
+            assert direct.status_code == 403
+            continue
+        assert direct.status_code == 200
+        assert direct.context["page_documentation"]["id"] == f"core-{route}"
+        assert {link["url"] for link in direct.context["dashboard_links"]} == {
+            reverse(other) for other in allowed if other != route
         }
-        assert all(section["empty"] for section in landing.context["sections"])
-        assert b"Nothing waiting" in landing.content
-    else:
-        assert landing.context["page_documentation"]["id"] == "core-dashboard"
-    overview = client.get(overview_url)
-    assert overview.status_code == 200
-    assert (
-        bench_url in [link["url"] for link in overview.context["dashboard_links"]]
-    ) == opens_bench
-    opens_manager = home == "Manager dashboard"
-    assert (
-        manager_url in [link["url"] for link in overview.context["dashboard_links"]]
-    ) == opens_manager
-    assert client.get(manager_url).status_code == (200 if opens_manager else 403)
-    direct = client.get(bench_url)
-    assert direct.status_code == (200 if opens_bench else 403)
-    if opens_bench:
-        assert direct.context["page_documentation"]["id"] == "core-bench-dashboard"
+        if route == home:
+            assert direct.context["page_title"] == landing.context["page_title"]
+            assert direct.context["dashboard_links"] == landing.context["dashboard_links"]
 
 
-@pytest.mark.parametrize("route", ["bench-dashboard", "manager-dashboard"])
+@pytest.mark.parametrize("route", ["bench-dashboard", "manager-dashboard", "repository-status"])
 def test_dashboard_refuses_accounts_without_an_active_repository_role(client, route):
     url = reverse(route)
     assert client.get(url).status_code == 302
@@ -240,22 +261,46 @@ def test_unavailable_bench_section_does_not_change_other_queues(client, staff, m
     assert b"These queues could not be calculated" in page.content
 
 
-def test_failed_manager_decisions_leave_independent_sections_available(client, staff, monkeypatch):
-    from quality import dashboard as quality_dashboard
-
+@pytest.mark.parametrize(
+    ("role", "module", "loader"),
+    [
+        ("manager", "quality.dashboard", "manager_decisions"),
+        ("technician", "distribution.dashboard", "bench_decisions"),
+    ],
+)
+def test_failed_decisions_leave_journey_unavailable(
+    client, staff, monkeypatch, role, module, loader
+):
     def unavailable(user):
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1 / 0")
 
-    monkeypatch.setattr(quality_dashboard, "manager_decisions", unavailable)
-    client.force_login(staff("manager-unavailable", "manager"))
+    monkeypatch.setattr(f"{module}.{loader}", unavailable)
+    client.force_login(staff("decisions-unavailable", role))
     page = client.get("/")
     assert page.status_code == 200
     sections = {s["key"]: s for s in page.context["sections"]}
     assert sections["decisions"]["error"] and not sections["decisions"]["rows"]
-    assert sections["followups"]["rows"] and sections["risks"]["rows"]
-    assert page.context["journey_error"] and not page.context["capacity_error"]
+    assert sections["risks"]["rows"]
+    if role == "manager":
+        assert sections["followups"]["rows"] and not page.context["capacity_error"]
+    assert page.context["journey_error"]
     assert b"The specimen journey could not be calculated" in page.content
+
+
+def test_status_shows_failed_waiting_section_alongside_available_risks(client, staff, monkeypatch):
+    def unavailable(user):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / 0")
+
+    monkeypatch.setattr("distribution.dashboard.status_waiting", unavailable)
+    client.force_login(staff("status-unavailable", "viewer"))
+    response = client.get("/")
+    assert response.status_code == 200
+    sections = {s["key"]: s for s in response.context["sections"]}
+    assert sections["waiting"]["error"] and not sections["waiting"]["rows"]
+    assert sections["risks"]["rows"] and not response.context["capacity_error"]
+    assert b"These queues could not be calculated" in response.content
 
 
 @pytest.mark.django_db(transaction=True)
@@ -278,13 +323,19 @@ def test_role_dashboard_query_counts_stay_flat_from_minimal_to_full_demo(monkeyp
 
     technician = signed_in("technician")
     supervisor = signed_in("manager")
+    observer = signed_in("viewer")
     minimal, bench_before = measure(technician, "Bench dashboard")
     _, manager_before = measure(supervisor, "Manager dashboard")
+    _, status_before = measure(observer, "Repository status")
     call_command("seed_demo", full=True, verbosity=0)
     full, bench_after = measure(technician, "Bench dashboard")
     manager, manager_after = measure(supervisor, "Manager dashboard")
-    assert bench_before == bench_after == 38
-    assert manager_before == manager_after == 54
+    status, status_after = measure(observer, "Repository status")
+    assert bench_before == bench_after == 44
+    assert manager_before == manager_after == 51
+    assert status_before == status_after == 38
+    assert all(not section.get("error") and not section["empty"] for section in status["sections"])
+    assert status["capacity"] == manager["capacity"] and status["storage_census"]
     assert manager["capacity"] and manager["journey"] and not manager["journey_error"]
     assert all(not section.get("error") and not section["empty"] for section in manager["sections"])
     queues = {row["key"]: row for section in manager["sections"] for row in section["rows"]}
@@ -304,6 +355,7 @@ def test_role_dashboard_query_counts_stay_flat_from_minimal_to_full_demo(monkeyp
 def test_optional_domains_can_be_absent_at_dashboard_startup(staff):
     user = staff("bench-partial-install", "technician")
     manager = staff("manager-partial-install", "manager")
+    viewer = staff("viewer-partial-install", "viewer")
     # An already populated app registry retains imported model classes. Start Django fresh
     # against this test database to exercise URL loading as well as the rendered dashboard.
     probe = dedent("""
@@ -322,13 +374,19 @@ def test_optional_domains_can_be_absent_at_dashboard_startup(staff):
         with override_settings(ALLOWED_HOSTS=["testserver"], SECURE_SSL_REDIRECT=False):
             client = Client()
             client.force_login(User.objects.get(pk=os.environ["BENCH_TEST_USER_PK"]))
-            for route in ("dashboard", "bench-dashboard", "dashboard-overview"):
+            for route in ("dashboard", "bench-dashboard"):
                 response = client.get(reverse(route))
                 assert response.status_code == 200, route
-                if route != "dashboard-overview":
-                    assert b'id="specimens"' in response.content
-                    assert b'id="training"' not in response.content
-                    assert b'id="distribution"' not in response.content
+                assert b'id="specimens"' in response.content
+                assert b'id="training"' not in response.content
+                assert b'id="distribution"' not in response.content
+            client.force_login(User.objects.get(pk=os.environ["VIEWER_TEST_USER_PK"]))
+            response = client.get(reverse("repository-status"))
+            assert response.status_code == 200
+            assert b'id="waiting"' in response.content and b'id="risks"' in response.content
+            assert b'Excursions awaiting review' in response.content
+            assert b'Deviations awaiting review' not in response.content.split(b'</main>', 1)[0]
+            assert b'could not be calculated' not in response.content.split(b'</main>', 1)[0]
             client.force_login(User.objects.get(pk=os.environ["MANAGER_TEST_USER_PK"]))
             response = client.get(reverse("manager-dashboard"))
             assert response.status_code == 200
@@ -344,5 +402,6 @@ def test_optional_domains_can_be_absent_at_dashboard_startup(staff):
             "BENCH_TEST_DATABASE": connection.settings_dict["NAME"],
             "BENCH_TEST_USER_PK": str(user.pk),
             "MANAGER_TEST_USER_PK": str(manager.pk),
+            "VIEWER_TEST_USER_PK": str(viewer.pk),
         },
     )

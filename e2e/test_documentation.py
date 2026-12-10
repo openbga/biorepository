@@ -41,7 +41,7 @@ def test_each_page_shows_its_own_authored_help(page: Page, sign_in_as):
     shared = doc("core/shared")
     cases = [
         ("/", "core/manager-dashboard"),
-        ("/dashboards/overview/", "core/dashboard"),
+        ("/dashboards/status/", "core/repository-status"),
         ("/repository/record-retention/", "core/retention"),
         ("/repository/announcements/", "core/announcement-list"),
         ("/repository/announcements/new/", "core/announcement-form"),
@@ -183,7 +183,7 @@ def test_help_narrow_anonymous_and_per_user_preferences(page: Page, demo):
     # The staff shell uses the same help control and its own route-specific content.
     page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
     expect(panel).to_be_visible()
-    assert help_id(page) == doc("core/dashboard")["id"]
+    assert help_id(page) == doc("core/repository-status")["id"]
     page.reload()
     expect(panel).to_be_visible()
     sign_out(page)

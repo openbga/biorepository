@@ -84,10 +84,10 @@ def decide(people, request, decision="approve", actor="decider_manager", number=
     )
 
 
-def test_manager_queue_ages_the_current_submission_and_excludes_personal_requests(
+def test_repository_and_personal_queues_age_each_request_from_its_current_submission(
     people, dist, world
 ):
-    from distribution.dashboard import manager_decisions
+    from distribution.dashboard import bench_decisions, manager_decisions, status_waiting
 
     reviewer = people["decider_manager"]
     request = new_request(people["technician"], dist, world)
@@ -103,6 +103,19 @@ def test_manager_queue_ages_the_current_submission_and_excludes_personal_request
     assert queue["count"] == 1 and queue["oldest_at"] == resubmission.submitted_at
     assert manager_decisions(people["manager"]) == []
     assert manager_decisions(people["decider"]) == []
+
+    (bench,) = bench_decisions(people["decider"])
+    assert bench["count"] == 3 and bench["oldest_at"] == resubmission.submitted_at
+    assert bench_decisions(reviewer) == []
+
+    # The repository queue also includes the reviewer's own requests and submissions.
+    reviewer.groups.set(people["viewer"].groups.all())
+    waiting = {row["key"]: row for row in status_waiting(reviewer)}
+    assert waiting["requests_submitted"]["count"] == 3
+    assert waiting["requests_submitted"]["oldest_at"] == resubmission.submitted_at
+    assert "request_decide" not in waiting
+    assert bench_decisions(reviewer) == []
+    assert status_waiting(people["nobody"]) == []
 
 
 # ------------------------------------------------------------------ save and submit

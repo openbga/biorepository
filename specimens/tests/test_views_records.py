@@ -21,7 +21,6 @@ from django.utils.html import escape, strip_tags
 
 from core.models import AuditEvent
 from specimens import importing, services
-from specimens.dashboard import queues
 from specimens.models import (
     CustodyEvent,
     ImportBatch,
@@ -1132,22 +1131,21 @@ def test_catalogue_history_is_read_only_and_manager_only(client, people):
 
 def test_dashboard_queue_counts_equal_list_counts(client, people, specimens):
     for who in ("approver", "technician", "viewer"):
-        user = people[who]
-        login(client, user)
-        found = queues(user)
-        assert found, who
-        for queue in found:
+        login(client, people[who])
+        page = client.get(reverse("dashboard"))
+        queues = {q["key"]: q for q in page.context["queues"] if q["url"].startswith("/specimens/")}
+        for queue in queues.values():
             response = client.get(queue["url"])
             assert response.context["page_obj"].paginator.count == queue["count"], queue["label"]
-    labels = {q["label"]: q["count"] for q in queues(people["approver"])}
-    assert labels["Checked out"] == 1
-    assert labels["Registered, not stored"] == 1
-    assert labels["Disposal requests awaiting my approval"] == 1
-    assert "Disposal requests awaiting my approval" not in {
-        q["label"] for q in queues(people["technician"])
-    }
-    page = html(client.get(reverse("dashboard")))
-    assert specimens["stored"].accession in page  # recently stored
+        assert queues["checked_out"]["count"] == 1
+        assert ("disposal_awaiting" in queues) == (who == "approver")
+        if who == "approver":
+            assert queues["disposal_awaiting"]["count"] == 1
+        if who == "viewer":
+            assert queues["disposal_pending"]["count"] == 1
+        else:
+            assert queues["unstored"]["count"] == 1
+            assert specimens["stored"].accession in html(page)  # recently stored at the bench
 
 
 def test_label_pdf_download(client, people, specimens):
