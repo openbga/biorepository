@@ -21,6 +21,12 @@
       ]
     },
     {
+      "title": "Find approved requests that need specimens",
+      "steps": [
+        "Open [[More filters]], select [[Approved with nothing allocated]] and choose [[Apply]]."
+      ]
+    },
+    {
       "title": "Find a request",
       "steps": [
         "Type the RQ number or part of the title in [[Search]], or choose [[Status]] or [[Investigator]]."
@@ -67,6 +73,10 @@
         {
           "label": "Specimens to pick",
           "description": "Under More filters. Requests with allocated specimens that are not yet picked. The dashboard queue \"Approved requests with allocations to pick\" links here with this filter and Status set to Approved."
+        },
+        {
+          "label": "Approved with nothing allocated",
+          "description": "Under More filters. Shows approved requests with zero allocated, picked or shipped specimens. A request whose allocations have all been released appears here again. The manager dashboard opens this filter."
         },
         {
           "label": "Awaiting my decision",

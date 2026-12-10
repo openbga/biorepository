@@ -34,7 +34,7 @@
     {
       "title": "Reading the dashboard",
       "paragraphs": [
-        "Technicians, managers and administrators can open this page. A technician also assigned the manager role starts on Dashboard. Viewers use Dashboard. Switching pages keeps all record and approval permissions in force.",
+        "Technicians, managers and administrators can open this page. A technician who also has the manager role starts on Manager dashboard. Managers and administrators can return there using the link under the title. Viewers use Dashboard. Switching pages keeps all record and approval permissions in force.",
         "Figures calculated shows the local date, time and time zone for this visit. The storage bar lists active units, their nominal temperature and occupancy. A unit opens its storage record. Current staff announcements appear above the work. Section links jump down the page.",
         "Queue and Waiting open the same filtered register, including when the count is zero. Oldest item shows how long the earliest item has been waiting. A dash means there is no date to show. Empty sections say Nothing waiting. A calculation error is shown in its section."
       ]
@@ -60,6 +60,7 @@
   ],
   "sources": [
     "core/views.py", "core/dashboards.py", "accounts/roles.py", "templates/core/bench_dashboard.html",
+    "templates/core/role_dashboard.html", "templates/core/_dashboard_queues.html",
     "specimens/dashboard.py", "equipment/dashboard.py", "distribution/dashboard.py", "quality/dashboard.py",
     "quality/training_lists.py", "storage/pathbar.py", "tests/test_dashboard_counts.py"
   ]

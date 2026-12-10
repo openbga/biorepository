@@ -336,27 +336,24 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1 built; 6.2 manager dashboard next |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1 and 6.2 built. 6.3 repository status is next. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-Milestone 6 is in progress. The bench dashboard is built. The manager dashboard is next, followed
-by repository status and indicators. Later
-and exploring items need a demonstrated repository need or the dependencies described below.
+The bench and manager dashboards are built. Repository status for viewers is next, followed by
+monthly indicators for managers. Later and exploring items need a demonstrated repository need
+or the dependencies described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
 
 ### Milestone 6: role dashboards
 
-Technicians start on the bench dashboard. Managers, administrators and viewers start on the
-combined staff dashboard. Technicians can still reach its role-filtered queues, including any
-decisions their individual permissions allow. On either page a work queue opens the register
-with the same filter.
-
-The manager dashboard comes next because second-person decisions hold up other staff. The
-viewer page will reuse its risk sections. The indicators page comes last because it calculates
-monthly figures from event history.
+Technicians start on the bench dashboard. Managers and administrators start on the manager
+dashboard. Viewers use the combined staff dashboard. Staff can switch to other dashboards their
+roles allow, including the combined queues for a technician with individual approval permissions.
+The planned viewer page shares the manager's risk and capacity figures. The indicators page
+follows with monthly figures from event history.
 
 Rules for every item in this milestone:
 
@@ -398,7 +395,7 @@ Rules for every item in this milestone:
 #### 6.1 Dashboard frame and the bench dashboard
 
 **Built.** Technicians land on this page. Managers and administrators can open it under the
-title of the combined staff dashboard. Both dashboards have direct links and enforce the
+title of their dashboard. Each dashboard has a direct link and enforces the
 person’s roles on every request. Opening a dashboard leaves records and permissions unchanged.
 
 - **Work at the bench.** Registered specimens awaiting storage, specimens checked out and
@@ -418,41 +415,27 @@ person’s roles on every request. Opening a dashboard leaves records and permis
 
 #### 6.2 Manager dashboard
 
-- **Who and why.** `manager`, and `admin` through the manager role. The page answers: which
-  decisions are waiting for me and for how long; which follow-ups are open; what expires or falls
-  due soon; where storage is running out.
-- **Decisions waiting for me.** Disposal requests awaiting my approval (only with
-  `approve_disposal`); Requests awaiting my decision (only with `approve_distribution`);
-  Excursions awaiting my review; Deviations awaiting my review: deviations awaiting review that
-  the person neither created nor last submitted (adds an "Awaiting my review" filter to
-  Deviations, using the same exclusion the review service enforces). Each row: count, age of the
-  oldest since it was requested or submitted, link.
-- **Follow-ups.** Approved requests with nothing allocated: approved requests with no allocation
-  in the Allocated, Picked or Shipped state (adds a filter to Requests); Returns awaiting review;
-  Withdrawals needing follow-up (current definitions).
-- **Risk next.** Agreements expiring or with reporting due within 60 days (current); Consents
-  expiring: consents in the Consented state whose current record's expiry date has passed or falls
-  within 60 days (adds an "Expiring within 60 days" filter to Consent); Staff training overdue:
-  assignments past their due date plus completed training past its renewal date (the Training
-  records Due filter, both values, as two rows); Maintenance and calibration overdue (current).
-- **Storage capacity.** The five active storage units with the lowest share of free positions,
-  each with free and installed positions as numbers and the share in words, linking to Free
-  positions filtered to that unit. Figures from the storage census already shown in the path bar.
-- **How are we doing.** One link to Repository indicators (6.4) once it exists; no figures here.
-- **Kept from today.** Announcements, and the specimen journey drawing below the sections above:
-  for a manager it shows how much work stands at each stage.
-- **Basis.** Second-person decisions: product rules above. Capacity: ISBER Best Practices, 5th
-  ed., J8 (monitoring storage space, identifying empty locations).
-- **Done means.** `demo_manager` and `demo_admin` land on this page; every section shows at least
-  one item from the demonstration (the seed adds a deviation submitted by the technician, an
-  approved request without allocation and a consent record expiring within 60 days where none
-  exists). The manager can open the bench dashboard from a link under the title. Counts equal the
-  linked rows for the manager, the administrator and a manager without the approval permissions;
-  a query-count test fixes the page; page help for the dashboard and the three lists with new
-  filters is updated; the presentation site and README screenshot of the dashboard and its alt
-  text are replaced to match the page they now show. Changelog entry added.
-- **Depends on.** 6.1. **Leaves out** an access review of accounts (an open question for
-  administrators; the only account list today is the Django administration site).
+**Built.** Managers and administrators start here. They can open the bench dashboard or the
+combined staff queues from the links under the title.
+
+- **Decisions waiting for me.** Disposal approvals and specimen request decisions appear only
+  for staff with the corresponding individual permission. Excursions and deviations use the
+  same independent-review rules as their registers. Each queue gives the age of the oldest
+  eligible request or submission.
+- **Follow-ups.** Managers can find approved requests with no allocation currently allocated,
+  picked or shipped, returns awaiting review and withdrawals needing follow-up.
+- **Risk next.** Agreements with an expiry or reporting deadline in the register's 60-day
+  window, current consent records in the Consented state expiring by day 60 (including past
+  dates), overdue staff assignments and renewals, and overdue maintenance or calibration
+  each link to their matching register. The horizons are display choices.
+- **Storage capacity.** Up to five active units with installed positions are ranked by the
+  fraction of positions free, lowest first. Occupied and blocked positions cannot be used.
+  The census still shows units without installed positions. Each capacity row links to that
+  unit's Free positions register. Monitoring available space follows ISBER Best Practices,
+  5th ed., J8. The ranking and display are product choices.
+- **Announcements and specimen journey.** Staff announcements and the storage census remain
+  visible. Below the queues, each stage of the specimen journey links to its records.
+  The planned indicators page (6.4) will be linked from here when built.
 
 #### 6.3 Repository status for viewers
 

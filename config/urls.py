@@ -31,6 +31,12 @@ admin.site.login = admin_login
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path(
+        "dashboards/manager/",
+        views.dashboard,
+        {"page": dashboards.MANAGER},
+        name="manager-dashboard",
+    ),
     path("dashboards/bench/", views.dashboard, {"page": dashboards.BENCH}, name="bench-dashboard"),
     path(
         "dashboards/overview/",

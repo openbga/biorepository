@@ -15,6 +15,7 @@ review; and a second request awaiting a decision. Recognised by study DEMO-STUDY
 governing COH-A under consent records (one participant withdrawn with holds, one refused),
 STUDY-B governing COH-B under a study-level determination, PILOT left ungoverned, a second
 institution with an agreement expiring within 60 days and a shipment packed awaiting dispatch.
+One current consent expires in 30 days and another approved request awaits its first allocation.
 Recognised by study STUDY-A.
 
 Nothing here is a real agreement, consent or person. Accessions are whatever the specimens seed
@@ -139,7 +140,17 @@ def _form(actor, study, code, categories):
     )
 
 
-def _consent(actor, participant_code, study, form, categories, *, refused=(), decision="consented"):
+def _consent(
+    actor,
+    participant_code,
+    study,
+    form,
+    categories,
+    *,
+    refused=(),
+    decision="consented",
+    expires_on=None,
+):
     participant = Participant.objects.get(code=participant_code)
     answers = {}
     if decision == "consented":
@@ -158,7 +169,7 @@ def _consent(actor, participant_code, study, form, categories, *, refused=(), de
         documentation="signed",
         source_reference="Consent binder, demonstration only",
         restrictions="",
-        expires_on=None,
+        expires_on=expires_on,
         expected_revision=None,
         reason=f"Transcribed from the filed form ({DEMO_REASON.lower()})",
     )
@@ -510,8 +521,16 @@ def seed_full_distribution(*, manager, technician, admin):
     form_a = _form(manager, study_a, "STUDY-A-MAIN", categories)
     present = set(Participant.objects.filter(code__in=COHORT_A).values_list("code", flat=True))
     codes = [c for c in COHORT_A if c in present]
-    for code in codes[2:]:
-        _consent(manager, code, study_a, form_a, categories, refused=("COMMERCIAL",))
+    for index, code in enumerate(codes[2:]):
+        _consent(
+            manager,
+            code,
+            study_a,
+            form_a,
+            categories,
+            refused=("COMMERCIAL",),
+            expires_on=timezone.localdate() + timedelta(days=30) if index == 0 else None,
+        )
     if len(codes) >= 2:
         _consent(manager, codes[0], study_a, form_a, categories, refused=("COMMERCIAL",))
         _consent(manager, codes[1], study_a, form_a, categories, decision="refused")
@@ -562,4 +581,14 @@ def seed_full_distribution(*, manager, technician, admin):
         picked = allocations[:2]
         _pick(technician, request, picked)
         _pack(technician, manager, request, picked)
+    unallocated = _request(
+        technician,
+        investigator,
+        plasma,
+        "Cohort A reference specimens (synthetic)",
+        [categories["GENERAL"], categories["EXTERNAL"]],
+        count=2,
+        study=study_a,
+    )
+    _approve(manager, unallocated, agreement)
     return True

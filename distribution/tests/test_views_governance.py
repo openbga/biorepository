@@ -32,6 +32,7 @@ from .conftest import (
     pick,
     register,
 )
+from .helpers import consent_for, participant
 
 pytestmark = pytest.mark.django_db
 PDF = b"%PDF-1.4\n% synthetic test document\n%%EOF\n"
@@ -237,6 +238,44 @@ def test_consent_list_filters_to_one_coded_participant(client, people, dist, wor
     assert "P-000124 · DEMO-STUDY" in lower and "P-000123 · DEMO-STUDY" not in lower
     none = client.get(url, {"participant": "P-999999"}).content.decode()
     assert "Nothing matches these filters" in none
+
+
+def test_expiry_filter_and_csv_use_only_the_current_consented_record(client, people, dist):
+    today = timezone.localdate()
+    answers = {code: "permitted" for code in dist.categories}
+
+    def record(person, days, *, decision="consented"):
+        return consent_for(
+            people,
+            dist.study,
+            dist.form,
+            person,
+            answers=answers if decision == "consented" else {},
+            decision=decision,
+            expires_on=today + timedelta(days=days),
+        ).consent
+
+    expired = record(participant(people, "P-000401"), -1)
+    boundary = record(participant(people, "P-000402"), 60)
+    extended = participant(people, "P-000403")
+    record(extended, 10)
+    record(extended, 61)
+    record(participant(people, "P-000404"), 10, decision="refused")
+    withdrawn = record(participant(people, "P-000405"), 10)
+    as_user(client, people["manager"])
+    assert withdraw(client, withdrawn).status_code == 302
+    # The unchanged fixture consent has no end date.
+    as_user(client, people["viewer"])
+    params = {"expiring": "1"}
+    listed = client.get(reverse("distribution:consent-list"), params)
+    assert {row.pk for row in listed.context["page_obj"]} == {expired.pk, boundary.pk}
+    exported = client.get(reverse("distribution:catalogue-export", args=["consents"]), params)
+    assert {
+        row["Participant"] for row in csv.DictReader(io.StringIO(exported.content.decode()))
+    } == {
+        "P-000401",
+        "P-000402",
+    }
 
 
 # --- withdrawal, holds and reinstatement ----------------------------------------------------

@@ -80,7 +80,15 @@ def test_deviation_report_investigation_review_and_reopening(page, people, tmp_p
 
     sign_out(page, who=r"^sp-")
     sign_in(page, people["manager"].username, PASSWORD)
-    page.goto(deviation_url)
+    expect(
+        page.get_by_role("heading", level=1, name="Manager dashboard", exact=True)
+    ).to_be_visible()
+    queue = page.get_by_role("link", name="Deviations awaiting my review", exact=True)
+    queue.focus()
+    queue.press("Enter")
+    expect(page.get_by_role("checkbox", name="Awaiting my review", exact=True)).to_be_checked()
+    page.get_by_role("link", name=deviation.number, exact=True).click()
+    expect(page).to_have_url(deviation_url)
     page.get_by_role("link", name="Record review", exact=True).click()
     form = ready_dialog(page)
     pick(field(form, "Decision"), "close")

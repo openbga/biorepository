@@ -648,6 +648,8 @@ class TestExcursionQueues:
         assert list(queries.awaiting_review(m)) == [by_tech]
         assert list(queries.awaiting_review(t)) == [by_manager]
         assert set(queries.awaiting_review(people["admin"])) == {by_tech, by_manager}
+        (decision,) = dashboard.manager_decisions(m)
+        assert (decision["count"], decision["oldest_at"]) == (1, by_tech.submitted_at)
 
     def test_active_excursions_are_open_and_in_review(self, people, tank):
         t, m = people["technician"], people["manager"]

@@ -7,13 +7,13 @@ so the two cannot drift. Request decisions use the list's "Awaiting my decision"
 choice, not a rule. Empty tables give zero counts.
 """
 
-from django.db.models import Count, Min
+from django.db.models import Count, F, Min, Q
 from django.urls import reverse
 
 from accounts.roles import can_decide_requests, has_role
 
 from . import governance_lists, request_lists
-from .models import Allocation, RequestSubmission
+from .models import Allocation
 from .request_lists import awaiting_decision  # noqa: F401 (the decision rule, used by tests)
 from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
@@ -74,73 +74,118 @@ def bench_work(user):
     ]
 
 
+def _request_decision(user):
+    params = {"awaiting_me": "on"}
+    awaiting = _rows(request_lists, "request", params, user)
+    return {
+        "area": AREA,
+        "key": "request_decide",
+        "label": "Requests awaiting my decision",
+        "url": _url("distribution:request-list", params),
+        "note": "Requests created and last submitted by other people.",
+        "tone": "progress",
+        **awaiting.aggregate(
+            count=Count("pk", distinct=True),
+            oldest_at=Min(
+                "submissions__submitted_at", filter=Q(submissions__number=F("latest_submission"))
+            ),
+        ),
+    }
+
+
+def _returns_review(user):
+    params = {"review": "awaiting"}
+    returns = _rows(request_lists, "return", params, user)
+    return {
+        "area": AREA,
+        "key": "returns_review",
+        "label": "Returns awaiting review",
+        "url": _url("distribution:return-list", params),
+        "note": "Returned specimens stay on a use hold until a manager reviews them.",
+        "tone": "hold",
+        **returns.aggregate(count=Count("pk"), oldest_at=Min("occurred_at")),
+    }
+
+
+def _withdrawals(user):
+    params = {"attention": "1"}
+    attention = _rows(governance_lists, "withdrawal", params, user)
+    return {
+        "area": AREA,
+        "key": "withdrawal_followup",
+        "label": "Withdrawals needing follow-up",
+        "url": _url("distribution:withdrawal-list", params),
+        "note": "Specimens in custody without a withdrawal hold, or distributed material "
+        "without recorded follow-up.",
+        "tone": "danger",
+        **attention.aggregate(count=Count("pk"), oldest_at=Min("recorded_at")),
+    }
+
+
+def _agreements(user):
+    params = {"horizon": "1"}
+    return {
+        "area": AREA,
+        "key": "agreement_horizon",
+        "label": "Agreements expiring or with reporting due within "
+        f"{governance_lists.HORIZON_DAYS} days",
+        "count": _rows(governance_lists, "agreement", params, user).count(),
+        "url": _url("distribution:agreement-list", params),
+        "oldest_at": None,
+        "note": "Executed agreements with an upcoming expiry or a past or upcoming reporting date.",
+        "tone": "warning",
+    }
+
+
+def manager_decisions(user):
+    if not has_role(user, *MANAGE_ROLES) or not can_decide_requests(user):
+        return []
+    return [_request_decision(user)]
+
+
+def manager_followups(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    params = {"unallocated": "1"}
+    return [
+        {
+            "area": AREA,
+            "key": "request_unallocated",
+            "label": "Approved requests with nothing allocated",
+            "count": _rows(request_lists, "request", params, user).count(),
+            "url": _url("distribution:request-list", params),
+            "tone": "info",
+        },
+        _returns_review(user),
+        _withdrawals(user),
+    ]
+
+
+def manager_risks(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    params = {"expiring": "1"}
+    return [
+        _agreements(user),
+        {
+            "area": AREA,
+            "key": "consent_expiring",
+            "label": f"Consents expired or expiring within {governance_lists.HORIZON_DAYS} days",
+            "count": _rows(governance_lists, "consent", params, user).count(),
+            "url": _url("distribution:consent-list", params),
+            "tone": "warning",
+        },
+    ]
+
+
 def queues(user):
-    """[{area, label, count, url, oldest_at, note, tone}] for the user's roles; [] without a
-    read role."""
+    """Queues for the combined staff overview."""
     if not has_role(user, *READ_ROLES):
         return []
     result = []
     if can_decide_requests(user) and has_role(user, *OPERATE_ROLES):
-        params = {"awaiting_me": "on"}
-        awaiting = _rows(request_lists, "request", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "key": "request_decide",
-                "label": "Requests awaiting my decision",
-                "count": awaiting.count(),
-                "url": _url("distribution:request-list", params),
-                "oldest_at": RequestSubmission.objects.filter(
-                    request__in=awaiting.values("pk")
-                ).aggregate(at=Min("submitted_at"))["at"],
-                "note": "Submitted by other people; you cannot decide a request you created or "
-                "submitted.",
-                "tone": "progress",
-            }
-        )
+        result.append(_request_decision(user))
     result.extend(bench_work(user))
     if has_role(user, *MANAGE_ROLES):
-        params = {"review": "awaiting"}
-        returns = _rows(request_lists, "return", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "key": "returns_review",
-                "label": "Returns awaiting review",
-                "count": returns.count(),
-                "url": _url("distribution:return-list", params),
-                "oldest_at": returns.aggregate(at=Min("occurred_at"))["at"],
-                "note": "Returned specimens stay on a use hold until a manager reviews them.",
-                "tone": "hold",
-            }
-        )
-        params = {"attention": "1"}
-        attention = _rows(governance_lists, "withdrawal", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "label": "Withdrawals needing follow-up",
-                "count": attention.count(),
-                "url": _url("distribution:withdrawal-list", params),
-                "oldest_at": attention.aggregate(at=Min("recorded_at"))["at"],
-                "note": "Specimens in custody without a withdrawal hold, or distributed material "
-                "without recorded follow-up.",
-                "tone": "danger",
-            }
-        )
-        params = {"horizon": "1"}
-        horizon = _rows(governance_lists, "agreement", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "label": "Agreements expiring or with reporting due within "
-                f"{governance_lists.HORIZON_DAYS} days",
-                "count": horizon.count(),
-                "url": _url("distribution:agreement-list", params),
-                "oldest_at": None,
-                "note": "Dates as recorded on the agreements; nothing expires or is enforced "
-                "automatically except validity at dispatch.",
-                "tone": "warning",
-            }
-        )
+        result.extend((_returns_review(user), _withdrawals(user), _agreements(user)))
     return result

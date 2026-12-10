@@ -8,6 +8,7 @@ queue's count equals the rows its link shows. An invalid filter returns no rows,
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django import forms
 from django.db.models import Case, Count, Exists, OuterRef, Q, Value, When
@@ -123,6 +124,12 @@ class ConsentFilter(ListFilter):
             label="Do not contact",
             required=False,
             help_text="Consents flagged after a withdrawal of contact.",
+        )
+        self.fields["expiring"] = forms.BooleanField(
+            label=f"Expiring within {HORIZON_DAYS} days",
+            required=False,
+            help_text="Consented records whose current expiry date has passed or falls within "
+            f"the next {HORIZON_DAYS} days.",
         )
 
     def clean_participant(self):
@@ -243,6 +250,11 @@ def consent_rows(cleaned, user):
         queryset = queryset.filter(participant__code__iexact=cleaned["participant"])
     if cleaned.get("no_contact"):
         queryset = queryset.filter(no_contact=True)
+    if cleaned.get("expiring"):
+        queryset = queryset.filter(
+            status=Consent.Status.CONSENTED,
+            current_record__expires_on__lte=timezone.localdate() + timedelta(days=HORIZON_DAYS),
+        )
     return queryset
 
 
@@ -552,7 +564,7 @@ SPECS = {
         form_class=ConsentFilter,
         search_fields=("participant__code", "study__code"),
         inline=("status", "study", "participant"),
-        more=("no_contact",),
+        more=("no_contact", "expiring"),
         export_columns=EXPORT["consent"],
     ),
     "withdrawal": ListSpec(

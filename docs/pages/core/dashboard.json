@@ -53,7 +53,7 @@
     {
       "title": "Access and records",
       "paragraphs": [
-        "Technicians start on Bench dashboard. Select Dashboard there for these combined queues, including any approval work your permissions allow. Managers and administrators can select Bench dashboard under the title. Viewers start here.",
+        "Viewers start here. Technicians start on Bench dashboard, and managers and administrators start on Manager dashboard. Select Dashboard on either page for these combined queues, including the approval work your permissions allow. The links under the title take you back to the dashboards available to your roles.",
         "Every active account with a repository role (admin, manager, technician or viewer) can open the dashboard; an account without a role is refused. The page header names the repository. The dashboard has no search, sorting or paging controls and stores no tasks of its own: queue counts are live counts of the linked records.",
         "Disposal approval and request decisions are separate per-person permissions; holding one adds its queue. Superuser status does not."
       ]

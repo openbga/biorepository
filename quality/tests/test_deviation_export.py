@@ -9,8 +9,9 @@ from django.utils import timezone
 from pytest_django.asserts import assertRedirects
 
 from core.models import AuditEvent
+from quality.dashboard import manager_decisions
 from quality.deviation_exports import export_deviations
-from quality.tests.test_deviations import create, submit
+from quality.tests.test_deviations import create, review, submit
 
 pytestmark = pytest.mark.django_db
 
@@ -20,6 +21,45 @@ EXPORT_ACTION = "quality.deviations_exported"
 
 def csv_rows(response):
     return list(csv.reader(io.StringIO(response.content.decode(), newline="")))
+
+
+def test_review_queue_register_and_export_follow_the_latest_submission(client, people):
+    manager = people["manager"]
+    # Both records await review generally, but this manager cannot decide either.
+    submit(people, create(people, role="manager", complete=True))
+    resubmitted = submit(people, create(people, complete=True), role="manager")
+    create(people)
+    first = submit(people, create(people, complete=True))
+    review(people, submit(people, create(people, complete=True)))
+    (before,) = manager_decisions(manager)
+    assert before["count"] == 1
+    returned = review(people, resubmitted, role="admin", decision="return")
+    eligible = submit(people, returned, role="technician2")
+
+    (queue,) = manager_decisions(manager)
+    assert queue["count"] == 2 and queue["oldest_at"] == first.submitted_at
+    client.force_login(manager)
+    register = client.get(queue["url"])
+    assert register.context["filter_form"]["awaiting_me"].value()
+    assert set(register.context["page_obj"]) == {first, eligible}
+    export = client.get(register.context["export_url"])
+    assert {row[0] for row in csv_rows(export)[1:]} == {first.number, eligible.number}
+    assert AuditEvent.objects.get(action=EXPORT_ACTION).after["filters"] == {"awaiting_me": True}
+
+
+def test_shared_review_filter_cannot_export_an_unfiltered_register(client, people):
+    submit(people, create(people, complete=True))
+    client.force_login(people["manager"])
+    queue = manager_decisions(people["manager"])[0]
+    export_url = client.get(queue["url"]).context["export_url"]
+    client.force_login(people["technician"])
+    assert manager_decisions(people["technician"]) == []
+    page = client.get(queue["url"])
+    assert "awaiting_me" not in page.context["filter_form"].fields
+    assert b"Only managers and administrators can use Awaiting my review" in page.content
+    assert not page.context["page_obj"] and not page.context["export_url"]
+    assert client.get(export_url).status_code == 400
+    assert not AuditEvent.objects.filter(action=EXPORT_ACTION).exists()
 
 
 def test_export_matches_register_selection_and_order_across_pages(client, people):

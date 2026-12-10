@@ -1,7 +1,10 @@
 """The distribution demo seed runs through the services after the other demo seeds, once."""
 
+from datetime import timedelta
+
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import can_decide_requests
@@ -68,3 +71,10 @@ def test_full_seed_adds_governance_and_a_packed_shipment_once(monkeypatch):
     assert study_a.consents.filter(status="refused").count() == 1
     assert Study.objects.get(code="STUDY-B").consent_basis == "determination"
     assert Shipment.objects.filter(state="packed").count() == 1
+    assert (
+        study_a.consents.filter(
+            status="consented", current_record__expires_on=timezone.localdate() + timedelta(days=30)
+        ).count()
+        == 1
+    )
+    assert SpecimenRequest.objects.filter(status="approved", allocations__isnull=True).count() == 1

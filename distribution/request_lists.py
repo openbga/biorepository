@@ -102,6 +102,11 @@ class RequestFilter(ListFilter):
             required=False,
             help_text="Requests with allocated specimens not yet picked.",
         )
+        self.fields["unallocated"] = forms.BooleanField(
+            label="Approved with nothing allocated",
+            required=False,
+            help_text="Approved requests with no allocated, picked or shipped specimens.",
+        )
         if self.user is not None and can_decide_requests(self.user):
             self.fields["awaiting_me"] = forms.BooleanField(
                 label="Awaiting my decision",
@@ -201,6 +206,11 @@ def request_rows(cleaned, user):
                 Allocation.objects.filter(request=OuterRef("pk"), state=Allocation.State.ALLOCATED)
             )
         )
+    if cleaned.get("unallocated"):
+        taken = Allocation.objects.filter(request=OuterRef("pk")).exclude(
+            state=Allocation.State.RELEASED
+        )
+        queryset = queryset.filter(~Exists(taken), status=SpecimenRequest.Status.APPROVED)
     if cleaned.get("awaiting_me"):
         queryset = awaiting_decision(user, queryset)
     return queryset
@@ -402,7 +412,7 @@ SPECS = {
         form_class=RequestFilter,
         search=search_requests,
         inline=("status", "investigator", "institution"),
-        more=("specimen", "to_pick", "awaiting_me"),
+        more=("specimen", "to_pick", "unallocated", "awaiting_me"),
         export_columns=EXPORT["request"],
     ),
     "shipment": ListSpec(

@@ -191,7 +191,7 @@ def _staff_user(name, role, *, superuser=False):
 def test_help_follows_authorized_page_and_form_fragments(client):
     client.force_login(_staff_user("docs-admin", "admin"))
     for url, route in (
-        ("/", "dashboard"),
+        ("/", "manager-dashboard"),
         ("/repository/record-retention/", "record-retention"),
         ("/repository/announcements/", "announcement-list"),
         ("/repository/announcements/new/", "announcement-create"),

@@ -18,19 +18,25 @@ from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible
 
 @login_required
 def dashboard(request, page=None):
-    """Staff start page: the specimen journey, the user's work queues and the most recently
-    stored specimens."""
+    """Render the requested staff dashboard or the home for the current roles."""
     roles = effective_roles(request.user)
     page = page or dashboards.default_dashboard(roles)
     if not roles.intersection(page.roles):
         raise PermissionDenied
     links = dashboards.other_dashboards(page, roles)
-    if page == dashboards.BENCH:
+    if page != dashboards.OVERVIEW:
+        if page == dashboards.BENCH:
+            template, context = "core/bench_dashboard.html", dashboards.bench_context(request.user)
+        else:
+            template, context = (
+                "core/manager_dashboard.html",
+                dashboards.manager_context(request.user),
+            )
         return render(
             request,
-            "core/bench_dashboard.html",
+            template,
             {
-                **dashboards.bench_context(request.user),
+                **context,
                 "page_title": page.title,
                 "dashboard_links": links,
                 "page_documentation": documentation_for_route(page.route),

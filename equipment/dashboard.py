@@ -59,6 +59,19 @@ def _open_excursions(user):
     )
 
 
+def _overdue_maintenance(user):
+    return _queue(
+        user,
+        "due",
+        {"state": "overdue"},
+        key="maintenance_overdue",
+        label="Maintenance and calibration overdue",
+        tone="danger",
+        note="Past the next due date recorded on the latest event.",
+        due_on=Min("next_due_on"),
+    )
+
+
 def _level_and_maintenance_risks(user, *, show_dates):
     levels = {"oldest_at": Min("latest_level_at")} if show_dates else {}
     maintenance = {"due_on": Min("next_due_on")} if show_dates else {}
@@ -73,16 +86,7 @@ def _level_and_maintenance_risks(user, *, show_dates):
             note="Latest recorded level is below the level your repository set.",
             **levels,
         ),
-        _queue(
-            user,
-            "due",
-            {"state": "overdue"},
-            key="maintenance_overdue",
-            label="Maintenance and calibration overdue",
-            tone="danger",
-            note="Past the next due date recorded on the latest event.",
-            **maintenance,
-        ),
+        _overdue_maintenance(user),
         _queue(
             user,
             "due",
@@ -102,24 +106,35 @@ def bench_risks(user):
     return [_open_excursions(user), *_level_and_maintenance_risks(user, show_dates=True)]
 
 
+def manager_decisions(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    return [
+        _queue(
+            user,
+            "excursion",
+            {"awaiting_me": "on"},
+            key="excursion_review",
+            label="Excursions awaiting my review",
+            tone="progress",
+            note="Submitted by other people; you cannot close your own.",
+            oldest_at=Min("submitted_at"),
+        )
+    ]
+
+
+def manager_risks(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    return [_overdue_maintenance(user)]
+
+
 def queues(user):
     """[{label, count, url, oldest_at, note, tone}] for the user's roles; [] without a read role."""
     if not has_role(user, *READ_ROLES):
         return []
     result = bench_work(user)
     result.append(_open_excursions(user))
-    if has_role(user, *MANAGE_ROLES):
-        result.append(
-            _queue(
-                user,
-                "excursion",
-                {"awaiting_me": "on"},
-                key="excursion_review",
-                label="Excursions awaiting my review",
-                tone="progress",
-                note="Submitted by other people; you cannot close your own.",
-                oldest_at=Min("submitted_at"),
-            )
-        )
+    result.extend(manager_decisions(user))
     result.extend(_level_and_maintenance_risks(user, show_dates=False))
     return result

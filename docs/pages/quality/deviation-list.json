@@ -20,6 +20,13 @@
       ]
     },
     {
+      "title": "Find reports awaiting your review",
+      "steps": [
+        "As a manager or administrator, tick [[Awaiting my review]] and select [[Apply]].",
+        "Open a DEV number to read the investigation and record your decision."
+      ]
+    },
+    {
       "title": "Download the register",
       "steps": [
         "Apply your filters and sort, then select [[Export CSV]].",
@@ -29,6 +36,7 @@
   ],
   "good_to_know": [
     "Deviations record evidence. They do not change specimens, storage, linked records or holds.",
+    "Awaiting my review excludes reports you created or most recently submitted. If someone else resubmits a report you created, it still needs another reviewer.",
     "There are no deadlines, notifications or risk thresholds.",
     "Each export is recorded in the audit trail."
   ],
@@ -45,6 +53,7 @@
       "title": "Search, filters and columns",
       "paragraphs": [
         "Search matches the DEV number, title or description, ignoring case. Status defaults to All statuses; choices are Open, Awaiting review and Closed. Apply runs the search and filters, filter chips remove one filter and Clear all resets them. Invalid filters show an error instead of records.",
+        "Managers and administrators can select Awaiting my review to see reports in Awaiting review whose creator and latest submitter are both someone else. This filter works alongside Search and Status.",
         "The table shows Deviation, Status, Title, Occurred at, Updated and Created by. The DEV number opens the report. Occurred at is the observed time; Updated is the latest recorded change. Times use repository local time. Sort Deviation, Status, Title, Occurred at or Updated; the default is latest Updated first. Rows per page is 25 by default, with 50 and 100 available. Pagination and sorting apply to all matching records. Columns changes visibility and order locally.",
         "New deviation is available to operators and opens a blank report. An empty register offers creation to operators; no matching results offers Clear filters. Viewers have read-only access."
       ],
@@ -53,8 +62,8 @@
     {
       "title": "Export CSV",
       "paragraphs": [
-        "All four staff roles can export the register. Apply the search and status filter and choose a sort order, then select Export CSV. The file includes all six register columns and every matching page. Column visibility and order in your browser affect only the on-screen table.",
-        "If more than 10,000 rows match at download time, the register reopens with your search, filters and sort order. Narrow the selection and try again. Correct any invalid filter before exporting. A search with no matches downloads the column headings. Each successful export records your account, the applied search and status, the sort order and the number of rows in the audit trail.",
+        "All four staff roles can export the register. Apply the search and filters and choose a sort order, then select Export CSV. The file includes all six register columns and every matching page. Column visibility and order in your browser affect only the on-screen table.",
+        "If more than 10,000 rows match at download time, the register reopens with your search, filters and sort order. Narrow the selection and try again. Correct any invalid filter before exporting. A search with no matches downloads the column headings. Each successful export records your account, the applied search and filters, the sort order and the number of rows in the audit trail.",
         "Occurred at and Updated include the repository time zone offset. The CSV uses UTF-8 and prefixes text that starts with a spreadsheet formula character with an apostrophe. Open the individual deviation to read its description, investigation, corrective action and review history."
       ],
       "items": []

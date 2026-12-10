@@ -84,6 +84,27 @@ def decide(people, request, decision="approve", actor="decider_manager", number=
     )
 
 
+def test_manager_queue_ages_the_current_submission_and_excludes_personal_requests(
+    people, dist, world
+):
+    from distribution.dashboard import manager_decisions
+
+    reviewer = people["decider_manager"]
+    request = new_request(people["technician"], dist, world)
+    submit(people, request)
+    decide(people, request, decision="return")
+    resubmission = submit(people, request)
+    own = new_request(reviewer, dist, world)
+    submit(people, own)
+    other = new_request(people["technician"], dist, world)
+    submit(people, other, actor="decider_manager")
+
+    (queue,) = manager_decisions(reviewer)
+    assert queue["count"] == 1 and queue["oldest_at"] == resubmission.submitted_at
+    assert manager_decisions(people["manager"]) == []
+    assert manager_decisions(people["decider"]) == []
+
+
 # ------------------------------------------------------------------ save and submit
 
 
