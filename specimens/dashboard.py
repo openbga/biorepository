@@ -4,16 +4,18 @@ Each queue's count is computed with the same query its linked list runs, so the 
 dashboard equals the number of rows the link shows.
 """
 
-from django.db.models import Min
+from django.db.models import Count, Min
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.roles import can_approve_disposal, has_role
 
 from .models import CustodyEvent, Hold
-from .queries import disposal_queryset, specimen_queryset
+from .queries import disposal_queryset, format_duration, specimen_queryset
 from .services import OPERATE_ROLES, READ_ROLES
 
 UNSTORED = {"status": "available", "placed": "no", "checked_out": "no"}
+CHECKED_OUT = {"checked_out": "yes"}
 STORED = {"placed": "yes"}
 
 
@@ -21,35 +23,84 @@ def _url(name, params):
     return reverse(name) + "?" + "&".join(f"{k}={v}" for k, v in params.items())
 
 
+def _checked_out():
+    return {
+        "key": "checked_out",
+        "label": "Checked out",
+        "url": _url("specimens:specimen-list", CHECKED_OUT),
+        "note": "Out of storage now; time out of storage is running.",
+        "tone": "warning",
+        **specimen_queryset(CHECKED_OUT).aggregate(
+            count=Count("pk"), oldest_at=Min("open_checkout__occurred_at")
+        ),
+    }
+
+
+def _unstored():
+    return {
+        "key": "unstored",
+        "label": "Registered, not stored",
+        "url": _url("specimens:specimen-list", UNSTORED),
+        "note": "Available specimens without a storage position.",
+        "tone": "progress",
+        **specimen_queryset(UNSTORED).aggregate(count=Count("pk"), oldest_at=Min("registered_at")),
+    }
+
+
+def _approved_disposals():
+    params = {"state": "approved"}
+    return {
+        "key": "disposal_approved",
+        "label": "Approved disposals to record",
+        "url": _url("specimens:disposal-list", params),
+        "note": "Dispose of the material, then record the disposal.",
+        "tone": "info",
+        **disposal_queryset(params).aggregate(
+            count=Count("pk"), oldest_at=Min("decision__recorded_at")
+        ),
+    }
+
+
+def bench_work(user):
+    """Specimen queues shown on the bench dashboard, in bench work order."""
+    if not has_role(user, *READ_ROLES):
+        return []
+    result = [_unstored(), _checked_out()]
+    if has_role(user, *OPERATE_ROLES):
+        result.append(_approved_disposals())
+    return result
+
+
+def longest_checkouts(user):
+    """Up to five specimens in hand, with the actor and duration of the current interval."""
+    if not has_role(user, *READ_ROLES):
+        return []
+    # Custody corrections change the handover details, not when the interval began or its actor.
+    rows = list(
+        specimen_queryset(CHECKED_OUT)
+        .select_related(None)
+        .select_related("open_checkout__actor")
+        .only(
+            "accession",
+            "open_checkout__kind",
+            "open_checkout__occurred_at",
+            "open_checkout__actor__username",
+            "open_checkout__actor__first_name",
+            "open_checkout__actor__last_name",
+        )
+        .order_by("open_checkout__occurred_at", "pk")[:5]
+    )
+    now = timezone.now()
+    for row in rows:
+        row.out_for = format_duration(now - row.open_checkout.occurred_at)
+    return rows
+
+
 def queues(user):
     """[{label, count, url, oldest_at, note, tone}] for the user's roles; [] without a read role."""
     if not has_role(user, *READ_ROLES):
         return []
-    result = []
-    checked_out = specimen_queryset({"checked_out": "yes"})
-    result.append(
-        {
-            "key": "checked_out",
-            "label": "Checked out",
-            "count": checked_out.count(),
-            "url": _url("specimens:specimen-list", {"checked_out": "yes"}),
-            "oldest_at": checked_out.aggregate(at=Min("open_checkout__occurred_at"))["at"],
-            "note": "Out of storage now; time out of storage is running.",
-            "tone": "warning",
-        }
-    )
-    unstored = specimen_queryset(UNSTORED)
-    result.append(
-        {
-            "key": "unstored",
-            "label": "Registered, not stored",
-            "count": unstored.count(),
-            "url": _url("specimens:specimen-list", UNSTORED),
-            "oldest_at": unstored.aggregate(at=Min("registered_at"))["at"],
-            "note": "Available specimens without a storage position.",
-            "tone": "progress",
-        }
-    )
+    result = [_checked_out(), _unstored()]
     held = specimen_queryset({"held": "yes"})
     result.append(
         {
@@ -78,18 +129,7 @@ def queues(user):
             }
         )
     if has_role(user, *OPERATE_ROLES):
-        approved = disposal_queryset({"state": "approved"})
-        result.append(
-            {
-                "key": "disposal_approved",
-                "label": "Approved disposals to record",
-                "count": approved.count(),
-                "url": _url("specimens:disposal-list", {"state": "approved"}),
-                "oldest_at": approved.aggregate(at=Min("decision__recorded_at"))["at"],
-                "note": "Dispose of the material, then record the disposal.",
-                "tone": "info",
-            }
-        )
+        result.append(_approved_disposals())
     return result
 
 

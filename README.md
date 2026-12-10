@@ -17,6 +17,10 @@ compliance or accreditation.
 
 ## What it covers
 
+- **Bench dashboard:** technicians start with specimens to put away or return, disposal and
+  distribution work, equipment to check and their own training due. Select a count to open the
+  matching register, or select one of the five specimens longest out of storage to see its
+  custody record. Managers and administrators can open this page from their usual dashboard.
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
   shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
   unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal

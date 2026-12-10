@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -8,88 +9,66 @@ from django.urls import NoReverseMatch, reverse
 
 from accounts.roles import effective_roles, has_role, require_staff
 
-from . import changelog
+from . import changelog, dashboards
 from .audit import events_for
 from .models import AuditEvent, Repository
+from .page_docs import documentation_for_route
 from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible
-
-# The specimen journey on the dashboard: (key, label, icon, unit, queue keys). Each stage lists the
-# dashboard's own queue objects, so its numbers are the queues' and open the same rows.
-JOURNEY = (
-    ("receive", "Receive", "box-arrow-in-down", "not stored", ("unstored",)),
-    ("store", "Store", "snow", "in storage", ("held",)),
-    ("out", "Check out / in", "stopwatch", "out of storage", ("checked_out", "returns_review")),
-    (
-        "distribute",
-        "Distribute",
-        "send",
-        "in progress",
-        ("request_decide", "request_pick", "shipment_packed"),
-    ),
-    ("dispose", "Dispose", "trash3", "in progress", ("disposal_awaiting", "disposal_approved")),
-)
-
-
-def journey(queues, stored):
-    """[{key, label, icon, count, unit, url, queues}] built from the dashboard queues.
-
-    Receive and Check out / in count their first queue (registered, not stored; checked out) and
-    link to it. Store counts the specimens in storage (`stored`, from the specimen list's In
-    storage filter it links to). Distribute and Dispose count the sum of their queues and link to
-    the first one. A stage whose role sees none of its queues has no link.
-    """
-    by_key = {queue["key"]: queue for queue in queues if queue.get("key")}
-    stages = []
-    for key, label, icon, unit, queue_keys in JOURNEY:
-        shown = [by_key[k] for k in queue_keys if k in by_key]
-        if key == "store":
-            count, url = (stored["count"], stored["url"]) if stored else (0, None)
-        elif key in ("receive", "out"):
-            first = by_key.get(queue_keys[0])
-            count, url = (first["count"], first["url"]) if first else (0, None)
-        else:
-            count = sum(queue["count"] for queue in shown)
-            url = shown[0]["url"] if shown else None
-        stages.append(
-            {
-                "key": key,
-                "label": label,
-                "icon": icon,
-                "count": count,
-                "unit": unit,
-                "url": url,
-                "queues": shown,
-            }
-        )
-    return stages
 
 
 @login_required
-def dashboard(request):
+def dashboard(request, page=None):
     """Staff start page: the specimen journey, the user's work queues and the most recently
     stored specimens."""
-    require_staff(request.user)
-    from distribution.dashboard import queues as distribution_queues
-    from equipment.dashboard import queues as equipment_queues
-    from specimens.dashboard import in_storage, queues, recently_stored
+    roles = effective_roles(request.user)
+    page = page or dashboards.default_dashboard(roles)
+    if not roles.intersection(page.roles):
+        raise PermissionDenied
+    links = dashboards.other_dashboards(page, roles)
+    if page == dashboards.BENCH:
+        return render(
+            request,
+            "core/bench_dashboard.html",
+            {
+                **dashboards.bench_context(request.user),
+                "page_title": page.title,
+                "dashboard_links": links,
+                "page_documentation": documentation_for_route(page.route),
+            },
+        )
 
-    all_queues = (
-        queues(request.user) + equipment_queues(request.user) + distribution_queues(request.user)
-    )
-    from storage import pathbar
+    all_queues = []
+    stored = None
+    recent = []
+    census = None
+    if apps.is_installed("specimens"):
+        from specimens.dashboard import in_storage, queues, recently_stored
 
-    try:  # the path bar's census of every active unit; none for a role that cannot read storage
+        all_queues.extend(queues(request.user))
+        stored = in_storage(request.user)
+        recent = recently_stored(request.user)
+    if apps.is_installed("equipment"):
+        from equipment.dashboard import queues as equipment_queues
+
+        all_queues.extend(equipment_queues(request.user))
+    if apps.is_installed("distribution"):
+        from distribution.dashboard import queues as distribution_queues
+
+        all_queues.extend(distribution_queues(request.user))
+    if apps.is_installed("storage"):
+        from storage import pathbar
+
         census = pathbar.census(actor=request.user)
-    except PermissionDenied:
-        census = None
     return render(
         request,
         "core/dashboard.html",
         {
-            "page_title": "Dashboard",
+            "page_title": page.title,
+            "dashboard_links": links,
             "queues": all_queues,
-            "journey": journey(all_queues, in_storage(request.user)),
-            "recently_stored": recently_stored(request.user),
+            "journey": dashboards.journey(all_queues, stored) if stored is not None else [],
+            "recently_stored": recent,
+            "show_recent": apps.is_installed("specimens"),
             "storage_census": census,
         },
     )

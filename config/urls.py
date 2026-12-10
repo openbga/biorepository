@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.views import redirect_to_login
@@ -7,7 +8,7 @@ from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
 from accounts import views as account_views
-from core import announcement_views, lookups, preferences, views
+from core import announcement_views, dashboards, lookups, preferences, views
 
 
 @never_cache
@@ -30,6 +31,13 @@ admin.site.login = admin_login
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("dashboards/bench/", views.dashboard, {"page": dashboards.BENCH}, name="bench-dashboard"),
+    path(
+        "dashboards/overview/",
+        views.dashboard,
+        {"page": dashboards.OVERVIEW},
+        name="dashboard-overview",
+    ),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
     path("repository/record-retention/", views.record_retention, name="record-retention"),
@@ -54,11 +62,11 @@ urlpatterns = [
     path("ready/", views.ready, name="ready"),
     path("lookups/<slug:name>/", lookups.lookup, name="lookup"),
     path("preferences/", preferences.preference, name="preference"),
-    path("storage/", include("storage.urls")),
-    path("specimens/", include("specimens.urls")),
-    path("equipment/", include("equipment.urls")),
-    path("distribution/", include("distribution.urls")),
-    path("quality/", include("quality.urls")),
+    *(
+        path(f"{app}/", include(f"{app}.urls"))
+        for app in ("storage", "specimens", "equipment", "distribution", "quality")
+        if apps.is_installed(app)
+    ),
     path("accounts/password/", account_views.password, name="account_password"),
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),

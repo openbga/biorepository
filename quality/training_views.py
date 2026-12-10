@@ -29,12 +29,16 @@ def training_list(request):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     form = FilterForm(request.GET)
-    rows = filter_training(services.training_records(actor=request.user), form, grid.query)
+    rows = filter_training(
+        services.training_records(actor=request.user), form, grid.query, actor=request.user
+    )
     page = grid.page(rows, COLUMNS)
     over_limit = page.paginator.count > training_exports.EXPORT_CAP
+    valid = form.is_valid()
+    filters = applied_filters(form, grid.query) if valid else {}
     export_url = None
-    if form.is_valid() and not over_limit:
-        selection = {**applied_filters(form, grid.query), "sort": grid.sort}
+    if valid and not over_limit:
+        selection = {**filters, "sort": grid.sort}
         export_url = reverse("quality:training-export", query=selection)
     return render(
         request,
@@ -45,11 +49,11 @@ def training_list(request):
             "export_url": export_url,
             "exceeded_export_limit": f"{training_exports.EXPORT_CAP:,}" if over_limit else "",
             "filter_form": form,
-            "inline": [form["status"], form["due"]],
+            "inline": [form["status"], form["due"], form["mine"]],
             "q": grid.query,
             "sort": grid.sort,
-            "active_filters": active_filters(request, form) if form.is_valid() else [],
-            "filtered": bool(grid.query or request.GET.get("status") or request.GET.get("due")),
+            "active_filters": active_filters(request, form) if valid else [],
+            "filtered": bool(filters),
             "can_manage": has_role(request.user, *services.MANAGE_ROLES),
             "noun": "training records",
         },

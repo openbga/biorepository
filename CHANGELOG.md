@@ -6,7 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-09)
+## December 2026 (2026-12-02 to 2026-12-10)
+
+### High impact
+
+- **Added:** Start bench work from the technician dashboard (2026-12-10, Dashboard)
+
+  Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
 

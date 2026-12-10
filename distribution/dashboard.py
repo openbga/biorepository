@@ -7,7 +7,7 @@ so the two cannot drift. Request decisions use the list's "Awaiting my decision"
 choice, not a rule. Empty tables give zero counts.
 """
 
-from django.db.models import Min
+from django.db.models import Count, Min
 from django.urls import reverse
 
 from accounts.roles import can_decide_requests, has_role
@@ -28,6 +28,50 @@ def _rows(lists, key, params, user):
 
 
 AREA = "Distribution"  # the dashboard row group (templates/core/dashboard.html)
+
+
+def bench_work(user):
+    """Queues for picking, dispatch and receipt that bench operators can act on."""
+    if not has_role(user, *OPERATE_ROLES):
+        return []
+    pick_params = {"status": "approved", "to_pick": "1"}
+    picking = _rows(request_lists, "request", pick_params, user)
+    packed_params = {"state": "packed"}
+    packed = _rows(request_lists, "shipment", packed_params, user)
+    dispatched_params = {"state": "dispatched"}
+    dispatched = _rows(request_lists, "shipment", dispatched_params, user)
+    return [
+        {
+            "area": AREA,
+            "key": "request_pick",
+            "label": "Approved requests with allocations to pick",
+            "count": picking.count(),
+            "url": _url("distribution:request-list", pick_params),
+            "oldest_at": Allocation.objects.filter(
+                request__in=picking.values("pk"), state=Allocation.State.ALLOCATED
+            ).aggregate(at=Min("allocated_at"))["at"],
+            "note": "",
+            "tone": "info",
+        },
+        {
+            "area": AREA,
+            "key": "shipment_packed",
+            "label": "Shipments packed, awaiting dispatch",
+            "url": _url("distribution:shipment-list", packed_params),
+            "note": "",
+            "tone": "progress",
+            **packed.aggregate(count=Count("pk"), oldest_at=Min("packed_at")),
+        },
+        {
+            "area": AREA,
+            "key": "shipment_dispatched",
+            "label": "Dispatched shipments without a recorded receipt",
+            "url": _url("distribution:shipment-list", dispatched_params),
+            "note": "Record the recipient's confirmation when it arrives.",
+            "tone": "info",
+            **dispatched.aggregate(count=Count("pk"), oldest_at=Min("dispatched_at")),
+        },
+    ]
 
 
 def queues(user):
@@ -54,50 +98,7 @@ def queues(user):
                 "tone": "progress",
             }
         )
-    if has_role(user, *OPERATE_ROLES):
-        params = {"status": "approved", "to_pick": "1"}
-        picking = _rows(request_lists, "request", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "key": "request_pick",
-                "label": "Approved requests with allocations to pick",
-                "count": picking.count(),
-                "url": _url("distribution:request-list", params),
-                "oldest_at": Allocation.objects.filter(
-                    request__in=picking.values("pk"), state=Allocation.State.ALLOCATED
-                ).aggregate(at=Min("allocated_at"))["at"],
-                "note": "",
-                "tone": "info",
-            }
-        )
-        params = {"state": "packed"}
-        packed = _rows(request_lists, "shipment", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "key": "shipment_packed",
-                "label": "Shipments packed, awaiting dispatch",
-                "count": packed.count(),
-                "url": _url("distribution:shipment-list", params),
-                "oldest_at": packed.aggregate(at=Min("packed_at"))["at"],
-                "note": "",
-                "tone": "progress",
-            }
-        )
-        params = {"state": "dispatched"}
-        dispatched = _rows(request_lists, "shipment", params, user)
-        result.append(
-            {
-                "area": AREA,
-                "label": "Dispatched shipments without a recorded receipt",
-                "count": dispatched.count(),
-                "url": _url("distribution:shipment-list", params),
-                "oldest_at": dispatched.aggregate(at=Min("dispatched_at"))["at"],
-                "note": "Record the recipient's confirmation when it arrives.",
-                "tone": "info",
-            }
-        )
+    result.extend(bench_work(user))
     if has_role(user, *MANAGE_ROLES):
         params = {"review": "awaiting"}
         returns = _rows(request_lists, "return", params, user)

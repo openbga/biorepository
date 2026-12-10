@@ -4452,9 +4452,42 @@ a.vr-boxmap-cell:focus-visible {
   white-space: normal;
 }
 
-/* ================================================================ Dashboard: specimen journey */
+/* ================================================================ Dashboards */
 
-/* The journey as a temperature profile (templates/core/dashboard.html; .local/mockups/cryo/
+.vr-dashboard-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-1) var(--vr-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-bench-time-label {
+  font-family: var(--vr-font-sans);
+  font-stretch: normal;
+}
+
+.vr-bench-queues .vr-table > thead > tr > th,
+.vr-bench-queues .vr-table > tbody > tr > :is(.vr-wrap, :last-child) {
+  min-width: 0;
+  white-space: normal;
+}
+
+.vr-bench-queues .vr-table time:not([title]) {
+  white-space: nowrap;
+}
+
+.vr-bench-queues .vr-queue-idle > * {
+  height: auto;
+}
+
+.vr-bench-queues .vr-bench-subheading {
+  margin-top: var(--vr-space-3);
+  font-size: var(--vr-font-size-3);
+}
+
+/* The journey as a temperature profile (templates/core/_dashboard_journey.html; .local/mockups/cryo/
    dashboard.html): room temperature at the top, the cold band below, the line dives into storage,
    rises warm when checked out, then leaves on dry ice or for disposal. The strokes are mask images
    (static/img/journey/*.svg) painted with the tokens, so the drawing follows the theme; nodes,
@@ -4621,7 +4654,7 @@ a.vr-boxmap-cell:focus-visible {
   text-align: center;
 }
 
-.vr-journey-count > b {
+.vr-journey-count b {
   display: block;
   color: var(--vr-text);
   font-size: var(--vr-font-size-10);
@@ -4631,12 +4664,21 @@ a.vr-boxmap-cell:focus-visible {
   letter-spacing: -0.03em;
 }
 
+.vr-journey-count a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.vr-journey-count a:hover {
+  text-decoration: underline;
+}
+
 /* The one emphasis of the region: what is out of storage now. */
 .vr-journey-station[data-stage="out"] {
   background: var(--vr-warm-bg);
 }
 
-.vr-journey-station[data-stage="out"] :is(h3, .vr-journey-count > b) {
+.vr-journey-station[data-stage="out"] :is(h3, .vr-journey-count b) {
   color: var(--vr-warm-text);
 }
 
@@ -4673,6 +4715,14 @@ a.vr-boxmap-cell:focus-visible {
 .vr-journey-queue a:hover {
   color: var(--vr-pen);
   text-decoration: underline;
+}
+
+.vr-journey-queue-link {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--vr-space-2);
 }
 
 /* Counts are neutral; only a warning (warm) or danger count takes colour. */
@@ -4721,6 +4771,17 @@ a.vr-boxmap-cell:focus-visible {
 
   .vr-journey-chart {
     display: none; /* the drawing needs width; the stations carry the same counts */
+  }
+}
+
+@media (max-width: 575.98px) {
+  .vr-bench-queues .vr-table-wrap,
+  .card.vr-bench-queues .vr-table > :is(thead, tbody) > tr > * {
+    padding-inline: var(--vr-space-2);
+  }
+
+  .vr-bench-journey-stations {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

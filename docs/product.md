@@ -336,11 +336,12 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Next, in the order of its four items |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1 built; 6.2 manager dashboard next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-Milestone 6 is next. Build its items in the order below; each is sized for one increment. Later
+Milestone 6 is in progress. The bench dashboard is built. The manager dashboard is next, followed
+by repository status and indicators. Later
 and exploring items need a demonstrated repository need or the dependencies described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
@@ -348,19 +349,14 @@ Change it in the same increment when an area ships or the order changes.
 
 ### Milestone 6: role dashboards
 
-Today every role lands on the same dashboard (`core.views.dashboard`): announcements, the storage
-census, the specimen journey, one table of work queues with rows hidden by role or permission,
-and the ten most recently stored specimens. Every queue count already equals the rows its link
-opens (`tests/test_dashboard_counts.py`). Milestone 6 keeps that rule and gives each role the
-page for its own work: what needs the person now, then what is at risk, then, for managers
-only, how the repository is doing.
+Technicians start on the bench dashboard. Managers, administrators and viewers start on the
+combined staff dashboard. Technicians can still reach its role-filtered queues, including any
+decisions their individual permissions allow. On either page a work queue opens the register
+with the same filter.
 
-Why this order: the frame and the bench dashboard come first because the bench is where most
-sign-ins happen and because the frame has to be proven by one real page before others use it.
-The manager dashboard follows because it carries the second-person decisions that hold up other
-people's work. The viewer page reuses the manager page's risk sections. The indicators page comes
-last because it is the only item that calculates period figures from event history. No other
-roadmap item has to come first: nothing is in progress and no review follow-up is recorded.
+The manager dashboard comes next because second-person decisions hold up other staff. The
+viewer page will reuse its risk sections. The indicators page comes last because it calculates
+monthly figures from event history.
 
 Rules for every item in this milestone:
 
@@ -401,44 +397,24 @@ Rules for every item in this milestone:
 
 #### 6.1 Dashboard frame and the bench dashboard
 
-- **Who and why.** `technician`, and anyone whose highest role is technician. The page answers:
-  what do I put away, return or finish next; which equipment needs me today.
-- **Frame.** A small declaration in `core` lists each dashboard (key, title, URL, which roles
-  open it) and its sections (title, module, a visibility check, a function returning queue rows
-  in the existing `{label, count, url, oldest_at, note, tone}` shape). `/` shows the person's
-  default dashboard: the manager dashboard when their effective roles include `manager`, else the
-  bench dashboard when they include `technician`, else the repository status page. Each dashboard
-  also has its own URL, checked on the server; under the title the page links, in its content, to
-  the other dashboards the person may open. Until 6.2 and 6.3 are built, managers and viewers
-  keep today's page at `/` unchanged.
-- **Work first.** Specimens: Registered, not stored; Checked out, with a short list of the five
-  longest out (specimen ID, who checked it out, time out of storage as the clock capsule);
-  Approved disposals to record. Distribution: Approved requests with allocations to pick;
-  Shipments packed, awaiting dispatch; Dispatched shipments without a recorded receipt.
-  Equipment: Readings outside limits without an excursion. Each row: count, age of the oldest
-  item, link to the filtered list. These definitions are the current ones in page help.
-- **Mine.** My training due: training assignments to me that are past their due date or due in
-  the next 30 days, and my completed training whose renewal date has passed or falls in the next
-  30 days, with the earliest date shown. Adds to Training records a "Mine" filter (trainee is the
-  signed-in person) and a Due value "Overdue or due in 30 days" that covers both assignments and
-  renewals; the row links to that combination.
-- **Risk next.** Open temperature excursions; LN2 vessels below their low level; Maintenance and
-  calibration overdue; Maintenance and calibration due in 30 days. Same definitions and links as
-  today. The storage census path bar stays.
-- **Kept from today.** Announcements and the specimen journey drawing (it shows the bench flow).
-  Recently stored moves below the queues and shows five rows instead of ten.
-- **Stored facts.** All figures come from existing records and events; nothing new is recorded.
-  There is no expected-return time on a check-out, so no check-out is called overdue.
-- **Performance.** None on this page.
-- **Done means.** On the public demonstration, `demo_technician` lands on the bench dashboard and
-  every section shows at least one item from the seeded data (the seed adds a training assignment
-  for `demo_technician` due within 30 days if none exists). Each number opens a list with the same
-  count. `demo_manager`, `demo_admin` and `demo_viewer` still see today's page. Page help for the
-  dashboard and Training records is updated; the counts test covers the new rows; a query-count
-  test fixes the page's queries; a browser journey signs in as the technician and follows one
-  queue. Changelog entry added.
-- **Depends on.** Built milestones 2 to 5. **Leaves out** the milestone-wide list above and an
-  overdue rule for check-outs.
+**Built.** Technicians land on this page. Managers and administrators can open it under the
+title of the combined staff dashboard. Both dashboards have direct links and enforce the
+person’s roles on every request. Opening a dashboard leaves records and permissions unchanged.
+
+- **Work at the bench.** Registered specimens awaiting storage, specimens checked out and
+  approved disposals awaiting recording. The five longest current intervals out of storage
+  show the specimen ID, the staff member who recorded the interval and its elapsed time.
+  This includes returned specimens awaiting placement. There is no expected return time.
+- **Distribution and equipment.** Requests with allocations to pick, packed shipments awaiting
+  dispatch, dispatched shipments awaiting receipt, and readings outside recorded limits without
+  a covering excursion. Equipment queues show open excursions, LN2 vessels below their recorded
+  low level, and maintenance or calibration overdue or due in the next 30 days.
+- **My training.** The Training records filters **Mine** and **Overdue or due in 30 days**
+  select the signed-in person’s assignments by due date and completed records by renewal date.
+  The queue shows the earliest applicable date, including dates that have passed.
+- **Storage and custody.** Staff announcements and the storage census stay visible. The specimen
+  journey links to its underlying queues. Recently stored lists the five newest placement and
+  check-in events with their recorded locations.
 
 #### 6.2 Manager dashboard
 

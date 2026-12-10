@@ -28,7 +28,7 @@ def export_training(*, actor, params):
     if not form.is_valid() or params.get("sort", grid.sort) != grid.sort:
         raise ValidationError("These training filters or sort order cannot be applied.")
 
-    rows = filter_training(rows, form, grid.query)
+    rows = filter_training(rows, form, grid.query, actor=actor)
     # Read the displayed values in a single query, leaving evidence and account details out.
     rows = (
         grid.ordered(rows, COLUMNS)

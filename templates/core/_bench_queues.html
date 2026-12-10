@@ -1,0 +1,40 @@
+{% load ui %}
+<div class="vr-table-wrap">
+  <table class="table table-hover vr-table vr-queue-table" aria-labelledby="{{ section_key }}">
+    <thead>
+      <tr>
+        <th scope="col">Queue</th>
+        <th scope="col" class="text-end">Waiting</th>
+        <th scope="col">{% if section_key == "training" %}Earliest due date{% elif section_key == "risks" %}Oldest item or due date{% else %}Oldest item{% endif %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for queue in rows %}
+      <tr{% if not queue.count %} class="vr-queue-idle"{% endif %}>
+        <th scope="row" class="vr-wrap">
+          <a class="vr-row-link{% if not queue.count %} vr-muted{% endif %}" href="{{ queue.url }}">{{ queue.label }}</a>
+          {% if queue.count and queue.note %}<div class="vr-muted small fw-normal">{{ queue.note }}</div>{% endif %}
+        </th>
+        <td class="text-end">
+          {% with count=queue.count|floatformat:"0g" %}
+          <a class="vr-row-link vr-id{% if not queue.count %} vr-muted{% endif %}" href="{{ queue.url }}" aria-label="{{ count }} waiting · {{ queue.label }}">
+            {% if queue.count %}{% status label=count tone=queue.tone|default:"info" %}{% else %}{{ count }}{% endif %}
+          </a>
+          {% endwith %}
+        </td>
+        <td>
+          {% if queue.due_on %}
+          <time datetime="{{ queue.due_on|date:'Y-m-d' }}">{{ queue.due_on|date:"Y-m-d" }}</time>
+          {% elif queue.oldest_at %}
+            {% with age=queue.oldest_at|timesince:calculated_at %}
+            <time datetime="{{ queue.oldest_at|date:'c' }}" title="{{ queue.oldest_at|date:'Y-m-d H:i T' }}">{% if age|first == "0" %}just now{% else %}{{ age }} ago{% endif %}</time>
+            {% endwith %}
+          {% else %}
+          <span class="vr-muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

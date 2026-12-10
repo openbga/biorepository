@@ -112,5 +112,7 @@ class FilterForm(forms.Form):
             ("assignment_overdue", "Assignment overdue"),
             ("renewal_overdue", "Renewal overdue"),
             ("next_30_days", "Due in next 30 days"),
+            ("overdue_or_next_30_days", "Overdue or due in 30 days"),
         ],
     )
+    mine = forms.BooleanField(label="Mine", required=False)

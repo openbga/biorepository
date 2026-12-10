@@ -2,10 +2,15 @@
 
 from datetime import timedelta
 
-from django.db.models import Q
+from django.db.models import Case, Q, When
 from django.utils import timezone
 
 from core.grids import GridRequest
+
+from .models import TrainingRecord
+
+DUE_HORIZON_DAYS = 30
+BENCH_TRAINING_FILTERS = {"mine": "on", "due": "overdue_or_next_30_days"}
 
 COLUMNS = {
     "number": "pk",
@@ -30,23 +35,33 @@ def applied_filters(form, query):
     return {key: value for key, value in {**form.cleaned_data, "q": query}.items() if value}
 
 
-def filter_training(rows, form, query):
+def filter_training(rows, form, query, *, actor):
     if not form.is_valid():
         return rows.none()
-    if status := form.cleaned_data["status"]:
-        rows = rows.filter(status=status)
+    if selected_status := form.cleaned_data["status"]:
+        rows = rows.filter(status=selected_status)
+    if form.cleaned_data["mine"]:
+        rows = rows.filter(trainee=actor)
+
     today = timezone.localdate()
-    match form.cleaned_data["due"]:
+    due = form.cleaned_data["due"]
+    status = TrainingRecord.Status
+    match due:
         case "assignment_overdue":
-            rows = rows.filter(status="assigned", due_on__lt=today)
+            rows = rows.filter(status=status.ASSIGNED, due_on__lt=today)
         case "renewal_overdue":
-            rows = rows.filter(status="completed", renewal_due__lt=today)
-        case "next_30_days":
-            until = today + timedelta(days=30)
-            rows = rows.filter(
-                Q(status="assigned", due_on__range=(today, until))
-                | Q(status="completed", renewal_due__range=(today, until))
-            )
+            rows = rows.filter(status=status.COMPLETED, renewal_due__lt=today)
+        case "next_30_days" | "overdue_or_next_30_days":
+            until = today + timedelta(days=DUE_HORIZON_DAYS)
+            rows = rows.annotate(
+                applicable_due_on=Case(
+                    When(status=status.ASSIGNED, then="due_on"),
+                    When(status=status.COMPLETED, then="renewal_due"),
+                )
+            ).filter(applicable_due_on__lte=until)
+            if due == "next_30_days":
+                rows = rows.filter(applicable_due_on__gte=today)
+
     if query:
         predicate = (
             Q(topic__icontains=query)

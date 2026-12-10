@@ -10,7 +10,7 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
-from equipment import queries, services
+from equipment import dashboard, queries, services
 from equipment.models import Equipment, Excursion, LN2Entry
 from equipment.occupancy import affected_specimens
 from specimens.tests.conftest import ask_disposal, decide, execute
@@ -96,6 +96,30 @@ def close(actor, ex):
     return services.close_excursion(
         actor=actor, excursion_id=ex.pk, expected_revision=ex.revision, note="Reviewed"
     )
+
+
+def test_bench_risk_dates_use_current_effective_records(people, tank):
+    t, m = people["technician"], people["manager"]
+    first = service(t, tank, days(-30), days(-8))
+    services.correct_service_event(
+        actor=m, event_id=first.pk, reason="Wrong date", next_due_on=days(7)
+    )
+    service(t, tank, days(-30), days(-3), kind="maintenance")
+    service(t, tank, days(-30), days(16), kind="mapping")
+    level(t, tank, "11.00", 160)
+    old = level(t, tank, "12.00", 120)
+    fixed = services.correct_ln2(actor=t, entry_id=old.pk, reason="Wrong time", occurred_at=ago(80))
+
+    risks = {row["key"]: row for row in dashboard.bench_risks(t)}
+    assert (risks["maintenance_overdue"]["count"], risks["maintenance_overdue"]["due_on"]) == (
+        1,
+        days(-3),
+    )
+    assert (risks["maintenance_upcoming"]["count"], risks["maintenance_upcoming"]["due_on"]) == (
+        2,
+        days(7),
+    )
+    assert (risks["low_ln2"]["count"], risks["low_ln2"]["oldest_at"]) == (1, fixed.occurred_at)
 
 
 # ------------------------------------------------------------------ due dates

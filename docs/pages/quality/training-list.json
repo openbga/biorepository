@@ -8,6 +8,14 @@
   "summary": "Staff training assignments and their completion evidence.",
   "tasks": [
     {
+      "title": "Find training you need to follow up on",
+      "steps": [
+        "Check [[Mine]].",
+        "Set [[Due]] to [[Overdue or due in 30 days]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
       "title": "Assign training",
       "steps": [
         "Managers and administrators: select [[New training record]]."
@@ -44,8 +52,8 @@
     {
       "title": "Search, filters and table",
       "paragraphs": [
-        "Search matches training number, topic, procedure/version reference, trainee username, first name or last name. Status offers All statuses, Assigned, Completed and Cancelled. Apply updates the complete result set. Clear all resets filters; filter chips remove individual filters. An invalid filter shows an error and no rows.",
-        "Assignment overdue means Assigned with Assignment due before today. Renewal overdue means Completed with Renewal due before today. Due in next 30 days includes today through 30 days ahead, using assignment dates for Assigned and renewal dates for Completed. Cancelled records never enter due-date queues. Dates use the repository time zone and indicate follow-up, not expired qualification.",
+        "Search matches training number, topic, procedure/version reference, trainee username, first name or last name. Status offers All statuses, Assigned, Completed and Cancelled. Mine selects records where you are the trainee. Apply updates the complete result set. Clear all resets filters; filter chips remove individual filters. An invalid filter shows an error and no rows.",
+        "Assignment overdue means Assigned with Assignment due before today. Renewal overdue means Completed with Renewal due before today. Due in next 30 days includes today through 30 days ahead. Overdue or due in 30 days also includes dates before today. Both use Assignment due for Assigned records and Renewal due for Completed records. Cancelled records and records without the relevant date are excluded from these due filters. Dates use the repository time zone. The 30 days are a display window for follow-up.",
         "The table shows Training record (open its detail), Status, Trainee, Topic, Procedure / version reference, Assignment due, Completed on, Renewal due and Updated. Unrecorded dates and references say Not recorded. Sortable headings change the full result set; default order is Updated newest first. Trainee sorting uses username. Page sizes are 25, 50 or 100. Column controls change local presentation only.",
         "New training record is available to managers and administrators. With no records, the empty state explains the next step; no matches offers filter reset. Viewers and technicians read records and cannot submit changes."
       ],
