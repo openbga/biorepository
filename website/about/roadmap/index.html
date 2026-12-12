@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The OpenBGA Biorepository roadmap: the milestones of the open-source biorepository management system, what is built and what follows it.">
+  <meta name="description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and records freezer inventory audits. Monthly reports for managers are planned.">
   <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b141a" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
-  <title>Roadmap · OpenBGA Biorepository</title>
+  <title>Biobank features and roadmap · OpenBGA Biorepository</title>
   <link rel="canonical" href="https://openbga.github.io/biorepository/roadmap/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Biorepository">
-  <meta property="og:title" content="OpenBGA Biorepository roadmap: what is built and what follows">
-  <meta property="og:description" content="The milestones of the open-source biorepository management system.">
+  <meta property="og:title" content="Biobank features and roadmap · OpenBGA Biorepository">
+  <meta property="og:description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and records freezer inventory audits. Monthly reports for managers are planned.">
   <meta property="og:url" content="https://openbga.github.io/biorepository/roadmap/">
   <meta property="og:image" content="https://openbga.github.io/biorepository/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -66,48 +66,48 @@
     <section class="hero" aria-labelledby="roadmap-title">
       <div class="wrap">
         <div class="hero-inner">
-          <h1 id="roadmap-title">Built and<br>planned work.</h1>
+          <h1 id="roadmap-title">Biobank features and roadmap</h1>
           <div class="hero-description">
-            <p>OpenBGA Biorepository is developed in the open. This roadmap lists what is built and what follows it.</p>
-            <p>It has no dates. Milestones 0 to 5 are built, from storage to the distribution of specimens to other institutions, and each staff role has a dashboard. Monthly repository indicators for managers are next. The order after that can change when repositories say otherwise.</p>
+            <p>OpenBGA Biorepository is a free, open-source biorepository management system. Trace an aliquot from its freezer position to a research team’s shipment, including the consent checks along the way.</p>
+            <p>Staff dashboards in the development version show which requests need a decision. The planned <a href="#next">monthly reports</a> would show how long decisions take and how often box contents match the inventory.</p>
             <p class="project-status">Reviewed December 2026 · In development</p>
           </div>
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">9</span></a><span class="zone-note">Milestones 0 to 5 and 6.1 to 6.3</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">9</span></a><span class="zone-note">Milestones 0 through 6.3</span></p>
             <ul>
-              <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Platform</span><span class="tip" id="tip-built-platform" role="tooltip">Sign-in with optional two-factor authentication, four staff roles checked on the server and an append-only audit trail.</span></a></li>
-              <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Storage</span><span class="tip" id="tip-built-storage" role="tooltip">Sites, rooms, units, racks, shelves, boxes and positions, with occupancy views and free-position search.</span></a></li>
-              <li><a class="node" id="n-built-specimens" href="#built-specimens" aria-describedby="tip-built-specimens"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-droplet"/></svg></span><span class="node-label"><span class="node-num">2</span>Specimens</span><span class="tip" id="tip-built-specimens" role="tooltip">Registration with an opaque identifier, aliquots, check-out and check-in, holds, and disposal with a second person's approval.</span></a></li>
-              <li><a class="node" id="n-built-throughput" href="#built-throughput" aria-describedby="tip-built-throughput"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">3</span>Throughput</span><span class="tip" id="tip-built-throughput" role="tooltip">Labels with barcodes and scan-to-lookup, CSV import with a validation pass, filters and exports.</span></a></li>
-              <li><a class="node" id="n-built-distribution" href="#built-distribution" aria-describedby="tip-built-distribution"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"/></svg></span><span class="node-label"><span class="node-num">4</span>Governance and distribution</span><span class="tip" id="tip-built-distribution" role="tooltip">Studies and consent, requests decided by a second person, allocation, pick lists, shipments, receipt and returns.</span></a></li>
-              <li><a class="node" id="n-built-equipment" href="#built-equipment" aria-describedby="tip-built-equipment"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-thermometer-half"/></svg></span><span class="node-label"><span class="node-num">5</span>Equipment and quality</span><span class="tip" id="tip-built-equipment" role="tooltip">Equipment records, LN2 logs, temperature readings and reviewed excursions, inventory audits, deviations and staff training.</span></a></li>
-              <li><a class="node" id="n-next-bench" href="#next-bench" aria-describedby="tip-next-bench"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check2"/></svg></span><span class="node-label"><span class="node-num">6.1</span>Bench dashboard</span><span class="tip" id="tip-next-bench" role="tooltip">The technician's start page: specimens to put away, return or dispose of, distribution work, readings to act on and their own training due.</span></a></li>
-              <li><a class="node" id="n-next-manager" href="#next-manager" aria-describedby="tip-next-manager"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">6.2</span>Manager dashboard</span><span class="tip" id="tip-next-manager" role="tooltip">Decisions waiting for the manager, follow-ups, what expires or falls due soon and the fullest storage units.</span></a></li>
-              <li><a class="node" id="n-next-status" href="#next-status" aria-describedby="tip-next-status"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-half"/></svg></span><span class="node-label"><span class="node-num">6.3</span>Repository status</span><span class="tip" id="tip-next-status" role="tooltip">Viewers can see how long work has been waiting, equipment risks and the units with the least free space.</span></a></li>
+              <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
+              <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
+              <li><a class="node" id="n-built-specimens" href="#built-specimens" aria-describedby="tip-built-specimens"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-droplet"/></svg></span><span class="node-label"><span class="node-num">2</span>Specimen custody</span><span class="tip" id="tip-built-specimens" role="tooltip">Trace an aliquot to its parent and check how long it spent out of storage.</span></a></li>
+              <li><a class="node" id="n-built-throughput" href="#built-throughput" aria-describedby="tip-built-throughput"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">3</span>Labels and CSV files</span><span class="tip" id="tip-built-throughput" role="tooltip">Review import errors before registration and print barcode labels for the specimens you register.</span></a></li>
+              <li><a class="node" id="n-built-distribution" href="#built-distribution" aria-describedby="tip-built-distribution"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"/></svg></span><span class="node-label"><span class="node-num">4</span>Consent and shipping</span><span class="tip" id="tip-built-distribution" role="tooltip">See which checks apply to a request and what happens when a participant withdraws consent.</span></a></li>
+              <li><a class="node" id="n-built-equipment" href="#built-equipment" aria-describedby="tip-built-equipment"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-thermometer-half"/></svg></span><span class="node-label"><span class="node-num">5</span>Equipment and quality</span><span class="tip" id="tip-built-equipment" role="tooltip">Review temperature excursions, compare a box with its inventory and record deviations or training.</span></a></li>
+              <li><a class="node" id="n-next-bench" href="#next-bench" aria-describedby="tip-next-bench"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check2"/></svg></span><span class="node-label"><span class="node-num">6.1</span>Bench dashboard</span><span class="tip" id="tip-next-bench" role="tooltip">See what needs to go back into storage and which shipments are ready to send.</span></a></li>
+              <li><a class="node" id="n-next-manager" href="#next-manager" aria-describedby="tip-next-manager"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">6.2</span>Manager dashboard</span><span class="tip" id="tip-next-manager" role="tooltip">Find requests that need a decision and freezers that have little space left.</span></a></li>
+              <li><a class="node" id="n-next-status" href="#next-status" aria-describedby="tip-next-status"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-half"/></svg></span><span class="node-label"><span class="node-num">6.3</span>Repository status</span><span class="tip" id="tip-next-status" role="tooltip">Viewers can check outstanding work and storage capacity without changing records.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">1</span></a><span class="zone-note">Milestone 6.4</span></p>
             <ul>
-              <li><a class="node" id="n-next-indicators" href="#next-indicators" aria-describedby="tip-next-indicators"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label"><span class="node-num">6.4</span>Repository indicators</span><span class="tip" id="tip-next-indicators" role="tooltip">Monthly figures for periodic review: decision and dispatch times, specimens in and out, excursions, deviations and inventory accuracy.</span></a></li>
+              <li><a class="node" id="n-next-indicators" href="#next-indicators" aria-describedby="tip-next-indicators"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label"><span class="node-num">6.4</span>Monthly reports</span><span class="tip" id="tip-next-indicators" role="tooltip">Compare how long requests take and how often the contents of a box differ from the inventory.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
-            <p class="zone"><a class="status status-later" id="z-later" href="#later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</a><span class="zone-note">Then</span></p>
+            <p class="zone"><a class="status status-later" id="z-later" href="#later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</a><span class="zone-note">Depends on demand</span></p>
             <ul>
-              <li><a class="node" id="n-monitoring" href="#monitoring" aria-describedby="tip-monitoring"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label">Monitoring and alarms</span><span class="tip" id="tip-monitoring" role="tooltip">Taking in readings from storage monitoring and raising alarms.</span></a></li>
-              <li><a class="node" id="n-access" href="#access" aria-describedby="tip-access"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label">Requester accounts</span><span class="tip" id="tip-access" role="tooltip">An investigator portal for requests, billing and permissions scoped to several sites.</span></a></li>
+              <li><a class="node" id="n-monitoring" href="#monitoring" aria-describedby="tip-monitoring"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label">Monitoring and alarms</span><span class="tip" id="tip-monitoring" role="tooltip">A direct feed of temperature readings and alarms would complement manual entry and CSV uploads.</span></a></li>
+              <li><a class="node" id="n-access" href="#access" aria-describedby="tip-access"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label">Requester accounts</span><span class="tip" id="tip-access" role="tooltip">Investigators could submit requests directly. Other proposals include billing and access by site.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-exploring">
             <p class="zone"><a class="status status-exploring" id="z-exploring" href="#exploring"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-question-circle"/></svg>Exploring</a><span class="zone-note">Open questions</span></p>
             <ul>
-              <li><a class="node" id="n-explore-standards" href="#explore-standards" aria-describedby="tip-explore-standards"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-arrow-up"/></svg></span><span class="node-label">Standards exports</span><span class="tip" id="tip-explore-standards" role="tooltip">Exports in published specimen description formats such as SPREC and MIABIS.</span></a></li>
-              <li><a class="node" id="n-explore-signatures" href="#explore-signatures" aria-describedby="tip-explore-signatures"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label">Electronic signatures</span><span class="tip" id="tip-explore-signatures" role="tooltip">Signed approvals, deferred until the audit trail and roles are proven in use.</span></a></li>
-              <li><a class="node" id="n-explore-maps" href="#explore-maps" aria-describedby="tip-explore-maps"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-buildings"/></svg></span><span class="node-label">Spatial storage maps</span><span class="tip" id="tip-explore-maps" role="tooltip">Visual layouts of buildings, floors and rooms, with cabinets, freezers and tanks placed in their physical context.</span></a></li>
-              <li><a class="node" id="n-explore-mcp" href="#explore-mcp" aria-describedby="tip-explore-mcp"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stars"/></svg></span><span class="node-label">MCP support</span><span class="tip" id="tip-explore-mcp" role="tooltip">An AI assistant reads only what the signed-in person can see, with the same permissions.</span></a></li>
+              <li><a class="node" id="n-explore-standards" href="#explore-standards" aria-describedby="tip-explore-standards"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-arrow-up"/></svg></span><span class="node-label">Data exports</span><span class="tip" id="tip-explore-standards" role="tooltip">Could SPREC or MIABIS help repositories exchange data?</span></a></li>
+              <li><a class="node" id="n-explore-signatures" href="#explore-signatures" aria-describedby="tip-explore-signatures"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label">Electronic signatures</span><span class="tip" id="tip-explore-signatures" role="tooltip">What would a repository need to sign an approval electronically?</span></a></li>
+              <li><a class="node" id="n-explore-maps" href="#explore-maps" aria-describedby="tip-explore-maps"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-buildings"/></svg></span><span class="node-label">Storage maps</span><span class="tip" id="tip-explore-maps" role="tooltip">Could a floor plan help staff locate a freezer before they open its box grid?</span></a></li>
+              <li><a class="node" id="n-explore-mcp" href="#explore-mcp" aria-describedby="tip-explore-mcp"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-stars"/></svg></span><span class="node-label">AI assistant access</span><span class="tip" id="tip-explore-mcp" role="tooltip">Could staff ask an assistant to look up information they already have permission to read?</span></a></li>
             </ul>
           </div>
         </nav>
@@ -119,36 +119,90 @@
         <div class="section-intro">
           <div>
             <p class="status status-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built</p>
-            <h2 id="built-title">Built<br>so far.</h2>
+            <h2 id="built-title">What biobank staff can do</h2>
           </div>
-          <p>Milestones 0 to 5 make the complete path work end to end: from a storage unit to a specimen that was disposed of or sent to another institution, with every step in custody history and the audit trail. Equipment and quality records cover excursions, inventory audits, deviations and staff training. Use synthetic data only while the project is in development.</p>
+          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
         </div>
         <table>
-          <caption>Completed milestones and dashboard items</caption>
-          <thead><tr><th scope="col">Milestone</th><th scope="col">What it brings</th></tr></thead>
+          <caption>Implemented biobank workflows by milestone</caption>
+          <thead><tr><th scope="col">Milestone</th><th scope="col">How it works</th></tr></thead>
           <tbody>
-            <tr id="built-platform"><th scope="row">0 · Platform</th><td>Sign-in with optional two-factor authentication, announcements on the sign-in page, four staff roles checked on the server, the shell and theme in light and dark, an attributed append-only audit trail, help for every page, tests, a container image and a deployment description. Dismissing a form opened from a menu returns keyboard focus to the menu button. Staff can browse the full history of the repository’s record-retention statement, including the wording before and after each change. <a class="back-to-map" href="#n-built-platform"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
-            <tr id="built-storage"><th scope="row">1 · Storage</th><td><p>Sites, rooms, units, racks, shelves, boxes and positions; container types with grids and numbering schemes; templates that copy up to four levels with their slot numbers and box grids; free counts in storage lists and location records that open the available positions for that location, free-position search, blocked positions and box or rack moves with their contents.</p>
-              <p>Storage unit records and the Racks and shelves, Boxes and Free positions registers show full rack or shelf paths within each unit. On Free positions, staff can search for a rack, shelf or box by code, name, rack path or storage unit code. Boxes and Free positions follow the selected rack or shelf and its contents if it moves during a search or CSV download. A unit previews up to 100 racks and shelves and 100 active boxes. Staff can follow a box’s path to its rack or shelf, or open the unit’s full registers to search and export active and retired records.</p>
-              <p>Storage unit forms accept the full nominal temperature range, including −273.15 °C. The Boxes register sorts container types by code and numeric version. New box lists locations with a free box slot. New rack or shelf offers the unit’s top level and parents with a free node slot in the first three levels. When moving a box or rack, staff choose from destinations with a free slot that can hold the container and its contents. Each container record lists all moves recorded for that box or rack.</p>
-              <p>Staff can record, correct and review move times with seconds, up to six fractional digits and a UTC offset to distinguish moves during a repeated hour. Staff can browse the full change history on storage records, starting with the latest changes. The storage template form keeps the recipe on screen for correction when a key repeats within an object, the schema version is invalid or a node kind needs correction.</p>
-              <p>Each storage class links to a register of all its active and retired units. From a container type version, staff can find every box using its grid. From a template version, they can find every unit created from its layout. Both registers include retired records and support filtered CSV downloads. On an active box, the Blocked count links to each blocked position and its recorded reason. Each position label links back to its well. Retired boxes show a read-only grid of unavailable positions.</p>
-              <p>Storage lists and catalogues show the 10,000-row CSV limit and keep the selected filters and sort order if a download exceeds it. Each download records its row count in the audit trail. Staff can open an active or retired rack or shelf to find and export the boxes recorded there and in its nested locations. From a freezer, tank, rack or shelf record, staff can list and export the specimens currently stored there. <a class="back-to-map" href="#n-built-storage"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></p></td></tr>
-            <tr id="built-specimens"><th scope="row">2 · Specimens</th><td><p>Registration with an opaque identifier, aliquots and derivatives, placement, check-out and check-in with computed time out of storage, observed thaws, holds, and disposal with a second person's approval and a filtered request register CSV. From the Specimens register or a specimen record, staff can open a stored specimen’s exact well in the box grid. For new splits, the parent’s amount ledger keeps the quantity as entered, including trailing zeros.</p>
-              <p>At registration, staff can enter collection, processing and registration times with up to six fractional digits and use a UTC offset to distinguish repeated times. The specimen record shows exact collection, processing and registration times with their offsets, including when a registration was recorded at a different instant. Administrators and managers can correct collection and processing times with the same precision. Specimen action forms keep the entered occurrence time to the microsecond and accept a UTC offset for a repeated local hour. Custody events and specimen History show exact times and UTC offsets so staff can distinguish events within a minute or a repeated hour. A custody correction names the event it corrects and gives its exact time. When a specimen movement is corrected, the correction form and specimen history identify the original movement by its exact time, UTC offset, kind and route.</p>
-              <p>Administrators and managers can browse the full history of specimen catalogue entries. <a class="back-to-map" href="#n-built-specimens"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></p></td></tr>
-            <tr id="built-throughput"><th scope="row">3 · Throughput</th><td><p>Labels with barcodes and scan-to-lookup, CSV import with a validation pass and a downloadable register of import results, label PDFs for every specimen in a committed import in groups of up to 200, filters and exports, a full synthetic demo and a browser journey test. A repeat specimen upload shows when identical file contents last registered specimens, even after a later validation. Specimen imports flag quantities longer than 80 characters so the initial quantity entry can retain the supplied text. The specimen CSV includes when registration occurred and when the system recorded it.</p>
-              <p>Operators can review collection and processing times before committing an import, then match each assigned specimen ID to its CSV row key and starting line in the source file, even after a multiline field. Validation also identifies the starting line of a row with an unfinished quoted field or extra text after its closing quote. Specimen and temperature-reading CSVs flag times without an offset when repository clocks repeat or skip those times. Both imports identify the row and column of a timestamp with more than six fractional digits and require a corrected file.</p>
-              <p>Specimen and distribution lists and catalogues export up to 10,000 matching rows, record the downloaded row count and show when staff need to narrow their filters to export. If more rows match by download time, the register reopens with the same filters and sort order. <a class="back-to-map" href="#n-built-throughput"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></p></td></tr>
-            <tr id="built-distribution"><th scope="row">4 · Governance and distribution</th><td>Studies that govern collections, consent records by scope with withdrawal and escalation to destruction while retaining holds, requests decided by a second person, a browsable audit history on study, consent, agreement, request and shipment records, allocation checked against the records, pick lists, shipments with the shipper's declarations and manifests, receipt confirmation, returns held for review, agreements, and a distributed status with time away kept apart from time out of storage. Administrators and managers can browse the full history of distribution catalogue entries. It records what the shipper declares and what the repository's records say; it never classifies a shipment or decides consent, and nothing is emailed. <a class="back-to-map" href="#n-built-distribution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
-            <tr id="built-equipment"><th scope="row">5 · Equipment and quality</th><td><p>Equipment records with a browsable service history and links from due dates and corrections to their source entries, LN2 level and fill logs, temperature readings filterable by recorded limits, including readings with neither bound, a downloadable register of temperature-reading imports by file name and state, and reviewed excursions with explicitly selected manual holds; box inventory audits with manual or normalized scanner CSV observations and a filtered register export; reviewed deviations with a filtered register CSV; and staff training assignments with completion and assessment evidence, explicit due dates, retained corrections and a filtered register CSV.</p>
-              <p>Staff can browse the full audit history on equipment and excursion records. Each excursion lists every effective temperature reading for its equipment during that period.</p>
-              <p>CSV validation flags missing or repeated headings and rows with too few or too many cells. It identifies probe positions and notes that exceed their character limits before any readings can be recorded. Staff can review every validated reading in file order. If equipment or a named monitor is retired or its current kind is ineligible when staff record the file, the form identifies the row and leaves the whole file uncommitted. A committed file links to its current readings for review or CSV export.</p>
-              <p>Measurement times show fractional seconds and UTC offsets in the file preview, readings list, equipment record and excursion. Staff can enter or correct a reading to the microsecond, use an offset during a repeated hour and correct a note without changing the measurement time. The readings export includes the exact UTC time.</p>
-              <p>If an equipment or quality CSV exceeds 10,000 rows at download time, its register reopens with the same filters and sort order. The repository defines its limits, training requirements and renewal schedule. <a class="back-to-map" href="#n-built-equipment"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></p></td></tr>
-            <tr id="next-bench"><th scope="row">6.1 · Bench dashboard</th><td>Technicians start with specimens to put away or return, disposal and distribution work, readings outside limits, equipment to check and their own training due. Each queue opens its filtered register. The five specimens longest out of storage link to their custody records. Technicians with individual approval permissions also see their disposal or specimen request queue. Managers and administrators can open the bench dashboard from their usual dashboard. <a class="back-to-map" href="#n-next-bench"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
-            <tr id="next-manager"><th scope="row">6.2 · Manager dashboard</th><td>Managers and administrators start with decisions awaiting their review and the age of the oldest item. Follow-ups include unallocated requests, returns and withdrawals. Risk queues show expiring consents, agreement deadlines, overdue training and maintenance. The five storage units with the lowest share of free positions link to their available wells. <a class="back-to-map" href="#n-next-manager"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
-            <tr id="next-status"><th scope="row">6.3 · Repository status</th><td>Viewers start with repository-wide counts and the oldest wait for decisions, reviews, check-outs and holds. They can open each filtered register, check equipment and deadline risks, and find free positions in the units with the least space available. <a class="back-to-map" href="#n-next-status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
+            <tr id="built-platform">
+              <th scope="row">0 · Staff access and audit trail</th>
+              <td>
+                <p>Four roles control which records staff can view or change. You can turn on two-factor authentication. Approving disposal or deciding a specimen request requires a separate permission.</p>
+                <p>If someone corrects a record, the audit trail keeps the earlier value alongside the correction, the reason and the person who made it. You can also compare past versions of the repository’s retention statement.</p>
+                <a class="back-to-map" href="#n-built-platform"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="built-storage">
+              <th scope="row">1 · Freezer inventory</th>
+              <td>
+                <p>Need room for a new collection? Open a freezer or vapor-phase tank to find free positions. Follow the rack and shelf path to a <a href="../#box-map">box map</a>. A blocked position shows why it is unavailable.</p>
+                <p>When you move a rack, the boxes and specimens move with it. The move history keeps the old and new locations. Export a list of specimens in a freezer or rack to check which ones are there now.</p>
+                <p>Setting up a second freezer? A storage template copies up to four levels of racks and shelves, including slot numbers and box grids. You can trace a grid version to every box that uses it, including retired boxes.</p>
+                <a class="back-to-map" href="#n-built-storage"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="built-specimens">
+              <th scope="row">2 · Specimens and chain of custody</th>
+              <td>
+                <p>Each specimen gets an ID that stays with it when it moves. Each aliquot or derivative has its own ID and a link to its parent. The parent’s record shows the amount removed in the original unit.</p>
+                <p>Check-out frees the box position. Check-in records the new position and ends the time out of storage. A <a href="../#custody-history">custody record</a> distinguishes an observed thaw from time away from the freezer. You can record an unknown thaw history.</p>
+                <p>Collection, processing and custody records show local times with UTC offsets and up to six fractional digits. A correction points to the original event, even when the same local time occurred twice.</p>
+                <p>You can put a hold on use, disposal or both. An authorized colleague must approve a disposal request. Disposal frees the position and leaves the history intact.</p>
+                <a class="back-to-map" href="#n-built-specimens"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="built-throughput">
+              <th scope="row">3 · Barcode labels and CSV files</th>
+              <td>
+                <p>Before you register specimens from a CSV file, review the times and any <a href="../#import-checks">errors by row and column</a>. If someone has already used the same file, you can see when it last registered specimens. The import registers the whole file or none of it. <a href="https://github.com/openbga/biorepository/blob/develop/docs/workflows.md#bulk-import">Check the CSV format and import limits</a>.</p>
+                <p>Match each new ID to its source row. Print Code 128 labels in batches of up to 200 per PDF. Enter the specimen ID by keyboard or scanner to open the record. The project has not tested the labels with a physical scanner.</p>
+                <p>You can export up to 10,000 matching rows at a time. The register keeps your filters and sort order if you need to narrow the search. Each download records its row count in the audit trail.</p>
+                <a class="back-to-map" href="#n-built-throughput"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="built-distribution">
+              <th scope="row">4 · Consent and distribution</th>
+              <td>
+                <p>Staff enter a request for an investigator. Someone other than its author or submitter decides it. The system rechecks the study, consent and holds when staff allocate, pick, pack and dispatch each specimen.</p>
+                <p>If a participant withdraws permission for further use after picking, the system blocks packing. Staff can record follow-up for material already sent. A later instruction to destroy the remaining specimens keeps the holds in place and still requires separate disposal approval.</p>
+                <p>Dispatch requires a valid agreement with the receiving institution. The software preserves the manifest and records the shipper’s declarations. Staff decide how to classify a shipment and interpret consent.</p>
+                <p>Staff record the recipient’s findings. The record distinguishes time away at another institution from time out of storage in the biobank. Returned specimens go on a use hold. A manager reviews the return and decides whether to lift the hold. <a href="../#workflow">Follow a plasma aliquot through shipment</a>.</p>
+                <a class="back-to-map" href="#n-built-distribution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="built-equipment">
+              <th scope="row">5 · Equipment and quality records</th>
+              <td>
+                <p>Review service dates, liquid nitrogen levels and fills. Enter temperature readings or import a logger CSV. A reading outside the limits your repository sets can prompt a <a href="../#temperature-review">temperature excursion review</a>. Staff choose which specimens to put on hold.</p>
+                <p>During a <a href="https://github.com/openbga/biorepository/blob/develop/docs/workflows.md#inventory-audits">box inventory audit</a>, compare observations entered by hand or from a scanner CSV with the expected contents. If position B4 is unexpectedly empty, the audit records the discrepancy without changing the specimen’s location.</p>
+                <p>A deviation can link to the audit or excursion. A manager who neither created nor last submitted the report reviews the investigation and corrective action. Managers also record staff training, assessments and renewal dates. The repository sets its own requirements.</p>
+                <a class="back-to-map" href="#n-built-equipment"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-bench">
+              <th scope="row">6.1 · Bench dashboard</th>
+              <td>
+                <p>Technicians can see the five specimens that have spent the longest time out of storage and open their custody records. Other queues cover specimens to store, approved disposals, shipments, equipment checks and training due. Staff with approval permissions also see requests they can decide.</p>
+                <a class="back-to-map" href="#n-next-bench"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-manager">
+              <th scope="row">6.2 · Manager dashboard</th>
+              <td>
+                <p>Managers and administrators can see how long the oldest request has been waiting for a decision. They can follow up on returns or withdrawals and find approved requests awaiting allocation. They can check consent and agreement deadlines, overdue maintenance and training, and free positions in the five units closest to capacity.</p>
+                <a class="back-to-map" href="#n-next-manager"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-status">
+              <th scope="row">6.3 · Repository status</th>
+              <td>
+                <p>Viewers can see the oldest pending decision or review and how long specimens have been checked out or on hold. Each count opens the matching records. The read-only dashboard also shows equipment issues, upcoming deadlines and available storage.</p>
+                <a class="back-to-map" href="#n-next-status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -159,15 +213,22 @@
         <div class="section-intro">
           <div>
             <p class="status status-next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next</p>
-            <h2 id="next-title">Monthly repository<br>indicators.</h2>
+            <h2 id="next-title">Monthly reports for managers</h2>
           </div>
-          <p>The role dashboards are built. Next, managers will be able to review monthly figures from event history and compare them with the previous year. The full specification is in the <a href="https://github.com/openbga/biorepository/blob/main/docs/product.md#milestone-6-role-dashboards">product scope</a>. Physical scanner qualification, training requirements and real-world validation remain the repository's responsibility.</p>
+          <p>How long does a specimen request take? The planned report would measure time from submission to a recorded decision, then from approval to dispatch. Managers could see where a delay occurred.</p>
         </div>
         <table>
-          <caption>Next dashboard item</caption>
-          <thead><tr><th scope="col">Item</th><th scope="col">What it brings</th></tr></thead>
+          <caption>Planned monthly repository indicators</caption>
+          <thead><tr><th scope="col">Milestone</th><th scope="col">Planned measures</th></tr></thead>
           <tbody>
-            <tr id="next-indicators"><th scope="row">6.4 · Repository indicators</th><td>A monthly report page for managers: request decision time, approval to dispatch, specimens registered, dispatched, disposed of and returned, excursions and deviations opened and closed with their time to close, inventory audit discrepancies and picks not found, and exceptions reported on receipt. The last 12 complete months, compared with the 12 before, in tables. No targets: the repository sets its own. <a class="back-to-map" href="#n-next-indicators"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></td></tr>
+            <tr id="next-indicators">
+              <th scope="row">6.4 · Repository indicators</th>
+              <td>
+                <p>Monthly tables would show how many specimens staff registered, dispatched, disposed of and received back. Managers could compare the last 12 complete months with the preceding 12 and see the current month separately.</p>
+                <p>The plan also covers how long excursions and deviations take to close, discrepancies in box audits, specimens missing during picking and problems reported on receipt. Each repository sets its own targets. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#64-repository-indicators-for-managers">Read the proposed measures</a>.</p>
+                <a class="back-to-map" href="#n-next-indicators"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -178,22 +239,22 @@
         <div class="section-intro">
           <div>
             <p class="status status-later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</p>
-            <h2 id="later-title">Planned<br>after that.</h2>
+            <h2 id="later-title">Monitoring and requester access</h2>
           </div>
-          <p>Not started, and each needs a repository that wants it. Requests are entered and decided by staff today, and nothing is emailed or polled.</p>
+          <p>These items depend on demand from repositories. Work has not started.</p>
         </div>
         <ul class="buckets">
           <li id="monitoring">
             <h3>Monitoring and alarms</h3>
             <ul>
-              <li>Taking in readings from storage monitoring and raising alarms</li>
+              <li>Staff currently enter readings or upload a file. A direct connection to storage monitors could collect readings and raise alarms automatically.</li>
             </ul>
             <a class="back-to-map" href="#n-monitoring"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
           </li>
           <li id="access">
             <h3>Requester accounts and wider access</h3>
             <ul>
-              <li>An investigator portal for requests, billing and permissions scoped to several sites</li>
+              <li>Investigators could submit their own requests through a portal. Billing and the ability to limit access by site are also under consideration. Today only staff have accounts and the system sends no request emails.</li>
             </ul>
             <a class="back-to-map" href="#n-access"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
           </li>
@@ -206,15 +267,15 @@
         <div class="section-intro">
           <div>
             <p class="status status-exploring"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-question-circle"/></svg>Exploring</p>
-            <h2 id="exploring-title">Being<br>explored.</h2>
+            <h2 id="exploring-title">Open questions</h2>
           </div>
-          <p>Directions the project is weighing. Each needs a repository that wants it and can test it.</p>
+          <p>These ideas need a biobank willing to test them. None has a scheduled release.</p>
         </div>
         <dl class="principles">
-          <div id="explore-standards"><dt>Standards exports</dt><dd>Exports in published specimen description formats such as SPREC and MIABIS. <a class="back-to-map" href="#n-explore-standards"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
-          <div id="explore-signatures"><dt>Electronic signatures</dt><dd>Signed approvals, deferred until the audit trail and roles are proven in use. <a class="back-to-map" href="#n-explore-signatures"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
-          <div id="explore-maps"><dt>Spatial storage maps</dt><dd>Visual layouts of buildings, floors and rooms, with cabinets, freezers and tanks placed in their physical context, drilling down to racks, boxes and positions to locate a specimen while preserving inventory and custody controls. Open question: optional building and floor records versus labels or a flexible hierarchy, with a migration that retains existing identifiers and history. Not implemented, and no delivery priority or date is assigned. <a class="back-to-map" href="#n-explore-maps"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
-          <div id="explore-mcp"><dt>MCP support</dt><dd>An AI assistant reads only what the signed-in person can see, with the same permissions; every change still happens in the application with its audit trail. <a class="back-to-map" href="#n-explore-mcp"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
+          <div id="explore-standards"><dt>Data exports</dt><dd>Staff can already export registers as CSV files. The project is considering SPREC and MIABIS for sharing data between repositories. <a class="back-to-map" href="#n-explore-standards"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
+          <div id="explore-signatures"><dt>Electronic signatures</dt><dd>The audit trail identifies who approved a request. The project will consider signed approvals after repositories have tested their roles and audit trails in practice. <a class="back-to-map" href="#n-explore-signatures"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
+          <div id="explore-maps"><dt>Storage maps</dt><dd>A floor plan could show which room holds a freezer and lead staff to its racks and boxes. The design question is how to add buildings and floors while preserving existing identifiers and custody history. <a class="back-to-map" href="#n-explore-maps"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
+          <div id="explore-mcp"><dt>AI assistant access</dt><dd>A read-only connection through the Model Context Protocol (MCP) could let an assistant look up records the signed-in person can see. Staff would still make changes in the application, with the same audit trail. <a class="back-to-map" href="#n-explore-mcp"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a></dd></div>
         </dl>
       </div>
     </section>
@@ -222,14 +283,14 @@
     <section class="section" id="contribute" aria-labelledby="contribute-title">
       <div class="wrap">
         <div class="section-intro closing">
-          <h2 id="contribute-title">Help set<br>the order.</h2>
+          <h2 id="contribute-title">What does your biobank need?</h2>
           <div>
-            <p>Tell the project what your biorepository needs. Feedback from repositories moves items on this page.</p>
-            <p>OpenBGA Biorepository supports a repository's own records and quality system. It does not certify compliance or accreditation, and nothing on this page is a commitment to a date.</p>
+            <p>Describe a task your team needs to complete and where it gets stuck. Use a fictional example and leave out identifying information. Feedback can change priorities. The project has no fixed release dates.</p>
+            <p>Your repository is responsible for qualifying scanners, training staff and validating the system for its intended use. OpenBGA Biorepository does not certify compliance or accreditation.</p>
             <p class="links">
               <a class="text-link" href="https://github.com/openbga/biorepository/issues">Open an issue</a>
               <a class="text-link" href="https://github.com/openbga/biorepository/blob/main/CONTRIBUTING.md">Contribute</a>
-              <a class="text-link" href="https://github.com/openbga/biorepository/blob/main/docs/product.md">Read the product scope</a>
+              <a class="text-link" href="https://github.com/openbga/biorepository/blob/develop/docs/product.md">Read the full product scope</a>
               <a class="text-link" href="../">Back to the overview</a>
             </p>
           </div>

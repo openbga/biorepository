@@ -87,15 +87,21 @@ def test_structured_data_parses_and_repeats_the_visible_description():
 def test_roadmap_page_is_linked_served_and_self_consistent(client):
     """The roadmap is a second static page: it shares the presentation's assets, and its
     in-page links must resolve because a static site reports neither kind of miss."""
-    assert 'href="roadmap/"' in (PRESENTATION / "index.html").read_text()
+    overview = (PRESENTATION / "index.html").read_text()
+    assert 'href="roadmap/"' in overview
     response = client.get("/about/roadmap/")
     assert response.status_code == 200
     html = b"".join(response.streaming_content).decode()
     assert 'href="../"' in html and "AGPL-3.0-only" in html
     assets = set(re.findall(r'(?:src|href)="\.\./(assets/[^"]+)"', html))
     assert assets and all((PRESENTATION / asset).is_file() for asset in assets)
+    # The two pages link to individual milestones and their corresponding screenshots.
+    roadmap_ids = set(re.findall(r'\bid="([^"]+)"', html))
+    overview_ids = set(re.findall(r'\bid="([^"]+)"', overview))
     anchors = set(re.findall(r'href="#([^"]+)"', html))
-    assert anchors and anchors <= set(re.findall(r'\bid="([^"]+)"', html))
+    assert anchors and anchors <= roadmap_ids
+    assert set(re.findall(r'href="roadmap/#([^"]+)"', overview)) <= roadmap_ids
+    assert set(re.findall(r'href="\.\./#([^"]+)"', html)) <= overview_ids
 
 
 @pytest.mark.parametrize("path", ["/about", "/about/index.html"])
