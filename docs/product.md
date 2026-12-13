@@ -550,8 +550,10 @@ Rules for every item in this milestone:
 #### 8.1 Several specimens at once
 
 - **Who and why.** Technicians storing a delivery or the aliquots of a split, pulling specimens
-  for processing, putting them back and consolidating part-empty boxes. Each of these is one
-  journey on the bench that today takes one form per specimen.
+  for processing, putting them back and consolidating part-empty boxes. Staff can already give
+  positions to the children of a split or the rows of a CSV import, and a specimen request's pick
+  and put-back cover its allocated specimens together. Otherwise, placing a registered specimen,
+  checking it out or in and moving it to another position are actions on one specimen at a time.
 - **Store.** From the Specimens register (In storage: No), a committed import or a split's
   children, select up to 200 specimens without a position and choose an active box and an
   optional starting position. The form proposes the free, unblocked positions in the box's fill
@@ -614,8 +616,11 @@ Rules for every item in this milestone:
 - **Verification report.** A PDF built from the record for the sender: received date and time,
   tracking number, counts, condition, the verification and who made it, discrepancies and
   resolutions, without participant codes. Generating the PDF is audited; nothing is emailed, and
-  staff send it to the sender through their usual channel. A manager corrects a receipt by a new
-  version that keeps the earlier ones.
+  staff send it to the sender through their usual channel. A manager corrects a receipt by adding
+  a version with a reason; the earlier version and its verification stay in history. If the
+  correction changes anything staff verified, such as a count or the sender's manifest, the
+  corrected version is unverified and a closed receipt reopens: staff verify the corrected facts
+  and resolve any new discrepancy before the receipt closes or its report is generated.
 - **Register.** Incoming shipments filter by status, institution and received date, and export
   their register columns to CSV.
 - **Basis.** ISBER Best Practices, 5th ed., J6, p. 162 (a Shipment Verification Report kept by
@@ -632,7 +637,9 @@ Rules for every item in this milestone:
   import when committing it, records the verification and a missing specimen, resolves the
   discrepancy with a reason, closes the receipt and prints the report. Tests cover linking at
   registration and import, refusing to close without a recorded verification or with an
-  unresolved discrepancy, corrections by version and the report's content.
+  unresolved discrepancy, corrections by version (a correction to a verified count reopens the
+  receipt, and closing and the report are refused until the corrected version is verified) and the
+  report's content.
 - **Leaves out** matching an electronic manifest from the sender specimen by specimen (its format
   needs a real sending site), a designated quarantine storage type, rejecting material and courier
   tracking look-ups.
