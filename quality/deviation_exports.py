@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from core.models import AuditEvent
+from core.register_dates import has_date_errors
 from storage.exports import EXPORT_CAP, safe_cell
 
 from .deviation_lists import COLUMNS, applied_filters, deviation_selection
@@ -22,7 +23,8 @@ def export_deviations(*, actor, params):
             "Unknown deviation filter. Return to the register and apply your filters."
         )
     if not form.is_valid() or params.get("sort", grid.sort) != grid.sort:
-        raise ValidationError("These deviation filters or sort order cannot be applied.")
+        code = "invalid_filters" if has_date_errors(form) else None
+        raise ValidationError("These deviation filters or sort order cannot be applied.", code=code)
 
     rows = (
         grid.ordered(rows, COLUMNS)

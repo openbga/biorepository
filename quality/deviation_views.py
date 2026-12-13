@@ -33,6 +33,8 @@ def deviation_list(request):
         selection = {**applied_filters(grid, form), "sort": grid.sort}
         export_url = reverse("quality:deviation-export", query=selection)
     chips = active_filters(request, form) if form.is_valid() else []
+    date_filters = ("created_from", "created_to", "closed_from", "closed_to")
+    more = [form[name] for name in date_filters]
     return render(
         request,
         "quality/deviation_list.html",
@@ -42,7 +44,9 @@ def deviation_list(request):
             "export_url": export_url,
             "exceeded_export_limit": f"{deviation_exports.EXPORT_CAP:,}" if over_limit else "",
             "filter_form": form,
-            "inline": list(form),
+            "inline": [form[name] for name in ("status", "awaiting_me") if name in form.fields],
+            "more": more,
+            "more_open": any(field.value() for field in more),
             "q": grid.query,
             "sort": grid.sort,
             "active_filters": chips,

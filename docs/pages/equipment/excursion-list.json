@@ -20,6 +20,13 @@
       ]
     },
     {
+      "title": "Find excursions closed in a period",
+      "steps": [
+        "Open [[More filters]].",
+        "Set [[Closed from]] or [[Closed to]], then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Check whether a specimen was affected",
       "steps": [
         "Type its ID in [[Affected specimen]] under More filters."
@@ -44,7 +51,8 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the excursion number (EX-000012, EX12 or 12) or part of the asset ID or equipment name. The default sort is Started, newest first. Sortable columns are Excursion, Status, Equipment, Started, Ended and Extreme (°C)."
+        "Search matches the excursion number (EX-000012, EX12 or 12) or part of the asset ID or equipment name. The default sort is Started, newest first. Sortable columns are Excursion, Status, Equipment, Started, Ended and Extreme (°C).",
+        "Use YYYY-MM-DD for either or both bounds. Both dates are included in the repository time zone. If the end precedes the start, correct the end date to see results. Date filters combine with other filters and stay applied when you sort, change pages or export."
       ],
       "items": [
         {
@@ -61,15 +69,19 @@
         },
         {
           "label": "Awaiting my review",
-          "description": "Under the More control, for managers and administrators only. Excursions awaiting review that somebody else submitted, which you can close."
+          "description": "Under More filters, for managers and administrators only. Excursions awaiting review that somebody else submitted, which you can close."
         },
         {
           "label": "Affected specimen",
-          "description": "Under the More control. A specimen ID; lists closed excursions whose captured specimen list includes it. Open excursions are not searched because their list is computed on their own page."
+          "description": "Under More filters. A specimen ID; lists closed excursions whose captured specimen list includes it. Open excursions are not searched because their list is computed on their own page."
         },
         {
           "label": "From, To",
-          "description": "Under the More control. Excursions that started on or after the first date and on or before the second."
+          "description": "Under More filters. Excursions that started on or after the first date and on or before the second."
+        },
+        {
+          "label": "Closed from, Closed to",
+          "description": "Under More filters. Matches the latest close of a currently closed excursion. Open excursions and those awaiting review have no current close date. After an excursion is reopened and closed again, only the new close date counts."
         }
       ]
     },
@@ -137,6 +149,9 @@
     "equipment/queries.py",
     "equipment/exports.py",
     "equipment/templates/equipment/excursion_list.html",
-    "equipment/templates/equipment/_list_actions.html"
+    "equipment/templates/equipment/_list_actions.html",
+    "equipment/services.py",
+    "core/register_dates.py",
+    "tests/test_quality_register_date_filters.py"
   ]
 }
