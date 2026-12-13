@@ -72,7 +72,7 @@
           <h1 id="roadmap-title">Biobank features and roadmap</h1>
           <div class="hero-description">
             <p>OpenBGA Biorepository is a free, open-source biorepository management system. Trace an aliquot from its freezer position to a research team’s shipment, including the consent checks along the way.</p>
-            <p>Staff dashboards in the development version show which requests need a decision. The planned <a href="#next">monthly reports</a> would show how long decisions take and how often box contents match the inventory. After that, the plan covers <a href="#next-batch">work at intake and the bench</a>: storing a whole delivery in one step, checking it on arrival and sampling the freezers at random.</p>
+            <p>Staff dashboards in the development version show which requests need a decision. The planned <a href="#next">monthly reports</a> would show how long decisions take and how often box contents match the inventory. After that, the plan covers <a href="#next-batch">work at intake and the bench</a>: storing several specimens in one box in one step, checking deliveries on arrival and sampling the freezers at random.</p>
             <p class="project-status">Reviewed December 2026 · In development</p>
           </div>
         </div>
@@ -95,8 +95,8 @@
             <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">5</span></a><span class="zone-note">Milestones 6.4 and 8</span></p>
             <ul>
               <li><a class="node" id="n-next-indicators" href="#next-indicators" aria-describedby="tip-next-indicators"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label"><span class="node-num">6.4</span>Monthly reports</span><span class="tip" id="tip-next-indicators" role="tooltip">Compare how long requests take and how often the contents of a box differ from the inventory.</span></a></li>
-              <li><a class="node" id="n-next-batch" href="#next-batch" aria-describedby="tip-next-batch"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">8.1</span>Several specimens at once</span><span class="tip" id="tip-next-batch" role="tooltip">Store a delivery in a box’s fill order, or check out a set of specimens with a pull list.</span></a></li>
-              <li><a class="node" id="n-next-intake" href="#next-intake" aria-describedby="tip-next-intake"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg></span><span class="node-label"><span class="node-num">8.2</span>Incoming shipments</span><span class="tip" id="tip-next-intake" role="tooltip">Record what arrived from a collection site and how it differs from the sender’s list.</span></a></li>
+              <li><a class="node" id="n-next-batch" href="#next-batch" aria-describedby="tip-next-batch"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">8.1</span>Several specimens at once</span><span class="tip" id="tip-next-batch" role="tooltip">Store several specimens in one box in its fill order, or confirm a set against a pull list and check it out.</span></a></li>
+              <li><a class="node" id="n-next-intake" href="#next-intake" aria-describedby="tip-next-intake"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg></span><span class="node-label"><span class="node-num">8.2</span>Incoming shipments</span><span class="tip" id="tip-next-intake" role="tooltip">Count and check what arrived from a collection site against the sender’s list.</span></a></li>
               <li><a class="node" id="n-next-checks" href="#next-checks" aria-describedby="tip-next-checks"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">8.3</span>Random location checks</span><span class="tip" id="tip-next-checks" role="tooltip">Check a random sample of stored specimens against their recorded positions.</span></a></li>
               <li><a class="node" id="n-next-qc" href="#next-qc" aria-describedby="tip-next-qc"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-patch-check"/></svg></span><span class="node-label"><span class="node-num">8.4</span>Quality control results</span><span class="tip" id="tip-next-qc" role="tooltip">Keep a DNA concentration or hemolysis grade on the specimen it was measured on.</span></a></li>
             </ul>
@@ -222,7 +222,7 @@
             <p class="status status-next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next</p>
             <h2 id="next-title">Monthly reports, then intake and inventory checks</h2>
           </div>
-          <p>How long does a specimen request take? The planned report would measure time from submission to a recorded decision, then from approval to dispatch. Managers could see where a delay occurred. Milestone 8 follows. A delivery or a freezer pull often covers many tubes, so staff would store, retrieve and check specimens in sets instead of one record at a time. Each specimen would still get its own entry in its custody history.</p>
+          <p>How long does a specimen request take? The planned report would measure time from submission to a recorded decision, then from approval to dispatch. Managers could see where a delay occurred. Milestone 8 follows. A delivery or a freezer pull often covers many tubes, so staff would store, retrieve and check specimens in sets instead of one record at a time. Each batch placement or movement would retain a separate custody entry for every specimen it affects.</p>
         </div>
         <table>
           <caption>Planned work in build order</caption>
@@ -239,16 +239,16 @@
             <tr id="next-batch">
               <th scope="row">8.1 · Several specimens at once</th>
               <td>
-                <p>Select the specimens from a delivery or a split and choose a box. The form would propose free positions in the box’s fill order, and you could change any of them before saving. You could check out a set of specimens with a printed pull list, check them back in or move them to consolidate part-empty boxes.</p>
-                <p>Each specimen would pass the same checks as it does on its own record. If one fails, nothing is saved and the form names it. A batch holds up to 200 specimens. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#81-several-specimens-at-once">Read the plan</a>.</p>
+                <p>Select the specimens from a delivery or a split and choose a box. The form would propose free positions in the box’s fill order, and you could change any of them before saving. You could print a pull list, confirm which specimens you actually pulled and check those out together, check them back in or move them to consolidate part-empty boxes.</p>
+                <p>Each specimen would pass the same checks as it does on its own record. If one fails or is not found, nothing is saved and the form names it. A batch holds up to 200 specimens. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#81-several-specimens-at-once">Read the plan</a>.</p>
                 <a class="back-to-map" href="#n-next-batch"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
             <tr id="next-intake">
               <th scope="row">8.2 · Incoming shipments</th>
               <td>
-                <p>When a box arrives from a collection site, staff would record when it arrived, the courier, the condition of the package and refrigerant, and how many specimens the sender listed. Specimens registered or imported from the delivery would link to its receipt.</p>
-                <p>A missing tube or a label that does not match would stay open as a discrepancy until someone records how it was resolved. A PDF report could go back to the sender. The system would not reject material or put it on hold by itself. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#82-incoming-shipments">Read the plan</a>.</p>
+                <p>When a box arrives from a collection site, staff would record when it arrived, the courier, the condition of the package and refrigerant, and how many packages and specimens the sender listed. Specimens registered or imported from the delivery would link to its receipt.</p>
+                <p>Staff would count what arrived and check the labels against the sender’s list before closing the receipt. A missing tube or a label that does not match would stay open as a discrepancy until someone records how it was resolved. Staff could send the sender a PDF report. The system would not reject material or put it on hold by itself. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#82-incoming-shipments">Read the plan</a>.</p>
                 <a class="back-to-map" href="#n-next-intake"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
@@ -256,7 +256,7 @@
               <th scope="row">8.3 · Random location checks</th>
               <td>
                 <p>Box audits check one box at a time. A location check would draw a random sample of stored specimens across the freezers you choose, for example those registered since the last check. Staff would record whether each one was at its position with a matching label.</p>
-                <p>A specimen found elsewhere or not found needs an explanation. Completing the check changes no locations, and a deviation can link to it. Your repository decides how often to check and how many specimens to sample. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#83-random-location-checks">Read the plan</a>.</p>
+                <p>A missing specimen, a specimen found elsewhere or a label problem needs an explanation. Completing the check changes no locations, and a deviation can link to it. Your repository decides how often to check and how many specimens to sample. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#83-random-location-checks">Read the plan</a>.</p>
                 <a class="back-to-map" href="#n-next-checks"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
