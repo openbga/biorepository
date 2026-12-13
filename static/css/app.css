@@ -2433,6 +2433,15 @@ a.vr-path-seg:hover {
   min-width: 9rem;
 }
 
+/* Repository indicators: on a phone headings and figures wrap and cells tighten, so a month's
+   count, median and 90th percentile stay in view without scrolling the table. */
+@media (max-width: 575.98px) {
+  .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > * {
+    padding-inline: var(--vr-space-1);
+    white-space: normal;
+  }
+}
+
 /* Keep queues with nothing waiting on one quiet line. */
 .vr-table.vr-queue-table > tbody > tr.vr-queue-idle > * {
   padding-top: 0.3125rem;

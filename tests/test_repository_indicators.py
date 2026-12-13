@@ -1,0 +1,137 @@
+"""The Repository indicators page (core.indicators, core.views.repository_indicators): who may
+open it, where it is linked, its period and its per-section states. The distribution figures are
+tested in distribution/tests/test_indicators.py."""
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.contrib.auth.models import Group
+from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from accounts.models import User
+from core.indicators import P90, elapsed, percentile, period
+
+pytestmark = pytest.mark.django_db
+
+URL = "/dashboards/indicators/"
+
+
+def test_route_name():
+    assert reverse("repository-indicators") == URL
+
+
+@pytest.mark.parametrize(
+    ("role", "status"),
+    [("admin", 200), ("manager", 200), ("technician", 403), ("viewer", 403)],
+)
+def test_managers_and_administrators_open_the_page(client, staff, role, status):
+    person = staff(f"indicators-{role}", role)
+    client.force_login(person)
+    response = client.get(URL)
+    assert response.status_code == status
+    home = client.get("/").content.decode()
+    linked = f'href="{URL}"' in home
+    assert linked is (status == 200)
+    if status == 200:
+        assert response.context["page_title"] == "Repository indicators"
+        assert response.context["page_documentation"]["id"] == "core-repository-indicators"
+        assert [s["key"] for s in response.context["sections"]] == [
+            "decision-time",
+            "dispatch-time",
+        ]
+        html = response.content.decode()
+        assert "Figures calculated" in html and 'aria-current="page"' in html
+        # Only the manager dashboard links here; the bench dashboard does not.
+        assert URL not in client.get(reverse("bench-dashboard")).content.decode()
+
+
+def test_signed_out_role_less_and_inactive_accounts_are_refused(client, staff):
+    assert client.get(URL).status_code == 302
+    nobody = User.objects.create_user("indicators-nobody", "nobody@example.invalid", "x-729!")
+    client.force_login(nobody)
+    assert client.get(URL).status_code == 403
+    root = User.objects.create_superuser("indicators-root", "root@example.invalid", "x-729!")
+    client.force_login(root)
+    assert client.get(URL).status_code == 403
+    root.groups.add(Group.objects.get_or_create(name="manager")[0])
+    root.is_active = False
+    root.save()
+    assert client.get(URL).status_code == 302
+
+
+def test_a_failed_section_shows_its_error_and_the_rest_renders(client, staff, monkeypatch):
+    def unavailable(period, user):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / 0")
+
+    monkeypatch.setattr("distribution.indicators.request_decision_time", unavailable)
+    client.force_login(staff("indicators-error", "manager"))
+    response = client.get(URL)
+    assert response.status_code == 200
+    sections = {s["key"]: s for s in response.context["sections"]}
+    assert sections["decision-time"]["error"]
+    assert not sections["dispatch-time"]["error"] and sections["dispatch-time"]["empty"]
+    html = response.content.decode()
+    assert html.count("This indicator could not be calculated") == 1
+    assert "No shipments were dispatched in these months." in html
+
+
+def test_period_is_twelve_complete_months_and_the_current_month(settings):
+    settings.TIME_ZONE = "America/New_York"
+    # 00:30 UTC on 2027-01-01 is still 2026-12-31 in New York.
+    found = period(datetime(2027, 1, 1, 0, 30, tzinfo=ZoneInfo("UTC")))
+    assert [m.key for m in found.months][:2] == ["2026-12", "2026-11"]
+    assert len(found.months) == 13 and found.months[0].current
+    assert found.months[-1].key == "2025-12"
+    assert (found.recent.first_day.isoformat(), found.recent.last_day.isoformat()) == (
+        "2025-12-01",
+        "2026-11-30",
+    )
+    assert found.prior.end == found.recent.start
+    assert found.start == found.prior.start and found.end == found.months[0].end
+
+
+def test_percentile_interpolates_between_closest_ranks():
+    hours = [timedelta(hours=h) for h in (1, 2, 3, 4, 10)]
+    assert percentile(hours, P90) == timedelta(hours=7, minutes=36)
+    assert percentile(hours[:1], P90) == timedelta(hours=1)
+    assert percentile([], P90) is None
+    nbsp = "\N{NO-BREAK SPACE}"
+    assert elapsed(timedelta(seconds=20)) == f"under 1{nbsp}min"
+    assert elapsed(timedelta(minutes=59, seconds=40)) == f"1{nbsp}h 0{nbsp}min"
+    assert elapsed(timedelta(days=2, hours=3, minutes=40)) == f"2{nbsp}d 3{nbsp}h"
+
+
+def test_demo_shows_both_indicators_with_the_same_query_count(client, monkeypatch, settings):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+    monkeypatch.setenv("DEMO_PASSWORD", "synthetic-test-password-only")
+    call_command("seed_demo", verbosity=0)
+    client.force_login(User.objects.get(username="demo_manager"))
+    dashboard = client.get(reverse("manager-dashboard")).content.decode()
+    assert f'<a href="{URL}">Repository indicators</a>' in dashboard
+
+    def measure():
+        with CaptureQueriesContext(connection) as captured:
+            response = client.get(URL)
+        assert response.status_code == 200
+        return {s["key"]: s for s in response.context["sections"]}, len(captured)
+
+    measure()  # warm the session
+    _, minimal = measure()
+    call_command("seed_demo", full=True, verbosity=0)
+    sections, full = measure()
+    assert full == minimal
+    decisions, dispatches = sections["decision-time"], sections["dispatch-time"]
+    assert not decisions["error"] and not dispatches["error"]
+    # Decisions in several earlier months, and a dispatch timed from an approval days before.
+    assert sum(1 for row in decisions["rows"] if row["cases"]) >= 5
+    assert decisions["totals"][0]["cases"] >= 8
+    current = dispatches["rows"][0]
+    assert current["cases"] >= 2 and not current["p90_iso"].startswith("P0D")

@@ -1,0 +1,39 @@
+{% comment %}
+One elapsed-time indicator (core.indicators.duration_table): a row per month, newest first, then
+the totals of the 12 complete months and of the 12 months before them. The register count is
+the only link; cases, medians and percentiles are figures, not links.
+{% endcomment %}
+<p class="vr-muted">{{ section.labels.definition }}</p>
+{% if section.empty %}
+<p class="vr-muted">{{ section.labels.empty }}</p>
+{% else %}
+<div class="vr-table-wrap">
+  <table class="table vr-table vr-indicator-table" aria-labelledby="{{ section.key }}">
+    <thead>
+      <tr>
+        <th scope="col">Month</th>
+        <th scope="col" class="text-end">{{ section.labels.records }}</th>
+        <th scope="col" class="text-end">{{ section.labels.cases }}</th>
+        <th scope="col" class="text-end">Median</th>
+        <th scope="col" class="text-end">90th percentile</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in section.rows %}
+      <tr>
+        <th scope="row"><time class="vr-id" datetime="{{ row.span.first_day|date:'Y-m' }}">{{ row.span.first_day|date:"Y-m" }}</time>{% if row.span.current %} <span class="vr-muted fw-normal">to date</span>{% endif %}</th>
+        {% include "core/_indicator_figures.html" with row=row section=section only %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      {% for row in section.totals %}
+      <tr>
+        <th scope="row">{% if forloop.first %}12 complete months{% else %}12 months before{% endif %} <span class="fw-normal"><span class="vr-id">{{ row.span.first_day|date:"Y-m" }}</span> to <span class="vr-id">{{ row.span.last_day|date:"Y-m" }}</span></span></th>
+        {% include "core/_indicator_figures.html" with row=row section=section only %}
+      </tr>
+      {% endfor %}
+    </tfoot>
+  </table>
+</div>
+{% endif %}

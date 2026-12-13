@@ -1,0 +1,52 @@
+"""A manager opens Repository indicators from the manager dashboard and follows a month's count
+to the register behind it; a technician cannot open the page."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as):
+    sign_in_as("manager")
+    link = page.get_by_role("link", name="Repository indicators", exact=True)
+    link.focus()
+    link.press("Enter")
+    expect(page.get_by_role("heading", level=1, name="Repository indicators")).to_be_visible()
+
+    decisions = page.get_by_role("table", name="Request decision time")
+    dispatches = page.get_by_role("table", name="Approval to dispatch")
+    expect(decisions.locator("tbody tr")).to_have_count(13)
+    expect(dispatches.locator("tbody tr")).to_have_count(13)
+    expect(decisions.locator("tfoot tr")).to_have_count(2)
+    current = decisions.locator("tbody tr").first
+    expect(current.get_by_role("rowheader")).to_contain_text("to date")
+    count = current.get_by_role("link")
+    shown = int(count.inner_text())
+    assert shown > 0, "the demo records request decisions in the current month"
+    # Medians and percentiles are figures, never links.
+    expect(current.get_by_role("link")).to_have_count(1)
+
+    # On a phone each table fits its width: month, counts and times without sideways scrolling.
+    page.set_viewport_size({"width": 390, "height": 844})
+    overflow = page.evaluate(
+        """() => [...document.querySelectorAll('.vr-indicator-table')]
+          .map(table => table.scrollWidth - table.closest('.vr-table-wrap').clientWidth)"""
+    )
+    assert len(overflow) == 2 and max(overflow) <= 1, overflow
+    page.set_viewport_size({"width": 1366, "height": 900})
+
+    count.focus()
+    count.press("Enter")
+    expect(page.get_by_role("heading", level=1, name="Requests", exact=True)).to_be_visible()
+    assert "decided_from=" in page.url and "decided_to=" in page.url
+    register = page.get_by_role("table", name="Requests")
+    expect(register.locator("tbody tr")).to_have_count(shown)
+    assert page.console_errors == []
+
+
+def test_technician_cannot_open_repository_indicators(page: Page, sign_in_as):
+    sign_in_as("technician")
+    expect(page.get_by_role("link", name="Repository indicators")).to_have_count(0)
+    response = page.goto("/dashboards/indicators/")
+    assert response is not None and response.status == 403

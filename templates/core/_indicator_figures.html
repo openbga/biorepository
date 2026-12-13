@@ -1,0 +1,4 @@
+<td class="text-end"><a class="vr-row-link vr-id{% if not row.records %} vr-muted{% endif %}" href="{{ row.url }}" aria-label="{{ row.records|floatformat:'0g' }} {{ section.labels.noun }}, {{ row.span.first_day|date:'Y-m' }}{% if row.span.first_day|date:'Y-m' != row.span.last_day|date:'Y-m' %} to {{ row.span.last_day|date:'Y-m' }}{% endif %}">{{ row.records|floatformat:"0g" }}</a></td>
+<td class="text-end vr-id{% if not row.cases %} vr-muted{% endif %}">{{ row.cases|floatformat:"0g" }}</td>
+<td class="text-end vr-id">{% if row.cases %}<time datetime="{{ row.median_iso }}">{{ row.median }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+<td class="text-end vr-id">{% if row.cases %}<time datetime="{{ row.p90_iso }}">{{ row.p90 }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>

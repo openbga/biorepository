@@ -56,7 +56,7 @@ STAFF_NAV = (
         "Dashboard",
         "dashboard",
         "house",
-        ("bench-dashboard", "manager-dashboard", "repository-status"),
+        ("bench-dashboard", "manager-dashboard", "repository-status", "repository-indicators"),
     ),
     NavItem(
         "quality-deviations",

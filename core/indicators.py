@@ -1,0 +1,268 @@
+"""Repository indicators for managers (docs/product.md, 6.4): monthly figures from event history.
+
+The page is a list of sections. Each section is registered here with the app that owns its
+records and a loader in that app's `indicators` module, called as `loader(period, user)`, so a
+later indicator adds one registration (and its template, if it needs another table shape)
+without rewriting the page. A section whose app is not installed is absent; one whose
+calculation fails shows its error in place.
+
+Periods are calendar months in the repository time zone (`TIME_ZONE`): the last 12 complete
+months and the current month to date, one row each, with a total for the 12 complete months
+beside the total for the 12 months before them. Elapsed times are calendar time, reported as the
+median and 90th percentile (linear interpolation between closest ranks, as PostgreSQL's
+`percentile_cont`) with the number of cases. Everything is calculated on request; nothing is
+stored.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from fractions import Fraction
+
+from django.apps import apps
+from django.utils import timezone
+from django.utils.module_loading import import_string
+
+from accounts.roles import require_role
+
+from .dashboards import _read
+
+ROLES = ("manager",)  # admin implies manager
+MONTHS_SHOWN = 12  # complete months, plus the current month to date
+DURATIONS = "core/_indicator_durations.html"
+
+
+@dataclass(frozen=True)
+class IndicatorSection:
+    key: str
+    title: str
+    app: str
+    loader: str  # function name in `<app>.indicators`
+    template: str = DURATIONS
+
+
+SECTIONS = (
+    IndicatorSection(
+        "decision-time", "Request decision time", "distribution", "request_decision_time"
+    ),
+    IndicatorSection(
+        "dispatch-time", "Approval to dispatch", "distribution", "approval_to_dispatch"
+    ),
+)
+
+
+# --- period ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Span:
+    """Whole local calendar months from `start` (inclusive) to `end` (exclusive)."""
+
+    key: str
+    start: datetime
+    end: datetime
+    current: bool = False
+
+    @property
+    def first_day(self):
+        return self.start.date()
+
+    @property
+    def last_day(self):
+        return (self.end - timedelta(days=1)).date()
+
+    def __contains__(self, moment):
+        return self.start <= moment < self.end
+
+
+@dataclass(frozen=True)
+class Period:
+    now: datetime
+    months: tuple  # Span per month, newest (the current month to date) first
+    recent: Span  # the 12 complete months
+    prior: Span  # the 12 months before them
+
+    @property
+    def start(self):
+        return self.prior.start
+
+    @property
+    def end(self):
+        return self.months[0].end
+
+    def month_index(self, moment):
+        """Position in `months` of the month holding `moment`, or None outside the page."""
+        local = timezone.localtime(moment, self.now.tzinfo)
+        index = (self.months[0].start.year - local.year) * 12 + (
+            self.months[0].start.month - local.month
+        )
+        return index if 0 <= index < len(self.months) else None
+
+
+def _month_start(year, month, zone):
+    year, month = year + (month - 1) // 12, (month - 1) % 12 + 1
+    return datetime(year, month, 1, tzinfo=zone)
+
+
+def period(now=None):
+    """The page's months in the repository time zone, for the moment `now` (default: now)."""
+    # TIME_ZONE itself, as the registers' date filters use, whatever zone a request activated.
+    zone = timezone.get_default_timezone()
+    now = timezone.localtime(now or timezone.now(), zone)
+    # starts[0] is the start of next month, starts[1] the current month's, and so on back.
+    starts = [_month_start(now.year, now.month + 1 - i, zone) for i in range(2 * MONTHS_SHOWN + 2)]
+    months = tuple(
+        Span(f"{starts[i + 1]:%Y-%m}", starts[i + 1], starts[i], current=i == 0)
+        for i in range(MONTHS_SHOWN + 1)
+    )
+    recent = Span("recent", starts[MONTHS_SHOWN + 1], starts[1])
+    prior = Span("prior", starts[2 * MONTHS_SHOWN + 1], starts[MONTHS_SHOWN + 1])
+    return Period(now=now, months=months, recent=recent, prior=prior)
+
+
+# --- elapsed times --------------------------------------------------------------------------
+
+MEDIAN = Fraction(1, 2)
+P90 = Fraction(9, 10)
+_MICROSECOND = timedelta(microseconds=1)
+
+
+def percentile(ordered, fraction):
+    """`fraction` percentile of ascending timedeltas, interpolating between the closest ranks."""
+    if not ordered:
+        return None
+    rank = fraction * (len(ordered) - 1)
+    low = int(rank)
+    if low + 1 >= len(ordered):
+        return ordered[low]
+    span = (ordered[low + 1] - ordered[low]) // _MICROSECOND
+    return ordered[low] + round(span * (rank - low)) * _MICROSECOND
+
+
+@dataclass(frozen=True)
+class Timing:
+    cases: int
+    median: timedelta | None
+    p90: timedelta | None
+
+
+def timing(durations):
+    ordered = sorted(durations)
+    return Timing(len(ordered), percentile(ordered, MEDIAN), percentile(ordered, P90))
+
+
+def elapsed(value):
+    """A calendar duration for reading, to the minute: `12 min`, `5 h 4 min`, `3 d 2 h`, with a
+    no-break space between each number and its unit."""
+    if value is None:
+        return ""
+    minutes = round(value / timedelta(minutes=1))
+    if minutes < 1:
+        return "under 1\N{NO-BREAK SPACE}min"
+    days, minutes = divmod(minutes, 24 * 60)
+    hours, minutes = divmod(minutes, 60)
+    # A number stays with its unit when a narrow column wraps the figure.
+    if days:
+        parts = ((days, "d"), (hours, "h"))
+    elif hours:
+        parts = ((hours, "h"), (minutes, "min"))
+    else:
+        parts = ((minutes, "min"),)
+    return " ".join(f"{number}\N{NO-BREAK SPACE}{unit}" for number, unit in parts)
+
+
+def iso_duration(value):
+    """The same duration for a <time datetime> attribute (whole minutes)."""
+    if value is None:
+        return ""
+    minutes = round(value / timedelta(minutes=1))
+    days, minutes = divmod(minutes, 24 * 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"P{days}DT{hours}H{minutes}M"
+
+
+def duration_cells(result):
+    return {
+        "cases": result.cases,
+        "median": elapsed(result.median),
+        "median_iso": iso_duration(result.median),
+        "p90": elapsed(result.p90),
+        "p90_iso": iso_duration(result.p90),
+    }
+
+
+def duration_table(period, cases, records, link, *, labels):
+    """Rows for a durations section (`core/_indicator_durations.html`).
+
+    `cases` are (moment, elapsed) pairs counted in the month of `moment`; `records` are
+    (moment, record key) pairs whose distinct keys per span are the linked register's rows, and
+    `link(first_day, last_day)` is the register filtered to that span."""
+    by_month = [[] for _ in period.months]
+    totals = {"recent": [], "prior": []}
+    for moment, value in cases:
+        index = period.month_index(moment)
+        if index is not None:
+            by_month[index].append(value)
+        for span in (period.recent, period.prior):
+            if moment in span:
+                totals[span.key].append(value)
+    keys = [set() for _ in period.months]
+    total_keys = {"recent": set(), "prior": set()}
+    for moment, key in records:
+        index = period.month_index(moment)
+        if index is not None:
+            keys[index].add(key)
+        for span in (period.recent, period.prior):
+            if moment in span:
+                total_keys[span.key].add(key)
+
+    def row(span, values, found):
+        return {
+            "span": span,
+            **duration_cells(timing(values)),
+            "records": len(found),
+            "url": link(span.first_day, span.last_day),
+        }
+
+    rows = [row(m, by_month[i], keys[i]) for i, m in enumerate(period.months)]
+    footer = [
+        row(span, totals[span.key], total_keys[span.key]) for span in (period.recent, period.prior)
+    ]
+    return {
+        "rows": rows,
+        "totals": footer,
+        "labels": labels,
+        "empty": not any(r["records"] or r["cases"] for r in rows + footer),
+    }
+
+
+# --- page -----------------------------------------------------------------------------------
+
+
+def _load(section, data_period, user):
+    loader = import_string(f"{section.app}.indicators.{section.loader}")
+    return loader(data_period, user)
+
+
+def indicators_context(user, now=None):
+    require_role(user, *ROLES)
+    data_period = period(now)
+    sections = []
+    for section in SECTIONS:
+        if not apps.is_installed(section.app):
+            continue
+        data = _read(section.key, _load, section, data_period, user)
+        sections.append(
+            {
+                "key": section.key,
+                "title": section.title,
+                "template": section.template,
+                "error": data is None,
+                **(data or {}),
+            }
+        )
+    return {
+        "calculated_at": data_period.now,
+        "period": data_period,
+        "sections": sections,
+        "toc": [(s["key"], s["title"]) for s in sections],
+    }

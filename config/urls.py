@@ -45,6 +45,7 @@ urlpatterns = [
         name="repository-status",
     ),
     path("dashboards/overview/", views.dashboard_overview, name="dashboard-overview"),
+    path("dashboards/indicators/", views.repository_indicators, name="repository-indicators"),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
     path("repository/record-retention/", views.record_retention, name="record-retention"),

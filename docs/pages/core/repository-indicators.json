@@ -1,0 +1,85 @@
+{
+  "id": "core-repository-indicators",
+  "routes": ["repository-indicators"],
+  "title": "Repository indicators",
+  "purpose": "Review monthly figures for periodic management review: how long request decisions and dispatches take, month by month.",
+  "summary": "See, month by month, how long request decisions take and how long approved requests wait for dispatch, with totals to compare one year with the year before. Managers and administrators only.",
+  "tasks": [
+    {
+      "title": "See whether decision times are changing",
+      "steps": [
+        "Under [[Request decision time]], compare the [[Median]] and [[90th percentile]] of recent months.",
+        "Compare the [[12 complete months]] line with [[12 months before]] to see the year's change."
+      ]
+    },
+    {
+      "title": "Check how long approved requests wait for dispatch",
+      "steps": [
+        "Under [[Approval to dispatch]], read the [[Median]] and [[90th percentile]] for each month."
+      ]
+    },
+    {
+      "title": "Open the records behind a month",
+      "steps": [
+        "Select the count under [[Requests decided]] or [[Shipments dispatched]] for that month.",
+        "The register opens filtered to the dates of that month or 12-month period."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Times are calendar time, including nights, weekends and holidays. The product has no working-day calendar.",
+    "Decision time measures when a decision was recorded, not when a committee met.",
+    "A request decided twice in one month, such as returned and then approved, is two cases but one request in the register.",
+    "The page shows no targets and labels nothing late. Your repository sets its own expectations.",
+    "Figures are calculated when you open the page. Reload it to include records added since."
+  ],
+  "sections": [
+    {
+      "title": "Reading the page",
+      "paragraphs": [
+        "Managers and administrators can open Repository indicators from the link under the title of the Manager dashboard. Manager dashboard under this page's title takes you back. Technicians and viewers cannot open the page.",
+        "Months are calendar months in the repository's time zone, with the newest first: the current month to date (marked to date), then the 12 complete months before it. A month starts at local midnight on the first, also in months when the clocks change.",
+        "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual cases, not by adding up the monthly figures.",
+        "Figures calculated gives the repository date, time and time zone of this visit. A section with no records in these 25 months says so in place of its table. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {"label": "Month", "description": "The calendar month, as year and month. The current month is marked to date."},
+        {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period; the register lists the same number of requests. A request decided more than once in the period counts once."},
+        {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range; the register lists the same number of shipments."},
+        {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case."},
+        {"label": "Median", "description": "Half of the cases took this long or less. With an even number of cases, it is halfway between the two middle times. From one day upwards it is shown in days and whole hours, without the minutes; shorter times in hours and minutes. A dash means there were no cases."},
+        {"label": "90th percentile", "description": "Nine in ten cases took this long or less, interpolated between the two nearest cases. It shows how long the slowest cases take without being set by one exceptional case. A dash means there were no cases."}
+      ]
+    },
+    {
+      "title": "Request decision time",
+      "paragraphs": [
+        "Each request decision recorded in the month is one case: approved, rejected and returned for changes all count. The time runs from the submission the decision was made on to the moment the decision was recorded.",
+        "A request returned for changes and submitted again has a second case, timed from its new submission. A request cancelled before anyone decided it has no case. The figure measures recording in the system. If a committee met earlier and the decision was entered later, the time includes the delay in recording it."
+      ]
+    },
+    {
+      "title": "Approval to dispatch",
+      "paragraphs": [
+        "Each shipment dispatched in the month is counted, by the dispatch time recorded on it. Cancelled shipments are not counted. Shipments with a recorded receipt still count in the month they were dispatched.",
+        "The time runs from the latest approval of the shipment's request recorded at or before the dispatch time to the dispatch. If a request was reopened and approved again, shipments dispatched after the second approval are timed from it, and earlier shipments from the first. A shipment whose dispatch time is earlier than every recorded approval of its request is counted under Shipments dispatched but not under Cases."
+      ]
+    },
+    {
+      "title": "What the figures do not say",
+      "paragraphs": [
+        "The page counts records. It sets no targets, labels nothing late and does not say whether the repository meets any standard. No participant, study or investigator appears on the page, and the figures are not broken down by study or institution."
+      ]
+    }
+  ],
+  "sources": [
+    "core/views.py", "core/indicators.py", "core/dashboards.py", "distribution/indicators.py",
+    "distribution/models.py", "distribution/services.py", "distribution/request_lists.py",
+    "templates/core/repository_indicators.html", "templates/core/_indicator_durations.html",
+    "templates/core/_indicator_figures.html", "templates/core/_dashboard_links.html",
+    "accounts/roles.py", "docs/product.md"
+  ]
+}

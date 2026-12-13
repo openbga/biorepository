@@ -6,9 +6,9 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import effective_roles, has_role, require_staff
+from accounts.roles import effective_roles, has_role, require_staff, staff_role_required
 
-from . import changelog, dashboards
+from . import changelog, dashboards, indicators
 from .audit import events_for
 from .models import AuditEvent, Repository
 from .page_docs import documentation_for_route
@@ -29,7 +29,25 @@ def dashboard(request, page=None):
             **dashboards.dashboard_context(page, request.user),
             "page_title": page.title,
             "dashboard_links": dashboards.other_dashboards(page, roles),
+            "report_links": dashboards.report_links(page, roles),
             "page_documentation": documentation_for_route(page.route),
+        },
+    )
+
+
+@staff_role_required(*indicators.ROLES)
+def repository_indicators(request):
+    """Monthly figures for managers and administrators (core.indicators)."""
+    return render(
+        request,
+        "core/repository_indicators.html",
+        {
+            **indicators.indicators_context(request.user),
+            "page_title": "Repository indicators",
+            "dashboard_links": [
+                {"title": dashboards.MANAGER.title, "url": reverse(dashboards.MANAGER.route)}
+            ],
+            "page_documentation": documentation_for_route("repository-indicators"),
         },
     )
 

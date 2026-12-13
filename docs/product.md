@@ -336,7 +336,7 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators is next. |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators in progress. |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Next, after 6.4 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
@@ -353,8 +353,8 @@ Change it in the same increment when an area ships or the order changes.
 Technicians start on the bench dashboard. Managers and administrators start on the manager
 dashboard. Viewers start on Repository status. The links under each title open the other
 dashboards available to that person's roles. A bookmark to the former combined dashboard
-opens the person's current home. The planned indicators page will report monthly figures from
-event history.
+opens the person's current home. Repository indicators reports monthly figures from event
+history for managers.
 
 Rules for every item in this milestone:
 
@@ -439,7 +439,7 @@ Staff who also have the viewer role, including administrators, can open Reposito
   5th ed., J8. The ranking and display are product choices.
 - **Announcements and specimen journey.** Staff announcements and the storage census remain
   visible. Below the queues, each stage of the specimen journey links to its records.
-  The planned indicators page (6.4) will be linked from here when built.
+  Repository indicators (6.4) is linked under the title.
 
 #### 6.3 Repository status for viewers
 
@@ -461,6 +461,9 @@ count opens the matching register. The dashboard has no workflow actions.
   as the manager dashboard.
 
 #### 6.4 Repository indicators for managers
+
+**In progress.** The page, its period and totals, and indicators 1 and 2 are built; indicators
+3 to 7 are next.
 
 - **Who and why.** `manager` and `admin`. A report page, linked from the manager dashboard, for
   periodic review: is decision and dispatch time changing, how many specimens come in and go out,

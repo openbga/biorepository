@@ -121,6 +121,13 @@ def other_dashboards(current, roles):
     ]
 
 
+def report_links(current, roles):
+    """Report pages linked under a dashboard's title: Repository indicators on the manager's."""
+    if current == MANAGER and roles.intersection(MANAGER.roles):
+        return [{"title": "Repository indicators", "url": reverse("repository-indicators")}]
+    return []
+
+
 # The specimen journey on the dashboard: (key, label, icon, unit, queue keys). Each stage lists the
 # dashboard's own queue objects, so its numbers are the queues' and open the same rows.
 JOURNEY = (
