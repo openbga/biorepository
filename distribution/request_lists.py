@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from django import forms
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from accounts.roles import can_decide_requests
@@ -20,6 +21,7 @@ from .models import (
     Allocation,
     Institution,
     Investigator,
+    RequestDecision,
     RequestSubmission,
     ReturnReview,
     Shipment,
@@ -70,6 +72,20 @@ def _specimen_field():
     )
 
 
+def _date_field(label):
+    return forms.DateField(
+        label=label,
+        required=False,
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+
+def _validate_date_range(form, start_name, end_name):
+    start, end = form.cleaned_data.get(start_name), form.cleaned_data.get(end_name)
+    if start and end and start > end:
+        form.add_error(end_name, "The end date is before the start date.")
+
+
 REQUEST_STATUS = [
     ("open", "Open (not final)"),
     *SpecimenRequest.Status.choices,
@@ -77,6 +93,9 @@ REQUEST_STATUS = [
 
 
 class RequestFilter(ListFilter):
+    decided_from = _date_field("Decision from")
+    decided_to = _date_field("Decision to")
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget = forms.SearchInput(
@@ -116,6 +135,7 @@ class RequestFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
+        _validate_date_range(self, "decided_from", "decided_to")
         if "awaiting_me" in self.data and "awaiting_me" not in self.fields:
             raise forms.ValidationError(
                 "Awaiting my decision requires request decision permission. "
@@ -134,6 +154,9 @@ SHIPMENT_STATES = [
 
 
 class ShipmentFilter(ListFilter):
+    dispatched_from = _date_field("Dispatch from")
+    dispatched_to = _date_field("Dispatch to")
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget = forms.SearchInput(
@@ -149,6 +172,11 @@ class ShipmentFilter(ListFilter):
         )
         self.fields["specimen"] = _specimen_field()
         self.fields["specimen"].help_text += " Shipments that contain or contained it."
+
+    def clean(self):
+        cleaned = super().clean()
+        _validate_date_range(self, "dispatched_from", "dispatched_to")
+        return cleaned
 
     def clean_specimen(self):
         return normalize_accession(self.cleaned_data.get("specimen") or "")
@@ -171,6 +199,19 @@ class ReturnFilter(ListFilter):
 
 
 # --- queries --------------------------------------------------------------------------------
+
+
+def _on_local_dates(queryset, timestamp_field, start, end):
+    if start is None and end is None:
+        return queryset
+    queryset = queryset.alias(
+        local_date=TruncDate(timestamp_field, tzinfo=timezone.get_default_timezone())
+    )
+    if start is not None:
+        queryset = queryset.filter(local_date__gte=start)
+    if end is not None:
+        queryset = queryset.filter(local_date__lte=end)
+    return queryset
 
 
 def request_rows(cleaned, user):
@@ -213,6 +254,12 @@ def request_rows(cleaned, user):
         queryset = queryset.filter(~Exists(taken), status=SpecimenRequest.Status.APPROVED)
     if cleaned.get("awaiting_me"):
         queryset = awaiting_decision(user, queryset)
+    decided_from, decided_to = cleaned.get("decided_from"), cleaned.get("decided_to")
+    if decided_from or decided_to:
+        decisions = RequestDecision.objects.filter(submission__request=OuterRef("pk"))
+        queryset = queryset.filter(
+            Exists(_on_local_dates(decisions, "recorded_at", decided_from, decided_to))
+        )
     return queryset
 
 
@@ -269,7 +316,9 @@ def shipment_rows(cleaned, user):
                 ).values("shipment_id")
             )
         )
-    return queryset
+    return _on_local_dates(
+        queryset, "dispatched_at", cleaned.get("dispatched_from"), cleaned.get("dispatched_to")
+    )
 
 
 def search_shipments(queryset, text):
@@ -412,7 +461,7 @@ SPECS = {
         form_class=RequestFilter,
         search=search_requests,
         inline=("status", "investigator", "institution"),
-        more=("specimen", "to_pick", "unallocated", "awaiting_me"),
+        more=("decided_from", "decided_to", "specimen", "to_pick", "unallocated", "awaiting_me"),
         export_columns=EXPORT["request"],
     ),
     "shipment": ListSpec(
@@ -433,7 +482,7 @@ SPECS = {
         form_class=ShipmentFilter,
         search=search_shipments,
         inline=("state", "institution"),
-        more=("specimen",),
+        more=("dispatched_from", "dispatched_to", "specimen"),
         export_columns=EXPORT["shipment"],
     ),
     "return": ListSpec(

@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-10)
+## December 2026 (2026-12-02 to 2026-12-13)
 
 ### High impact
 
@@ -23,6 +23,10 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Added:** Filter Requests by decision date and Shipments by dispatch date (2026-12-13, [#125](https://github.com/openbga/biorepository/pull/125))
+
+  Use More filters to find requests by the local date a decision was recorded and shipments by the local date they were dispatched. Both registers apply those date filters to CSV exports.
 
 - **Added:** Find a stored specimen’s well in the box grid (2026-12-09, Specimens)
 

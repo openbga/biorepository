@@ -27,6 +27,12 @@
       ]
     },
     {
+      "title": "Find requests decided in a date range",
+      "steps": [
+        "Open [[More filters]], fill in [[Decision from]], [[Decision to]], or both, then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Find a request",
       "steps": [
         "Type the RQ number or part of the title in [[Search]], or choose [[Status]] or [[Investigator]]."
@@ -36,6 +42,7 @@
   "good_to_know": [
     "Investigators do not sign in. Staff record requests as they arrive.",
     "You never decide a request you created or submitted.",
+    "A request appears once if any recorded decision falls in the range, including a decision to return it for changes.",
     "[[Specimen]] under More filters finds every request that ever allocated that specimen.",
     "If more than 10,000 rows match, narrow the filters to see [[Export CSV]]."
   ],
@@ -65,6 +72,14 @@
         {
           "label": "Institution",
           "description": "One institution: the request takes its investigator's institution when it is created."
+        },
+        {
+          "label": "Decision from",
+          "description": "Under More filters. Include requests with a decision recorded on or after this date in the repository time zone. Leave blank for no start date."
+        },
+        {
+          "label": "Decision to",
+          "description": "Under More filters. Include requests with a decision recorded on or before this date in the repository time zone. Leave blank for no end date. If you enter both dates, the same decision must meet both bounds. The end date must be on or after the start date."
         },
         {
           "label": "Specimen",
@@ -164,10 +179,12 @@
     "distribution/export_views.py",
     "distribution/urls.py",
     "accounts/roles.py",
+    "distribution/models.py",
     "distribution/request_views.py",
     "distribution/request_lists.py",
     "distribution/exports.py",
     "distribution/templates/distribution/requests/request_list.html",
+    "distribution/tests/test_register_date_filters.py",
     "distribution/tests/test_views_requests.py"
   ]
 }
