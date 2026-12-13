@@ -15,6 +15,7 @@ from django.http import QueryDict
 
 from accounts.roles import require_role
 from core.models import AuditEvent
+from core.register_dates import has_date_errors
 from storage.exports import safe_cell
 
 from .lists import EXPORT_KINDS, SPECS, filtered, ordered
@@ -44,7 +45,8 @@ def export_list(*, actor, kind, filters, sort=""):
     data["q"] = data.get("q", "").strip()
     form, queryset = filtered(spec, data, actor)
     if form.errors or data.get("per_page") == "":
-        raise ValidationError("These filters cannot be applied.", code="invalid")
+        code = "invalid_filters" if has_date_errors(form) else "invalid"
+        raise ValidationError("These filters cannot be applied.", code=code)
     queryset = ordered(spec, queryset, sort)
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\r\n")

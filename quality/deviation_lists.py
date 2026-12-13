@@ -1,8 +1,11 @@
 """The authorized selection behind the deviation register and its download."""
 
+from datetime import date
+
 from django.db.models import Q
 
 from core.grids import GridRequest
+from core.register_dates import on_local_dates
 
 from .deviation_forms import FilterForm
 from .deviation_services import deviations
@@ -32,6 +35,9 @@ def deviation_selection(*, actor, params):
         rows = rows.filter(status=Deviation.Status.AWAITING_REVIEW).exclude(
             Q(created_by=actor) | Q(submitted_by=actor)
         )
+    cleaned = form.cleaned_data
+    rows = on_local_dates(rows, "created_at", cleaned["created_from"], cleaned["created_to"])
+    rows = on_local_dates(rows, "closed_at", cleaned["closed_from"], cleaned["closed_to"])
     if grid.query:
         query = Q(title__icontains=grid.query) | Q(description__icontains=grid.query)
         number = grid.query.upper().removeprefix("DEV-")
@@ -42,4 +48,8 @@ def deviation_selection(*, actor, params):
 
 
 def applied_filters(grid, form):
-    return {key: value for key, value in {**form.cleaned_data, "q": grid.query}.items() if value}
+    return {
+        key: value.isoformat() if isinstance(value, date) else value
+        for key, value in {**form.cleaned_data, "q": grid.query}.items()
+        if value
+    }
