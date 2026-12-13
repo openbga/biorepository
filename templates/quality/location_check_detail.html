@@ -10,7 +10,7 @@ first).
 {% block breadcrumbs %}{% url 'quality:location-check-list' as list_url %}{% breadcrumbs section="Location checks" section_url=list_url current=check.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}{% meta_item %}{% include "quality/_status.html" with status=check.status %}{% endmeta_item %}{% meta_item label="Specimens" value=check.requested class="vr-id" %}{% meta_item label="Pool" value=check.pool_size class="vr-id" %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}
-{% if can_operate and check.status == 'open' %}<a class="btn btn-outline-danger" href="{% url 'quality:location-check-cancel' check.pk %}">Cancel check</a>{% endif %}
+{% if can_operate %}{% if check.status == 'open' %}<a class="btn btn-outline-danger" href="{% url 'quality:location-check-cancel' check.pk %}">Cancel check</a>{% else %}<button class="btn btn-outline-danger" type="button" disabled>Cancel check</button><span class="vr-action-note">This location check is already finalized. Start a new check.</span>{% endif %}{% endif %}
 <a class="btn btn-primary" href="{% url 'quality:location-check-pdf' check.pk %}">{% icon name="printer" %}Print list</a>
 {% endblock %}
 {% block content %}

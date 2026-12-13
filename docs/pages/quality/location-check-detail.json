@@ -32,7 +32,7 @@
       "paragraphs": [
         "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
         "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
-        "Print list is available to every staff role. Cancel check appears to operators while the check is open. The header shows the status, the number of specimens drawn and the pool size."
+        "Print list is available to every staff role. Cancel check is shown to operators: it works while the check is open and is disabled once the check is finalized, with the reason beside it. Viewers do not see it. The header shows the status, the number of specimens drawn and the pool size."
       ]
     },
     {

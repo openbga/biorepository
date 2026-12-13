@@ -6,7 +6,6 @@ same checks as work done in the application. Content is obviously synthetic. Ide
 seed is recognised by its first deviation's title and adds nothing when that exists.
 """
 
-import random
 from datetime import timedelta
 
 from django.db import transaction
@@ -250,8 +249,9 @@ def _training(*, manager, technician, admin):
 
 
 def _location_check(*, manager):
-    """One open check of up to ten specimens from all storage. A fixed generator keeps the
-    demonstration's draw the same on every reseed; the application always uses SystemRandom."""
+    """One open check of up to ten specimens from all storage, drawn as the application draws
+    (SystemRandom), so the recorded method is true. Which specimens it samples differs between
+    seeds; tests that need a fixed draw pass their own generator to the service."""
     pool = location_check_services.stored_pool([], None).count()
     if not pool:
         return None
@@ -259,7 +259,6 @@ def _location_check(*, manager):
         actor=manager,
         requested=min(10, pool),
         reason="Monthly random location check (synthetic demonstration)",
-        rng=random.Random(133),
     )
 
 
