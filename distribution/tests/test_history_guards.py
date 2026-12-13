@@ -8,11 +8,12 @@ from decimal import Decimal
 
 import pytest
 from django.apps import apps
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from core.models import AuditEvent
-from distribution import services
+from distribution import incoming_services, services
 from distribution.models import (
     ConsentWithdrawalEscalation,
     OutputRecord,
@@ -36,7 +37,13 @@ from .helpers import (
 pytestmark = pytest.mark.django_db
 
 migration = importlib.import_module("distribution.migrations.0002_history_triggers")
-HISTORY_TABLES = (*migration.HISTORY_TABLES, ConsentWithdrawalEscalation._meta.db_table)
+HISTORY_TABLES = (
+    *migration.HISTORY_TABLES,
+    ConsentWithdrawalEscalation._meta.db_table,
+    "distribution_incomingreceipt",
+    "distribution_incomingreceiptattachment",
+    "distribution_incomingshipment",
+)
 UNDELETABLE_TABLES = migration.UNDELETABLE_TABLES
 MESSAGE = "Historical records cannot be updated or deleted"
 
@@ -87,6 +94,21 @@ def history(people, dist, world):
         title="Amendment 1 (synthetic)",
         note="",
         upload=csv_file("amendment,1\n", "amendment.csv"),
+    )
+    incoming_services.record_incoming_shipment(
+        actor=tech,
+        institution=dist.institution,
+        sender_reference="DEMO-MANIFEST",
+        received_at=now(),
+        received_by_name="Example Receiver",
+        packages_expected=1,
+        packages_received=1,
+        specimens_expected=3,
+        specimens_received=2,
+        package_condition="as_expected",
+        container_condition="as_expected",
+        refrigerant_on_arrival="adequate",
+        attachments=[SimpleUploadedFile("synthetic-manifest.pdf", b"%PDF-1.7 synthetic")],
     )
     request = approved_request(people, dist, world, count=3)
     rows = {a.specimen_id: a for a in allocate(people, request, dist.specimens)}

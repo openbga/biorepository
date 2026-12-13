@@ -201,6 +201,12 @@ specimen state and need no storage gate. The report is undeletable, and every ch
 protected event and field-level audit entry in the same transaction. Optional links to equipment
 excursions and inventory audits provide context without changing their workflows.
 
+Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
+`IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
+history. Each receipt has protected links to its evidence in `core.Attachment`. Future specimen
+links can live in `distribution` and refer to the stable shipment and specimen, preserving the
+dependency direction when registration and import call into the linkage workflow.
+
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;
 training records neither grant roles nor gate operational workflows.

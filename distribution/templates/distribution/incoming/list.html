@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}{% include "distribution/requests/_list_actions.html" with may_create=create_url %}{% endblock %}
+{% block content %}
+{% panel title="Incoming shipments" heading_id="incoming-shipments-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter incoming shipments" no_search=True grid="distribution.incoming_shipments" %}
+  {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
+  {% list_results items=page_obj noun="incoming shipments" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No incoming shipments recorded" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="distribution.incoming_shipments" data-vr-grid-version="1" aria-labelledby="incoming-shipments-heading">
+      <thead><tr>
+        {% sort_header label="Incoming shipment" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Status" asc="status" desc="-status" col="status" %}
+        {% sort_header label="Sending institution" asc="institution" desc="-institution" col="institution" %}
+        {% sort_header label="Sender's reference" asc="reference" desc="-reference" col="reference" %}
+        {% sort_header label="Received at" asc="received" desc="-received" first="desc" col="received" %}
+        {% sort_header label="Tracking number" asc="tracking" desc="-tracking" col="tracking" priority="low" %}
+        {% sort_header label="Packages expected" asc="packages_expected" desc="-packages_expected" col="packages_expected" priority="low" class="text-end vr-th-wrap" %}
+        {% sort_header label="Packages received" asc="packages_received" desc="-packages_received" col="packages_received" priority="low" class="text-end vr-th-wrap" %}
+        {% sort_header label="Specimens expected" asc="specimens_expected" desc="-specimens_expected" col="specimens_expected" priority="low" class="text-end vr-th-wrap" %}
+        {% sort_header label="Specimens received" asc="specimens_received" desc="-specimens_received" col="specimens_received" class="text-end vr-th-wrap" %}
+      </tr></thead>
+      <tbody>
+        {% for shipment in page_obj %}{% with receipt=shipment.receipt %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'distribution:incoming-shipment-detail' shipment.pk %}">{{ shipment.number }}</a></th>
+          <td>{% status label=shipment.get_status_display tone="progress" plain=True %}</td>
+          <td>{{ receipt.institution }}</td>
+          <td class="vr-id text-break">{{ receipt.sender_reference }}</td>
+          <td class="vr-id vr-nowrap"><time datetime="{{ receipt.received_at.isoformat }}">{{ shipment.arrival_time }}</time></td>
+          <td class="vr-id text-break">{{ receipt.tracking|default:"—" }}</td>
+          <td class="text-end vr-id{% if receipt.packages_expected == 0 %} vr-muted{% endif %}">{{ receipt.packages_expected }}</td>
+          <td class="text-end vr-id{% if receipt.packages_received == 0 %} vr-muted{% endif %}">{{ receipt.packages_received }}</td>
+          <td class="text-end vr-id{% if receipt.specimens_expected == 0 %} vr-muted{% endif %}">{{ receipt.specimens_expected }}</td>
+          <td class="text-end vr-id{% if receipt.specimens_received == 0 %} vr-muted{% endif %}">{{ receipt.specimens_received }}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

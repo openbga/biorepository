@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load history ui %}
+{% block page_kind %}record{% endblock %}
+{% block breadcrumbs %}{% url 'distribution:incoming-shipment-list' as list_url %}{% breadcrumbs section="Incoming shipments" section_url=list_url current=shipment.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ shipment.number }}</span>{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% meta_item %}{% status label=shipment.get_status_display tone="progress" %}{% endmeta_item %}
+    {% meta_item label="Sending institution" value=receipt.institution %}
+    {% meta_item label="Received at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ receipt.received_at.isoformat }}">{{ received_at }}</time>{% endmeta_item %}
+  {% endpage_meta %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Receipt" %}
+      <dl class="vr-facts">
+        {% fact label="Sender's reference" value=receipt.sender_reference class="vr-id text-break" %}
+        {% fact label="Received by" value=receipt.received_by_name %}
+        {% fact label="Courier" value=receipt.courier %}
+        {% fact label="Tracking number" value=receipt.tracking class="vr-id text-break" %}
+        {% fact label="Packages expected" value=receipt.packages_expected|stringformat:"d" class="vr-id" %}
+        {% fact label="Packages received" value=receipt.packages_received|stringformat:"d" class="vr-id" %}
+        {% fact label="Specimens expected" value=receipt.specimens_expected|stringformat:"d" class="vr-id" %}
+        {% fact label="Specimens received" value=receipt.specimens_received|stringformat:"d" class="vr-id" %}
+        {% fact label="Package condition" value=receipt.get_package_condition_display %}
+        {% fact label="Container condition" value=receipt.get_container_condition_display %}
+        {% fact label="Refrigerant on arrival" value=receipt.get_refrigerant_on_arrival_display %}
+        {% fact label="Temperature or logger note" value=receipt.temperature_note wide=True %}
+        {% fact label="Recorded by" value=receipt.recorded_by|person %}
+        {% fact label="Recorded at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ receipt.recorded_at.isoformat }}">{{ recorded_at }}</time>{% endfact %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Attachments" class="mb-3" %}
+    {% if files %}
+      <ul class="list-unstyled mb-0">
+      {% for file in files %}
+        <li><a href="{% url 'distribution:incoming-shipment-attachment' shipment.pk file.pk %}" class="text-break">{% icon name="download" %}{{ file.attachment.name }}</a></li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vr-muted">No attachments recorded.</p>
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=history newest_first=True collapsible=True %}
+    {% for event, fields in changes %}{% history_item title="Incoming shipment recorded" at=event.occurred_at actor=event.actor reason=event.reason changes=fields %}{% endfor %}
+    {% fill footer %}{% if history.has_other_pages %}{% pagination page_obj=history noun="changes" page_parameter="history_page" fixed_per_page=True anchor="history-heading" %}{% endif %}{% endfill %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=shipment.number %}{% endblock %}

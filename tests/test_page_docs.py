@@ -56,6 +56,8 @@ NON_PAGE_ROUTES = {
     "equipment:export": "CSV download from the equipment lists",
     "distribution:pick-list-pdf": "PDF download from the pick list preview",
     "distribution:manifest-pdf": "PDF download from the manifest preview",
+    "distribution:incoming-shipment-attachment": "Download evidence from the incoming shipment",
+    "distribution:incoming-shipment-export": "CSV download from the incoming shipment register",
     "distribution:attachment": "File download from the shipment, consent and agreement pages",
     "distribution:export": "CSV download from the request, shipment and return lists",
     "distribution:catalogue-export": "CSV download from the distribution lists and catalogues",

@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Record incoming shipments from collection sites (2026-12-13, Incoming shipments, [#141](https://github.com/openbga/biorepository/pull/141))
+
+  In Distribution → Incoming shipments, staff can record a delivery's arrival, counts, condition and supporting files. Staff with read access can open the receipt and its history, or filter the register and export a CSV.
+
+  Technical notes:
+
+  > Apply distribution migration 0004 to add incoming shipments, their immutable receipts and links to stored attachments.
+
 - **Added:** See decisions, deadlines and available storage on the manager dashboard (2026-12-10, Dashboard)
 
   Managers and administrators now start with decisions awaiting their review, how long they have waited, and follow-ups for requests, returns and withdrawals. Open a queue to review its records, or select a storage unit to find its free positions.

@@ -1,0 +1,66 @@
+{
+  "id": "distribution-incoming-shipment-detail",
+  "routes": ["distribution:incoming-shipment-detail"],
+  "title": "Incoming shipment",
+  "purpose": "Review the recorded arrival, counts, condition, attachments and history of an incoming shipment.",
+  "summary": "Review a delivery's recorded arrival and condition, open its supporting files and check who recorded it.",
+  "tasks": [
+    {
+      "title": "Check what arrived",
+      "steps": [
+        "Review the sending institution and arrival time at the top.",
+        "In [[Receipt]], compare the expected and received counts and read the recorded condition."
+      ]
+    },
+    {
+      "title": "Read supporting evidence",
+      "steps": [
+        "In [[Attachments]], select a filename to download it.",
+        "Open [[History]] to see the fields recorded and who saved them."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The receipt displays arrival time in the repository's time zone, with its UTC offset and any fractional seconds.",
+    "The person who received the shipment and the staff account that recorded the receipt can differ.",
+    "Viewers can read shipment facts and history and download attachments."
+  ],
+  "sections": [
+    {
+      "title": "Shipment identity",
+      "items": [
+        {"label": "Incoming shipments", "description": "The breadcrumb returns to the register."},
+        {"label": "Shipment number and status", "description": "The repository's identifier and the receipt's status. A newly recorded shipment is Open."},
+        {"label": "Sending institution and Received at", "description": "The selected Institutions catalogue entry and the exact arrival time displayed in the repository's time zone."}
+      ]
+    },
+    {
+      "title": "Receipt",
+      "items": [
+        {"label": "Sender's reference", "description": "The sender's identifier for the delivery."},
+        {"label": "Received by", "description": "The name of the staff member who received the delivery."},
+        {"label": "Courier and Tracking number", "description": "The courier and its tracking reference, when recorded."},
+        {"label": "Packages expected and Packages received", "description": "Package counts from the sender's manifest and at arrival."},
+        {"label": "Specimens expected and Specimens received", "description": "Specimen counts from the sender's manifest and at arrival."},
+        {"label": "Package condition and Container condition", "description": "The separately recorded conditions of the packages and of the containers."},
+        {"label": "Refrigerant on arrival and Temperature or logger note", "description": "The recorded refrigerant condition and any temperature or logger observation."},
+        {"label": "Recorded by and Recorded at", "description": "The staff account that saved the receipt and the time of that action."}
+      ]
+    },
+    {
+      "title": "Evidence and history",
+      "items": [
+        {"label": "Attachments", "description": "Select a filename to download the original file. If the shipment has no files, this section says so."},
+        {"label": "History", "description": "Shows the recorded fields, who saved them and when. The receipt and its audit entry are saved together as permanent records."}
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_models.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/incoming/detail.html",
+    "distribution/tests/test_incoming_shipments.py",
+    "core/audit.py"
+  ]
+}

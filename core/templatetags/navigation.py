@@ -287,6 +287,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "distribution-incoming-shipments",
+        "Incoming shipments",
+        "distribution:incoming-shipment-list",
+        "inbox",
+        ("distribution:incoming-shipment-create", "distribution:incoming-shipment-detail"),
+    ),
+    NavItem(
         "distribution-agreements",
         "Agreements",
         "distribution:agreement-list",
