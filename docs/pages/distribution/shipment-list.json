@@ -35,7 +35,7 @@
   "good_to_know": [
     "Shipments start from requests, so this list has no New button.",
     "Receipt shows the condition as corrected, or Not yet recorded after dispatch.",
-    "A dispatch date filter shows only shipments with a recorded dispatch, including those with a receipt.",
+    "A dispatch date filter shows shipments with a recorded dispatch, including those with a receipt, and never a cancelled one. Repository indicators counts dispatches the same way.",
     "[[Specimen]] under More filters finds shipments that hold or sent that specimen.",
     "If more than 10,000 rows match, narrow the filters to see [[Export CSV]]."
   ],

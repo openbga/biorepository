@@ -1,5 +1,5 @@
 {% if links or reports %}
-<nav class="vr-dashboard-links" aria-label="Other dashboards">
+<nav class="vr-dashboard-links" aria-label="{% if reports %}Other dashboards and reports{% else %}Other dashboards{% endif %}">
   <ul>
     {% for link in links %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}
     {% for link in reports %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}

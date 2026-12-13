@@ -164,7 +164,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   browser therefore starts with nothing unread, per browser rather than per account);
   Environmental LIMS stores them in its per-user preference table and renders the count on the
   server. The page uses this product's card markup instead of the `{% panel %}` tag, and its
-  "Go to" links are not filtered by role (navigation visibility stays in the shell templates).
+  "Go to" links are offered only to accounts that may open the page: the destination's menu item
+  is visible to them and its own view admits their roles (`navigation.offered`, which reads the
+  roles `staff_role_required` records on the view or a dashboard route's page roles).
 
 ## Application boundaries and integrity
 

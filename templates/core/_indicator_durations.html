@@ -3,10 +3,11 @@ One elapsed-time indicator (core.indicators.duration_table): a row per month, ne
 the totals of the 12 complete months and of the 12 months before them. The register count is
 the only link; cases, medians and percentiles are figures, not links.
 {% endcomment %}
-<p class="vr-muted">{{ section.labels.definition }}</p>
+{% load ui %}
 {% if section.empty %}
-<p class="vr-muted">{{ section.labels.empty }}</p>
+{% empty_state title=section.labels.empty_title body=section.labels.empty %}
 {% else %}
+<p class="vr-muted">{{ section.labels.definition }} {{ section.labels.counts }}</p>
 <div class="vr-table-wrap">
   <table class="table vr-table vr-indicator-table" aria-labelledby="{{ section.key }}">
     <thead>

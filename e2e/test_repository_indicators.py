@@ -28,12 +28,16 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
     expect(current.get_by_role("link")).to_have_count(1)
 
     # On a phone each table fits its width: month, counts and times without sideways scrolling.
+    # The scrolling wrapper's own widths, so its padding and the table's edge both count.
     page.set_viewport_size({"width": 390, "height": 844})
     overflow = page.evaluate(
-        """() => [...document.querySelectorAll('.vr-indicator-table')]
-          .map(table => table.scrollWidth - table.closest('.vr-table-wrap').clientWidth)"""
+        """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
+          const wrap = table.closest('.vr-table-wrap');
+          const edge = table.getBoundingClientRect().right - wrap.getBoundingClientRect().right;
+          return Math.max(wrap.scrollWidth - wrap.clientWidth, Math.ceil(edge));
+        })"""
     )
-    assert len(overflow) == 2 and max(overflow) <= 1, overflow
+    assert len(overflow) == 2 and max(overflow) <= 0, overflow
     page.set_viewport_size({"width": 1366, "height": 900})
 
     count.focus()

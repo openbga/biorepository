@@ -12,15 +12,16 @@ Templates use:
   {% section_tabs "storage" %}         a declared tab set (includes/section_tabs.html)
 
 Which items a user sees is declared here too (NavItem.roles, NavItem.superuser) and read through
-visible(): the menus and What's new's "Go to" links both use it, so neither offers a page the user
-cannot open. Views enforce access anyway.
+visible(). What's new's "Go to" links use offered(), which also checks the roles the
+destination's own view admits (destination_roles()), so a page stricter than its item is not
+offered either. Views enforce access anyway.
 """
 
 from dataclasses import dataclass
 
 from django import template
 from django.core.exceptions import ImproperlyConfigured
-from django.urls import NoReverseMatch, reverse
+from django.urls import NoReverseMatch, resolve, reverse
 
 from accounts.roles import ROLES, effective_roles
 
@@ -516,6 +517,35 @@ def visible(key, user, roles=None):
     if roles is None:
         roles = effective_roles(user)
     return bool(set(item.roles) & set(roles))
+
+
+def destination_roles(url_name):
+    """The roles the route's own view admits when it names them: a dashboard route's page roles
+    (core.dashboards, passed in the URL configuration) or those `staff_role_required` declares
+    on the view. None when the view names none (its menu item's roles decide)."""
+    try:
+        match = resolve(reverse(url_name))
+    except NoReverseMatch:
+        return None
+    page = match.kwargs.get("page")
+    if page is not None and hasattr(page, "roles"):
+        return tuple(page.roles)
+    return getattr(match.func, "required_roles", None)
+
+
+def offered(url_name, user, roles=None):
+    """Whether a link to route `url_name` may be shown to `user`: the route belongs to a menu
+    item the user sees and its own view admits one of the user's roles. A page stricter than its
+    item (Repository indicators under Dashboard) is offered only to the roles it admits."""
+    key = ROUTE_ITEMS.get(url_name)
+    if key is None:
+        return False
+    if roles is None:
+        roles = effective_roles(user)
+    if not visible(key, user, roles):
+        return False
+    required = destination_roles(url_name)
+    return required is None or bool(set(required) & set(roles))
 
 
 def current_item_key(request, chosen=None):

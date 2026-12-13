@@ -13,6 +13,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import User
+from core.dashboards import DASHBOARDS
 from core.indicators import P90, elapsed, percentile, period
 
 pytestmark = pytest.mark.django_db
@@ -47,6 +48,27 @@ def test_managers_and_administrators_open_the_page(client, staff, role, status):
         assert "Figures calculated" in html and 'aria-current="page"' in html
         # Only the manager dashboard links here; the bench dashboard does not.
         assert URL not in client.get(reverse("bench-dashboard")).content.decode()
+
+
+@pytest.mark.parametrize("role", ["technician", "viewer"])
+def test_roles_the_page_refuses_are_never_shown_a_link_to_it(client, staff, role):
+    """Not in What's new (its changelog entry links here), the dashboards they can open or the
+    navigation those pages render."""
+    client.force_login(staff(f"indicators-nolink-{role}", role))
+    assert client.get(URL).status_code == 403
+    pages = [reverse("whats-new"), "/"]
+    pages += [reverse(page.route) for page in DASHBOARDS if role in page.roles]
+    for path in pages:
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert f'href="{URL}"' not in response.content.decode(), path
+
+
+@pytest.mark.parametrize("role", ["admin", "manager"])
+def test_whats_new_links_managers_to_the_page_by_its_title(client, staff, role):
+    client.force_login(staff(f"indicators-link-{role}", role))
+    html = client.get(reverse("whats-new")).content.decode()
+    assert f'href="{URL}">Go to Repository indicators' in html
 
 
 def test_signed_out_role_less_and_inactive_accounts_are_refused(client, staff):

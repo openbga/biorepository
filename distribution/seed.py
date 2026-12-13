@@ -19,14 +19,18 @@ One current consent expires in 30 days and another approved request awaits its f
 For Repository indicators it adds request decisions spread over the last six months (approvals,
 rejections and returns for changes, each request ending rejected or closed) and a STUDY-B request
 approved days before its shipment is dispatched. Those earlier steps run through the services
-under `_recorded_at`, so their history reads as if recorded on those days.
+under `_recorded_at`, so their history reads as if recorded on those days, and so do the records
+they refer to (the second institution, its investigator, STUDY-B and the agreement), recorded
+before their first use (PARTIES_DAYS, AGREEMENT_DAYS). Shared catalogue entries (scope
+categories, specimen types) and the demo accounts come from the earlier seeds and carry the
+seed's own time.
 Recognised by study STUDY-A.
 
 Nothing here is a real agreement, consent or person. Accessions are whatever the specimens seed
 produced; nothing assumes a number.
 """
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 from unittest import mock
 
@@ -70,6 +74,13 @@ DECISION_HISTORY = (
     (34, ((76, "approve"), (2, "close"))),
     (19, ((121, "return"), (50, "submit"), (20, "reject"))),
 )
+# The records that history refers to are recorded before their first use, through the services
+# under `_recorded_at`, so the audit trail never shows a record used before it was created: the
+# second institution, its investigator and STUDY-B this many days before the seed (before the
+# earliest DECISION_HISTORY request), and the second institution's agreement, saved, filed and
+# executed AGREEMENT_DAYS before it (before the timed dispatch's request links it).
+PARTIES_DAYS = 180
+AGREEMENT_DAYS = 20
 
 
 @contextmanager
@@ -135,15 +146,18 @@ def _categories(actor):
     }
 
 
-def _study(actor, code, title, collection_code, **values):
+def _study(actor, code, title, collection_code, *, created_at=None, **values):
+    """The study, created at `created_at` when given (`_recorded_at`), and its collection link,
+    recorded now: the specimens seed creates the collections now."""
     study = Study.objects.filter(code=code).first()
     if study is None:
-        study = services.save_study(
-            actor=actor,
-            study_id=None,
-            expected_revision=None,
-            values={"code": code, "title": title, **values},
-        )
+        with _recorded_at(created_at) if created_at else nullcontext():
+            study = services.save_study(
+                actor=actor,
+                study_id=None,
+                expected_revision=None,
+                values={"code": code, "title": title, **values},
+            )
     collection = Collection.objects.get(code=collection_code)
     if not study.collection_links.filter(collection=collection, ended_at__isnull=True).exists():
         services.link_collection(
@@ -235,8 +249,21 @@ def _parties(actor, code, name, investigator_code, investigator_name, email, pho
     return institution, investigator
 
 
-def _agreement(actor, institution, title, *, expires_in_days, data_level="coded"):
-    today = timezone.localdate()
+def _agreement(
+    actor,
+    institution,
+    title,
+    *,
+    expires_in_days,
+    data_level="coded",
+    executed_days_ago=20,
+    today=None,
+):
+    """An executed agreement, signed and effective `executed_days_ago` before the day it is
+    recorded. Its expiry and reporting dates count from `today` (the seed's date), also when it
+    is recorded earlier under `_recorded_at`."""
+    recorded = timezone.localdate()
+    today = today or recorded
     agreement = services.save_agreement(
         actor=actor,
         agreement_id=None,
@@ -272,8 +299,8 @@ def _agreement(actor, institution, title, *, expires_in_days, data_level="coded"
         actor=actor,
         agreement_id=agreement.pk,
         expected_revision=agreement.revision,
-        executed_on=today - timedelta(days=20),
-        effective_on=today - timedelta(days=20),
+        executed_on=recorded - timedelta(days=executed_days_ago),
+        effective_on=recorded - timedelta(days=executed_days_ago),
         expires_on=today + timedelta(days=expires_in_days),
         document_reference="",
         reason="Signed by both parties (synthetic demonstration)",
@@ -565,6 +592,7 @@ def seed_full_distribution(*, manager, technician, admin):
         return False
     if not Collection.objects.filter(code="COH-A").exists():
         return False
+    seeded = timezone.now()
     from specimens.seed import COHORT_A
 
     categories = {c.code: c for c in ConsentScopeCategory.objects.all()}
@@ -601,21 +629,30 @@ def seed_full_distribution(*, manager, technician, admin):
         "STUDY-B",
         "Cohort B study (synthetic)",
         "COH-B",
+        created_at=seeded - timedelta(days=PARTIES_DAYS),
         consent_basis="determination",
         determination_reference="EX-IRB-DET-0001 (synthetic)",
     )
-    institution, investigator = _parties(
-        manager,
-        "EXV",
-        "Example Valley Institute",
-        "INV-002",
-        "Second Example Investigator",
-        "second.investigator@example.invalid",
-        "+1 555 0101",
-    )
-    agreement = _agreement(
-        manager, institution, "Project MTA with Example Valley Institute", expires_in_days=45
-    )
+    with _recorded_at(seeded - timedelta(days=PARTIES_DAYS)):
+        institution, investigator = _parties(
+            manager,
+            "EXV",
+            "Example Valley Institute",
+            "INV-002",
+            "Second Example Investigator",
+            "second.investigator@example.invalid",
+            "+1 555 0101",
+        )
+    today = timezone.localdate(seeded)
+    with _recorded_at(seeded - timedelta(days=AGREEMENT_DAYS)):
+        agreement = _agreement(
+            manager,
+            institution,
+            "Project MTA with Example Valley Institute",
+            expires_in_days=45,
+            executed_days_ago=0,
+            today=today,
+        )
     plasma = Specimen.objects.filter(collection__code="COH-A").first().specimen_type
     request = _request(
         technician,

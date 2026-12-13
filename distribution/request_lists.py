@@ -293,6 +293,14 @@ def _effective_condition():
     )
 
 
+def counted_dispatches(queryset):
+    """Shipments whose dispatch counts: dispatched (a dispatch time is recorded) and not cancelled.
+    The Shipments register's dispatch-date filter and the approval-to-dispatch indicator
+    (distribution.indicators) both select dispatches with this, so a linked count and the rows
+    it opens agree."""
+    return queryset.filter(dispatched_at__isnull=False).exclude(state=Shipment.State.CANCELLED)
+
+
 def shipment_rows(cleaned, user):
     queryset = Shipment.objects.select_related("request", "request__institution").annotate(
         planned_count=Count("allocations", distinct=True),
@@ -316,9 +324,12 @@ def shipment_rows(cleaned, user):
                 ).values("shipment_id")
             )
         )
-    return _on_local_dates(
-        queryset, "dispatched_at", cleaned.get("dispatched_from"), cleaned.get("dispatched_to")
-    )
+    dispatched_from, dispatched_to = cleaned.get("dispatched_from"), cleaned.get("dispatched_to")
+    if dispatched_from or dispatched_to:
+        queryset = _on_local_dates(
+            counted_dispatches(queryset), "dispatched_at", dispatched_from, dispatched_to
+        )
+    return queryset
 
 
 def search_shipments(queryset, text):

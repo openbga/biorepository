@@ -3,15 +3,19 @@
 from datetime import timedelta
 
 import pytest
+from django.apps import apps
 from django.core.management import call_command
 from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import can_decide_requests
+from core.models import AuditEvent
 from distribution.models import (
     Agreement,
     Allocation,
     Consent,
+    Institution,
+    Investigator,
     Shipment,
     ShipmentReceipt,
     SpecimenRequest,
@@ -78,3 +82,87 @@ def test_full_seed_adds_governance_and_a_packed_shipment_once(monkeypatch):
         == 1
     )
     assert SpecimenRequest.objects.filter(status="approved", allocations__isnull=True).count() == 1
+
+
+def _created(obj):
+    """When the record's first audit event says it was recorded."""
+    return (
+        AuditEvent.objects.filter(object_type=obj._meta.label_lower, object_id=str(obj.pk))
+        .order_by("occurred_at")
+        .values_list("occurred_at", flat=True)
+        .first()
+    )
+
+
+def _executed(agreement):
+    return (
+        AuditEvent.objects.filter(
+            object_type="distribution.agreement",
+            object_id=str(agreement.pk),
+            action="distribution.agreement_executed",
+        )
+        .values_list("occurred_at", flat=True)
+        .first()
+    )
+
+
+def _references(event):
+    """The records a backdated action uses, and the time each must be recorded by: (label,
+    record, audit time). Shared catalogue entries (scope categories, specimen types) and the demo
+    accounts come from the earlier seeds at the seed's own time (distribution.seed)."""
+    obj = apps.get_model(event.object_type).objects.get(pk=event.object_id)
+    if isinstance(obj, SpecimenRequest):
+        used = [obj.investigator, obj.institution, *obj.studies.all()]
+        used += [item.study for item in obj.items.all() if item.study_id]
+        found = [(str(r), _created(r)) for r in used]
+        if event.action == "distribution.request_agreement_linked":
+            found += [(f"{obj.agreement} created", _created(obj.agreement))]
+            found += [(f"{obj.agreement} executed", _executed(obj.agreement))]
+        return found
+    if isinstance(obj, Agreement):
+        used = [obj.institution, *([obj.investigator] if obj.investigator_id else [])]
+        return [(str(r), _created(r)) for r in used]
+    if isinstance(obj, Investigator):
+        return [(str(obj.institution), _created(obj.institution))]
+    if isinstance(obj, Study | Institution):
+        return []
+    raise AssertionError(f"Backdated {event.action} on {event.object_type}: say what it uses.")
+
+
+@pytest.mark.parametrize("upgrade", [False, True], ids=["fresh-full", "minimal-to-full"])
+def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatch, upgrade):
+    """Each action the full seed backdates (distribution.seed._recorded_at) happens after the
+    audited creation of the institution, investigator, study and agreement it refers to, and
+    after the agreement's execution when it links one."""
+    monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-1")
+    if upgrade:
+        call_command("seed_demo", stdout=None)
+    earlier = set(AuditEvent.objects.values_list("pk", flat=True))
+    started = timezone.now()
+    call_command("seed_demo", "--full", stdout=None)
+    # Events this seed recorded with a time before it started: its backdated history.
+    history = list(
+        AuditEvent.objects.filter(occurred_at__lt=started)
+        .exclude(pk__in=earlier)
+        .order_by("occurred_at")
+    )
+    assert {e.object_type for e in history} >= {
+        "distribution.specimenrequest",
+        "distribution.agreement",
+        "distribution.study",
+        "distribution.institution",
+        "distribution.investigator",
+    }
+    linked = [e for e in history if e.action == "distribution.request_agreement_linked"]
+    assert linked, "the timed dispatch's request links its agreement in the past"
+    for event in history:
+        for label, recorded in _references(event):
+            assert recorded is not None and recorded <= event.occurred_at, (
+                f"{event.action} on {event.object_type} {event.object_id} at "
+                f"{event.occurred_at:%Y-%m-%d %H:%M} uses {label}, recorded "
+                f"{recorded and f'{recorded:%Y-%m-%d %H:%M}'}"
+            )
+    # Seeding again adds nothing.
+    count = AuditEvent.objects.count()
+    call_command("seed_demo", "--full", stdout=None)
+    assert AuditEvent.objects.count() == count

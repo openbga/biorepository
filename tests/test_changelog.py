@@ -351,3 +351,16 @@ def test_go_to_links_only_offer_pages_the_account_may_open(client, staff, monkey
     assert announcements in page(staff("wn-admin", "admin"))
     no_role = User.objects.create_user("wn-none-2", "wn-none-2@example.invalid", "test-pass-729!")
     assert not re.search(r">Go to (Imports|Specimens|Announcements)", page(no_role))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ["admin", "manager", "technician", "viewer"])
+def test_every_go_to_link_opens_for_the_account_it_is_shown_to(client, staff, role):
+    """The real entries: a link is offered only when its own page admits the role (a page can
+    be stricter than the menu item it marks, as Repository indicators is under Dashboard)."""
+    client.force_login(staff(f"wn-opens-{role}", role))
+    html = client.get(reverse("whats-new")).content.decode()
+    links = set(re.findall(r'<a class="vr-change-link" href="([^"]+)"', html))
+    assert links
+    for url in sorted(links):
+        assert client.get(url).status_code == 200, (role, url)

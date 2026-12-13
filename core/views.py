@@ -11,8 +11,8 @@ from accounts.roles import effective_roles, has_role, require_staff, staff_role_
 from . import changelog, dashboards, indicators
 from .audit import events_for
 from .models import AuditEvent, Repository
-from .page_docs import documentation_for_route
-from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible
+from .page_docs import document_for_route, documentation_for_route
+from .templatetags.navigation import ITEMS, ROUTE_ITEMS, offered
 
 
 @login_required
@@ -102,12 +102,18 @@ def csrf_failure(request, reason=""):
 
 
 def _entry_link(entry, user, roles):
-    """The menu destination an entry points to, if the user's menus offer it (visible())."""
-    key = ROUTE_ITEMS.get(entry.link)
-    if not entry.link or key is None or not visible(key, user, roles):
+    """The destination an entry points to, if the user may open it (navigation.offered): its
+    menu item is visible to them and its own view admits their roles. A page beneath an item
+    (not the item's own list) is named by its page title."""
+    if not entry.link or not offered(entry.link, user, roles):
         return None
+    item = ITEMS[ROUTE_ITEMS[entry.link]]
+    label = item.label
+    if entry.link != item.url_name:
+        page = document_for_route(entry.link)
+        label = page["title"] if page else label
     try:
-        return {"url": reverse(entry.link), "label": ITEMS[key].label}
+        return {"url": reverse(entry.link), "label": label}
     except NoReverseMatch:
         return None
 

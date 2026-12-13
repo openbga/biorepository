@@ -31,27 +31,27 @@
     "Decision time measures when a decision was recorded, not when a committee met.",
     "A request decided twice in one month, such as returned and then approved, is two cases but one request in the register.",
     "The page shows no targets and labels nothing late. Your repository sets its own expectations.",
-    "Figures are calculated when you open the page. Reload it to include records added since."
+    "Figures stop at the time shown as Figures calculated. The current month's count opens the register through today, which can also list records added since. Reload to include them."
   ],
   "sections": [
     {
       "title": "Reading the page",
       "paragraphs": [
         "Managers and administrators can open Repository indicators from the link under the title of the Manager dashboard. Manager dashboard under this page's title takes you back. Technicians and viewers cannot open the page.",
-        "Months are calendar months in the repository's time zone, with the newest first: the current month to date (marked to date), then the 12 complete months before it. A month starts at local midnight on the first, also in months when the clocks change.",
+        "Months are calendar months in the repository's time zone, with the newest first: the current month to date (marked to date), which runs from the first of the month to the moment shown as Figures calculated, then the 12 complete months before it. A month starts at local midnight on the first, also in months when the clocks change.",
         "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual cases, not by adding up the monthly figures.",
-        "Figures calculated gives the repository date, time and time zone of this visit. A section with no records in these 25 months says so in place of its table. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
+        "Figures calculated gives the repository date, time and time zone of this visit. Under each section title a short note says what is counted, and that the linked count and Cases can differ. A section with no records in these 25 months says so in place of its table. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
       ]
     },
     {
       "title": "Columns",
       "items": [
         {"label": "Month", "description": "The calendar month, as year and month. The current month is marked to date."},
-        {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period; the register lists the same number of requests. A request decided more than once in the period counts once."},
-        {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range; the register lists the same number of shipments."},
+        {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period (for the current month, the first of the month to today); the register lists the same number of requests unless records were added after the figures were calculated. A request decided more than once in the period counts once."},
+        {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range (for the current month, the first of the month to today), which leaves out cancelled shipments in the same way; the register lists the same number of shipments unless records were added after the figures were calculated."},
         {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case."},
         {"label": "Median", "description": "Half of the cases took this long or less. With an even number of cases, it is halfway between the two middle times. From one day upwards it is shown in days and whole hours, without the minutes; shorter times in hours and minutes. A dash means there were no cases."},
-        {"label": "90th percentile", "description": "Nine in ten cases took this long or less, interpolated between the two nearest cases. It shows how long the slowest cases take without being set by one exceptional case. A dash means there were no cases."}
+        {"label": "90th percentile", "description": "An interpolated percentile: the cases are put in order and the figure is read nine tenths of the way from the shortest to the longest, between the two nearest cases. With many cases about nine in ten took this long or less; with only a few it lies between the two longest. It shows how long the slowest cases take without being set by one exceptional case. One case gives the same median and 90th percentile. A dash means there were no cases."}
       ]
     },
     {
@@ -65,7 +65,7 @@
       "title": "Approval to dispatch",
       "paragraphs": [
         "Each shipment dispatched in the month is counted, by the dispatch time recorded on it. Cancelled shipments are not counted. Shipments with a recorded receipt still count in the month they were dispatched.",
-        "The time runs from the latest approval of the shipment's request recorded at or before the dispatch time to the dispatch. If a request was reopened and approved again, shipments dispatched after the second approval are timed from it, and earlier shipments from the first. A shipment whose dispatch time is earlier than every recorded approval of its request is counted under Shipments dispatched but not under Cases."
+        "The time runs from the latest approval of the shipment's request recorded before the dispatch time to the dispatch. An approval recorded at the same moment as the dispatch, or later, is not used. If a request was reopened and approved again, shipments dispatched after the second approval are timed from it, and earlier shipments from the first. A shipment whose dispatch time is earlier than every recorded approval of its request is counted under Shipments dispatched but not under Cases."
       ]
     },
     {

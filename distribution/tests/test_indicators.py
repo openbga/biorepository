@@ -317,6 +317,9 @@ def test_linked_counts_equal_the_rows_the_registers_show(world, client):
     world.ship(world.decided(local(2026, 11, 16, 9), local(2026, 11, 16, 12)), local(2026, 11, 15))
     # Cancelled before a decision: neither a case nor a register row.
     world.submit(world.request(status="cancelled"), local(2026, 11, 5, 9))
+    # A cancelled shipment that carries a dispatch time (the database accepts it; the cancel
+    # service refuses it): neither a dispatch nor a row of the dispatch-date register.
+    world.ship(twice, local(2026, 11, 20, 12), state="cancelled")
 
     client.force_login(world.manager)
     seen = {}
@@ -336,3 +339,48 @@ def test_linked_counts_equal_the_rows_the_registers_show(world, client):
     assert seen["dispatch-time", "2026-11"] == (2, 1)
     assert seen["dispatch-time", "2026-12"] == (1, 1)
     assert seen["dispatch-time", "recent"] == (2, 1)
+
+
+def test_an_approval_recorded_with_the_dispatch_does_not_replace_an_earlier_one(world):
+    """ "Recorded before the dispatch" is strict: an approval at the dispatch's own moment is not
+    before it, so the earlier approval starts the interval."""
+    request = world.request()
+    world.decided(local(2026, 11, 2, 9), local(2026, 11, 6, 12), request=request)
+    world.decided(local(2026, 11, 9, 9), local(2026, 11, 10, 12), request=request)
+    world.ship(request, local(2026, 11, 10, 12))  # same instant as the second approval
+
+    november = month(section(world.manager, "dispatch-time"), "2026-11")
+    assert (november["records"], november["cases"]) == (1, 1)
+    assert plain(november["median"]) == "4 d 0 h" and november["median_iso"] == "P4DT0H0M"
+
+
+def test_the_current_month_stops_when_the_figures_are_calculated(world, client, monkeypatch):
+    """Nothing recorded after the time shown as Figures calculated counts, later today or later
+    in the month; the current month's link ends today, the last day a date filter can name."""
+    # At the calculation moment itself, later the same day, and a week later.
+    for decided in (NOW, NOW + timedelta(hours=3), local(2026, 12, 20, 9)):
+        request = world.decided(local(2026, 12, 1, 9), decided)
+        world.ship(request, decided)  # approved at the same moment: listed, not timed
+    early = world.decided(local(2026, 12, 1, 9), local(2026, 12, 2, 9))
+    world.ship(early, local(2026, 12, 13, 11))
+
+    monkeypatch.setattr("django.utils.timezone.now", lambda: NOW.astimezone(UTC))
+    client.force_login(world.manager)
+    response = client.get("/dashboards/indicators/")
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'datetime="2026-12-13T12:00:00-05:00"' in html
+    sections = {s["key"]: s for s in response.context["sections"]}
+    decisions = sections["decision-time"]["rows"][0]
+    dispatches = sections["dispatch-time"]["rows"][0]
+    assert decisions["span"].current and decisions["span"].last_day.isoformat() == "2026-12-13"
+    # Decisions on 2026-12-02 and at 12:00 on 2026-12-13; not 15:00 that day nor 2026-12-20.
+    assert (decisions["records"], decisions["cases"]) == (2, 2)
+    # Dispatches at 11:00 and at 12:00 (no approval before it: not timed) on 2026-12-13.
+    assert (dispatches["records"], dispatches["cases"]) == (2, 1)
+    assert decisions["url"].endswith("decided_from=2026-12-01&decided_to=2026-12-13")
+    assert dispatches["url"].endswith("dispatched_from=2026-12-01&dispatched_to=2026-12-13")
+    assert decisions["url"].replace("&", "&amp;") in html
+    # The register lists today's later record too (the page help says so), never 2026-12-20.
+    assert client.get(decisions["url"]).context["page_obj"].paginator.count == 3
+    assert client.get(dispatches["url"]).context["page_obj"].paginator.count == 3

@@ -7,11 +7,11 @@ without rewriting the page. A section whose app is not installed is absent; one 
 calculation fails shows its error in place.
 
 Periods are calendar months in the repository time zone (`TIME_ZONE`): the last 12 complete
-months and the current month to date, one row each, with a total for the 12 complete months
-beside the total for the 12 months before them. Elapsed times are calendar time, reported as the
-median and 90th percentile (linear interpolation between closest ranks, as PostgreSQL's
-`percentile_cont`) with the number of cases. Everything is calculated on request; nothing is
-stored.
+months and the current month up to the moment shown as "Figures calculated", one row each, with
+a total for the 12 complete months beside the total for the 12 months before them. Elapsed
+times are calendar time, reported as the median and 90th percentile (linear interpolation at
+rank (n - 1) x p between the closest ranks, as PostgreSQL's `percentile_cont`) with the number
+of cases. Everything is calculated on request; nothing is stored.
 """
 
 from dataclasses import dataclass
@@ -53,9 +53,14 @@ SECTIONS = (
 # --- period ---------------------------------------------------------------------------------
 
 
+_MICROSECOND = timedelta(microseconds=1)
+
+
 @dataclass(frozen=True)
 class Span:
-    """Whole local calendar months from `start` (inclusive) to `end` (exclusive)."""
+    """Local calendar months from `start` (inclusive) to `end` (exclusive). The current month
+    ends one microsecond (the stored precision) after the moment the figures are calculated, so
+    nothing recorded after that moment counts, even when its time is later that day or month."""
 
     key: str
     start: datetime
@@ -68,7 +73,10 @@ class Span:
 
     @property
     def last_day(self):
-        return (self.end - timedelta(days=1)).date()
+        """The last local day in the span: the month's last day, or today for the current
+        month. A register date filter cannot stop at a time of day, so the current month's link
+        also lists records from later today."""
+        return (self.end - _MICROSECOND).date()
 
     def __contains__(self, moment):
         return self.start <= moment < self.end
@@ -91,6 +99,8 @@ class Period:
 
     def month_index(self, moment):
         """Position in `months` of the month holding `moment`, or None outside the page."""
+        if not self.start <= moment < self.end:
+            return None
         local = timezone.localtime(moment, self.now.tzinfo)
         index = (self.months[0].start.year - local.year) * 12 + (
             self.months[0].start.month - local.month
@@ -110,9 +120,12 @@ def period(now=None):
     now = timezone.localtime(now or timezone.now(), zone)
     # starts[0] is the start of next month, starts[1] the current month's, and so on back.
     starts = [_month_start(now.year, now.month + 1 - i, zone) for i in range(2 * MONTHS_SHOWN + 2)]
-    months = tuple(
-        Span(f"{starts[i + 1]:%Y-%m}", starts[i + 1], starts[i], current=i == 0)
-        for i in range(MONTHS_SHOWN + 1)
+    months = (
+        Span(f"{starts[1]:%Y-%m}", starts[1], now + _MICROSECOND, current=True),
+        *(
+            Span(f"{starts[i + 1]:%Y-%m}", starts[i + 1], starts[i])
+            for i in range(1, MONTHS_SHOWN + 1)
+        ),
     )
     recent = Span("recent", starts[MONTHS_SHOWN + 1], starts[1])
     prior = Span("prior", starts[2 * MONTHS_SHOWN + 1], starts[MONTHS_SHOWN + 1])
@@ -123,7 +136,6 @@ def period(now=None):
 
 MEDIAN = Fraction(1, 2)
 P90 = Fraction(9, 10)
-_MICROSECOND = timedelta(microseconds=1)
 
 
 def percentile(ordered, fraction):

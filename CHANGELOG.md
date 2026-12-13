@@ -13,10 +13,11 @@ The same list is shown in the application under What's new.
 - **Added:** Review monthly request decision and approval-to-dispatch times (2026-12-13, Dashboard, [#139](https://github.com/openbga/biorepository/pull/139))
 
   Managers and administrators can open Repository indicators from the manager dashboard. For each of
-  the last 12 complete months and the current month, it shows how long request decisions took from
-  submission and how long shipments waited from the latest approval of their request to dispatch, as
-  the median and 90th percentile with the number of cases, with totals for the last 12 complete months
-  beside the 12 before them. Each month's count opens the Requests or Shipments register for that month.
+  the last 12 complete months and the current month up to the time the figures were calculated, it
+  shows how long request decisions took from submission and how long shipments waited from the latest
+  approval of their request to dispatch, as the median and 90th percentile with the number of cases,
+  with totals for the last 12 complete months beside the 12 before them. Each month's count opens the
+  Requests or Shipments register for that month.
 
 - **Added:** See decisions, deadlines and available storage on the manager dashboard (2026-12-10, Dashboard)
 
