@@ -337,12 +337,13 @@ rule" means no source read states it; it is a design choice.
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators is next. |
+| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Next, after 6.4 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 Technicians, managers and viewers each have a dashboard. Monthly indicators for managers are
-next. Later and exploring items need a demonstrated repository need or the dependencies
-described below.
+next, followed by milestone 8 for work at intake and the bench. Later and exploring items need
+a demonstrated repository need or the dependencies described below.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
@@ -511,6 +512,171 @@ count opens the matching register. The dashboard has no workflow actions.
   recorded), cost figures, per-study or per-participant breakdowns, targets and exports of the
   page.
 
+### Milestone 8: intake and inventory checks
+
+Material arrives in batches, is pulled for processing in batches and is checked against the
+inventory by sampling. Today each placement, check-out, check-in and relocation is recorded on
+one specimen's record; nothing records the arrival of a shipment from a collection site, its
+condition or its discrepancies; inventory audits check one box at a time; and a specimen has
+nowhere to keep a quality control result. The order follows daily use: storing and retrieving
+several specimens is bench work every day, receipts come with every delivery, location checks
+are periodic, and quality control results add a catalogue of their own. The items do not depend
+on each other or on 6.4, so they can be built in parallel; 8.2 stores its specimens with 8.1
+once both exist.
+
+Rules for every item in this milestone:
+
+- **Roles.** The existing roles and permissions, unchanged. Admin, manager and technician act;
+  viewers read and export. No role or permission is added.
+- **The single action's rules apply to each specimen.** A batch is an ordinary event for each
+  specimen it covers, with one time, actor and reason. Each specimen passes the check its single
+  action already applies (status, holds, chronology, occupancy rechecked under the lock). The
+  batch commits whole or not at all, and the form names each specimen that stopped it. At most
+  200 specimens per batch, the existing operational bound.
+- **Records, not judgments.** Arrival condition, location check results and quality control
+  results are recorded as staff observe or declare them. The software does not judge fitness for
+  use, reject material, apply acceptance criteria or place holds by itself.
+- **Never overwrite.** Corrections add a version with a reason and keep the earlier one.
+- **Privacy.** No donor information. A sender's own specimen references are free text with the
+  usual warning against identifying text; participant codes stay coded.
+- **Presentation and help.** `docs/ui-standards.md` (the selection mechanism and bulk action bar
+  for batches), page help for every changed page, and a changelog entry per item.
+- **Leaves out** for the whole milestone: device integration (plate or rack scanners, instrument
+  result files), email to senders or recipients, and acceptance criteria or limits the
+  repository has not entered.
+
+#### 8.1 Several specimens at once
+
+- **Who and why.** Technicians storing a delivery or the aliquots of a split, pulling specimens
+  for processing, putting them back and consolidating part-empty boxes. Each of these is one
+  journey on the bench that today takes one form per specimen.
+- **Store.** From the Specimens register (In storage: No), a committed import or a split's
+  children, select up to 200 specimens without a position and choose an active box and an
+  optional starting position. The form proposes the free, unblocked positions in the box's fill
+  order; staff can change any proposed position before saving. If the box has fewer free
+  positions than selected specimens, the form says how many fit. Nothing is reserved before the
+  save.
+- **Retrieve.** Select stored specimens and record one check-out for all of them: the person
+  taking them, the destination and the reason. A pull list (PDF, sorted by location like the pick
+  list, audited when printed, not a record) lists them before retrieval. Ineligible rows are
+  disabled with the reason, such as a use hold or an open check-out.
+- **Return and relocate.** Check in selected checked-out specimens into a box in its fill order,
+  answering the observed-thaw question for each specimen (a "same answer for all" control is
+  allowed). Relocate selected stored specimens into another box the same way, for consolidation.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (assign space for incoming specimens;
+  efficiently document the movement of large numbers of specimens); J7.1–J7.2, pp. 162–163 (a
+  requisition before retrieval, speed when retrieving frozen material, confirming that every
+  requisitioned specimen was pulled); J8, p. 164 (consolidating specimens into empty slots and
+  updating their locations).
+- **Done means.** On the demonstration, a technician stores the specimens waiting on the bench
+  dashboard's "Registered, not stored" queue into one box in fill order with one save, checks out
+  three with a pull list and checks them back in. Tests show that two batches claiming the same
+  position cannot both succeed, that one ineligible specimen saves nothing, and that every
+  specimen's custody history shows its own event.
+- **Leaves out** reserving positions ahead of a delivery (it needs a reservation record and rules
+  for releasing it), a batch spanning several boxes, batch disposal requests and holds, and
+  choosing the box automatically.
+
+#### 8.2 Incoming shipments
+
+- **Who and why.** Technicians receiving material from a collection site or another repository
+  record what arrived, in what state and how it differs from the sender's list, and can send the
+  sender a copy. Today an import or a registration can say where material came from only in its
+  reason text.
+- **Receipt.** An operating role records an incoming shipment: the sending institution (from the
+  Institutions catalogue), the sender's reference, when it was received (exact time with UTC
+  offset) and by whom, courier and tracking number, packages expected and received, specimens on
+  the sender's manifest, package condition, refrigerant on arrival, a temperature or logger note
+  and attachments (the sender's manifest, photographs) under the existing attachment rules. These
+  follow the fields already transcribed for a recipient's receipt of an outgoing shipment.
+- **Specimens.** Registering a specimen or committing an import can name an open incoming
+  shipment. The shipment lists the specimens registered from it beside the count on the sender's
+  manifest, and each specimen record shows the shipment it arrived in.
+- **Discrepancies.** Each discrepancy has a kind (missing, not on the manifest, damaged, arrived
+  thawed, label does not match, other), the sender's reference or the registered specimen, and a
+  note. Each is resolved with a reason. A shipment with an unresolved discrepancy stays open; staff
+  close it when every discrepancy is resolved. Staff can hold affected specimens with the existing
+  holds; nothing is held automatically.
+- **Verification report.** A PDF built from the record for the sender: counts, condition,
+  discrepancies and resolutions, without participant codes. Printing is audited; nothing is
+  emailed. A manager corrects a receipt by a new version that keeps the earlier ones.
+- **Register.** Incoming shipments filter by status, institution and received date, and export
+  their register columns to CSV.
+- **Basis.** ISBER Best Practices, 5th ed., J6, p. 162 (a Shipment Verification Report kept by
+  the receiver, with receipt time, tracking number, package and refrigerant condition, container
+  and manifest matches, discrepancies and resolutions, and the person recording; a copy to the
+  shipper); NCI Best Practices for Biospecimen Resources, 4th ed., C.2.10.2.2, p. 56 (a shipping
+  log for shipments to and from the resource with source, date received, number received and
+  condition on arrival; verifying labels against the packing list and reporting discrepancies to
+  the sender).
+- **Done means.** The demonstration records receipts for its partner-site imports, one closed and
+  one open with a missing-specimen discrepancy; tests cover linking at registration and import,
+  closing only with every discrepancy resolved, corrections by version and the report's content.
+- **Leaves out** matching an electronic manifest from the sender specimen by specimen (its format
+  needs a real sending site), a designated quarantine storage type, rejecting material and courier
+  tracking look-ups.
+
+#### 8.3 Random location checks
+
+- **Who and why.** Staff confirm that specimens are where the inventory says, by checking a
+  random sample across storage rather than one whole box. Box inventory audits stay as they are.
+- **Create.** An operating role chooses how many specimens to check (1 to 200) and optionally the
+  storage units and an earliest registration date, for example to sample material added since the
+  last check. The system draws that many specimens at random from those currently stored in scope
+  and freezes each one's expected location, with the scope and the number of specimens it drew
+  from. Staff cannot choose or swap the specimens. A list sorted by location can be printed to
+  take to the freezers.
+- **Record.** For each specimen: found at its position with a matching label, found at another
+  position (record where), not found, or label unreadable or not matching. Every discrepancy needs
+  an explanation. All results are submitted together, as for box audits. A sampled specimen moved,
+  checked out or disposed of after the check was created is named and blocks completion; cancel
+  and start a new check.
+- **Effect.** Completing a check changes no location or stock. Corrections use the ordinary
+  custody workflows, and a deviation can link to the check. The register exports its columns to
+  CSV.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (a randomly generated specimen list
+  physically checked on a subset of stored specimens periodically) and J8, p. 164 (random
+  sampling of different storage units at different times); NCI Best Practices, 4th ed., C.6.5.3,
+  p. 69 (random quality control checks of physical location, with documented corrective action)
+  and C.3.2, pp. 57–58 (internal audit that a specimen is where it is purported to be, with the
+  appropriate labels).
+- **Done means.** On the demonstration, a manager creates a check of ten specimens across two
+  units and a technician completes it with one specimen not found and explained. Tests show the
+  draw uses only currently stored specimens in scope, that the frozen list does not change when a
+  specimen later moves, and that completion changes no inventory.
+- **Leaves out** a sampling rate or schedule (the repository sets its own), reminders, volume
+  checks, and changing 6.4's inventory accuracy indicator, which counts box audits.
+
+#### 8.4 Quality control results
+
+- **Who and why.** Staff record measurements such as DNA concentration and A260/A280 after
+  extraction, RNA integrity, a hemolysis grade at processing or viability after thawing, so the
+  people allocating specimens to a request can see them.
+- **Tests.** Administrators and managers define quality control tests as catalogue entries: code,
+  name and either a numeric result with the unit and decimal places the repository enters (a ratio
+  or index says it has no unit) or a choice from values the repository lists.
+- **Results.** An operating role records a result on a specimen: the test, the value as entered
+  (exact decimal and the entered text, never a binary float), when it was measured, the method or
+  instrument, who performed it or the external laboratory and its reference, and a note. A result
+  belongs to the specimen measured; aliquots and derivatives do not inherit it. A manager corrects
+  or withdraws a result with a reason, keeping the earlier version.
+- **Where it shows.** The specimen record lists the latest result per test with its history. A
+  Quality control results register filters by test, specimen type, measurement date and numeric
+  range, and exports to CSV. When allocating to a request, each candidate shows its latest results
+  beside the remaining stock already shown. Results are shown, not gated.
+- **Basis.** ISBER Best Practices, 5th ed., D3.5, p. 73 (quality control at accessioning, during
+  retention, after a storage deviation and before distribution, against criteria the repository
+  predefines), D3.5.1, p. 74 (aliquot-specific results), D3.5.6, p. 76 (nucleic acid
+  concentration, purity and integrity) and J5, p. 161 (non-conformities such as hemolysis recorded
+  at processing); NCI Best Practices, 4th ed., C.3.3.1, p. 60 (document in-house quality control
+  test results in quality records).
+- **Done means.** The demonstration defines a few tests and records results on its DNA extracts
+  and plasma; tests cover exact decimals with their unit, corrections by version, no inheritance by
+  children and the allocation view.
+- **Leaves out** acceptance criteria and pass or fail flags, blocking allocation, certificates of
+  analysis, quality control results on the manifest (a working default above), and importing
+  results from a file.
+
 ### Future research: spatial storage maps
 
 Explore a visual way to find stored material through buildings, floors and rooms, with cabinets,
@@ -567,6 +733,13 @@ for its intended use.
 | 2026-11-17 | Withdrawal escalation: retain an active no-use withdrawal and its holds while appending a destruction instruction; ordinary disposal approval remains separate; reinstatement excludes both instruction recorders | Working default |
 
 ## Evidence and limits
+
+- Read directly on 2026-12-13 for milestone 8: ISBER Best Practices, 5th ed., I3 introduction,
+  I3.1, J5 (end), J6, J7.1–J7.2, J8, D3.5, D3.5.1–D3.5.3 and D3.5.6, in the
+  [PDF copy linked under spatial storage maps](https://cdn.ymaws.com/www.isber.org/resource/resmgr/best_practices/isberbestpracticeseng-5thedi.pdf);
+  NCI Best Practices, 4th ed. (January 2026), C.2.10.2.2, C.3.2, C.3.3.1 and C.6.5. Both are
+  voluntary guidance. Batch sizes, the fields of an incoming receipt, the draw of a location
+  check and the form of quality control results are product choices consistent with them.
 
 - Rechecked NCI B.5.7, pp. 16–17, directly on 2026-11-17 for withdrawal escalation. This
   voluntary guidance recommends documenting discontinuation actions, stopping further
