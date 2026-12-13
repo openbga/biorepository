@@ -1,0 +1,46 @@
+<!doctype html>
+{% comment %}
+Location check list PDF for WeasyPrint (quality/location_check_documents.py render_check_list):
+the check's frozen sample in location order, with tick boxes and space to write what was found.
+A printout, not a record: results are recorded in the application. The stylesheet
+(quality/documents.css) is passed by the renderer, so this document links nothing. Context:
+check (LocationCheck), units (scope display), repository_name, generated_at.
+{% endcomment %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Location check {{ check.number }}</title>
+</head>
+<body>
+<h1>Location check {{ check.number }}</h1>
+<p class="sub">{{ repository_name }}{% if repository_name %} · {% endif %}{{ check.requested }} specimen{{ check.requested|pluralize }} drawn at random from {{ check.pool_size }} in scope, in location order</p>
+{% if check.status != "open" %}<p class="notice">This check is {{ check.status }}. The list is kept for the record; do not use it for a new check.</p>{% endif %}
+<dl class="facts">
+  <dt>Storage units</dt><dd>{{ units }}</dd>
+  <dt>Registered on or after</dt><dd>{{ check.scope.registered_from|default:"Any date" }}</dd>
+  <dt>Drawn</dt><dd>{{ check.created_at|date:"Y-m-d H:i T" }} by {{ check.created_by.get_full_name|default:check.created_by.get_username }}</dd>
+</dl>
+<table>
+  <thead><tr><th class="check">Found</th><th class="num">#</th><th>Specimen ID</th><th>Expected location</th><th>Found elsewhere or notes</th></tr></thead>
+  <tbody>
+  {% for row in check.specimens %}
+  <tr>
+    <td class="check"><span class="box"></span></td>
+    <td class="num">{{ forloop.counter }}</td>
+    <td class="id">{{ row.accession }}</td>
+    <td class="mono">{{ row.location.display }}</td>
+    <td class="write"></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Sign-off</h2>
+<table class="handwrite">
+  <tbody>
+  <tr><th>Checked by</th><td></td></tr>
+  <tr><th>Date and time</th><td></td></tr>
+  </tbody>
+</table>
+<p class="foot">Generated {{ generated_at|date:"Y-m-d H:i T" }}. Expected locations are as frozen when the check was drawn; later movements do not change them.</p>
+</body>
+</html>

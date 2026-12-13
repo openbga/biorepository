@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One location check: the draw (scope, pool, method), the sampled specimens with their frozen
+expected locations in location order, any final result, and history. Context: check, final (the
+finalization or None), units (scope display), can_operate, toc, history (AuditEvents, oldest
+first).
+{% endcomment %}
+{% block page_kind %}record{% endblock %}
+{% block breadcrumbs %}{% url 'quality:location-check-list' as list_url %}{% breadcrumbs section="Location checks" section_url=list_url current=check.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}{% meta_item %}{% include "quality/_status.html" with status=check.status %}{% endmeta_item %}{% meta_item label="Specimens" value=check.requested class="vr-id" %}{% meta_item label="Pool" value=check.pool_size class="vr-id" %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_operate and check.status == 'open' %}<a class="btn btn-outline-danger" href="{% url 'quality:location-check-cancel' check.pk %}">Cancel check</a>{% endif %}
+<a class="btn btn-primary" href="{% url 'quality:location-check-pdf' check.pk %}">{% icon name="printer" %}Print list</a>
+{% endblock %}
+{% block content %}
+{% page_toc items=toc %}
+{% notice tone="info" label="Frozen draw" class="mb-3" %}The specimens and their expected locations were fixed when the check was drawn. Later movements do not change them, and they cannot be chosen, swapped or edited. Checks never change storage or specimens.{% endnotice %}
+{% panel title="Draw" heading_id="draw-heading" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Specimens drawn" value=check.requested class="vr-id" %}
+    {% fact label="Pool" class="vr-id" %}{{ check.pool_size }} stored in scope{% endfact %}
+    {% fact label="Storage units" value=units class="vr-id" %}
+    {% fact label="Registered on or after" value=check.scope.registered_from|default:"Any date" %}
+    {% fact label="Drawn" %}<time datetime="{{ check.created_at|date:'c' }}">{{ check.created_at|date:"Y-m-d H:i T" }}</time> by {{ check.created_by.get_full_name|default:check.created_by.get_username }}{% endfact %}
+    {% fact label="Method" value=check.method %}
+    {% fact label="Pool fingerprint" value=check.pool_digest class="vr-id" wide=True %}
+    {% fact label="Reason" value=check.reason|linebreaksbr wide=True %}
+    {% if final %}
+    {% fact label="Finalized" %}{{ final.get_outcome_display }}, <time datetime="{{ final.recorded_at|date:'c' }}">{{ final.recorded_at|date:"Y-m-d H:i T" }}</time> by {{ final.actor.get_full_name|default:final.actor.get_username }}{% endfact %}
+    {% fact label="Final reason" value=final.reason|linebreaksbr wide=True %}
+    {% endif %}
+  </dl>
+{% endpanel %}
+{% panel title="Sampled specimens" heading_id="specimens-heading" count=check.specimens|length table=True class="mb-3" %}
+  {% fill actions %}{% grid_columns_button grid="quality.location_check_specimens" %}{% endfill %}
+  <div class="vr-table-wrap"><table class="table vr-table" data-vr-grid="quality.location_check_specimens" data-vr-grid-version="1" aria-labelledby="specimens-heading">
+    <thead><tr><th scope="col" class="text-end" data-vr-col="line" data-vr-col-locked="true">#</th><th scope="col" data-vr-col="specimen" data-vr-col-locked="true">Specimen</th><th scope="col" data-vr-col="location">Expected location</th><th scope="col" data-vr-col="box">Box</th><th scope="col" data-vr-col="position">Position</th></tr></thead>
+    <tbody>
+      {% for row in check.specimens %}<tr><td class="text-end vr-id">{{ forloop.counter }}</td><th scope="row"><a class="vr-id" href="{% url 'specimens:specimen-detail' row.specimen_id %}">{{ row.accession }}</a></th><td class="vr-id">{{ row.location.display }}</td><td class="vr-id">{{ row.box_code }}</td><td class="vr-id">{{ row.position_label }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+{% endpanel %}
+{% history_panel events=history collapsible=True %}{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=check.number %}{% endblock %}

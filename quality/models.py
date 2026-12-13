@@ -1,4 +1,5 @@
-"""Manual audit evidence. Both tables are append-only, including their JSON snapshots."""
+"""Quality evidence. Audit and location check tables are append-only, including their JSON
+snapshots."""
 
 from django.conf import settings
 from django.db import models
@@ -6,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 MAX_AUDIT_POSITIONS = 400
+MAX_LOCATION_CHECK_SPECIMENS = 200  # the milestone's operational bound per batch
 
 
 class InventoryAudit(models.Model):
@@ -69,6 +71,96 @@ class AuditFinalization(models.Model):
             models.CheckConstraint(
                 condition=Q(outcome="completed") | Q(observations=[], counts={}),
                 name="quality_cancellation_no_results",
+            ),
+        ]
+
+
+class LocationCheck(models.Model):
+    """A random draw of stored specimens with each one's expected location frozen at the draw.
+
+    Append-only, like InventoryAudit. `scope` holds the chosen storage units (empty: all storage)
+    and the earliest registration date; `pool_size` and `pool_digest` (SHA-256 of the pool's
+    specimen ids in ascending order, one per line) identify the pool the sample came from;
+    `method` names how it was drawn. `specimens` lists the sample in location order.
+    """
+
+    requested = models.PositiveSmallIntegerField()
+    pool_size = models.PositiveIntegerField()
+    pool_digest = models.CharField(max_length=64)
+    method = models.CharField(max_length=60)
+    scope = models.JSONField()
+    specimens = models.JSONField()
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="quality_location_check_reason"
+            ),
+            models.CheckConstraint(
+                condition=Q(requested__gte=1, requested__lte=MAX_LOCATION_CHECK_SPECIMENS),
+                name="quality_location_check_requested",
+            ),
+            models.CheckConstraint(
+                condition=Q(pool_size__gte=models.F("requested")),
+                name="quality_location_check_pool",
+            ),
+            models.CheckConstraint(
+                condition=Q(pool_digest__regex=r"^[0-9a-f]{64}$"),
+                name="quality_location_check_digest",
+            ),
+        ]
+
+    @property
+    def number(self):
+        return f"LCK-{self.pk:06d}"
+
+    @property
+    def status(self):
+        try:
+            return self.finalization.outcome
+        except LocationCheckFinalization.DoesNotExist:
+            return "open"
+
+    def __str__(self):
+        return self.number
+
+
+class LocationCheckFinalization(models.Model):
+    """The one immutable end of a location check. Cancelling keeps the draw and records no
+    results; `results` and `counts` stay empty unless the outcome is completed."""
+
+    class Outcome(models.TextChoices):
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    location_check = models.OneToOneField(
+        LocationCheck, on_delete=models.PROTECT, related_name="finalization"
+    )
+    outcome = models.CharField(max_length=12, choices=Outcome.choices)
+    recorded_at = models.DateTimeField(default=timezone.now, editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    reason = models.TextField()
+    results = models.JSONField(default=list)
+    counts = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="quality_location_final_reason"
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome__in=["completed", "cancelled"]),
+                name="quality_location_final_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome="completed") | Q(results=[], counts={}),
+                name="quality_location_cancel_no_results",
             ),
         ]
 

@@ -1,10 +1,12 @@
-"""Synthetic quality records for `seed_demo --full`: inventory audits, deviations and training.
+"""Synthetic quality records for `seed_demo --full`: inventory audits, an open location check,
+deviations and training.
 
 Everything is made through the quality services, so every record carries its audit events and the
 same checks as work done in the application. Content is obviously synthetic. Idempotent: the
 seed is recognised by its first deviation's title and adds nothing when that exists.
 """
 
+import random
 from datetime import timedelta
 
 from django.db import transaction
@@ -12,7 +14,7 @@ from django.utils import timezone
 
 from storage.models import Box
 
-from . import deviation_services, services, training_services
+from . import deviation_services, location_check_services, services, training_services
 from .models import Deviation
 
 MARKER = "Synthetic freezer door left ajar (demonstration)"
@@ -247,12 +249,27 @@ def _training(*, manager, technician, admin):
     )
 
 
+def _location_check(*, manager):
+    """One open check of up to ten specimens from all storage. A fixed generator keeps the
+    demonstration's draw the same on every reseed; the application always uses SystemRandom."""
+    pool = location_check_services.stored_pool([], None).count()
+    if not pool:
+        return None
+    return location_check_services.create_location_check(
+        actor=manager,
+        requested=min(10, pool),
+        reason="Monthly random location check (synthetic demonstration)",
+        rng=random.Random(133),
+    )
+
+
 def seed_full_quality(*, manager, technician, admin):
     """Add the quality records of the full demonstration, once. Returns True when it added them."""
     if Deviation.objects.filter(title=MARKER).exists():
         return False
     with transaction.atomic():
         audits = _audits(manager=manager, technician=technician)
+        _location_check(manager=manager)
         _deviations(manager=manager, technician=technician, audits=audits)
         _training(manager=manager, technician=technician, admin=admin)
     return True

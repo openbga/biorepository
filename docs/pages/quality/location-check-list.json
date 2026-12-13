@@ -1,0 +1,134 @@
+{
+  "id": "quality-location-check-list",
+  "routes": [
+    "quality:location-check-list"
+  ],
+  "title": "Location checks",
+  "purpose": "Find random location checks and see what each one drew.",
+  "summary": "Random location checks: a sample of stored specimens drawn across storage, with each one's expected location frozen to compare with what is found.",
+  "tasks": [
+    {
+      "title": "Start a location check",
+      "steps": [
+        "Select [[New location check]], choose how many specimens and, optionally, the storage units and an earliest registration date.",
+        "Open the new check and select [[Print list]] to take the list to the freezers."
+      ]
+    },
+    {
+      "title": "Find a check",
+      "steps": [
+        "Type an LCK number, a specimen ID, a storage unit code or words from the reason in [[Search]], or choose [[Status]], then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Download the register",
+      "steps": [
+        "Apply your search, status and sort, then select [[Export CSV]].",
+        "If the register reopens with a row limit message, narrow the selection and try again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The system chooses the specimens at random. Nobody can choose, swap or edit them.",
+    "Expected locations are frozen at the draw. Later movements do not change them.",
+    "A cancelled check keeps its draw.",
+    "Checks record evidence only. They never change specimens or storage."
+  ],
+  "sections": [
+    {
+      "title": "Access and actions",
+      "paragraphs": [
+        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
+        "New location check opens the draw form. Select a check number to open its record, sampled specimens and history. Viewers see no New location check button."
+      ]
+    },
+    {
+      "title": "Search, filters and paging",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches words in the reason, an exact storage unit code in the check's scope, an exact sampled specimen ID such as VP-000123, or an exact check number such as LCK-000001 (also its numeric part). Codes and IDs are matched without regard to case. Empty search includes all checks."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses is the default. Open means the check has no final result; Cancelled means it was ended with a reason and keeps its draw. Invalid status values display filter errors and no results."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply runs the current search and filters from the first page. Clear all removes them. Filter chips remove the named filter."
+        },
+        {
+          "label": "Sorting and pages",
+          "description": "Newest checks first by default. Check, Specimens, Pool and Created headings sort in either direction. Shared pagination offers 25, 50 or 100 rows per page. An invalid page size is rejected; an unknown sort uses the default."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Check",
+          "description": "Permanent LCK-prefixed check number; links to the record."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Cancelled, from the check's immutable final result."
+        },
+        {
+          "label": "Specimens",
+          "description": "How many specimens were drawn."
+        },
+        {
+          "label": "Pool",
+          "description": "How many specimens were stored in the scope when the check was drawn, the number the sample was drawn from."
+        },
+        {
+          "label": "Storage units",
+          "description": "Codes of the storage units the check was limited to, or All storage."
+        },
+        {
+          "label": "Registered on or after",
+          "description": "The earliest registration date of the scope, or Any date."
+        },
+        {
+          "label": "Created and Created by",
+          "description": "When the check was drawn, in repository time, and who drew it."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given for the check, shortened in the list. The record shows the full text."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which table columns to show. Check remains available."
+        }
+      ]
+    },
+    {
+      "title": "Export CSV",
+      "paragraphs": [
+        "All four staff roles can download the register. Apply a search or status filter, choose the sort order, then select Export CSV. The download includes all nine columns across every matching page, even if some columns are hidden on screen. It has one row per check; open a check for its sampled specimens.",
+        "The UTF-8 file includes the full reason and the creation time with its local UTC offset. Text starting with a spreadsheet formula character is prefixed with an apostrophe. If more than 10,000 rows match, the register reopens with your selection; narrow it and try again. An empty selection downloads just the headings. Each download records your account, the applied search and status, the sort order and the number of exported rows in the audit trail."
+      ]
+    },
+    {
+      "title": "Empty and error states",
+      "paragraphs": [
+        "An empty list offers New location check to operators. No results invites you to change or clear filters. Invalid filters explain what to correct."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/location_check_views.py",
+    "quality/location_check_forms.py",
+    "quality/location_check_services.py",
+    "quality/models.py",
+    "quality/tests/test_location_checks.py",
+    "quality/location_check_lists.py",
+    "quality/location_check_exports.py",
+    "templates/quality/location_check_list.html",
+    "core/grids.py"
+  ]
+}

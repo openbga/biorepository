@@ -1,0 +1,128 @@
+{
+  "id": "quality-location-check-detail",
+  "routes": [
+    "quality:location-check-detail"
+  ],
+  "title": "Location check",
+  "purpose": "Review one location check's draw, its sampled specimens with their frozen expected locations, and its history.",
+  "summary": "One location check: what was drawn, from which pool, and where each sampled specimen was expected to be when it was drawn.",
+  "tasks": [
+    {
+      "title": "Take the list to the freezers",
+      "steps": [
+        "Select [[Print list]]. The PDF lists the sampled specimens in location order with a box to tick and space to write what was found."
+      ]
+    },
+    {
+      "title": "Cancel the check",
+      "steps": [
+        "Select [[Cancel check]] and give the reason. The draw is kept."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Expected locations are as frozen at the draw. A specimen moved since then still shows its original location here.",
+    "Nobody can choose, swap or edit the sampled specimens.",
+    "The pool fingerprint identifies the exact set of specimens the sample was drawn from.",
+    "Checks record evidence only. Follow up a discrepancy through the ordinary custody workflows."
+  ],
+  "sections": [
+    {
+      "title": "Access and actions",
+      "paragraphs": [
+        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
+        "Print list is available to every staff role. Cancel check appears to operators while the check is open. The header shows the status, the number of specimens drawn and the pool size."
+      ]
+    },
+    {
+      "title": "Draw",
+      "items": [
+        {
+          "label": "Specimens drawn",
+          "description": "The number requested and drawn."
+        },
+        {
+          "label": "Pool",
+          "description": "How many specimens were stored in the scope when the check was drawn."
+        },
+        {
+          "label": "Storage units",
+          "description": "Codes of the units the check was limited to, or All storage."
+        },
+        {
+          "label": "Registered on or after",
+          "description": "The earliest registration date of the scope, or Any date."
+        },
+        {
+          "label": "Drawn",
+          "description": "When the check was drawn, in repository time, and by whom."
+        },
+        {
+          "label": "Method",
+          "description": "How the sample was drawn: the operating system's random source, sampling without repeats from the pool's specimen identifiers in ascending order."
+        },
+        {
+          "label": "Pool fingerprint",
+          "description": "SHA-256 digest of the pool's specimen identifiers in ascending order, one per line. Together with the scope and pool size it identifies which pool the sample came from."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given for the check."
+        },
+        {
+          "label": "Finalized and Final reason",
+          "description": "Shown once the check is cancelled: the outcome, time, person and reason."
+        }
+      ]
+    },
+    {
+      "title": "Sampled specimens",
+      "items": [
+        {
+          "label": "#",
+          "description": "Line number in location order: site, room, storage unit, rack and shelf slots, box and position."
+        },
+        {
+          "label": "Specimen",
+          "description": "The sampled specimen's ID; links to its record, which shows where it is now."
+        },
+        {
+          "label": "Expected location",
+          "description": "The full storage path frozen at the draw."
+        },
+        {
+          "label": "Box and Position",
+          "description": "The box code and position label frozen at the draw."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which table columns to show. # and Specimen remain available."
+        }
+      ]
+    },
+    {
+      "title": "Print list",
+      "paragraphs": [
+        "Print list opens a PDF built only from the frozen draw, so it shows the same expected locations however often it is generated. A cancelled check's PDF says so. Generating the PDF is recorded in the history with your account; printing is not."
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "The history lists the draw, each generated list PDF and any cancellation, with who, when and the reason, oldest first."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/location_check_views.py",
+    "quality/location_check_forms.py",
+    "quality/location_check_services.py",
+    "quality/models.py",
+    "quality/tests/test_location_checks.py",
+    "quality/location_check_documents.py",
+    "templates/quality/location_check_detail.html",
+    "quality/templates/quality/pdf/location_check.html"
+  ]
+}

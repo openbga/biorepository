@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import deviation_views, training_views, views
+from . import deviation_views, location_check_views, training_views, views
 
 app_name = "quality"
 urlpatterns = [
@@ -26,4 +26,34 @@ urlpatterns = [
     path("audits/<int:pk>/", views.audit_detail, name="audit-detail"),
     path("audits/<int:pk>/complete/", views.audit_complete, name="audit-complete"),
     path("audits/<int:pk>/cancel/", views.audit_cancel, name="audit-cancel"),
+    path(
+        "location-checks/",
+        location_check_views.location_check_list,
+        name="location-check-list",
+    ),
+    path(
+        "location-checks/export/",
+        location_check_views.location_check_export,
+        name="location-check-export",
+    ),
+    path(
+        "location-checks/new/",
+        location_check_views.location_check_create,
+        name="location-check-create",
+    ),
+    path(
+        "location-checks/<int:pk>/",
+        location_check_views.location_check_detail,
+        name="location-check-detail",
+    ),
+    path(
+        "location-checks/<int:pk>/list.pdf",
+        location_check_views.location_check_pdf,
+        name="location-check-pdf",
+    ),
+    path(
+        "location-checks/<int:pk>/cancel/",
+        location_check_views.location_check_cancel,
+        name="location-check-cancel",
+    ),
 ]
