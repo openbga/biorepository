@@ -34,6 +34,8 @@ def audit_list(request):
     if form.is_valid() and not over_limit:
         selection = {**applied_filters(grid, form), "sort": grid.sort}
         export_url = reverse("quality:audit-export", query=selection)
+    chips = active_filters(request, form) if form.is_valid() else []
+    more = [form["completed_from"], form["completed_to"]]
     return render(
         request,
         "quality/audit_list.html",
@@ -44,10 +46,12 @@ def audit_list(request):
             "exceeded_export_limit": f"{audit_exports.EXPORT_CAP:,}" if over_limit else "",
             "filter_form": form,
             "inline": [form["status"]],
+            "more": more,
+            "more_open": any(field.value() for field in more),
             "q": grid.query,
             "sort": grid.sort,
-            "active_filters": active_filters(request, form) if form.is_valid() else [],
-            "filtered": bool(grid.query or request.GET.get("status")),
+            "active_filters": chips,
+            "filtered": bool(grid.query or chips),
             "can_operate": has_role(request.user, *services.OPERATE_ROLES),
             "noun": "audits",
         },
