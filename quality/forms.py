@@ -4,6 +4,7 @@ from django import forms
 
 from accounts.roles import require_role
 from core.lookups import RemoteSelect
+from core.register_dates import RegisterDateField, validate_date_range
 from equipment.forms import GroupedForm
 from storage.forms import apply_errors  # noqa: F401 -- shared view error adapter
 
@@ -123,6 +124,14 @@ class CancelForm(GroupedForm):
 
 
 class FilterForm(forms.Form):
+    completed_from = RegisterDateField("Completed from")
+    completed_to = RegisterDateField("Completed to")
+
+    def clean(self):
+        cleaned = super().clean()
+        validate_date_range(self, "completed_from", "completed_to")
+        return cleaned
+
     status = forms.ChoiceField(
         required=False,
         choices=[

@@ -27,6 +27,13 @@
       ]
     },
     {
+      "title": "Find reports created or closed in a period",
+      "steps": [
+        "Open [[More filters]].",
+        "Set [[Created from]] and [[Created to]], or [[Closed from]] and [[Closed to]], then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Download the register",
       "steps": [
         "Apply your filters and sort, then select [[Export CSV]].",
@@ -54,10 +61,20 @@
       "paragraphs": [
         "Search matches the DEV number, title or description, ignoring case. Status defaults to All statuses; choices are Open, Awaiting review and Closed. Apply runs the search and filters, filter chips remove one filter and Clear all resets them. Invalid filters show an error instead of records.",
         "Managers and administrators can select Awaiting my review to see reports in Awaiting review whose creator and latest submitter are both someone else. This filter works alongside Search and Status.",
+        "Use YYYY-MM-DD for either or both bounds. Both dates are included in the repository time zone. If the end precedes the start, correct the end date to see results. Date filters combine with other filters and stay applied when you sort, change pages or export.",
         "The table shows Deviation, Status, Title, Occurred at, Updated and Created by. The DEV number opens the report. Occurred at is the observed time; Updated is the latest recorded change. Times use repository local time. Sort Deviation, Status, Title, Occurred at or Updated; the default is latest Updated first. Rows per page is 25 by default, with 50 and 100 available. Pagination and sorting apply to all matching records. Columns changes visibility and order locally.",
         "New deviation is available to operators and opens a blank report. An empty register offers creation to operators; no matching results offers Clear filters. Viewers have read-only access."
       ],
-      "items": []
+      "items": [
+        {
+          "label": "Created from, Created to",
+          "description": "Under More filters. Matches the day the report was created in the register. The Occurred at column shows when the deviation was observed."
+        },
+        {
+          "label": "Closed from, Closed to",
+          "description": "Under More filters. Matches the latest close of a currently closed deviation. Open deviations and those awaiting review have no current close date. After a deviation is reopened and closed again, only the new close date counts."
+        }
+      ]
     },
     {
       "title": "Export CSV",
@@ -82,6 +99,8 @@
     "quality/deviation_lists.py",
     "core/grids.py",
     "quality/deviation_exports.py",
-    "quality/tests/test_deviation_export.py"
+    "quality/tests/test_deviation_export.py",
+    "core/register_dates.py",
+    "tests/test_quality_register_date_filters.py"
   ]
 }

@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from core.models import AuditEvent
+from core.register_dates import has_date_errors
 from storage.exports import EXPORT_CAP, safe_cell
 
 from .audit_lists import COLUMNS, applied_filters, audit_selection
@@ -25,7 +26,10 @@ def export_audits(*, actor, params):
             "Unknown inventory audit filter. Return to the register and apply your filters."
         )
     if not form.is_valid() or params.get("sort", grid.sort) != grid.sort:
-        raise ValidationError("These inventory audit filters or sort order cannot be applied.")
+        code = "invalid_filters" if has_date_errors(form) else None
+        raise ValidationError(
+            "These inventory audit filters or sort order cannot be applied.", code=code
+        )
 
     # A full register can contain 10,000 long creation reasons. Roll larger files
     # onto ephemeral storage and finish validating the selection before serving it.

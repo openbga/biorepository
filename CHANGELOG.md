@@ -32,6 +32,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Filter excursions, deviations and inventory audits by date (2026-12-13, Temperature excursions, [#138](https://github.com/openbga/biorepository/pull/138))
+
+  Find excursions and deviations by their latest close date, deviations by the day they were created, and inventory audits by completion date. Open More filters to select the days you want to review or export.
+
 - **Added:** Filter Requests by decision date and Shipments by dispatch date (2026-12-13, [#125](https://github.com/openbga/biorepository/pull/125))
 
   Use More filters to find requests by the local date a decision was recorded and shipments by the local date they were dispatched. Both registers apply those date filters to CSV exports.

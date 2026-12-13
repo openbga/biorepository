@@ -17,6 +17,7 @@ from django.db.models.functions import FirstValue
 from django.utils import timezone
 
 from accounts.roles import has_role
+from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
 from specimens.queries import normalize_accession
 from storage.models import StorageUnit
 
@@ -198,6 +199,14 @@ EXCURSION_STATUS = [("active", "Open or awaiting review"), *Excursion.Status.cho
 
 
 class ExcursionFilter(ListFilter):
+    closed_from = RegisterDateField("Closed from")
+    closed_to = RegisterDateField("Closed to")
+
+    def clean(self):
+        data = super().clean()
+        validate_date_range(self, "closed_from", "closed_to")
+        return data
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget.attrs["placeholder"] = "Excursion number or asset ID"
@@ -345,6 +354,11 @@ def excursion_rows(cleaned, user):
         queryset = queryset.filter(started_at__gte=start)
     if end:
         queryset = queryset.filter(started_at__lt=end)
+    if cleaned.get("closed_from") or cleaned.get("closed_to"):
+        queryset = queryset.filter(status=Excursion.Status.CLOSED)
+        queryset = on_local_dates(
+            queryset, "closed_at", cleaned.get("closed_from"), cleaned.get("closed_to")
+        )
     return queryset
 
 
@@ -605,7 +619,7 @@ SPECS = {
         form_class=ExcursionFilter,
         search=search_excursions,
         inline=("status", "equipment", "cause_category"),
-        more=("awaiting_me", "specimen", "date_from", "date_to"),
+        more=("awaiting_me", "specimen", "date_from", "date_to", "closed_from", "closed_to"),
         export_columns=EXPORT["excursion"],
     ),
     "import": ListSpec(
