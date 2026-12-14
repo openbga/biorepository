@@ -9,12 +9,13 @@ import pytest
 from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.db import connection
+from django.template.loader import render_to_string
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import User
 from core.dashboards import DASHBOARDS
-from core.indicators import P90, elapsed, open_at_end, percentile, period, share_cell
+from core.indicators import P90, P90_HEADING, elapsed, open_at_end, percentile, period, share_cell
 
 pytestmark = pytest.mark.django_db
 
@@ -105,6 +106,20 @@ def test_a_failed_section_shows_its_error_and_the_rest_renders(client, staff, mo
     html = response.content.decode()
     assert html.count("This indicator could not be calculated") == 1
     assert "No shipments were dispatched in these months." in html
+
+
+def test_a_short_phone_heading_keeps_its_full_name_for_screen_readers():
+    """A phone shows "90th pct.", but a screen reader reads "90th percentile" in every table: the
+    short form is hidden from it and the full one is visually hidden, adding no width."""
+    label, short = P90_HEADING
+    html = render_to_string("core/_indicator_heading.html", {"label": label, "short": short})
+    assert html.strip().endswith(
+        f'<th scope="col" class="text-end"><span class="d-none d-sm-inline">{label}</span>'
+        f'<span class="d-sm-none"><span aria-hidden="true">{short}</span>'
+        f'<span class="visually-hidden">{label}</span></span></th>'
+    )
+    plain = render_to_string("core/_indicator_heading.html", {"label": "Opened"})
+    assert plain.strip().endswith('<th scope="col" class="text-end">Opened</th>')
 
 
 def test_period_is_twelve_complete_months_and_the_current_month(settings):

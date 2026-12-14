@@ -220,6 +220,10 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
+- **Changed:** See when each temperature excursion was opened and closed (2026-12-14, Temperature excursions, [#149](https://github.com/openbga/biorepository/pull/149))
+
+  Temperature excursions now has Opened and Closed columns, in repository time, which Export CSV always includes, so a monthly count followed from Repository indicators can be checked row by row. On a phone, screen readers now read the shortened "90th pct." heading on Repository indicators as "90th percentile".
+
 - **Fixed:** Choose a location with room for a new box, rack or shelf (2026-12-08, Storage)
 
   When you add a box, rack or shelf, the location list shows parents with a free slot. For a rack or shelf, you can choose the top level of a unit or a parent with room for another level.

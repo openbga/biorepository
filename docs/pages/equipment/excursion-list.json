@@ -51,7 +51,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the excursion number (EX-000012, EX12 or 12) or part of the asset ID or equipment name. The default sort is Started, newest first. Sortable columns are Excursion, Status, Equipment, Started, Ended and Extreme (°C).",
+        "Search matches the excursion number (EX-000012, EX12 or 12) or part of the asset ID or equipment name. The default sort is Started, newest first. Sortable columns are Excursion, Status, Equipment, Started, Ended, Opened, Closed and Extreme (°C).",
         "Use YYYY-MM-DD for either or both bounds. Both dates are included in the repository time zone. If the end precedes the start, correct the end date to see results. Date filters combine with other filters and stay applied when you sort, change pages or export."
       ],
       "items": [
@@ -115,6 +115,10 @@
         {
           "label": "Started, Ended",
           "description": "Times. While there is no end time, Ended shows a running grey clock with how long the excursion has been going on."
+        },
+        {
+          "label": "Opened, Closed",
+          "description": "When the excursion record was opened in the register, and its latest close, in the repository's time zone. These are the times that Opened from, Opened to, Closed from and Closed to match and that Repository indicators counts, so you can check a count row by row. Closed shows a dash while the excursion is open or awaiting review, including after it is reopened. Hidden by default on screens narrower than 1366 px; show them with Columns. Export CSV always includes both."
         },
         {
           "label": "Extreme (°C)",
