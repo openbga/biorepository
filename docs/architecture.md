@@ -90,7 +90,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   The capacity table and path bar use the same census snapshot on each visit.
   Repository indicators (`core/indicators.py`) registers each indicator section with its app
   and a loader in that app's `indicators` module, like the dashboards' queue sections; the
-  drill-down links name the registers' date filters in one place per app.
+  drill-down links name the registers' date filters in one place per app. Period bounds are
+  UTC instants; only link dates are read in `TIME_ZONE`. The current month's links add the
+  register's hidden "up to" instant filter (`request_lists.ListSpec.carried`).
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.
 - The shared remote select in `core/lookups.py` registers biorepository choices for coded

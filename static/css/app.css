@@ -2435,14 +2435,16 @@ a.vr-path-seg:hover {
 
 /* Repository indicators: on a phone headings and figures wrap, cells tighten and the table
    drops the wrapper's inset (its first and last cells keep theirs), so a month's count, median
-   and 90th percentile stay in view without scrolling the table at 390 px. */
+   and 90th percentile stay in view without scrolling the table at 390 px, with room to spare
+   for font metrics that differ between platforms. A cell keeps the wider gap on its right: the
+   figures are right-aligned, so that gap separates one column's figures from the next. */
 @media (max-width: 575.98px) {
   .vr-table-card.vr-indicator .vr-table-wrap {
     padding-inline: 0;
   }
 
   .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > * {
-    padding-inline: var(--vr-space-1);
+    padding-inline: var(--vr-space-0-5) var(--vr-space-1);
     white-space: normal;
   }
 }

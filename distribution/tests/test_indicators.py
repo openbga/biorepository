@@ -6,6 +6,7 @@ change on 2026-03-08 and 2026-11-01. All data is synthetic.
 """
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -26,6 +27,7 @@ from specimens.tests.conftest import make_user
 pytestmark = pytest.mark.django_db
 
 NOW = datetime(2026, 12, 13, 12, 0, tzinfo=ZoneInfo("America/New_York"))
+MICROSECOND = timedelta(microseconds=1)
 
 
 @pytest.fixture(autouse=True)
@@ -356,13 +358,16 @@ def test_an_approval_recorded_with_the_dispatch_does_not_replace_an_earlier_one(
 
 def test_the_current_month_stops_when_the_figures_are_calculated(world, client, monkeypatch):
     """Nothing recorded after the time shown as Figures calculated counts, later today or later
-    in the month; the current month's link ends today, the last day a date filter can name."""
+    in the month, and the current month's links (list and CSV) stop at the same moment: the
+    register lists exactly the records the row counts."""
     # At the calculation moment itself, later the same day, and a week later.
     for decided in (NOW, NOW + timedelta(hours=3), local(2026, 12, 20, 9)):
         request = world.decided(local(2026, 12, 1, 9), decided)
         world.ship(request, decided)  # approved at the same moment: listed, not timed
     early = world.decided(local(2026, 12, 1, 9), local(2026, 12, 2, 9))
     world.ship(early, local(2026, 12, 13, 11))
+    # One microsecond after the calculation moment: after it, so neither counted nor listed.
+    world.ship(world.decided(local(2026, 12, 1, 9), local(2026, 12, 1, 10)), NOW + MICROSECOND)
 
     monkeypatch.setattr("django.utils.timezone.now", lambda: NOW.astimezone(UTC))
     client.force_login(world.manager)
@@ -374,13 +379,63 @@ def test_the_current_month_stops_when_the_figures_are_calculated(world, client, 
     decisions = sections["decision-time"]["rows"][0]
     dispatches = sections["dispatch-time"]["rows"][0]
     assert decisions["span"].current and decisions["span"].last_day.isoformat() == "2026-12-13"
-    # Decisions on 2026-12-02 and at 12:00 on 2026-12-13; not 15:00 that day nor 2026-12-20.
-    assert (decisions["records"], decisions["cases"]) == (2, 2)
+    # Decisions at 10:00 on 2026-12-01, on 2026-12-02 and at 12:00 on 2026-12-13; not 15:00
+    # that day nor 2026-12-20.
+    assert (decisions["records"], decisions["cases"]) == (3, 3)
     # Dispatches at 11:00 and at 12:00 (no approval before it: not timed) on 2026-12-13.
     assert (dispatches["records"], dispatches["cases"]) == (2, 1)
-    assert decisions["url"].endswith("decided_from=2026-12-01&decided_to=2026-12-13")
-    assert dispatches["url"].endswith("dispatched_from=2026-12-01&dispatched_to=2026-12-13")
+    until = "2026-12-13T12%3A00%3A00-05%3A00"
+    assert decisions["url"].endswith(
+        f"decided_from=2026-12-01&decided_to=2026-12-13&decided_until={until}"
+    )
+    assert dispatches["url"].endswith(
+        f"dispatched_from=2026-12-01&dispatched_to=2026-12-13&dispatched_until={until}"
+    )
     assert decisions["url"].replace("&", "&amp;") in html
-    # The register lists today's later record too (the page help says so), never 2026-12-20.
-    assert client.get(decisions["url"]).context["page_obj"].paginator.count == 3
-    assert client.get(dispatches["url"]).context["page_obj"].paginator.count == 3
+    for row, field in ((decisions, "decided_until"), (dispatches, "dispatched_until")):
+        listed = client.get(row["url"])
+        assert listed.context["page_obj"].paginator.count == row["records"], field
+        page = listed.content.decode()
+        # The cutoff shows as a removable filter, the toolbar keeps it and the CSV applies it.
+        assert "up to:</span> 2026-12-13 12:00:00 EST" in page, field
+        assert f'<input type="hidden" name="{field}"' in page, field
+        assert f"{field}={until}" in listed.context["export_url"], field
+        csv = client.get(listed.context["export_url"])
+        assert csv.status_code == 200, field
+        assert len(csv.content.decode().strip().splitlines()) == 1 + row["records"], field
+    # Complete months and totals link by date alone, as before.
+    assert "_until=" not in sections["decision-time"]["rows"][1]["url"]
+    assert all("_until=" not in r["url"] for r in sections["dispatch-time"]["totals"])
+
+
+@pytest.mark.parametrize(
+    ("moment", "counted"),
+    [
+        # 01:59:59.999999 EDT, before clocks go back: 01:00 and 01:30 EDT (05:00 and 05:30
+        # UTC) have occurred; the hour's second pass has not begun.
+        (local(2026, 11, 1, 1, 59, 59, 999999), 2),
+        # 01:30 EST, the repeated hour's second pass (06:30 UTC): 01:00 EDT, 01:30 EDT and
+        # 01:15 EST (05:00, 05:30, 06:15 UTC) have occurred; 01:45 EST (06:45 UTC) has not.
+        (local(2026, 11, 1, 1, 30).replace(fold=1), 3),
+    ],
+    ids=["first-pass-0159-edt", "second-pass-0130-est"],
+)
+def test_the_current_month_cutoff_holds_through_the_repeated_hour(world, client, moment, counted):
+    """On 2026-11-01 New York repeats 01:00-02:00. The cutoff is the calculation instant plus one
+    microsecond on the UTC timeline, so each pass through the hour counts what has occurred, and
+    the link stops at the same instant, written in local time with its offset."""
+    for minutes in (0, 30, 75, 105):  # 05:00, 05:30, 06:15 and 06:45 UTC
+        decided = datetime(2026, 11, 1, 5, tzinfo=UTC) + timedelta(minutes=minutes)
+        world.ship(world.decided(decided - timedelta(hours=2), decided), decided)
+    current = period(moment).months[0]
+    assert current.end == moment.astimezone(UTC) + MICROSECOND
+    assert (current.first_day.isoformat(), current.last_day.isoformat()) == (
+        "2026-11-01",
+        "2026-11-01",
+    )
+    client.force_login(world.manager)
+    for key, field in (("decision-time", "decided_until"), ("dispatch-time", "dispatched_until")):
+        row = section(world.manager, key, now=moment)["rows"][0]
+        assert row["records"] == counted, key
+        assert row["url"].endswith(f"{field}={quote(moment.isoformat())}"), row["url"]
+        assert client.get(row["url"]).context["page_obj"].paginator.count == counted, key

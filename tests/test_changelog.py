@@ -364,3 +364,11 @@ def test_every_go_to_link_opens_for_the_account_it_is_shown_to(client, staff, ro
     assert links
     for url in sorted(links):
         assert client.get(url).status_code == 200, (role, url)
+    # And the other way round: every linked page the account can open is offered, except What's
+    # new itself (no menu item, so no link to the page being read).
+    expected = {
+        url
+        for url in {reverse(e.link) for e in changelog.entries() if e.link} - {reverse("whats-new")}
+        if client.get(url).status_code == 200
+    }
+    assert expected - links == set(), role

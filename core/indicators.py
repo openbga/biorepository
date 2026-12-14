@@ -15,7 +15,7 @@ of cases. Everything is calculated on request; nothing is stored.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from fractions import Fraction
 
 from django.apps import apps
@@ -58,33 +58,41 @@ _MICROSECOND = timedelta(microseconds=1)
 
 @dataclass(frozen=True)
 class Span:
-    """Local calendar months from `start` (inclusive) to `end` (exclusive). The current month
-    ends one microsecond (the stored precision) after the moment the figures are calculated, so
-    nothing recorded after that moment counts, even when its time is later that day or month."""
+    """Local calendar months from `start` (inclusive) to `end` (exclusive), both instants in UTC.
+
+    The current month ends one microsecond (the stored precision) after `until`, the moment the
+    figures are calculated, so nothing recorded after that moment counts, even when its time is
+    later that day or month; its register link carries `until` as well. Bounds are instants:
+    arithmetic and comparisons run on the UTC timeline, and only the link's dates are read in the
+    repository time zone, so a clock change (a repeated or skipped local hour) never moves them."""
 
     key: str
     start: datetime
     end: datetime
-    current: bool = False
+    zone: object
+    until: datetime | None = None  # the current month's calculation moment, else None
+
+    @property
+    def current(self):
+        return self.until is not None
 
     @property
     def first_day(self):
-        return self.start.date()
+        return timezone.localtime(self.start, self.zone).date()
 
     @property
     def last_day(self):
-        """The last local day in the span: the month's last day, or today for the current
-        month. A register date filter cannot stop at a time of day, so the current month's link
-        also lists records from later today."""
-        return (self.end - _MICROSECOND).date()
+        """The last local day in the span: the month's last day, or today for the current month
+        (whose link also stops at `until`)."""
+        return timezone.localtime(self.end - _MICROSECOND, self.zone).date()
 
     def __contains__(self, moment):
-        return self.start <= moment < self.end
+        return self.start <= moment.astimezone(UTC) < self.end
 
 
 @dataclass(frozen=True)
 class Period:
-    now: datetime
+    now: datetime  # the calculation moment, in the repository time zone, for display
     months: tuple  # Span per month, newest (the current month to date) first
     recent: Span  # the 12 complete months
     prior: Span  # the 12 months before them
@@ -99,18 +107,18 @@ class Period:
 
     def month_index(self, moment):
         """Position in `months` of the month holding `moment`, or None outside the page."""
-        if not self.start <= moment < self.end:
+        if not self.start <= moment.astimezone(UTC) < self.end:
             return None
         local = timezone.localtime(moment, self.now.tzinfo)
-        index = (self.months[0].start.year - local.year) * 12 + (
-            self.months[0].start.month - local.month
-        )
+        first = self.months[0].first_day
+        index = (first.year - local.year) * 12 + (first.month - local.month)
         return index if 0 <= index < len(self.months) else None
 
 
 def _month_start(year, month, zone):
+    """The instant (UTC) local midnight begins the month."""
     year, month = year + (month - 1) // 12, (month - 1) % 12 + 1
-    return datetime(year, month, 1, tzinfo=zone)
+    return datetime(year, month, 1, tzinfo=zone).astimezone(UTC)
 
 
 def period(now=None):
@@ -118,17 +126,19 @@ def period(now=None):
     # TIME_ZONE itself, as the registers' date filters use, whatever zone a request activated.
     zone = timezone.get_default_timezone()
     now = timezone.localtime(now or timezone.now(), zone)
+    until = now.astimezone(UTC)
     # starts[0] is the start of next month, starts[1] the current month's, and so on back.
     starts = [_month_start(now.year, now.month + 1 - i, zone) for i in range(2 * MONTHS_SHOWN + 2)]
+
+    def month(begin, end, until=None):
+        return Span(f"{timezone.localtime(begin, zone):%Y-%m}", begin, end, zone, until)
+
     months = (
-        Span(f"{starts[1]:%Y-%m}", starts[1], now + _MICROSECOND, current=True),
-        *(
-            Span(f"{starts[i + 1]:%Y-%m}", starts[i + 1], starts[i])
-            for i in range(1, MONTHS_SHOWN + 1)
-        ),
+        month(starts[1], until + _MICROSECOND, until),
+        *(month(starts[i + 1], starts[i]) for i in range(1, MONTHS_SHOWN + 1)),
     )
-    recent = Span("recent", starts[MONTHS_SHOWN + 1], starts[1])
-    prior = Span("prior", starts[2 * MONTHS_SHOWN + 1], starts[MONTHS_SHOWN + 1])
+    recent = Span("recent", starts[MONTHS_SHOWN + 1], starts[1], zone)
+    prior = Span("prior", starts[2 * MONTHS_SHOWN + 1], starts[MONTHS_SHOWN + 1], zone)
     return Period(now=now, months=months, recent=recent, prior=prior)
 
 
@@ -207,7 +217,8 @@ def duration_table(period, cases, records, link, *, labels):
 
     `cases` are (moment, elapsed) pairs counted in the month of `moment`; `records` are
     (moment, record key) pairs whose distinct keys per span are the linked register's rows, and
-    `link(first_day, last_day)` is the register filtered to that span."""
+    `link(span)` is the register filtered to that span: its local dates `first_day` to
+    `last_day`, and up to `until` for the current month."""
     by_month = [[] for _ in period.months]
     totals = {"recent": [], "prior": []}
     for moment, value in cases:
@@ -232,7 +243,7 @@ def duration_table(period, cases, records, link, *, labels):
             "span": span,
             **duration_cells(timing(values)),
             "records": len(found),
-            "url": link(span.first_day, span.last_day),
+            "url": link(span),
         }
 
     rows = [row(m, by_month[i], keys[i]) for i, m in enumerate(period.months)]

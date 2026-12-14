@@ -15,6 +15,7 @@ differ from the cases (a request decided twice in a month is one row of the regi
 
 from django.db.models import OuterRef, Subquery
 from django.urls import reverse
+from django.utils import timezone
 
 from core.indicators import duration_table
 
@@ -23,17 +24,29 @@ from .request_lists import counted_dispatches
 
 # Drill-down: the date-range filters of the Requests and Shipments registers
 # (distribution.request_lists): local dates in TIME_ZONE, both ends inclusive, rows distinct
-# requests or shipments. This is the only place the indicators page names them.
+# requests or shipments, and for the current month the instant the figures were calculated
+# (inclusive), so the register lists the records counted and none recorded later that day.
+# This is the only place the indicators page names them.
 REGISTER_DATES = {
-    "request": ("distribution:request-list", "decided_from", "decided_to"),
-    "shipment": ("distribution:shipment-list", "dispatched_from", "dispatched_to"),
+    "request": ("distribution:request-list", "decided_from", "decided_to", "decided_until"),
+    "shipment": (
+        "distribution:shipment-list",
+        "dispatched_from",
+        "dispatched_to",
+        "dispatched_until",
+    ),
 }
 
 
-def register_url(register, first_day, last_day):
-    """The register filtered to records whose date falls between the two local days."""
-    route, start, end = REGISTER_DATES[register]
-    return f"{reverse(route)}?{start}={first_day:%Y-%m-%d}&{end}={last_day:%Y-%m-%d}"
+def register_url(register, span):
+    """The register filtered to the span's records: recorded on its local days and, for the
+    current month, at or before the moment the figures were calculated."""
+    route, start, end, until = REGISTER_DATES[register]
+    query = {start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
+    if span.until is not None:
+        # Repository-local time with its UTC offset: readable, and exact in a repeated hour.
+        query[until] = timezone.localtime(span.until, span.zone).isoformat()
+    return reverse(route, query=query)
 
 
 def request_decision_time(period, user):
@@ -46,7 +59,7 @@ def request_decision_time(period, user):
         period,
         cases=[(decided, decided - submitted) for decided, submitted, _ in decisions],
         records=[(decided, request) for decided, _, request in decisions],
-        link=lambda first, last: register_url("request", first, last),
+        link=lambda span: register_url("request", span),
         labels={
             "cases": "Cases",
             "records": "Requests decided",
@@ -86,7 +99,7 @@ def approval_to_dispatch(period, user):
             if approved is not None
         ],
         records=[(dispatched, pk) for pk, dispatched, _ in shipments],
-        link=lambda first, last: register_url("shipment", first, last),
+        link=lambda span: register_url("shipment", span),
         labels={
             "cases": "Cases",
             "records": "Shipments dispatched",

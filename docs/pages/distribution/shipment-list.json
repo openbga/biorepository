@@ -70,6 +70,10 @@
           "description": "Under More filters. Include shipments dispatched on or before this date in the repository time zone. Leave blank for no end date. The end date must be on or after the start date."
         },
         {
+          "label": "Dispatch up to",
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes shipments dispatched at or before that moment (shown with its time zone) and never a cancelled one, so the list holds the shipments the figure counted and not those dispatched later. Remove the chip to include later dispatches; the toolbar and Export CSV keep it until then."
+        },
+        {
           "label": "Specimen",
           "description": "Under More filters. A specimen ID; lists shipments that contain it (draft or packed) or sent it. The specimen record links here with this filter set."
         }

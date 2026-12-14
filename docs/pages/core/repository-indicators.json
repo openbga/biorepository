@@ -31,7 +31,7 @@
     "Decision time measures when a decision was recorded, not when a committee met.",
     "A request decided twice in one month, such as returned and then approved, is two cases but one request in the register.",
     "The page shows no targets and labels nothing late. Your repository sets its own expectations.",
-    "Figures stop at the time shown as Figures calculated. The current month's count opens the register through today, which can also list records added since. Reload to include them."
+    "Figures stop at the time shown as Figures calculated, and so does the register the current month's count opens: it lists the records counted, not those recorded since. Reload the page to include them."
   ],
   "sections": [
     {
@@ -47,8 +47,8 @@
       "title": "Columns",
       "items": [
         {"label": "Month", "description": "The calendar month, as year and month. The current month is marked to date."},
-        {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period (for the current month, the first of the month to today); the register lists the same number of requests unless records were added after the figures were calculated. A request decided more than once in the period counts once."},
-        {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range (for the current month, the first of the month to today), which leaves out cancelled shipments in the same way; the register lists the same number of shipments unless records were added after the figures were calculated."},
+        {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Decision up to chip, so the register lists the same number of requests. A request decided more than once in the period counts once."},
+        {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range, which leaves out cancelled shipments in the same way. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Dispatch up to chip, so the register lists the same number of shipments."},
         {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case."},
         {"label": "Median", "description": "Half of the cases took this long or less. With an even number of cases, it is halfway between the two middle times. From one day upwards it is shown in days and whole hours, without the minutes; shorter times in hours and minutes. A dash means there were no cases."},
         {"label": "90th percentile", "description": "An interpolated percentile: the cases are put in order and the figure is read nine tenths of the way from the shortest to the longest, between the two nearest cases. With many cases about nine in ten took this long or less; with only a few it lies between the two longest. It shows how long the slowest cases take without being set by one exceptional case. One case gives the same median and 90th percentile. A dash means there were no cases."}

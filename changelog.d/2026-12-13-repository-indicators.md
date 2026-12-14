@@ -12,4 +12,5 @@ the last 12 complete months and the current month up to the time the figures wer
 shows how long request decisions took from submission and how long shipments waited from the latest
 approval of their request to dispatch, as the median and 90th percentile with the number of cases,
 with totals for the last 12 complete months beside the 12 before them. Each month's count opens the
-Requests or Shipments register for that month.
+Requests or Shipments register for that month; the current month's count opens the records
+recorded up to the time the figures were calculated.

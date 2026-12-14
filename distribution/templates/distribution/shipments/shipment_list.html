@@ -5,7 +5,7 @@
 {% block content %}
 {% section_tabs "distribution-shipments" %}
 {% panel title="Shipments" heading_id="shipments-heading" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter shipments" q=q placeholder="Shipment or request number, tracking, institution" inline=inline more=more more_open=more_open grid="distribution.shipments" %}
+  {% grid_toolbar label="Filter shipments" q=q placeholder="Shipment or request number, tracking, institution" inline=inline more=more more_open=more_open grid="distribution.shipments" hidden=carried %}
   {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
   {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No shipments recorded" empty_body="A shipment is started from an approved request with picked specimens (New shipment on the request)." no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." %}
   <div class="vr-table-wrap">

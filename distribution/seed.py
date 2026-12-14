@@ -19,11 +19,12 @@ One current consent expires in 30 days and another approved request awaits its f
 For Repository indicators it adds request decisions spread over the last six months (approvals,
 rejections and returns for changes, each request ending rejected or closed) and a STUDY-B request
 approved days before its shipment is dispatched. Those earlier steps run through the services
-under `_recorded_at`, so their history reads as if recorded on those days, and so do the records
+under `recorded_at`, so their history reads as if recorded on those days, and so do the records
 they refer to (the second institution, its investigator, STUDY-B and the agreement), recorded
-before their first use (PARTIES_DAYS, AGREEMENT_DAYS). Shared catalogue entries (scope
-categories, specimen types) and the demo accounts come from the earlier seeds and carry the
-seed's own time.
+before their first use (PARTIES_DAYS, AGREEMENT_DAYS). The demo accounts and the shared
+catalogue entries (specimen types, scope categories) are recorded FOUNDED_DAYS back when first
+created (seed_foundation, seed_demo), before all of it; existing records keep their history.
+The backdated requests are created before the present-day ones, so numbers follow time.
 Recognised by study STUDY-A.
 
 Nothing here is a real agreement, consent or person. Accessions are whatever the specimens seed
@@ -75,16 +76,20 @@ DECISION_HISTORY = (
     (19, ((121, "return"), (50, "submit"), (20, "reject"))),
 )
 # The records that history refers to are recorded before their first use, through the services
-# under `_recorded_at`, so the audit trail never shows a record used before it was created: the
+# under `recorded_at`, so the audit trail never shows a record used before it was created: the
 # second institution, its investigator and STUDY-B this many days before the seed (before the
 # earliest DECISION_HISTORY request), and the second institution's agreement, saved, filed and
 # executed AGREEMENT_DAYS before it (before the timed dispatch's request links it).
 PARTIES_DAYS = 180
 AGREEMENT_DAYS = 20
+# The demo accounts (seed_demo) and the shared catalogues every request refers to (specimen types
+# and consent scope categories, seed_foundation) are recorded this many days before the seed when
+# it first creates them: before PARTIES_DAYS and every backdated step.
+FOUNDED_DAYS = 200
 
 
 @contextmanager
-def _recorded_at(moment):
+def recorded_at(moment):
     """Run the services as if the clock read `moment` (and advanced from there in real time).
 
     Demonstration seeding only. The services and the models' time defaults all read
@@ -99,6 +104,17 @@ def _recorded_at(moment):
 
     with mock.patch.object(timezone, "datetime", Shifted):
         yield
+
+
+def seed_foundation(*, manager):
+    """Specimen types and consent scope categories, recorded FOUNDED_DAYS before now when they
+    do not exist yet; existing entries (and their history) are left as they are. Run first, so
+    the later seeds find them."""
+    from specimens.seed import seed_specimen_types
+
+    with recorded_at(timezone.now() - timedelta(days=FOUNDED_DAYS)):
+        seed_specimen_types(actor=manager)
+        _categories(manager)
 
 
 def _pdf(text):
@@ -147,11 +163,11 @@ def _categories(actor):
 
 
 def _study(actor, code, title, collection_code, *, created_at=None, **values):
-    """The study, created at `created_at` when given (`_recorded_at`), and its collection link,
+    """The study, created at `created_at` when given (`recorded_at`), and its collection link,
     recorded now: the specimens seed creates the collections now."""
     study = Study.objects.filter(code=code).first()
     if study is None:
-        with _recorded_at(created_at) if created_at else nullcontext():
+        with recorded_at(created_at) if created_at else nullcontext():
             study = services.save_study(
                 actor=actor,
                 study_id=None,
@@ -261,7 +277,7 @@ def _agreement(
 ):
     """An executed agreement, signed and effective `executed_days_ago` before the day it is
     recorded. Its expiry and reporting dates count from `today` (the seed's date), also when it
-    is recorded earlier under `_recorded_at`."""
+    is recorded earlier under `recorded_at`."""
     recorded = timezone.localdate()
     today = today or recorded
     agreement = services.save_agreement(
@@ -633,7 +649,7 @@ def seed_full_distribution(*, manager, technician, admin):
         consent_basis="determination",
         determination_reference="EX-IRB-DET-0001 (synthetic)",
     )
-    with _recorded_at(seeded - timedelta(days=PARTIES_DAYS)):
+    with recorded_at(seeded - timedelta(days=PARTIES_DAYS)):
         institution, investigator = _parties(
             manager,
             "EXV",
@@ -644,7 +660,7 @@ def seed_full_distribution(*, manager, technician, admin):
             "+1 555 0101",
         )
     today = timezone.localdate(seeded)
-    with _recorded_at(seeded - timedelta(days=AGREEMENT_DAYS)):
+    with recorded_at(seeded - timedelta(days=AGREEMENT_DAYS)):
         agreement = _agreement(
             manager,
             institution,
@@ -654,6 +670,10 @@ def seed_full_distribution(*, manager, technician, admin):
             today=today,
         )
     plasma = Specimen.objects.filter(collection__code="COH-A").first().specimen_type
+    # The backdated requests first, so request numbers follow the order they were recorded in
+    # and the newest requests are the open ones below.
+    _decision_history(manager, technician, investigator, plasma, categories)
+    _timed_dispatch(manager, technician, investigator, agreement, categories)
     request = _request(
         technician,
         investigator,
@@ -679,8 +699,6 @@ def seed_full_distribution(*, manager, technician, admin):
         study=study_a,
     )
     _approve(manager, unallocated, agreement)
-    _decision_history(manager, technician, investigator, plasma, categories)
-    _timed_dispatch(manager, technician, investigator, agreement, categories)
     return True
 
 
@@ -690,7 +708,7 @@ def _decision_history(manager, technician, investigator, specimen_type, categori
     start = timezone.now()
     for number, (days, steps) in enumerate(DECISION_HISTORY, start=1):
         moment = start - timedelta(days=days)
-        with _recorded_at(moment):
+        with recorded_at(moment):
             request = _request(
                 technician,
                 investigator,
@@ -701,7 +719,7 @@ def _decision_history(manager, technician, investigator, specimen_type, categori
             )
         for hours, action in steps:
             moment += timedelta(hours=hours)
-            with _recorded_at(moment):
+            with recorded_at(moment):
                 if action == "submit":
                     services.submit_request(
                         actor=technician, request_id=request.pk, expected_revision=request.revision
@@ -725,7 +743,7 @@ def _timed_dispatch(manager, technician, investigator, agreement, categories):
     if serum is None:
         return
     start = timezone.now() - timedelta(days=11)
-    with _recorded_at(start):
+    with recorded_at(start):
         request = _request(
             technician,
             investigator,
@@ -735,14 +753,14 @@ def _timed_dispatch(manager, technician, investigator, agreement, categories):
             count=2,
             study=study_b,
         )
-    with _recorded_at(start + timedelta(days=2, hours=3)):
+    with recorded_at(start + timedelta(days=2, hours=3)):
         request = _decide(manager, request, "return")
-    with _recorded_at(start + timedelta(days=3)):
+    with recorded_at(start + timedelta(days=3)):
         services.submit_request(
             actor=technician, request_id=request.pk, expected_revision=request.revision
         )
         request.refresh_from_db()
-    with _recorded_at(start + timedelta(days=4, hours=22)):
+    with recorded_at(start + timedelta(days=4, hours=22)):
         request = _approve(manager, request, agreement)
     allocations = _allocate(manager, request, 2)
     if not allocations:

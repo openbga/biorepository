@@ -14,6 +14,7 @@ from distribution.models import (
     Agreement,
     Allocation,
     Consent,
+    ConsentScopeCategory,
     Institution,
     Investigator,
     Shipment,
@@ -23,9 +24,13 @@ from distribution.models import (
     Study,
 )
 from distribution.seed import seed_distribution, seed_full_distribution
-from specimens.models import Specimen
+from specimens.models import Specimen, SpecimenType
 
 pytestmark = pytest.mark.django_db
+
+# An event recorded at least this long before the seed ran was backdated (recorded_at); the
+# shortest backdating is the timed dispatch's approval, days back.
+BACKDATED = timedelta(hours=1)
 
 
 def test_seed_after_the_demo_seed_walks_the_journey_once(monkeypatch):
@@ -108,42 +113,49 @@ def _executed(agreement):
 
 def _references(event):
     """The records a backdated action uses, and the time each must be recorded by: (label,
-    record, audit time). Shared catalogue entries (scope categories, specimen types) and the demo
-    accounts come from the earlier seeds at the seed's own time (distribution.seed)."""
+    record, audit time). Every action's account must have joined by then too."""
+    found = []
+    if event.actor_id:
+        found.append((f"account {event.actor.username} joined", event.actor.date_joined))
     obj = apps.get_model(event.object_type).objects.get(pk=event.object_id)
     if isinstance(obj, SpecimenRequest):
-        used = [obj.investigator, obj.institution, *obj.studies.all()]
-        used += [item.study for item in obj.items.all() if item.study_id]
-        found = [(str(r), _created(r)) for r in used]
+        used = [obj.investigator, obj.institution, *obj.studies.all(), *obj.use_categories.all()]
+        for item in obj.items.all():
+            used += [item.specimen_type, *([item.study] if item.study_id else [])]
+        found += [(f"{r._meta.label_lower} {r}", _created(r)) for r in used]
         if event.action == "distribution.request_agreement_linked":
             found += [(f"{obj.agreement} created", _created(obj.agreement))]
             found += [(f"{obj.agreement} executed", _executed(obj.agreement))]
         return found
     if isinstance(obj, Agreement):
         used = [obj.institution, *([obj.investigator] if obj.investigator_id else [])]
-        return [(str(r), _created(r)) for r in used]
+        return found + [(str(r), _created(r)) for r in used]
     if isinstance(obj, Investigator):
-        return [(str(obj.institution), _created(obj.institution))]
-    if isinstance(obj, Study | Institution):
-        return []
+        return found + [(str(obj.institution), _created(obj.institution))]
+    if isinstance(obj, Study | Institution | ConsentScopeCategory | SpecimenType):
+        return found
     raise AssertionError(f"Backdated {event.action} on {event.object_type}: say what it uses.")
 
 
 @pytest.mark.parametrize("upgrade", [False, True], ids=["fresh-full", "minimal-to-full"])
 def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatch, upgrade):
-    """Each action the full seed backdates (distribution.seed._recorded_at) happens after the
-    audited creation of the institution, investigator, study and agreement it refers to, and
-    after the agreement's execution when it links one."""
+    """Each action the seeds backdate (distribution.seed.recorded_at) happens after its account
+    joined and after the audited creation of every record it refers to: institution,
+    investigator, studies, consent scope categories, specimen types and agreement, and the
+    agreement's execution when it links one. The minimal seed's own history is left as it was."""
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-1")
     if upgrade:
         call_command("seed_demo", stdout=None)
-    earlier = set(AuditEvent.objects.values_list("pk", flat=True))
+    earlier = {e.pk: (e.occurred_at, e.after) for e in AuditEvent.objects.all()}
     started = timezone.now()
     call_command("seed_demo", "--full", stdout=None)
-    # Events this seed recorded with a time before it started: its backdated history.
+    assert {
+        e.pk: (e.occurred_at, e.after) for e in AuditEvent.objects.filter(pk__in=earlier)
+    } == earlier
+    # The backdated history, from both seeds on the upgrade path.
     history = list(
-        AuditEvent.objects.filter(occurred_at__lt=started)
-        .exclude(pk__in=earlier)
+        AuditEvent.objects.filter(occurred_at__lt=started - BACKDATED)
+        .select_related("actor")
         .order_by("occurred_at")
     )
     assert {e.object_type for e in history} >= {
@@ -152,6 +164,8 @@ def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatc
         "distribution.study",
         "distribution.institution",
         "distribution.investigator",
+        "distribution.consentscopecategory",
+        "specimens.specimentype",
     }
     linked = [e for e in history if e.action == "distribution.request_agreement_linked"]
     assert linked, "the timed dispatch's request links its agreement in the past"

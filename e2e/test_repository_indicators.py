@@ -38,12 +38,27 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
         })"""
     )
     assert len(overflow) == 2 and max(overflow) <= 0, overflow
+    # And with room to spare (the narrowest each table can be), so a platform whose fonts run
+    # a few pixels wider still fits.
+    spare = page.evaluate(
+        """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
+          const wrap = table.closest('.vr-table-wrap');
+          table.style.width = 'min-content';
+          const narrowest = table.getBoundingClientRect().width;
+          table.style.width = '';
+          return Math.floor(wrap.clientWidth - narrowest);
+        })"""
+    )
+    assert min(spare) >= 8, spare
     page.set_viewport_size({"width": 1366, "height": 900})
 
     count.focus()
     count.press("Enter")
     expect(page.get_by_role("heading", level=1, name="Requests", exact=True)).to_be_visible()
     assert "decided_from=" in page.url and "decided_to=" in page.url
+    # The current month's register stops when the figures were calculated, shown as a chip.
+    assert "decided_until=" in page.url
+    expect(page.get_by_role("list", name="Active filters")).to_contain_text("Decision up to")
     register = page.get_by_role("table", name="Requests")
     expect(register.locator("tbody tr")).to_have_count(shown)
     assert page.console_errors == []

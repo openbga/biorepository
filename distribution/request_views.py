@@ -12,6 +12,7 @@ decides consent, approves on a committee's behalf or classifies a shipment.
 """
 
 import uuid
+from datetime import datetime
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -21,6 +22,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import can_decide_requests, has_role, staff_role_required
@@ -228,6 +230,10 @@ def chips(request, form):
         field = form.fields[name]
         if value is True:
             display = "Yes"
+        elif isinstance(value, datetime):
+            display = timezone.localtime(value, timezone.get_default_timezone()).strftime(
+                "%Y-%m-%d %H:%M:%S %Z"
+            )
         elif hasattr(field, "queryset"):
             display = str(value)
         elif hasattr(field, "choices"):
@@ -257,6 +263,7 @@ def grid_response(request, key, template, *, export_kind, extra=None):
     )
     active = chips(request, form) if form.is_valid() else []
     cleaned = getattr(form, "cleaned_data", {})
+    carried = [name for name in spec.carried if form.data.get(name)]
     return render(
         request,
         template,
@@ -272,6 +279,21 @@ def grid_response(request, key, template, *, export_kind, extra=None):
             "more": [form[name] for name in spec.more if name in form.fields],
             "more_open": any(cleaned.get(name) for name in spec.more),
             "noun": spec.noun,
+            # The toolbar carries sort and rows per page by default; with a carried filter
+            # (request_lists.ListSpec.carried) it is given all three.
+            "carried": [
+                *(
+                    format_html('<input type="hidden" name="{}" value="{}">', name, value)
+                    for name, value in (
+                        ("sort", grid.sort),
+                        ("per_page", request.GET.get("per_page")),
+                    )
+                    if value
+                ),
+                *(form[name].as_hidden() for name in carried),
+            ]
+            if carried
+            else None,
             **export_action(
                 form,
                 page_obj,

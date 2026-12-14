@@ -497,8 +497,9 @@ count opens the matching register. The dashboard has no workflow actions.
   7. Recipient-reported exceptions: items on receipts recorded in the month and the share with a
      receipt exception (missing, damaged, arrived thawed, does not match, other).
 - **Drill-down.** Each month's count links to the list of the records behind it where the list
-  can filter by that date range (adds date-range filters to the lists that lack them); a median
-  or share is not a link.
+  can filter by that date range (adds date-range filters to the lists that lack them); the
+  current month's link also stops at the moment the figures were calculated, so the list holds
+  the records counted. A median or share is not a link.
 - **Presentation.** Tables first. A small server-drawn line per indicator is optional and, if
   present, is decorative beside its table, which stays the text alternative. No targets are
   shown: the repository sets its own.

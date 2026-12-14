@@ -64,7 +64,7 @@ def export_list(*, actor, kind, filters, sort=""):
         raise ValidationError("Unknown list.", code="invalid")
     spec = SPECS[EXPORT_KINDS[kind]]
     data = _data(filters)
-    allowed = {"q", *spec.inline, *spec.more, *PAGING}
+    allowed = {"q", *spec.inline, *spec.more, *spec.carried, *PAGING}
     unknown = {key for key in data if key not in allowed}
     if unknown:
         raise ValidationError("Unknown filter: " + ", ".join(sorted(unknown)), code="invalid")

@@ -65,6 +65,14 @@ def _get_or_create(actor, kind, model, code, **values):
     )
 
 
+def seed_specimen_types(*, actor):
+    """The demo specimen types, created when missing; by code."""
+    return {
+        code: _get_or_create(actor, "specimen_type", SpecimenType, code, name=name)
+        for code, name in TYPES
+    }
+
+
 def seed_catalogues(*, actor):
     units = {
         code: _get_or_create(
@@ -72,10 +80,7 @@ def seed_catalogues(*, actor):
         )
         for code, name, dim, frac in UNITS
     }
-    types = {
-        code: _get_or_create(actor, "specimen_type", SpecimenType, code, name=name)
-        for code, name in TYPES
-    }
+    types = seed_specimen_types(actor=actor)
     vial = _get_or_create(
         actor,
         "container_type",
