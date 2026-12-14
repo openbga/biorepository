@@ -351,3 +351,39 @@ def test_go_to_links_only_offer_pages_the_account_may_open(client, staff, monkey
     assert announcements in page(staff("wn-admin", "admin"))
     no_role = User.objects.create_user("wn-none-2", "wn-none-2@example.invalid", "test-pass-729!")
     assert not re.search(r">Go to (Imports|Specimens|Announcements)", page(no_role))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ["admin", "manager", "technician", "viewer"])
+def test_every_go_to_link_opens_for_the_account_it_is_shown_to(client, staff, role):
+    """The real entries: a link is offered only when its own page admits the role (a page can
+    be stricter than the menu item it marks, as Repository indicators is under Dashboard)."""
+    client.force_login(staff(f"wn-opens-{role}", role))
+    html = client.get(reverse("whats-new")).content.decode()
+    offered = {
+        entry_id: re.findall(r'<a class="vr-change-link" href="([^"]+)"', body)
+        for entry_id, body in re.findall(
+            r'<li class="vr-change" data-vr-entry="([^"]+)">(.*?)</li>', html, re.S
+        )
+    }
+    opens = {}  # each destination is requested once per role
+
+    def admitted(url):
+        if url not in opens:
+            opens[url] = client.get(url).status_code == 200
+        return opens[url]
+
+    real = changelog.entries()
+    assert set(offered) == {e.id for e in real}
+    assert any(offered.values())
+    for item in real:
+        destination = reverse(item.link) if item.link else None
+        expected = (
+            [destination]
+            if destination and destination != reverse("whats-new") and admitted(destination)
+            else []
+        )
+        # By entry: a link opens for the account and goes to the entry's own page, and every
+        # entry whose page the account can open offers it, except What's new itself (no menu
+        # item, so no link to the page being read).
+        assert offered[item.id] == expected, (role, item.id, offered[item.id], expected)

@@ -82,6 +82,10 @@
           "description": "Under More filters. Include requests with a decision recorded on or before this date in the repository time zone. Leave blank for no end date. If you enter both dates, the same decision must meet both bounds. The end date must be on or after the start date."
         },
         {
+          "label": "Decision up to",
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes requests with a decision recorded at or before that moment (shown with its time zone), so the list holds the requests the figure counted and not those decided later. The same decision must also meet the decision dates. Remove the chip to include later decisions; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a Remove decision up to link that drops only this limit and keeps the other filters."
+        },
+        {
           "label": "Specimen",
           "description": "Under More filters. A specimen ID such as VP-000123 (case and outer spaces are ignored); lists the requests that ever allocated that specimen, whatever the allocation's state. The specimen record links here with this filter set."
         },
@@ -170,7 +174,7 @@
         },
         {
           "label": "These filters cannot be applied",
-          "description": "A filter value is not valid; correct it. No rows are shown until every filter is valid."
+          "description": "A filter value is not valid; correct it. No rows are shown until every filter is valid. When only the Decision up to limit is invalid, remove it with the link above the list, or clear the filters."
         }
       ]
     }

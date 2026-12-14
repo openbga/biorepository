@@ -26,6 +26,16 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0004 to add incoming shipments, their append-only receipts and links to stored attachments. The database refuses deleting an incoming shipment and refuses changing or deleting a receipt or attachment link. The combined file limit is `MAX_REQUEST_BODY_BYTES` less 512 KiB.
 
+- **Added:** Review monthly request decision and approval-to-dispatch times (2026-12-13, Dashboard, [#139](https://github.com/openbga/biorepository/pull/139))
+
+  Managers and administrators can open Repository indicators from the manager dashboard. For each of
+  the last 12 complete months and the current month up to the time the figures were calculated, it
+  shows how long request decisions took from submission and how long shipments waited from the latest
+  approval of their request to dispatch, as the median and 90th percentile with the number of cases,
+  with totals for the last 12 complete months beside the 12 before them. Each month's count opens the
+  Requests or Shipments register for that month; the current month's count opens the records
+  recorded up to the time the figures were calculated.
+
 - **Added:** See decisions, deadlines and available storage on the manager dashboard (2026-12-10, Dashboard)
 
   Managers and administrators now start with decisions awaiting their review, how long they have waited, and follow-ups for requests, returns and withdrawals. Open a queue to review its records, or select a storage unit to find its free positions.

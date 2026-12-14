@@ -1,3 +1,4 @@
 {% load ui %}
 {% if form.q.errors or form.non_field_errors %}{% notice tone="danger" %}{{ form.q.errors|join:" " }} {{ form.non_field_errors|join:" " }}{% endnotice %}{% endif %}
+{% for item in invalid_carried %}{% notice tone="danger" %}{{ item.label }}: {{ item.errors|join:" " }} This limit came with the link that opened the list and has no field to correct. <a href="{{ item.remove_url }}">Remove {{ item.label|lower }}</a> to keep the other filters.{% endnotice %}{% endfor %}
 {% if limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ limit }}.</p>{% endif %}

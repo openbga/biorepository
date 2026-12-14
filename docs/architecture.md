@@ -88,6 +88,11 @@ Intentional divergences from Environmental LIMS (keep this list current):
   domain queues and storage census. Counts reuse the filters in the corresponding registers.
   Repository status and the manager dashboard share the deadline and capacity calculations.
   The capacity table and path bar use the same census snapshot on each visit.
+  Repository indicators (`core/indicators.py`) registers each indicator section with its app
+  and a loader in that app's `indicators` module, like the dashboards' queue sections; the
+  drill-down links name the registers' date filters in one place per app. Period bounds are
+  UTC instants; only link dates are read in `TIME_ZONE`. The current month's links add the
+  register's hidden "up to" instant filter (`request_lists.ListSpec.carried`).
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.
 - The shared remote select in `core/lookups.py` registers biorepository choices for coded
@@ -165,7 +170,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   browser therefore starts with nothing unread, per browser rather than per account);
   Environmental LIMS stores them in its per-user preference table and renders the count on the
   server. The page uses this product's card markup instead of the `{% panel %}` tag, and its
-  "Go to" links are not filtered by role (navigation visibility stays in the shell templates).
+  "Go to" links are offered only to accounts that may open the page: the destination's menu item
+  is visible to them and its own view admits their roles (`navigation.offered`, which reads the
+  roles `staff_role_required` records on the view or a dashboard route's page roles).
 
 ## Application boundaries and integrity
 
