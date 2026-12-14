@@ -10,8 +10,9 @@ from equipment.models import Excursion
 from storage.forms import apply_errors  # noqa: F401 -- shared view error adapter
 
 from . import deviation_services as services
+from . import location_check_services
 from . import services as audit_services
-from .models import Deviation, InventoryAudit
+from .models import Deviation, InventoryAudit, LocationCheck
 
 NOT_IDENTIFYING = "Do not enter donor or participant names or other identifying details."
 
@@ -24,6 +25,12 @@ def narrative(label, *, required=False, help_text=""):
         widget=forms.Textarea(attrs={"rows": 4}),
         help_text=f"{help_text} {NOT_IDENTIFYING}".strip(),
     )
+
+
+class LocationCheckChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        drawn = timezone.localtime(obj.created_at).strftime("%Y-%m-%d")
+        return f"{obj.number} · drawn {drawn} · {obj.status.capitalize()}"
 
 
 def reason_field():
@@ -53,13 +60,16 @@ class DeviationForm(GroupedForm):
     inventory_audit = forms.ModelChoiceField(
         queryset=InventoryAudit.objects.none(), required=False, label="Inventory audit"
     )
+    location_check = LocationCheckChoiceField(
+        queryset=LocationCheck.objects.none(), required=False, label="Location check"
+    )
     reason = reason_field()
     groups = (
         ("Report", ["title", "occurred_at", "description", "immediate_action"]),
         ("Investigation and follow-up", ["investigation", "corrective_action", "effectiveness"]),
         (
             "Related evidence",
-            ["excursion", "inventory_audit"],
+            ["excursion", "inventory_audit", "location_check"],
             "Optional links provide context; they do not change those records or place holds.",
         ),
         ("History", ["reason"]),
@@ -75,6 +85,7 @@ class DeviationForm(GroupedForm):
                 occurred_at=timezone.localtime(deviation.occurred_at),
                 excursion=deviation.excursion_id,
                 inventory_audit=deviation.inventory_audit_id,
+                location_check=deviation.location_check_id,
             )
         else:
             initial.setdefault("occurred_at", timezone.localtime().replace(microsecond=0))
@@ -85,6 +96,9 @@ class DeviationForm(GroupedForm):
             "-opened_at", "-pk"
         )
         self.fields["inventory_audit"].queryset = audit_services.audits(actor=actor)
+        self.fields["location_check"].queryset = location_check_services.location_checks(
+            actor=actor
+        )
 
     def report_values(self):
         values = {
@@ -92,7 +106,7 @@ class DeviationForm(GroupedForm):
             for field in services.EDIT_FIELDS
             if not field.endswith("_id")
         }
-        for field in ("excursion", "inventory_audit"):
+        for field in ("excursion", "inventory_audit", "location_check"):
             source = self.cleaned_data[field]
             values[f"{field}_id"] = source.pk if source else None
         return values

@@ -143,7 +143,8 @@ def _references(event):
         used = [obj.storage_unit] if obj.storage_unit_id else []
         return found + [(str(r), _created(r)) for r in used]
     if isinstance(obj, Deviation):
-        used = [r for r in (obj.excursion, obj.inventory_audit) if r is not None]
+        links = (obj.excursion, obj.inventory_audit, obj.location_check)
+        used = [r for r in links if r is not None]
         return found + [(str(r), _created(r)) for r in used]
     raise AssertionError(f"Backdated {event.action} on {event.object_type}: say what it uses.")
 
@@ -154,7 +155,8 @@ def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatc
     joined and after the audited creation of every record it refers to: institution,
     investigator, studies, consent scope categories, specimen types and agreement, and the
     agreement's execution when it links one; an excursion's equipment and storage unit; a
-    deviation's linked excursion or audit. The minimal seed's own history is left as it was."""
+    deviation's linked excursion, audit or location check. The minimal seed's own history is
+    left as it was."""
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-1")
     if upgrade:
         call_command("seed_demo", stdout=None)

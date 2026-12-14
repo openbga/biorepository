@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load ui %}
+{% comment %}
+Entry grid: record what was found for every sampled specimen of a location check, then complete
+it (docs/ui-standards.md section 7, rule 7). Below md (.vr-entry-stack in app.css) each row
+stacks: the specimen ID with its expected location, then the three controls with their labels
+shown; from md it is a table with the labels visually hidden.
+Context (quality.location_check_views.location_check_complete): page_title, form
+(LocationCheckCompleteForm: result_<n>, observed_<n>, explanation_<n> per sampled specimen in
+location order, and reason), check, blocked (why completion is not available now), affected
+(accessions whose expected location changed since the draw), cancel_check_url (shown with
+affected), back_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form class="vr-form-wide" cancel_url=back_url submit_label="Complete check" no_submit=blocked no_required_note=blocked note="Record every sampled specimen. Nothing is filled in from the expected locations." %}
+  {% if not blocked %}<button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Complete check</button>{% endif %}
+  {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% if affected %}<ul class="mb-0 ps-3" aria-label="Affected specimens">{% for accession in affected %}<li class="vr-id">{{ accession }}</li>{% endfor %}</ul>{% endif %}{% endnotice %}{% endif %}
+  {% if cancel_check_url %}<p><a class="btn btn-outline-danger" href="{{ cancel_check_url }}">Cancel check</a></p>{% endif %}
+  <p class="vr-form-note">Results are saved together only when you complete the check. Leaving this form does not save a draft. Completing changes no location or stock; correct a location through the specimen's ordinary custody actions.</p>
+  <fieldset class="vr-form-section"><legend>Sampled specimens</legend>
+    <p class="vr-form-note">Found at another position needs where it was found. Every discrepancy (found elsewhere, not found, label unreadable or not matching) needs an explanation.</p>
+    <div class="vr-table-wrap"><table class="table vr-table vr-entry-stack" id="location-check-results">
+      <thead><tr>
+        <th scope="col" class="text-end d-none d-md-table-cell">#</th>
+        <th scope="col">Specimen</th>
+        <th scope="col" class="d-none d-md-table-cell">Expected location</th>
+        <th scope="col">What was found *</th>
+        <th scope="col">Where it was found</th>
+        <th scope="col">Explanation</th>
+      </tr></thead>
+      <tbody>{% for line, row, result, observed, explanation in form.specimen_rows %}
+        <tr{% if result.errors or observed.errors or explanation.errors %} class="table-danger"{% endif %}>
+          <td class="text-end vr-id d-none d-md-table-cell">{{ line }}</td>
+          <th scope="row"><span class="vr-id">{{ row.accession }}</span><div class="d-md-none vr-muted vr-id">{{ row.location.display }}</div></th>
+          <td class="vr-id d-none d-md-table-cell">{{ row.location.display }}</td>
+          <td class="vr-wrap">{% with field=result %}<label class="form-label vr-stack-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}</td>
+          <td class="vr-wrap">{% with field=observed %}<label class="form-label vr-stack-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}</td>
+          <td class="vr-wrap">{% with field=explanation %}<label class="form-label vr-stack-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </fieldset>
+  <fieldset class="vr-form-section"><legend>Completion</legend>{% field field=form.reason %}</fieldset>
+{% endform_page %}
+{% endblock %}

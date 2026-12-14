@@ -22,7 +22,14 @@ NARRATIVES = (
     "corrective_action",
     "effectiveness",
 )
-EDIT_FIELDS = ("title", "occurred_at", *NARRATIVES, "excursion_id", "inventory_audit_id")
+EDIT_FIELDS = (
+    "title",
+    "occurred_at",
+    *NARRATIVES,
+    "excursion_id",
+    "inventory_audit_id",
+    "location_check_id",
+)
 SNAPSHOT_FIELDS = (
     *EDIT_FIELDS,
     "created_at",
@@ -46,6 +53,7 @@ def deviations(*, actor):
         "excursion",
         "excursion__equipment",
         "inventory_audit",
+        "location_check",
     )
 
 

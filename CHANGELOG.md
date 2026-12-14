@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > Migration `specimens.0005_pull_list_output` adds the "Pull list printed" kind to the output record choices; it changes no table or data. Each pull list PDF download is recorded as an output record and an audit event (`specimens.pull_list_printed`).
 
+- **Added:** Record and complete random location checks (2026-12-14, Location checks, [#148](https://github.com/openbga/biorepository/pull/148))
+
+  Complete check on an open location check records, for every sampled specimen, whether it was found at its position with a matching label, found at another position (and where), not found, or had a label unreadable or not matching, with an explanation for every discrepancy. If a sampled specimen, its box or a rack or shelf above it has moved since the draw, the form names the specimens so you can cancel the check and start a new one. Completing changes no location or stock; the record and the register show the results and the number of discrepancies, and a deviation can now link to a location check, which lists its deviations.
+
+  Technical notes:
+
+  > Migration `quality.0005_deviation_location_check` adds a nullable `location_check` foreign key to `quality_deviation`. Completion results are stored in the existing `quality_locationcheckfinalization` row. The full demonstration seed adds a completed check with a linked deviation.
+
 - **Added:** Store several specimens in a box with one save (2026-12-14, Specimens, [#143](https://github.com/openbga/biorepository/pull/143))
 
   Tick up to 200 specimens without a position on the Specimens register, or open the waiting specimens of a committed import or a split, and choose Store specimens in a box. The form proposes the box's free positions in its fill order, you can change any of them, and every specimen gets its own placement in its history. If anything stops the batch, nothing is stored and the form names each specimen that stopped it.

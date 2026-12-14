@@ -12,7 +12,7 @@
       "title": "Report a deviation",
       "steps": [
         "Type the [[Title]], [[Occurred at]] and [[Description]], and any [[Immediate action]].",
-        "Link an [[Excursion]] or inventory audit if one applies, give the [[Reason]] and select [[Create deviation]]."
+        "Link an [[Excursion]], [[Inventory audit]] or [[Location check]] if one applies, give the [[Reason]] and select [[Create deviation]]."
       ]
     },
     {
@@ -69,8 +69,8 @@
           "description": "Up to 4,000 characters. Optional while open, required before submission. Record evidence or explain why unknown or not applicable."
         },
         {
-          "label": "Excursion and Inventory audit",
-          "description": "Optional links to existing evidence, in any status. Both can be linked or left blank. Open reports may correct or clear links with a reason; previous link identities remain in history. Linking never changes the related record."
+          "label": "Excursion, Inventory audit and Location check",
+          "description": "Optional links to existing evidence, in any status. Any of them can be linked or left blank. Location check lists checks as their LCK number, the date drawn and the status. New deviation on a location check's record opens this form with that check already chosen. Open reports may correct or clear links with a reason; previous link identities remain in history. Linking never changes the related record."
         },
         {
           "label": "Reason",
@@ -104,6 +104,7 @@
     "quality/tests/test_deviations.py",
     "templates/quality/deviation_detail.html",
     "templates/quality/deviation_list.html",
-    "templates/quality/form.html"
+    "templates/quality/form.html",
+    "quality/location_check_services.py"
   ]
 }

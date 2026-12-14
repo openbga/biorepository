@@ -1,5 +1,6 @@
-"""Synthetic quality records for `seed_demo --full`: inventory audits, an open location check,
-deviations and training.
+"""Synthetic quality records for `seed_demo --full`: inventory audits, location checks (one
+completed with a specimen not found and a deviation linked to it, one open), deviations and
+training.
 
 Everything is made through the quality services, so every record carries its audit events and the
 same checks as work done in the application. Content is obviously synthetic. Idempotent: the
@@ -11,13 +12,14 @@ at seed time: an audit freezes a box's contents, and the demonstration's boxes a
 recorded at seed time too.
 """
 
+from collections import Counter
 from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
 from core.demo_clock import recorded_at
-from storage.models import Box
+from storage.models import Box, StorageUnit
 
 from . import deviation_services, location_check_services, services, training_services
 from .models import Deviation
@@ -297,10 +299,65 @@ def _training(*, manager, technician, admin):
     )
 
 
-def _location_check(*, manager):
-    """One open check of up to ten specimens from all storage, drawn as the application draws
-    (SystemRandom), so the recorded method is true. Which specimens it samples differs between
-    seeds; tests that need a fixed draw pass their own generator to the service."""
+def _two_units():
+    """The two active storage units with the most stored specimens, for a combined pool."""
+    counts = Counter(
+        location_check_services.stored_pool([], None).values_list(
+            "occupancy__position__box__node__unit_id", flat=True
+        )
+    )
+    units = {unit.pk for unit in StorageUnit.objects.filter(is_active=True)}
+    return [pk for pk, _ in counts.most_common() if pk in units][:2]
+
+
+def _location_checks(*, manager, technician):
+    """A completed check of ten specimens from two units, with one specimen not found and
+    explained and a deviation linked to it, then one open check of up to ten from all storage.
+
+    Drawn as the application draws (SystemRandom), so the recorded method is true. Which
+    specimens are sampled differs between seeds; tests that need a fixed draw pass their own
+    generator to the service."""
+    units = _two_units()
+    pool = location_check_services.stored_pool(units, None).count() if len(units) == 2 else 0
+    if pool >= 10:
+        check = location_check_services.create_location_check(
+            actor=manager,
+            requested=10,
+            unit_ids=units,
+            reason="Quarterly random location check of two units (synthetic demonstration)",
+        )
+        missing = check.specimens[-1]
+        results = {
+            row["specimen_id"]: {"result": "found", "observed_location": "", "explanation": ""}
+            for row in check.specimens
+        }
+        results[missing["specimen_id"]] = {
+            "result": "not_found",
+            "observed_location": "",
+            "explanation": (
+                "Not at its position; the box and the neighbouring boxes were searched (synthetic)."
+            ),
+        }
+        location_check_services.complete_location_check(
+            actor=technician,
+            check_id=check.pk,
+            results=results,
+            reason="All ten specimens checked at the freezers (synthetic)",
+        )
+        deviation_services.create_deviation(
+            actor=manager,
+            values={
+                "title": "Synthetic specimen not found at location check (demonstration)",
+                "occurred_at": timezone.now(),
+                "description": (
+                    f"Location check {check.number} did not find {missing['accession']} at its "
+                    "recorded position (synthetic)."
+                ),
+                "immediate_action": "Searched the unit; custody records reviewed (synthetic).",
+                "location_check_id": check.pk,
+            },
+            reason="Raised from the location check (synthetic)",
+        )
     pool = location_check_services.stored_pool([], None).count()
     if not pool:
         return None
@@ -317,7 +374,7 @@ def seed_full_quality(*, manager, technician, admin):
         return False
     with transaction.atomic():
         audits = _audits(manager=manager, technician=technician)
-        _location_check(manager=manager)
+        _location_checks(manager=manager, technician=technician)
         _deviations(manager=manager, technician=technician, audits=audits)
         _training(manager=manager, technician=technician, admin=admin)
     return True

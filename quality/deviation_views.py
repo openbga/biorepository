@@ -127,6 +127,8 @@ def deviation_detail(request, pk):
             return f"EX-{value:06d}"
         if field == "inventory_audit_id":
             return f"AUD-{value:06d}"
+        if field == "location_check_id":
+            return f"LCK-{value:06d}"
         if field == "status":
             return dict(Deviation.Status.choices).get(value, value)
         if field.endswith("_at"):
@@ -201,7 +203,13 @@ def _form_page(request, *, form, title, label, deviation=None, blocked="", notes
 @staff_role_required(*services.OPERATE_ROLES)
 @require_http_methods(["GET", "POST"])
 def deviation_create(request):
-    form = DeviationForm(request.POST if request.method == "POST" else None, actor=request.user)
+    initial = {}
+    # New deviation on a location check's record opens with that check linked.
+    if request.method == "GET" and (linked := request.GET.get("location_check", "")).isdecimal():
+        initial["location_check"] = int(linked[:15])
+    form = DeviationForm(
+        request.POST if request.method == "POST" else None, actor=request.user, initial=initial
+    )
     if request.method == "POST" and form.is_valid():
         try:
             deviation = services.create_deviation(

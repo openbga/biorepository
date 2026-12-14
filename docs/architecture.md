@@ -214,12 +214,18 @@ A location check is drawn under the storage gate: the pool (specimens holding a 
 open check-out, not disposed of or distributed, in the chosen units and registration window) is
 read, sampled with `random.SystemRandom` over its sorted ids, and each sampled specimen's path and
 occupancy, position and box revisions are frozen in one append-only row with the scope, pool size,
-pool digest and method. Tests inject a seeded generator; pages never do. Cancelling takes the gate
-and then the check row, the order completion must also use.
+pool digest and method. Tests inject a seeded generator; pages never do. Cancelling and completing
+take the gate and then the check row. Completion rechecks each sampled specimen under the gate: its
+storage key's position, its current path by identity, code and slot, and any movement of it
+recorded (server time, since a move's occurrence time can be backdated) at or after the draw. Any
+of these refuses completion and names the specimens. The storage key's revision is not compared,
+because holds, disposal requests, custody transfers and record corrections raise it without
+moving the specimen; every location change writes a move record. The results go into the check's
+one append-only finalization row with their counts, in the transaction of the audit event.
 Deviation transitions lock their own record and check its revision; they change no storage or
 specimen state and need no storage gate. The report is undeletable, and every change adds a
 protected event and field-level audit entry in the same transaction. Optional links to equipment
-excursions and inventory audits provide context without changing their workflows.
+excursions, inventory audits and location checks provide context without changing their workflows.
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

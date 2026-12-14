@@ -5,7 +5,7 @@ from django.db.models import Q
 from core.grids import GridRequest
 
 from .location_check_forms import LocationCheckFilterForm
-from .location_check_services import location_checks
+from .location_check_services import discrepancy_count, location_checks
 
 COLUMNS = {
     "number": "pk",
@@ -31,6 +31,7 @@ def check_selection(*, actor, params):
             "created_by__last_name",
             "created_by__username",
             "finalization__outcome",
+            "finalization__counts",
         )
     )
     grid = GridRequest.parse(params, COLUMNS, "-created")
@@ -59,6 +60,12 @@ def check_selection(*, actor, params):
 
 def applied_filters(grid, form):
     return {key: value for key, value in {"q": grid.query, **form.cleaned_data}.items() if value}
+
+
+def discrepancies_display(check):
+    """The number of discrepancies of a completed check; blank while open or once cancelled."""
+    final = getattr(check, "finalization", None) if check.status == "completed" else None
+    return discrepancy_count(final.counts) if final is not None else ""
 
 
 def scope_units_display(check):

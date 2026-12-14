@@ -4,8 +4,8 @@
     "quality:location-check-list"
   ],
   "title": "Location checks",
-  "purpose": "Find random location checks and see what each one drew.",
-  "summary": "Random location checks: a sample of stored specimens drawn across storage, with each one's expected location frozen to compare with what is found.",
+  "purpose": "Find random location checks and see what each one drew and found.",
+  "summary": "Random location checks: a sample of stored specimens drawn across storage, with each one's expected location frozen, and what staff found once completed.",
   "tasks": [
     {
       "title": "Start a location check",
@@ -31,6 +31,7 @@
   "good_to_know": [
     "The system chooses the specimens at random. Nobody can choose, swap or edit them.",
     "Expected locations are frozen at the draw. Later movements do not change them.",
+    "Discrepancies counts the specimens of a completed check not found at their position with a matching label.",
     "A cancelled check keeps its draw.",
     "Checks record evidence only. They never change specimens or storage."
   ],
@@ -38,9 +39,9 @@
     {
       "title": "Access and actions",
       "paragraphs": [
-        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "Administrators, repository managers and technicians draw, complete and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
         "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
-        "New location check opens the draw form. Select a check number to open its record, sampled specimens and history. Viewers see no New location check button."
+        "New location check opens the draw form. Select a check number to open its record, sampled specimens, results, linked deviations and history. Viewers see no New location check button."
       ]
     },
     {
@@ -52,7 +53,7 @@
         },
         {
           "label": "Status",
-          "description": "All statuses is the default. Open means the check has no final result; Cancelled means it was ended with a reason and keeps its draw. Invalid status values display filter errors and no results."
+          "description": "All statuses is the default. Open means the check has no final result; Completed means its results were recorded; Cancelled means it was ended with a reason and keeps its draw. Invalid status values display filter errors and no results."
         },
         {
           "label": "Apply and Clear all",
@@ -62,7 +63,8 @@
           "label": "Sorting and pages",
           "description": "Newest checks first by default. Check, Specimens, Pool and Created headings sort in either direction. Shared pagination offers 25, 50 or 100 rows per page. An invalid page size is rejected; an unknown sort uses the default."
         }
-      ]
+      ],
+      "paragraphs": []
     },
     {
       "title": "Columns",
@@ -73,7 +75,7 @@
         },
         {
           "label": "Status",
-          "description": "Open or Cancelled, from the check's immutable final result."
+          "description": "Open, Completed or Cancelled, from the check's immutable final result."
         },
         {
           "label": "Specimens",
@@ -82,6 +84,10 @@
         {
           "label": "Pool",
           "description": "How many specimens were stored in the scope when the check was drawn, the number the sample was drawn from."
+        },
+        {
+          "label": "Discrepancies",
+          "description": "For a completed check, how many sampled specimens were found at another position, not found, or had a label unreadable or not matching. Blank while open and for a cancelled check."
         },
         {
           "label": "Storage units",
@@ -103,12 +109,13 @@
           "label": "Columns",
           "description": "Choose which table columns to show. Check remains available."
         }
-      ]
+      ],
+      "paragraphs": []
     },
     {
       "title": "Export CSV",
       "paragraphs": [
-        "All four staff roles can download the register. Apply a search or status filter, choose the sort order, then select Export CSV. The download includes all nine columns across every matching page, even if some columns are hidden on screen. It has one row per check; open a check for its sampled specimens.",
+        "All four staff roles can download the register. Apply a search or status filter, choose the sort order, then select Export CSV. The download includes all ten columns across every matching page, even if some columns are hidden on screen. It has one row per check; open a check for its sampled specimens.",
         "The UTF-8 file includes the full reason and the creation time with its local UTC offset. Text starting with a spreadsheet formula character is prefixed with an apostrophe. If more than 10,000 rows match, the register reopens with your selection; narrow it and try again. An empty selection downloads just the headings. Each download records your account, the applied search and status, the sort order and the number of exported rows in the audit trail."
       ]
     },
