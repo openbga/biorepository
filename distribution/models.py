@@ -1341,3 +1341,7 @@ class OutputRecord(models.Model):
 
     class Meta:
         ordering = ["-recorded_at", "id"]
+
+
+# Register models defined separately from the outgoing shipment workflow.
+from . import incoming_models  # noqa: E402, F401

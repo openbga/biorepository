@@ -1,0 +1,72 @@
+{
+  "id": "distribution-incoming-shipment-list",
+  "routes": ["distribution:incoming-shipment-list"],
+  "title": "Incoming shipments",
+  "purpose": "Find and export records of deliveries received from sending institutions.",
+  "summary": "Find deliveries received from collection sites and other repositories. Open a receipt to see what arrived and download its supporting files.",
+  "tasks": [
+    {
+      "title": "Find a delivery",
+      "steps": [
+        "Choose a [[Sending institution]] or [[Status]]. For a date range, open [[More filters]] and enter [[Received from]] or [[Received to]].",
+        "Select [[Apply]], then select the shipment number to open its receipt."
+      ]
+    },
+    {
+      "title": "Export the register",
+      "steps": [
+        "Apply any filters you want, then select [[Export CSV]]."
+      ]
+    },
+    {
+      "title": "Record a delivery",
+      "steps": [
+        "If your role can record deliveries, select [[New incoming shipment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Date filters include both selected dates in the repository's time zone.",
+    "[[Export CSV]] includes all matching rows in the current sort order, across all pages.",
+    "Viewers can open receipts and export the register. Admins, managers and technicians can also record deliveries."
+  ],
+  "sections": [
+    {
+      "title": "Filters and sorting",
+      "items": [
+        {"label": "Status", "description": "Choose Open to show receipts recorded for incoming shipments. Any status includes all receipts."},
+        {"label": "Sending institution", "description": "Filter by an Institutions catalogue entry. Inactive institutions remain available for finding past receipts."},
+        {"label": "Received from and Received to", "description": "Enter either or both dates under More filters. The range includes the first and last days, based on arrival time in the repository's time zone. The end must be on or after the start."},
+        {"label": "Apply and Clear all", "description": "Apply runs the filters. Remove a single filter with its chip or clear the whole selection. An invalid filter highlights the field and suppresses results and export."},
+        {"label": "Column headings, Columns and pagination", "description": "Select a heading to sort across the whole register. Recent arrivals appear first by default. Columns changes what you see on screen. Use the pager or set 25, 50 or 100 rows per page."}
+      ]
+    },
+    {
+      "title": "Register columns",
+      "items": [
+        {"label": "Incoming shipment", "description": "The repository's shipment number. Select it to open the receipt."},
+        {"label": "Status", "description": "The shipment starts Open when staff record its receipt."},
+        {"label": "Sending institution and Sender's reference", "description": "The sender's Institutions catalogue entry and its own reference for the delivery."},
+        {"label": "Received at", "description": "The arrival time in the repository's time zone, including its UTC offset and any fractional seconds."},
+        {"label": "Tracking number", "description": "The courier's tracking reference, when recorded."},
+        {"label": "Packages expected and Packages received", "description": "The number of packages on the sender's manifest and the number that arrived, as recorded by staff."},
+        {"label": "Specimens expected and Specimens received", "description": "The number of specimens on the sender's manifest and the number received, as recorded by staff."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "New incoming shipment", "description": "Admins, managers and technicians can open the receipt form. The button is hidden from viewers, who also cannot open or submit the form."},
+        {"label": "Export CSV", "description": "Download all ten register columns for the current selection and sort. A download is recorded in the audit trail. If more than 10,000 rows match, narrow the filters to export."}
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_forms.py",
+    "distribution/incoming_register.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/incoming/list.html",
+    "distribution/tests/test_incoming_shipments.py",
+    "core/grids.py"
+  ]
+}

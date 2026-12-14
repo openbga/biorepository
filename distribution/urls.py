@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import governance_views as governance
+from . import incoming_views as incoming
 from . import request_views as requests
 from . import views
 
@@ -45,6 +46,16 @@ urlpatterns = [
     path("returns/", requests.return_list, name="return-list"),
     path("shipment-items/<uuid:pk>/return/", requests.return_record, name="return-record"),
     path("returns/<uuid:pk>/review/", requests.return_review, name="return-review"),
+    # Incoming shipments
+    path("incoming-shipments/", incoming.register, name="incoming-shipment-list"),
+    path("incoming-shipments/new/", incoming.create, name="incoming-shipment-create"),
+    path("incoming-shipments/export/", incoming.export, name="incoming-shipment-export"),
+    path("incoming-shipments/<int:pk>/", incoming.detail, name="incoming-shipment-detail"),
+    path(
+        "incoming-shipments/<int:pk>/attachments/<int:link>/",
+        incoming.attachment,
+        name="incoming-shipment-attachment",
+    ),
     # Studies, consent, withdrawals (governance_views)
     path("studies/", governance.study_list, name="study-list"),
     path("studies/new/", governance.study_edit, name="study-create"),

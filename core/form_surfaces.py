@@ -125,6 +125,7 @@ FORM_SURFACES = {
     "distribution:shipment-unpack": "lg",
     "distribution:shipment-notify": "lg",
     "distribution:shipment-dispatch": "lg",
+    "distribution:incoming-shipment-create": "lg",
     "distribution:shipment-receipt": "lg",
     "distribution:receipt-correct": "lg",
     "distribution:shipment-cancel": "lg",
