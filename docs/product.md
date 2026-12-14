@@ -338,12 +338,18 @@ rule" means no source read states it; it is a design choice.
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators is next. |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Next, after 6.4 |
-| Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions | Later, each when a repository needs it |
+| Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 Technicians, managers and viewers each have a dashboard. Monthly indicators for managers are
-next, followed by milestone 8 for work at intake and the bench. Later and exploring items need
-a demonstrated repository need or the dependencies described below.
+next, followed by milestone 8 for work at intake and the bench. Other later items and the
+exploring items need a demonstrated repository need or the dependencies described below.
+
+The application is in English today. Multiple languages are planned without a date: the
+interface, labels and reports, and notifications in the ten most widely spoken languages by
+total speakers in the [Ethnologue 200, 2026 edition](https://www.ethnologue.com/insights/ethnologue200/)
+(English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali, Portuguese,
+Indonesian and Urdu), with right-to-left layout for Arabic and Urdu.
 
 The public [roadmap](../website/about/roadmap/index.html) carries the same order without dates.
 Change it in the same increment when an area ships or the order changes.
@@ -771,6 +777,7 @@ for its intended use.
 | 2026-11-15 | Deviation defaults: open, awaiting review and closed states; investigation/action/effectiveness narratives before submission; review by a manager other than the creator and latest submitter; retained history on return and reopening | Working default |
 | 2026-11-15 | Training defaults: manager-managed assignments and evidence, optional competency assessment and dates, staff read access, retained corrections/cancellation; no automatic qualification or access gates | Working default |
 | 2026-11-17 | Withdrawal escalation: retain an active no-use withdrawal and its holds while appending a destruction instruction; ordinary disposal approval remains separate; reinstatement excludes both instruction recorders | Working default |
+| 2026-12-13 | The product is for laboratories anywhere and its presentation names no country market; multiple languages join the roadmap as planned work | Confirmed |
 
 ## Evidence and limits
 
