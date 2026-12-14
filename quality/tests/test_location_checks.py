@@ -13,6 +13,7 @@ import pytest
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, close_old_connections, connection, transaction
+from django.test import override_settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
@@ -135,8 +136,12 @@ def test_draw_uses_only_specimens_currently_stored_in_scope(people, world, secon
     assert [u["code"] for u in both.scope["units"]] == ["MF-02", "VP-01"]
 
 
+@override_settings(TIME_ZONE="America/New_York")
 def test_registration_date_starts_at_repository_local_midnight_inclusive(people, world):
-    """registered_from covers the whole local day: from 00:00 in the repository time zone."""
+    """registered_from covers the whole local day: from 00:00 in the repository time zone.
+
+    The zone is pinned: the UTC-midnight row is out of scope only where local midnight comes later.
+    """
     tech = people["technician"]
     day = date(2026, 1, 15)
     midnight = datetime(2026, 1, 15, tzinfo=ZoneInfo(settings.TIME_ZONE))
