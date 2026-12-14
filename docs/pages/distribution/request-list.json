@@ -58,7 +58,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by and Created."
+        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by, Decided and Created. Requests with no Needed by date or no decision come last whichever way you sort."
       ],
       "items": [
         {
@@ -75,11 +75,11 @@
         },
         {
           "label": "Decision from",
-          "description": "Under More filters. Include requests with a decision recorded on or after this date in the repository time zone. Leave blank for no start date."
+          "description": "Under More filters. Include requests with a decision recorded on or after this date in the repository time zone. Leave blank for no start date. A date in a link or address must be YYYY-MM-DD; any other form shows an error. In the field you can also type 2026/2/1, 20260201 or a month-first date such as 02/01/2026: the field rewrites it as YYYY-MM-DD when you leave it, so check the date it shows before you apply."
         },
         {
           "label": "Decision to",
-          "description": "Under More filters. Include requests with a decision recorded on or before this date in the repository time zone. Leave blank for no end date. If you enter both dates, the same decision must meet both bounds. The end date must be on or after the start date."
+          "description": "Under More filters. Include requests with a decision recorded on or before this date in the repository time zone. Leave blank for no end date. A request with no recorded decision (a draft, one awaiting its first decision or one cancelled before a decision) never matches either date. If you enter both dates, the same decision must meet both bounds. The end date must be on or after the start date."
         },
         {
           "label": "Decision up to",
@@ -143,6 +143,10 @@
           "description": "The date the requester gave, if any."
         },
         {
+          "label": "Decided",
+          "description": "When the latest decision was recorded, of any outcome including a return for changes. With decision filters set, the latest decision that meets them, so you can see why the row matched; the request's Submissions and decisions table lists every decision. A dash means no decision is recorded."
+        },
+        {
           "label": "Created",
           "description": "When the request was recorded."
         }
@@ -157,7 +161,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. The file uses the current search and filters. Creation times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
+          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. The file uses the current search and filters. Creation and decision times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         }
       ]
     },
