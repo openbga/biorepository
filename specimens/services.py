@@ -996,25 +996,27 @@ def _uuid(value):
         return None
 
 
-@storage.operation()
-def store_specimens(*, actor, box_id, rows, occurred_at, reason):
-    """Store up to MAX_BATCH unplaced specimens in one box with one time, actor and reason.
+def _into_box(*, actor, box_id, rows, occurred_at, reason, verb, act):
+    """Run one single action per row into one box, whole or not at all (8.1 batches).
 
-    Each row is an ordinary placement through `place_specimen`, so every specimen passes the
-    single placement's checks under the storage lock and gets its own move, custody and audit
-    events. The batch commits whole or not at all: every failing row is collected first, then
-    one ValidationError is raised whose keys are the specimen ids (`"<id>"` for the row,
-    `"<id>:position"` for its position) and whose messages name the specimen. Batch-level errors
-    use the fields "specimens", "box", "occurred_at" and "reason".
+    `rows` have `specimen_id` and `position_id`; `act(pk, row, position_id)` records the single
+    action for one row (a nested operation, so a savepoint). The gate is taken before any row,
+    batch-level checks come first (role, reason, 1..MAX_BATCH rows, time, an active box, no
+    repeated specimen, every position in the box, no position claimed twice), then every row is
+    attempted so that one ValidationError can name every specimen that stopped the batch. Its
+    keys are the specimen ids (`"<id>"` for the row, `"<id>:position"` for its position) and its
+    messages name the specimen. Batch-level errors use the fields "specimens", "box",
+    "occurred_at" and "reason". `verb` completes "Select at least one specimen to …".
     """
     require_role(actor, *OPERATE_ROLES)
     reason = need_reason(reason)
     rows = tuple(rows)
     if not rows:
-        raise _error("Select at least one specimen to store.", "required", "specimens")
+        raise _error(f"Select at least one specimen to {verb}.", "required", "specimens")
     if len(rows) > MAX_BATCH:
         raise _error(
-            f"Store at most {MAX_BATCH} specimens at a time; {len(rows)} were selected.",
+            f"{verb.capitalize()} at most {MAX_BATCH} specimens at a time; {len(rows)} were "
+            "selected.",
             "invalid",
             "specimens",
         )
@@ -1053,7 +1055,7 @@ def store_specimens(*, actor, box_id, rows, occurred_at, reason):
         elif position.box_id != box.pk:
             fail(
                 pk,
-                f"The position is not in box {box.code}. A batch stores into one box.",
+                f"The position is not in box {box.code}. A batch goes into one box.",
                 "invalid",
                 on_position=True,
             )
@@ -1071,24 +1073,14 @@ def store_specimens(*, actor, box_id, rows, occurred_at, reason):
                     on_position=True,
                 )
 
-    stored = []
+    done = []
     for pk, row in zip(specimen_ids, rows, strict=True):
         if any(key.split(":")[0] == str(pk) for key in errors):
             continue
         try:
             # A nested operation is a savepoint: a refused row leaves nothing behind, and the
             # remaining rows are still checked so the form can name every specimen at once.
-            stored.append(
-                place_specimen(
-                    actor=actor,
-                    specimen_id=pk,
-                    expected_revision=row.expected_revision,
-                    expected_occupancy_revision=row.expected_occupancy_revision,
-                    position_id=_uuid(row.position_id),
-                    occurred_at=occurred_at,
-                    reason=reason,
-                )
-            )
+            done.append(act(pk, row, _uuid(row.position_id)))
         except ValidationError as exc:
             fields = getattr(exc, "error_dict", {})
             for name, items in fields.items() or [(None, exc.error_list)]:
@@ -1096,7 +1088,63 @@ def store_specimens(*, actor, box_id, rows, occurred_at, reason):
                     fail(pk, " ".join(item.messages), item.code, on_position=name == "position_id")
     if errors:
         raise ValidationError(errors)
-    return stored
+    return done
+
+
+@storage.operation()
+def store_specimens(*, actor, box_id, rows, occurred_at, reason):
+    """Store up to MAX_BATCH unplaced specimens in one box with one time, actor and reason.
+
+    Each row (StoreRow) is an ordinary placement through `place_specimen`, so every specimen
+    passes the single placement's checks under the storage lock and gets its own move, custody
+    and audit events. Whole or not at all, every failing specimen named: see `_into_box`.
+    """
+    return _into_box(
+        actor=actor,
+        box_id=box_id,
+        rows=rows,
+        occurred_at=occurred_at,
+        reason=reason,
+        verb="store",
+        act=lambda pk, row, position_id: place_specimen(
+            actor=actor,
+            specimen_id=pk,
+            expected_revision=row.expected_revision,
+            expected_occupancy_revision=row.expected_occupancy_revision,
+            position_id=position_id,
+            occurred_at=occurred_at,
+            reason=reason,
+        ),
+    )
+
+
+@storage.operation()
+def relocate_specimens(*, actor, box_id, rows, occurred_at, reason):
+    """Move up to MAX_BATCH stored specimens into free positions of one box (consolidation).
+
+    Each row (StoreRow: the revisions seen when the form opened and the target position) is an
+    ordinary relocation through `relocate_specimen`, with its own move, custody and audit events
+    and the batch's one time, actor and reason. A target position must be free when its row is
+    recorded, so a batch never moves a specimen into a position another row of it is leaving.
+    Whole or not at all, every failing specimen named: see `_into_box`.
+    """
+    return _into_box(
+        actor=actor,
+        box_id=box_id,
+        rows=rows,
+        occurred_at=occurred_at,
+        reason=reason,
+        verb="relocate",
+        act=lambda pk, row, position_id: relocate_specimen(
+            actor=actor,
+            specimen_id=pk,
+            expected_revision=row.expected_revision,
+            expected_occupancy_revision=row.expected_occupancy_revision,
+            position_id=position_id,
+            occurred_at=occurred_at,
+            reason=reason,
+        ),
+    )
 
 
 @storage.operation()
@@ -1421,6 +1469,51 @@ def check_in(
         reason=reason,
     )
     return specimen
+
+
+@dataclass(frozen=True)
+class CheckInRow:
+    """One specimen of a batch check-in: the revisions seen when the form opened, its target
+    position and its own answer to the thaw question (True, False, or None for not known)."""
+
+    specimen_id: object
+    expected_revision: int | None
+    expected_occupancy_revision: int | None
+    position_id: object
+    thaw_observed: bool | None
+
+
+@storage.operation()
+def check_in_specimens(*, actor, box_id, rows, recipient_id, occurred_at, reason):
+    """Check in up to MAX_BATCH checked-out specimens to one box with one time, actor and reason.
+
+    Each row (CheckInRow) is an ordinary check-in through `check_in` with that specimen's own
+    thaw answer, so each gets its own move, custody, thaw (when observed) and audit events and
+    passes the single check-in's checks under the storage lock. Whole or not at all, every
+    failing specimen named: see `_into_box`. The custodian after check-in is one person for the
+    batch ("recipient_id").
+    """
+    require_role(actor, *OPERATE_ROLES)
+    _recipient(recipient_id)
+    return _into_box(
+        actor=actor,
+        box_id=box_id,
+        rows=rows,
+        occurred_at=occurred_at,
+        reason=reason,
+        verb="check in",
+        act=lambda pk, row, position_id: check_in(
+            actor=actor,
+            specimen_id=pk,
+            expected_revision=row.expected_revision,
+            expected_occupancy_revision=row.expected_occupancy_revision,
+            position_id=position_id,
+            recipient_id=recipient_id,
+            thaw_observed=row.thaw_observed,
+            occurred_at=occurred_at,
+            reason=reason,
+        ),
+    )
 
 
 @storage.operation()

@@ -462,24 +462,6 @@ class PickRow:
     blockers: tuple
 
 
-def _sort_key(path):
-    if path is None:
-        return (1,)
-    nodes = tuple((n.get("slot") or 0) for n in path.get("nodes", []))
-    box = path.get("box") or {}
-    position = path.get("position") or {}
-    return (
-        0,
-        path["site"]["code"],
-        path["room"]["code"],
-        path["unit"]["code"],
-        nodes,
-        box.get("slot") or 0,
-        box.get("code") or "",
-        position.get("ordinal") or 0,
-    )
-
-
 def pick_list(*, actor, request_id):
     """Allocated (not yet picked) specimens of a request in walking order: site, room, unit,
     rack slots, box, position; specimens not in storage last."""
@@ -517,7 +499,7 @@ def pick_list(*, actor, request_id):
                 blockers=found[s.pk],
             )
         )
-    rows.sort(key=lambda r: (_sort_key(r.path), r.specimen.accession))
+    rows.sort(key=lambda r: (storage_queries.walking_order(r.path), r.specimen.accession))
     return tuple(rows)
 
 

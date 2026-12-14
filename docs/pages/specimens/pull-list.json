@@ -20,6 +20,13 @@
         "Select [[Record check-out]] on this page.",
         "Tick [[Taken]] for each specimen you took, fill in who took them, where they go and why, and save."
       ]
+    },
+    {
+      "title": "Put them back or move them afterwards",
+      "steps": [
+        "Select [[Check in specimens to a box]] to return the checked-out ones to one box, answering the thaw question for each.",
+        "Or select [[Relocate specimens to a box]] to move the stored ones into another box."
+      ]
     }
   ],
   "good_to_know": [
@@ -62,11 +69,19 @@
         },
         {
           "label": "Download PDF",
-          "description": "An A4 pull list in the same order with a Took tick box for each specimen that can be checked out, the reason on the others, and Pulled by, Checked by and Date and time lines to fill in by hand. Only the specimen ID, type, amount, location and, where it applies, the reason are printed; there is no participant column. Each download is recorded with who generated it and the specimen IDs; it records no movement or custody change."
+          "description": "An A4 pull list in the same order with a Took tick box for each specimen that can be checked out, the reason on the others, and Pulled by, Checked by and Date and time lines to fill in by hand. Only the specimen ID, type, amount, location and, where it applies, the reason are printed; there is no participant column. A hold's reason is printed as on the record page, so a consent withdrawal hold names the coded participant and the study code. Each download is recorded with who generated it and the specimen IDs; it records no movement or custody change."
         },
         {
           "label": "Record check-out",
           "description": "Opens Record check-out for the same specimens, where you confirm each one you took. Shown when at least one specimen can be checked out."
+        },
+        {
+          "label": "Check in specimens to a box",
+          "description": "Shown when some of the selected specimens are checked out or in hand after a return. Opens Check in specimens to a box for those specimens, to return them to one box in its fill order with a thaw answer for each."
+        },
+        {
+          "label": "Relocate specimens to a box",
+          "description": "Shown when some of the selected specimens are in storage. Opens Relocate specimens to a box for those specimens, to move them into free positions of one box, for example to consolidate part-empty boxes."
         }
       ]
     },

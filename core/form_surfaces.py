@@ -66,6 +66,8 @@ FORM_SURFACES = {
     "specimens:place": "lg",
     "specimens:store": "xl",
     "specimens:check-out-specimens": "xl",
+    "specimens:check-in-specimens": "xl",
+    "specimens:relocate-specimens": "xl",
     "specimens:relocate": "lg",
     "specimens:check-out": "lg",
     "specimens:check-in": "lg",

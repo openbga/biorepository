@@ -435,16 +435,16 @@ def test_store_specimens_in_a_box_from_the_register_at_390_px(page: Page):
     pick(field(form, "Box"), value=str(box.pk))
     form.get_by_role("button", name="Propose positions", exact=True).click()
     expect(form.locator(".alert", has_text="Proposed")).to_be_visible()
-    positions = form.locator("#store-grid input[name$='-position_label']")
+    positions = form.locator("#into-box-grid input[name$='-position_label']")
     expect(positions).to_have_count(3)
     expect(positions.nth(0)).to_have_value("A1")
     # At 390 px every position field is fully in view: the grid does not scroll sideways.
-    wrap = form.locator("#store-grid").locator("xpath=..")
+    wrap = form.locator("#into-box-grid").locator("xpath=..")
     assert wrap.evaluate("w => w.scrollWidth - w.clientWidth") <= 0
     for index in range(3):
         bounds = positions.nth(index).bounding_box()
         assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= NARROW["width"]
-    expect(form.locator("#store-grid")).to_contain_text("Plasma · 1.5")
+    expect(form.locator("#into-box-grid")).to_contain_text("Plasma · 1.5")
 
     # Switch to another box and type its positions: the first save stops once, the next stores.
     pick(field(form, "Box"), value=str(other.pk))
@@ -527,4 +527,117 @@ def test_pull_list_then_check_out_the_confirmed_specimens_at_390_px(page: Page, 
     expect(page.locator(".alert-success")).to_contain_text("Recorded check-out of 2 specimens")
     out = Specimen.objects.filter(open_checkout__isnull=False)
     assert sorted(out.values_list("accession", flat=True)) == sorted([walking[0], walking[2]])
+    assert [e for e in page.console_errors if "status of 422" not in e] == []
+
+
+def test_store_pull_check_out_check_in_and_relocate_several_specimens(page: Page):
+    """8.1 end to end: store a delivery in one box, pull and check out the confirmed specimens,
+    check them back in with a thaw answer each, then consolidate them into a second box."""
+    manager = make_user("batch_manager", PASSWORD, "manager")
+    tech = make_user("batch_tech", PASSWORD, "technician")
+    box, other_shelf = build_world(manager)
+    other = services.create_box(
+        actor=manager,
+        node_id=other_shelf.pk,
+        code="BOX-002",
+        name="Box 2",
+        slot=1,
+        container_type_id=box.container_type_id,
+    )
+    specimens = [
+        specimen_services.register_specimen(
+            actor=tech,
+            data=specimen_services.Registration(
+                specimen_type_id=SpecimenType.objects.get(code="PLASMA").pk,
+                container_type_id=SpecimenContainerType.objects.get(code="CRYOVIAL-2ML").pk,
+                quantity=Decimal("1.5"),
+                supplied_text="1.5",
+                unit_id=QuantityUnit.objects.get(code="mL").pk,
+                collected_at=timezone.now() - timedelta(hours=5),
+                processing_started_at=None,
+                processing_completed_at=None,
+                participant_id=Participant.objects.get(code="P-000123").pk,
+                collection_id=Collection.objects.get(code="DEMO").pk,
+                baseline_thaws=0,
+                position_id=None,
+            ),
+            occurred_at=timezone.now() - timedelta(hours=4),
+            reason="Received from collection site",
+        )
+        for _ in range(3)
+    ]
+    accessions = [s.accession for s in specimens]
+
+    def select_all_and(name):
+        page.goto("/specimens/")
+        page.get_by_label("Select all specimens on this page").check()
+        page.get_by_role("button", name=name, exact=True).click()
+        return dialog(page)
+
+    sign_in(page, tech.username, PASSWORD)
+    # Store: one box, proposed positions in its fill order, one save.
+    form = select_all_and("Store specimens in a box")
+    pick(field(form, "Box"), value=str(box.pk))
+    form.get_by_role("button", name="Propose positions", exact=True).click()
+    expect(form.locator("#into-box-grid input[name$='-position_label']").nth(2)).to_have_value("A3")
+    submit(form, "Store specimens")
+    expect(page.locator(".alert-success")).to_contain_text("Stored 3 specimens in BOX-001")
+
+    # Pull list, then check out the three confirmed as taken.
+    page.goto("/specimens/")
+    page.get_by_label("Select all specimens on this page").check()
+    page.get_by_role("button", name="Print pull list", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Pull list")
+    page.get_by_role("link", name="Record check-out", exact=True).click()
+    form = dialog(page)
+    field(form, "Destination").fill("Processing bench 2")
+    form.get_by_label("Reason").fill("Aliquoting for the assay run")
+    for box_input in form.locator("#check-out-grid input[name$='-confirmed']").all():
+        box_input.check()
+    submit(form, "Record check-out")
+    expect(page.locator(".alert-success")).to_contain_text("Recorded check-out of 3 specimens")
+
+    # Back on the pull list: check them in at 390 px, the same thaw answer for all, one changed.
+    page.set_viewport_size(NARROW)
+    page.get_by_role("link", name="Check in specimens to a box", exact=True).click()
+    form = dialog(page)
+    pick(field(form, "Box"), value=str(box.pk))
+    form.get_by_role("button", name="Propose positions", exact=True).click()
+    expect(form.locator(".alert", has_text="Proposed")).to_be_visible()
+    # At 390 px the position and the thaw answer of each row are in view without scrolling.
+    wrap = form.locator("#into-box-grid").locator("xpath=..")
+    assert wrap.evaluate("w => w.scrollWidth - w.clientWidth") <= 0
+    pick(field(form, "Same answer for all"), value="no")
+    form.get_by_role("button", name="Give every specimen this answer", exact=True).click()
+    answers = form.locator("#into-box-grid select[name$='-thaw_observed']")
+    expect(answers).to_have_count(3)
+    for index in range(3):
+        expect(answers.nth(index)).to_have_value("no")
+    pick(form.get_by_label(f"Thaw observed for {accessions[1]}"), value="yes")
+    form.get_by_label("Reason").fill("Returned after aliquoting")
+    submit(form, "Record check-in")
+    expect(page.locator(".alert-success")).to_contain_text("Recorded check-in of 3 specimens")
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+    # Relocate all three into the second box to consolidate.
+    form = select_all_and("Relocate specimens to a box")
+    expect(form.locator("#into-box-grid")).to_contain_text("BOX-001")
+    pick(field(form, "Box"), value=str(other.pk))
+    form.get_by_role("button", name="Propose positions", exact=True).click()
+    form.get_by_label("Reason").fill("Consolidating part-empty boxes")
+    submit(form, "Relocate specimens")
+    expect(page.locator(".alert-success")).to_contain_text("Relocated 3 specimens to BOX-002")
+
+    for specimen, thaw in zip(specimens, (False, True, False), strict=True):
+        specimen.refresh_from_db()
+        assert specimen.occupancy.position.box_id == other.pk
+        kinds = list(specimen.custody.values_list("kind", flat=True))
+        for kind in ("place", "check_out", "check_in", "relocate"):
+            assert kinds.count(kind) == 1, (specimen.accession, kinds)
+        assert specimen.custody.get(kind="check_in").thaw_observed is thaw
+    # The record's history shows each step as its own entry.
+    page.goto(f"/specimens/{specimens[1].pk}/")
+    for text in ("Placed in storage", "Checked out", "Checked in", "Relocated"):
+        expect(page.locator("main")).to_contain_text(text)
+    # Refused saves are 422 responses, which the browser logs as failed loads.
     assert [e for e in page.console_errors if "status of 422" not in e] == []

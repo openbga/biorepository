@@ -60,7 +60,7 @@
         },
         {
           "label": "Propose positions",
-          "description": "Fills each row's position with the box's free, unblocked positions in the box's fill order (across each row, or down each column, as set on its container type), starting at Start at. Nothing is saved or reserved. If there are fewer free positions than rows, the notice says how many fit and the last rows stay empty. If you change the box after proposing, the first save stops and says so, so that positions proposed for the other box are not stored by mistake: select Propose positions again, or check each position for the new box and save again."
+          "description": "Fills each row's position with the box's free, unblocked positions in the box's fill order (across each row, or down each column, as set on its container type), starting at Start at. Nothing is saved or reserved. If there are fewer free positions than rows, the notice says how many fit and the last rows stay empty. If you change the box after proposing, the first save stops and says so, so that positions proposed for the other box are not stored by mistake: select Propose positions again, or check each position for the new box and save again. The same refusal also lists any row whose position is missing or not in the new box, so you can correct everything at once."
         },
         {
           "label": "Specimens",
@@ -99,7 +99,7 @@
     "storage/models.py",
     "core/form_fields.py",
     "accounts/roles.py",
-    "specimens/templates/specimens/actions/store.html",
+    "specimens/templates/specimens/actions/into_box.html",
     "specimens/tests/test_store.py",
     "specimens/tests/test_concurrency.py"
   ]

@@ -2530,6 +2530,12 @@ a.vr-path-seg:hover {
   min-width: 6.5rem;
 }
 
+/* Tom Select keeps the original select, clipped to 1px; a minimum width would still widen the
+   table's scroll area (entry grids at 390 px). */
+.vr-table .form-select.ts-hidden-accessible {
+  min-width: 0;
+}
+
 .vr-table input[type="datetime-local"].form-control,
 .vr-table input[type="date"].form-control {
   min-width: 12.5rem;

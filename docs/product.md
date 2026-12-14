@@ -337,7 +337,7 @@ rule" means no source read states it; it is a design choice.
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators in progress. |
-| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Next, after 6.4 |
+| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1 built. 8.2–8.4 next, after 6.4. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -563,6 +563,11 @@ Rules for every item in this milestone:
   repository has not entered.
 
 #### 8.1 Several specimens at once
+
+**Built.** From the Specimens register (and, for Store, a committed import or a split), staff
+store specimens in one box, print a pull list and check out the specimens they took, check them
+back in and relocate stored specimens to another box, up to 200 at a time with one save. Each
+specimen gets its own ordinary event.
 
 - **Who and why.** Technicians storing a delivery or the aliquots of a split, pulling specimens
   for processing, putting them back and consolidating part-empty boxes. Staff can already give

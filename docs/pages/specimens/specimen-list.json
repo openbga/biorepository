@@ -30,12 +30,12 @@
       ]
     },
     {
-      "title": "Print labels, store or pull selected specimens",
+      "title": "Print labels, store, pull, check in or relocate selected specimens",
       "steps": [
-        "Tick the specimens on this page.",
-        "Select [[Print labels]] and check the preview.",
+        "Tick the specimens on this page, then select [[Print labels]] and check the preview.",
         "Or select [[Store specimens in a box]] to give the ones without a position places in one box.",
-        "Or select [[Print pull list]] to list stored ones in walking order before retrieval and then check them out."
+        "Or select [[Print pull list]] to list stored ones in walking order before retrieval and then check them out.",
+        "Or select [[Check in specimens to a box]] for checked-out ones, or [[Relocate specimens to a box]] for stored ones."
       ]
     },
     {
@@ -56,7 +56,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen, Store specimens in a box and Print pull list appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
+        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen, Store specimens in a box, Print pull list, Check in specimens to a box and Relocate specimens to a box appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
         "Specimen IDs are opaque numbers assigned by the system when a specimen is registered, such as VP-000123. They do not contain a location, participant, study or date, and they never change or get reused."
       ]
     },
@@ -195,6 +195,14 @@
         {
           "label": "Print pull list",
           "description": "Admin, manager and technician. Tick the specimens on this page, then choose Print pull list to open the pull list: up to 200 specimens in walking order (site, room, storage unit, rack or shelf, box, position) with what would stop their check-out, a PDF to print, and Record check-out for the ones you confirm you took. Opening it moves nothing."
+        },
+        {
+          "label": "Check in specimens to a box",
+          "description": "Admin, manager and technician. Tick checked-out specimens on this page (filter Checked out to Yes), then choose Check in specimens to a box: up to 200 specimens go back into one box with one save, at positions proposed in the box's fill order, each with its own answer to whether a thaw was observed. Ticked specimens that are not checked out are shown there as not available."
+        },
+        {
+          "label": "Relocate specimens to a box",
+          "description": "Admin, manager and technician. Tick stored specimens on this page, then choose Relocate specimens to a box to move up to 200 of them into free positions of one box with one save, for example to consolidate part-empty boxes. Ticked specimens that are not in a storage position are shown there as not available."
         },
         {
           "label": "Row link",

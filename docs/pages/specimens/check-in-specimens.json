@@ -1,0 +1,112 @@
+{
+  "id": "specimens-check-in-specimens",
+  "routes": [
+    "specimens:check-in-specimens"
+  ],
+  "title": "Check in specimens to a box",
+  "purpose": "Return several checked-out specimens to one box with one save, using positions proposed in the box's fill order, and answer the thaw question for each.",
+  "summary": "Check in up to 200 checked-out specimens to one box with one save. Positions are proposed in the box's fill order, and each specimen gets its own answer to whether a thaw was observed.",
+  "tasks": [
+    {
+      "title": "Check in the selected specimens",
+      "steps": [
+        "Choose the [[Box]]. To start later in the box, type the first position in [[Start at]], then select [[Propose positions]].",
+        "Answer the thaw question on each row under [[Position and thaw observed]], or choose [[Same answer for all]] and select [[Give every specimen this answer]].",
+        "Change any position or answer you want, check [[Custodian after check-in]], [[Checked in at]] and the [[Reason]].",
+        "Select [[Record check-in]]. Each specimen gets its own check-in in its history."
+      ]
+    },
+    {
+      "title": "Choose what to check in",
+      "steps": [
+        "On the Specimens register, filter Checked out to Yes, tick the specimens and select [[Check in specimens to a box]]."
+      ]
+    },
+    {
+      "title": "Fix a batch that was refused",
+      "steps": [
+        "Read the message above the form. It names each specimen that stopped the batch.",
+        "Answer its thaw question or correct its position, or go back and leave it out, then save again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The batch is saved whole or not at all. If one specimen is refused, nothing is checked in.",
+    "Every row needs a thaw answer: yes, no or not known. Leaving storage is not a thaw.",
+    "Same answer for all only fills the rows; each row's own answer is what is saved.",
+    "Proposed positions are not reserved. Each one is checked again when you save.",
+    "Rows that are not checked out, or disposed or distributed, say why and are left out."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician can check in specimens; a viewer never sees the action and the server refuses it.",
+        "The form opens from Check in specimens to a box on the Specimens register, for the specimens ticked on the page. Specimens checked out, and specimens in hand after a return from outside the repository, can be checked in.",
+        "At most 200 specimens are checked in at a time. A larger selection opens with a Not available notice and cannot be saved. When no selected specimen can be checked in, or a selected specimen no longer exists, the form also opens as Not available, and Cancel returns to the register."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Box",
+          "description": "Required. Active boxes, shown with their storage unit, rack path and number of free positions. The whole batch goes into this one box."
+        },
+        {
+          "label": "Start at",
+          "description": "Optional. The position label where proposals start, such as C1; capitals do not matter. Positions before it in the fill order are not proposed. A label the box does not have gives an error."
+        },
+        {
+          "label": "Propose positions",
+          "description": "Fills each row's position with the box's free, unblocked positions in the box's fill order (across each row, or down each column, as set on its container type), starting at Start at. Nothing is saved or reserved, and thaw answers already given are kept. If there are fewer free positions than rows, the notice says how many fit and the last rows stay empty. If you change the box after proposing, the first save stops and says so: select Propose positions again, or check each position for the new box and save again."
+        },
+        {
+          "label": "Same answer for all",
+          "description": "Optional. Choose Yes, thaw observed; No thaw observed; or Not known, then select Give every specimen this answer. Every row's Thaw observed is set to it and nothing is saved; positions already given are kept. You can still change any row before saving."
+        },
+        {
+          "label": "Specimens",
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position and thaw answer stay in view. A row that Record check-in would refuse shows Not available with the reason (not checked out, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be checked in."
+        },
+        {
+          "label": "Position and thaw observed",
+          "description": "Two entries on each row, side by side or, on a narrow screen, one under the other. The position label for that specimen in the chosen box, proposed or typed: every row needs a position, each row a different one, and each must exist in the box, be free and not blocked; it is checked again under lock when you save. The thaw answer is required on every row: Yes, No or Not known. Record only what was observed; leaving storage is not a thaw. Yes adds one observed thaw to that specimen's freeze-thaw count, recorded with its check-in."
+        },
+        {
+          "label": "Custodian after check-in",
+          "description": "Required. The active staff member who holds custody of all the specimens after the check-in; starts as you."
+        },
+        {
+          "label": "Checked in at",
+          "description": "Required. One time for every specimen in the batch. Starts at the time the form opened. Use repository local time or include the source UTC offset. It cannot be in the future or earlier than any of the specimens' latest events, or the last move of the box or a rack or shelf holding it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters, kept in each specimen's history. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "Record check-in records an ordinary check-in for each specimen: its own check-in custody event and storage movement, with its own thaw answer and the batch's one time, person, custodian and reason, exactly as Record check-in on one specimen would. It closes each specimen's check-out, so its time out of storage stops. Each specimen passes the same checks as a single check-in, and every position is checked again under the storage lock when you save. Only one specimen can occupy a position; the database enforces it.",
+        "The batch commits whole or not at all. If anything stops it, nothing is checked in, your entries are kept, the message above the form names each specimen that stopped it and each of those rows shows its own error. Typical causes are a row without a thaw answer, a position taken or blocked meanwhile, a specimen changed by someone else since the form opened (its hidden revision no longer matches), or a time earlier than a specimen's latest event.",
+        "After a successful save you return to the Specimens register filtered to checked-out specimens, with a message saying how many were checked in and to which box."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "storage/queries.py",
+    "storage/services.py",
+    "core/form_fields.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/into_box.html",
+    "specimens/tests/test_check_in_relocate.py",
+    "specimens/tests/test_concurrency.py"
+  ]
+}

@@ -8,6 +8,7 @@ courtesy, not the gate.
 """
 
 import uuid
+from dataclasses import dataclass
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -19,15 +20,18 @@ from django.views.decorators.http import require_http_methods
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
 from core.timezones import format_recorded_time
 from storage.models import Box, Occupancy, Position
-from storage.queries import fill_proposal
+from storage.queries import fill_proposal, locations
 from storage.services import position_path
 
 from . import pull_list, services
 from .forms import (
     CHILD_FIELDS,
     DECISION_LABELS,
+    THAW_VALUES,
     AdjustForm,
     CheckInForm,
+    CheckInRowFormSet,
+    CheckInSpecimensForm,
     CheckOutForm,
     CheckOutRowFormSet,
     CheckOutSpecimensForm,
@@ -43,6 +47,7 @@ from .forms import (
     ReasonForm,
     RegisterForm,
     RelocateForm,
+    RelocateSpecimensForm,
     StoreForm,
     StoreRowFormSet,
     ThawCorrectForm,
@@ -389,12 +394,7 @@ def place(request, pk):
 @ACTION_METHODS
 def relocate(request, pk):
     specimen = _specimen(pk)
-    occupancy = _occupancy(specimen)
-    blocked = _first(
-        _away(specimen),
-        not occupancy.position_id
-        and "This specimen is not in a storage position, so it cannot be relocated.",
-    )
+    blocked = relocation_refusal(specimen, _occupancy(specimen))
     return _action(
         request,
         specimen,
@@ -446,11 +446,7 @@ def check_out(request, pk):
 @ACTION_METHODS
 def check_in(request, pk):
     specimen = _specimen(pk)
-    blocked = _first(
-        _away(specimen),
-        not specimen.open_checkout_id
-        and "This specimen is not checked out, so there is nothing to check in.",
-    )
+    blocked = checkin_refusal(specimen, _occupancy(specimen))
     notes = ()
     if _returned(specimen):
         source = specimen.open_checkout.destination
@@ -1238,12 +1234,32 @@ def derive(request, pk):
     )
 
 
-# --- store several specimens in a box -------------------------------------------------------
+# --- several specimens into one box: store, check in, relocate (8.1) -------------------------
 
 STORE_TITLE = "Store specimens in a box"
-STORE_SUBMIT = "Store specimens"
-STORE_TEMPLATE = "specimens/actions/store.html"
+CHECKIN_TITLE = "Check in specimens to a box"
+RELOCATE_TITLE = "Relocate specimens to a box"
+INTO_BOX_TEMPLATE = "specimens/actions/into_box.html"
 UNSTORED_QUERY = "?status=available&placed=no&checked_out=no"  # the dashboard's queue
+
+
+@dataclass(frozen=True)
+class IntoBox:
+    """What differs between the three batches into one box; the flow (`_into_box`) is shared."""
+
+    title: str
+    submit: str
+    form: type
+    formset: type
+    refusal: object  # (specimen, occupancy) -> why the single action refuses it now, or ""
+    verb: str  # "store", "check in", "relocate"
+    done: str  # past tense for "Nothing was …"
+    note: str  # under the title: what one save records
+    back_query: str  # the register filter to return to from a register selection
+    run: object  # (request, box, rows, cleaned) -> the saved specimens; rows are dicts
+    success: object  # (count, box, cleaned) -> the success message
+    sources: bool = False  # Store also opens from a committed import or a split
+    show_location: bool = False  # Relocate shows where each specimen is now
 
 
 def _uuid(value):
@@ -1253,23 +1269,26 @@ def _uuid(value):
         return None
 
 
-def _store_source(request):
+def _batch_source(request, kind):
     """(ids, source, back URL, note) for the selection the form was opened with.
 
-    From a committed import (`?import=<id>`): its specimens waiting to be stored (available, no
-    position, not checked out), in commit order; from a split (`?parent=<id>`): the parent's
-    aliquots and derivatives waiting to be stored;
-    otherwise the `id` values ticked on the Specimens register. The import and split selections
-    are capped at MAX_BATCH; the register sends at most one page.
+    From a committed import (`?import=<id>`, Store only): its specimens waiting to be stored
+    (available, no position, not checked out), in commit order; from a split (`?parent=<id>`,
+    Store only): the parent's aliquots and derivatives waiting to be stored; otherwise the `id`
+    values ticked on the Specimens register. The import and split selections are capped at
+    MAX_BATCH; the register sends at most one page.
     """
     data = request.POST if request.method == "POST" else request.GET
+    register = (data.getlist("id"), "", url("specimens:specimen-list") + kind.back_query, "")
+    if not kind.sources:
+        return register
     source = (data.get("source") or "").strip()
-    kind, _, value = source.partition(":")
+    source_kind, _, value = source.partition(":")
     if request.method == "GET":
         if "import" in data:
-            kind, value = "import", data.get("import")
+            source_kind, value = "import", data.get("import")
         elif "parent" in data:
-            kind, value = "parent", data.get("parent")
+            source_kind, value = "parent", data.get("parent")
     pk = _uuid(value)
     # Waiting to be stored, as the dashboard queue counts them: available, no position, in hand.
     unplaced = Specimen.objects.filter(
@@ -1277,21 +1296,21 @@ def _store_source(request):
         status=Specimen.Status.AVAILABLE,
         open_checkout__isnull=True,
     )
-    if kind == "import" and pk:
+    if source_kind == "import" and pk:
         commit = get_object_or_404(ImportCommit, batch_id=pk)
         back = url("specimens:import-detail", args=[pk])
         waiting = set(
             map(str, unplaced.filter(pk__in=commit.specimen_ids).values_list("pk", flat=True))
         )
         ids = [i for i in commit.specimen_ids if i in waiting]
-    elif kind == "parent" and pk:
+    elif source_kind == "parent" and pk:
         parent = get_object_or_404(Specimen, pk=pk)
         back = _detail(parent)
         children = unplaced.filter(parent=parent).order_by("accession")
         ids = [str(i) for i in children.values_list("pk", flat=True)]
     else:
-        return data.getlist("id"), "", url("specimens:specimen-list") + UNSTORED_QUERY, ""
-    source = f"{kind}:{pk}"
+        return register
+    source = f"{source_kind}:{pk}"
     if request.method == "POST":
         return data.getlist("id"), source, back, ""
     note = ""
@@ -1304,7 +1323,7 @@ def _store_source(request):
     return ids, source, back, note
 
 
-def _store_specimens(ids):
+def _batch_specimens(ids):
     """The selected specimens in selection order (repeats once), and whether an id was unknown."""
     keys = list(dict.fromkeys(_uuid(value) for value in ids))
     if None in keys:
@@ -1315,21 +1334,22 @@ def _store_specimens(ids):
     return [found[k] for k in keys if k in found], len(found) != len(keys)
 
 
-def _row_values(specimen):
-    return {
+def _row_values(specimen, formset):
+    """A row as the form opens: the revisions seen now, no position, no thaw answer yet."""
+    values = {
         "specimen": str(specimen.pk),
         "expected_revision": specimen.revision,
         "expected_occupancy_revision": specimen.occupancy.revision,
-        "position_label": "",
     }
+    return {name: values.get(name, "") for name in formset.form.base_fields}
 
 
-def _posted_store_rows(data, prefix="rows"):
+def _posted_batch_rows(data, formset, prefix="rows"):
     try:
         total = int(data.get(f"{prefix}-TOTAL_FORMS", 0))
     except ValueError:
         total = 0
-    names = ("specimen", "expected_revision", "expected_occupancy_revision", "position_label")
+    names = list(formset.form.base_fields)
     return [
         {name: data.get(f"{prefix}-{i}-{name}", "") for name in names}
         for i in range(max(0, min(total, services.MAX_BATCH)))
@@ -1358,6 +1378,17 @@ def _propose(form, rows, actor):
     for row, label in zip(rows, labels + [""] * len(rows), strict=False):
         row["position_label"] = label
     return proposal
+
+
+def _answer_all(form, rows):
+    """Give every row the form's "Same answer for all" thaw answer; False when none chosen."""
+    answer = form.cleaned_data.get("thaw_all") if hasattr(form, "cleaned_data") else ""
+    if not answer:
+        form.add_error("thaw_all", "Choose the answer to give every specimen.")
+        return False
+    for row in rows:
+        row["thaw_observed"] = answer
+    return True
 
 
 def _shortfall(form, rows, actor):
@@ -1394,66 +1425,77 @@ def _apply_store_errors(form, formset, exc, rows_by_specimen):
     return named
 
 
-@staff_role_required(*OPERATE)
-@ACTION_METHODS
-def store(request):
-    """Store several specimens without a position in one box, in the box's fill order.
+def _locations(actor, specimens):
+    paths = locations(actor=actor, occupancy_ids=[s.occupancy_id for s in specimens])
+    return {str(s.pk): paths.get(s.occupancy_id) for s in specimens}
+
+
+def _into_box(request, kind):
+    """Several specimens into one box, in the box's fill order (Store, Check in, Relocate).
 
     GET opens the form for a selection. POST with `propose` fills each row's position with the
     box's free, unblocked positions in fill order (from the optional start) and records nothing;
-    POST without it stores every row in one transaction through services.store_specimens.
+    POST with `answer_all` (Check in) gives every row the "Same answer for all" thaw answer and
+    records nothing; POST without either saves every row in one transaction through the kind's
+    service, which refuses the whole batch when one row fails its single action's checks.
     """
-    ids, source, back, source_note = _store_source(request)
-    specimens, unknown = _store_specimens(ids)
+    ids, source, back, source_note = _batch_source(request, kind)
+    specimens, unknown = _batch_specimens(ids)
     post = request.POST if request.method == "POST" else None
     proposing = post is not None and "propose" in post
+    answering = post is not None and "answer_all" in post
     data = None
     if post is not None:
         data = post.copy()
         data.setlist("id", [str(s.pk) for s in specimens])
         data["source"] = source
-    form = StoreForm(
+    form = kind.form(
         data,
         actor=request.user,
         initial={"id": [str(s.pk) for s in specimens], "source": source},
     )
-    refusals = {str(s.pk): placement_refusal(s, s.occupancy) for s in specimens}
+    refusals = {str(s.pk): kind.refusal(s, s.occupancy) for s in specimens}
     blocked = _first(
         unknown and "A selected specimen does not exist. Select the specimens again.",
-        not specimens and "Select the specimens to store on the Specimens register first.",
+        not specimens and f"Select the specimens to {kind.verb} on the Specimens register first.",
         len(specimens) > services.MAX_BATCH
-        and f"Store at most {services.MAX_BATCH} specimens at a time; "
+        and f"{kind.verb.capitalize()} at most {services.MAX_BATCH} specimens at a time; "
         f"{len(specimens)} were selected.",
         specimens
         and not any(not reason for reason in refusals.values())
-        and "None of the selected specimens can be placed in storage. Each row says why.",
+        and f"None of the selected specimens can be {kind.done}. Each row says why.",
     )
     proposal = None
+    empty = kind.formset(prefix="rows", initial=[])
     if blocked:
         form.disable()
-        formset = StoreRowFormSet(prefix="rows", initial=[])
+        formset = empty
         if post is not None:
             form.is_valid()
     elif post is None:
         eligible = [s for s in specimens if not refusals[str(s.pk)]]
-        formset = StoreRowFormSet(prefix="rows", initial=[_row_values(s) for s in eligible])
-    elif proposing:
-        # Propose without saving: check only the box and start, keep the rest as entered.
-        rows = _posted_store_rows(post)
+        formset = kind.formset(prefix="rows", initial=[_row_values(s, empty) for s in eligible])
+    elif proposing or answering:
+        # Propose or answer without saving: check only the fields used, keep the rest as entered.
+        rows = _posted_batch_rows(post, empty)
         form.is_valid()
+        used = ("box", "start") if proposing else ("thaw_all",)
         for name in list(form.errors):
-            if name not in ("box", "start"):
+            if name not in used:
                 del form.errors[name]
-        proposal = _propose(form, rows, request.user)
+        if answering:
+            _answer_all(form, rows)
+        else:
+            proposal = _propose(form, rows, request.user)
         if proposal is not None:
             data["proposed_box"] = str(proposal.box.pk)
-            form = StoreForm(data, actor=request.user)
+            form = kind.form(data, actor=request.user)
             form.is_valid()
             for name in list(form.errors):
                 del form.errors[name]
-        formset = StoreRowFormSet(prefix="rows", initial=rows)
+        formset = kind.formset(prefix="rows", initial=rows)
     else:
-        posted = _posted_store_rows(post)
+        posted = _posted_batch_rows(post, empty)
         selected = {str(s.pk) for s in specimens}
         outside = {
             index
@@ -1467,49 +1509,49 @@ def store(request):
             form.is_valid()
             form.add_error(
                 None,
-                "Nothing was stored. A row is not one of the selected specimens. Select the "
-                "specimens again.",
+                f"Nothing was {kind.done}. A row is not one of the selected specimens. Select "
+                "the specimens again.",
             )
-            formset = StoreRowFormSet(
+            formset = kind.formset(
                 prefix="rows",
                 initial=[values for index, values in enumerate(posted) if index not in outside],
             )
         else:
-            formset = StoreRowFormSet(post, prefix="rows")
+            formset = kind.formset(post, prefix="rows")
             rows_valid = formset.is_valid()
             if form.is_valid() & rows_valid:
-                saved = _save_store(request, form, formset, specimens)
+                saved = _save_into_box(request, kind, form, formset, specimens)
                 if saved is not None:
-                    count = len(saved)
                     box = form.cleaned_data["box_object"]
-                    messages.success(
-                        request,
-                        f"Stored {count} specimen{'s' if count != 1 else ''} in {box.code}.",
-                    )
+                    messages.success(request, kind.success(len(saved), box, form.cleaned_data))
                     return redirect(back)
             proposal = _shortfall(form, len(formset.forms), request.user)
     over = len(specimens) > services.MAX_BATCH
-    entries = [] if over else _store_entries(specimens, refusals, formset)
+    entries = [] if over else _batch_entries(specimens, refusals, formset)
+    if kind.show_location and entries:
+        paths = _locations(request.user, specimens)
+        for entry in entries:
+            entry["path"] = paths.get(str(entry["specimen"].pk))
     notes = [
         note
         for note in (
             source_note,
             "Positions are proposed in the box's fill order and nothing is reserved until you "
-            "save. Each position is checked again when you save; the batch is stored whole or "
-            "not at all.",
+            f"save. Each position is checked again when you save; the batch is {kind.done} "
+            "whole or not at all.",
         )
         if note
     ]
     return _page(
         request,
         form,
-        title=STORE_TITLE,
-        submit=STORE_SUBMIT,
+        title=kind.title,
+        submit=kind.submit,
         back_url=back,
-        crumbs=[("Specimens", url("specimens:specimen-list")), (STORE_TITLE, None)],
+        crumbs=[("Specimens", url("specimens:specimen-list")), (kind.title, None)],
         blocked=blocked,
         notes=notes,
-        template=STORE_TEMPLATE,
+        template=INTO_BOX_TEMPLATE,
         extra={
             "formset": formset,
             "entries": entries,
@@ -1517,36 +1559,29 @@ def store(request):
             "selected": len(specimens),
             "storable": len(formset.forms),
             "max_batch": services.MAX_BATCH,
+            "kind": kind,
+            "answering": "thaw_observed" in empty.form.base_fields,
         },
     )
 
 
-def _stopped_by(form, accessions):
+def _stopped_by(form, kind, accessions):
     names = ", ".join(sorted(accessions))
-    form.add_error(None, f"Nothing was stored. These specimens stopped it: {names}.")
+    form.add_error(None, f"Nothing was {kind.done}. These specimens stopped it: {names}.")
 
 
-def _save_store(request, form, formset, specimens):
-    """Resolve each row's position in the chosen box and store the batch; None on errors."""
+def _save_into_box(request, kind, form, formset, specimens):
+    """Resolve each row's position in the chosen box and save the batch; None on errors.
+
+    Every row is checked before anything stops the save, so one refusal lists every row to fix
+    together with a box changed since Propose positions.
+    """
     data = form.cleaned_data
     box = Box.objects.filter(pk=_uuid(data["box"])).first()
     if box is None:
         form.add_error("box", "Choose an existing box.")
         return None
     data["box_object"] = box
-    if data.get("proposed_box") and data["proposed_box"] != str(box.pk):
-        # The first save after a box change stops once so that labels proposed for the other
-        # box are not stored by mistake. The form re-renders without the proposal's box, so
-        # saving again stores the positions as they now stand.
-        proposed = Box.objects.filter(pk=_uuid(data["proposed_box"])).first()
-        form.data["proposed_box"] = ""
-        form.add_error(
-            "box",
-            f"The positions were proposed for {proposed.code if proposed else 'another box'}, "
-            f"not {box.code}. Select Propose positions again, or check each position for "
-            f"{box.code} and save again.",
-        )
-        return None
     labels = {position.label.upper(): position for position in Position.objects.filter(box=box)}
     accessions = {str(specimen.pk): specimen.accession for specimen in specimens}
     rows, rows_by_specimen, refused = [], {}, []
@@ -1562,37 +1597,40 @@ def _save_store(request, form, formset, specimens):
             )
         elif position is None:
             row.add_error("position_label", f"{box.code} has no position {label}.")
+        if "thaw_observed" in row.fields and not values.get("thaw_observed"):
+            row.add_error("thaw_observed", "Say whether a thaw was observed: yes, no or not known.")
         if row.errors:
             refused.append(accessions.get(key, key))
         rows_by_specimen[key] = row
-        rows.append(
-            services.StoreRow(
-                specimen_id=values["specimen"],
-                expected_revision=values["expected_revision"],
-                expected_occupancy_revision=values["expected_occupancy_revision"],
-                position_id=position.pk if position else None,
-            )
+        rows.append({**values, "position_id": position.pk if position else None})
+    box_changed = data.get("proposed_box") and data["proposed_box"] != str(box.pk)
+    if box_changed:
+        # The first save after a box change stops once so that labels proposed for the other
+        # box are not saved by mistake. The form re-renders without the proposal's box, so
+        # saving again saves the positions as they now stand.
+        proposed = Box.objects.filter(pk=_uuid(data["proposed_box"])).first()
+        form.data["proposed_box"] = ""
+        form.add_error(
+            "box",
+            f"The positions were proposed for {proposed.code if proposed else 'another box'}, "
+            f"not {box.code}. Select Propose positions again, or check each position for "
+            f"{box.code} and save again.",
         )
     if refused:
-        _stopped_by(form, refused)
+        _stopped_by(form, kind, refused)
+    if refused or box_changed:
         return None
     try:
-        return services.store_specimens(
-            actor=request.user,
-            box_id=box.pk,
-            rows=rows,
-            occurred_at=data["occurred_at"],
-            reason=data["reason"],
-        )
+        return kind.run(request, box, rows, data)
     except ValidationError as exc:
         named = _apply_store_errors(form, formset, exc, rows_by_specimen)
         if named:
-            _stopped_by(form, {accessions.get(pk, pk) for pk in named})
+            _stopped_by(form, kind, {accessions.get(pk, pk) for pk in named})
         return None
 
 
-def _store_entries(specimens, refusals, formset):
-    """One table row per selected specimen, in selection order, with its form row if storable."""
+def _batch_entries(specimens, refusals, formset):
+    """One table row per selected specimen, in selection order, with its form row if eligible."""
     rows = {}
     for row in formset.forms:
         value = row["specimen"].value()
@@ -1604,6 +1642,135 @@ def _store_entries(specimens, refusals, formset):
             {"specimen": specimen, "row": rows.pop(key, None), "refusal": refusals.get(key, "")}
         )
     return entries
+
+
+def _plural(count):
+    return f"{count} specimen{'s' if count != 1 else ''}"
+
+
+def _store_rows(rows):
+    return [
+        services.StoreRow(
+            specimen_id=row["specimen"],
+            expected_revision=row["expected_revision"],
+            expected_occupancy_revision=row["expected_occupancy_revision"],
+            position_id=row["position_id"],
+        )
+        for row in rows
+    ]
+
+
+def checkin_refusal(specimen, occupancy):
+    """Why Record check-in refuses this specimen now, or ""; check_in repeats it under lock."""
+    return _first(
+        _away(specimen),
+        not specimen.open_checkout_id
+        and "This specimen is not checked out, so there is nothing to check in.",
+    )
+
+
+def relocation_refusal(specimen, occupancy):
+    """Why Relocate specimen refuses this specimen now, or ""; the service repeats it."""
+    return _first(
+        _away(specimen),
+        not occupancy.position_id
+        and "This specimen is not in a storage position, so it cannot be relocated.",
+    )
+
+
+STORE = IntoBox(
+    title=STORE_TITLE,
+    submit="Store specimens",
+    form=StoreForm,
+    formset=StoreRowFormSet,
+    refusal=placement_refusal,
+    verb="store",
+    done="stored",
+    note="One placement is recorded for each specimen, with the same time, person and reason.",
+    back_query=UNSTORED_QUERY,
+    sources=True,
+    run=lambda request, box, rows, data: services.store_specimens(
+        actor=request.user,
+        box_id=box.pk,
+        rows=_store_rows(rows),
+        occurred_at=data["occurred_at"],
+        reason=data["reason"],
+    ),
+    success=lambda count, box, data: f"Stored {_plural(count)} in {box.code}.",
+)
+
+CHECK_IN = IntoBox(
+    title=CHECKIN_TITLE,
+    submit="Record check-in",
+    form=CheckInSpecimensForm,
+    formset=CheckInRowFormSet,
+    refusal=checkin_refusal,
+    verb="check in",
+    done="checked in",
+    note="One check-in is recorded for each specimen, with its own thaw answer and the same "
+    "time, person, custodian and reason.",
+    back_query="?checked_out=yes",
+    run=lambda request, box, rows, data: services.check_in_specimens(
+        actor=request.user,
+        box_id=box.pk,
+        rows=[
+            services.CheckInRow(
+                specimen_id=row["specimen"],
+                expected_revision=row["expected_revision"],
+                expected_occupancy_revision=row["expected_occupancy_revision"],
+                position_id=row["position_id"],
+                thaw_observed=THAW_VALUES[row["thaw_observed"]],
+            )
+            for row in rows
+        ],
+        recipient_id=data["recipient"].pk,
+        occurred_at=data["occurred_at"],
+        reason=data["reason"],
+    ),
+    success=lambda count, box, data: f"Recorded check-in of {_plural(count)} to {box.code}.",
+)
+
+RELOCATE = IntoBox(
+    title=RELOCATE_TITLE,
+    submit="Relocate specimens",
+    form=RelocateSpecimensForm,
+    formset=StoreRowFormSet,
+    refusal=relocation_refusal,
+    verb="relocate",
+    done="relocated",
+    note="One relocation is recorded for each specimen, with the same time, person and reason.",
+    back_query="?placed=yes",
+    show_location=True,
+    run=lambda request, box, rows, data: services.relocate_specimens(
+        actor=request.user,
+        box_id=box.pk,
+        rows=_store_rows(rows),
+        occurred_at=data["occurred_at"],
+        reason=data["reason"],
+    ),
+    success=lambda count, box, data: f"Relocated {_plural(count)} to {box.code}.",
+)
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def store(request):
+    """Store several specimens without a position in one box, in the box's fill order."""
+    return _into_box(request, STORE)
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def check_in_specimens(request):
+    """Check in several checked-out specimens to one box, each with its own thaw answer."""
+    return _into_box(request, CHECK_IN)
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def relocate_specimens(request):
+    """Relocate several stored specimens into one box, for example to consolidate boxes."""
+    return _into_box(request, RELOCATE)
 
 
 # --- check out several specimens after a pull -----------------------------------------------
@@ -1765,6 +1932,14 @@ def check_out_specimens(request):
             for index, values in enumerate(posted)
             if (key := _uuid(values["specimen"])) is None or str(key) not in selected
         ]
+        # Every specimen that can be checked out and was not left out must be posted, so "a row
+        # not ticked stops the save" never depends on the browser sending that row.
+        posted_ids = {str(_uuid(values["specimen"])) for values in posted}
+        missing = [
+            row.specimen.accession
+            for row in eligible
+            if str(row.specimen.pk) not in left_out | posted_ids
+        ]
         if outside:
             # The grid shows only the selection's eligible rows, so a row from elsewhere could
             # never show its error: refuse the save and show the selected rows as entered.
@@ -1778,6 +1953,15 @@ def check_out_specimens(request):
                 prefix="rows",
                 initial=[values for index, values in enumerate(posted) if index not in outside],
             )
+        elif missing:
+            form.is_valid()
+            form.add_error(
+                None,
+                f"Nothing was checked out. Not in this check-out: {', '.join(missing)}. Open "
+                "the pull list and select Record check-out again to include "
+                f"{'it' if len(missing) == 1 else 'them'}.",
+            )
+            formset = CheckOutRowFormSet(prefix="rows", initial=posted)
         else:
             formset = CheckOutRowFormSet(post, prefix="rows")
             rows_valid = formset.is_valid()
