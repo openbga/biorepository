@@ -1002,7 +1002,7 @@ Rules for every item in this milestone:
   their purpose) and B.12.1.4, p. 33 (culling specimens of unknown provenance or poor quality).
 - **Done means.** The demonstration seeds the categories and a collection with a review due.
   There a manager records a review with the outcome to dispose of some specimens and a next
-  date, so the dashboard queue no longer lists the collection; a technician requests disposal of
+  date more than 60 days ahead, so the dashboard queue no longer lists the collection; a technician requests disposal of
   one of its specimens with a category, and a second person approves it as today; the Disposal
   requests register is filtered by that category and exported. Tests cover reviews appended with
   the earlier ones kept, a review changing no specimen, the queue's count matching the register
@@ -1037,7 +1037,8 @@ Rules for every item in this milestone:
   distributed; its record shows the end of use.
 - **What already counts.** Nothing is entered twice. A recorded return counts as the end of use
   for that item. A withdrawal follow-up "Destruction confirmed by recipient" counts as destroyed
-  by the recipient for the withdrawn participant's items in that shipment: those items show the
+  by the recipient for the withdrawn participant's items in that shipment from the collections
+  linked to the withdrawn consent's study: those items show the
   follow-up as their end of use, with a link to it, and the End of use form lists them as
   already recorded rather than offering them. A follow-up "Material returned" ends use only once
   the return itself is recorded, and the other follow-up actions end nothing. Follow-ups stay
