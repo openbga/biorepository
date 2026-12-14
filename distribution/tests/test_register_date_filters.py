@@ -9,9 +9,22 @@ from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
-from distribution.models import RequestDecision, RequestSubmission, Shipment, SpecimenRequest
+from core import changelog
+from distribution import services
+from distribution.models import (
+    Institution,
+    Investigator,
+    RequestDecision,
+    RequestSubmission,
+    Shipment,
+    SpecimenRequest,
+)
+from distribution.tests.conftest import allocate, approved_request, new_request
 
 pytestmark = pytest.mark.django_db
 ZONE = ZoneInfo("America/New_York")
@@ -29,11 +42,17 @@ def repository_timezone(settings):
 
 @pytest.fixture
 def make_request(people, dist):
-    def create(*decisions, status=SpecimenRequest.Status.APPROVED, title="Synthetic date test"):
+    def create(
+        *decisions,
+        status=SpecimenRequest.Status.APPROVED,
+        title="Synthetic date test",
+        investigator=None,
+    ):
+        investigator = investigator or dist.investigator
         request = SpecimenRequest.objects.create(
             title=title,
-            investigator=dist.investigator,
-            institution=dist.institution,
+            investigator=investigator,
+            institution=investigator.institution,
             received_via=SpecimenRequest.ReceivedVia.EMAIL,
             created_by=people["technician"],
             status=status,
@@ -235,3 +254,269 @@ def test_date_filters_keep_register_and_export_staff_only(client, people, regist
     assert (
         client.get(reverse("distribution:export", args=[f"{register}s"]), params).status_code == 403
     )
+
+
+def test_decided_column_shows_the_latest_decision_that_meets_the_filters(
+    client, people, make_request
+):
+    multiple = make_request(("return", FIRST), ("return", LAST), ("approve", AFTER))
+    single = make_request(("approve", FIRST))
+    draft = make_request(status=SpecimenRequest.Status.DRAFT)
+    client.force_login(people["viewer"])
+    url = reverse("distribution:request-list")
+
+    def decided(params):
+        response = client.get(url, params)
+        assert '<th scope="col"' in response.text and 'data-vr-col="decided"' in response.text
+        return {row.number: row.decided_at for row in response.context["page_obj"]}, response
+
+    rows, response = decided({})
+    assert rows == {draft.number: None, single.number: FIRST, multiple.number: AFTER}
+    assert f'datetime="{AFTER.isoformat()}"' in response.text
+
+    # Filtered by the two local days, every row shows a decision inside them.
+    rows, response = decided(date_range("decided"))
+    assert rows == {single.number: FIRST, multiple.number: LAST}
+    assert f'datetime="{LAST.isoformat()}"' in response.text
+    assert f'datetime="{AFTER.isoformat()}"' not in response.text
+    rows, _ = decided({"decided_to": FIRST.date().isoformat()})
+    assert rows == {single.number: FIRST, multiple.number: FIRST}
+
+    # Sortable, and in the CSV with the list's value.
+    sorted_rows = client.get(url, {"sort": "decided"}).context["page_obj"]
+    assert [row.number for row in sorted_rows] == [single.number, multiple.number, draft.number]
+    export = client.get(reverse("distribution:export", args=["requests"]), date_range("decided"))
+    assert {
+        row["request"]: row["decided_at"] for row in csv.DictReader(io.StringIO(export.text))
+    } == {
+        multiple.number: LAST.strftime("%Y-%m-%d %H:%M:%S"),
+        single.number: FIRST.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("register", "event"), [("request", "decided"), ("shipment", "dispatched")]
+)
+@pytest.mark.parametrize("value", ["01/02/2026", "02/01/2026", "2026-2-1", "Feb 1 2026"])
+def test_date_filters_accept_only_iso_dates(
+    client, people, register, event, value, make_request, make_shipment
+):
+    moment = datetime(2026, 2, 1, 12, tzinfo=ZONE)
+    record = make_request(("approve", moment)) if register == "request" else make_shipment(moment)
+    client.force_login(people["manager"])
+    url = reverse(f"distribution:{register}-list")
+
+    response = client.get(url, {f"{event}_from": value})
+    assert row_numbers(response) == []
+    assert response.context["filter_form"].errors[f"{event}_from"] == ["Enter a valid date."]
+    assert f'id="id_{event}_from_error"' in response.text
+    assert response.context["export_url"] is None
+
+    iso = {f"{event}_from": "2026-02-01", f"{event}_to": "2026-02-01"}
+    assert row_numbers(client.get(url, iso)) == [record.number]
+
+
+def test_request_help_says_requests_without_a_decision_never_match(client, people, make_request):
+    make_request(status=SpecimenRequest.Status.DRAFT)
+    make_request(status=SpecimenRequest.Status.SUBMITTED)
+    make_request(status=SpecimenRequest.Status.CANCELLED)
+    client.force_login(people["viewer"])
+    url = reverse("distribution:request-list")
+    assert row_numbers(client.get(url, {"decided_to": "2099-12-31"})) == []
+
+    response = client.get(url)
+    sentence = (
+        "A request with no recorded decision (a draft, one awaiting its first decision or one "
+        "cancelled before a decision) never matches either date."
+    )
+    assert sentence in unescape(response.text)
+
+
+def test_date_filter_changelog_entry_links_to_the_requests_register():
+    entry = next(
+        e for e in changelog.entries() if e.title.startswith("Filter Requests by decision")
+    )
+    assert (entry.area, entry.link) == ("Requests", "distribution:request-list")
+    assert reverse(entry.link) == reverse("distribution:request-list")
+
+
+@pytest.mark.parametrize(
+    ("register", "event"), [("request", "decided"), ("shipment", "dispatched")]
+)
+def test_query_count_does_not_grow_with_rows_or_decisions(
+    client, people, register, event, make_request, make_shipment
+):
+    client.force_login(people["manager"])
+    url = reverse(f"distribution:{register}-list")
+    decisions = (("return", FIRST), ("return", LAST), ("approve", END_OF_LAST))
+
+    def add(count):
+        for _ in range(count):
+            make_request(*decisions) if register == "request" else make_shipment(LAST)
+
+    def measure(params):
+        with CaptureQueriesContext(connection) as captured:
+            response = client.get(url, params)
+        assert response.status_code == 200
+        return len(captured), len(response.context["page_obj"])
+
+    add(2)
+    filters = ({}, date_range(event), {**date_range(event), "sort": event})
+    for params in filters:
+        client.get(url, params)  # warm the session and the saved sort preference
+    before = [measure(params) for params in filters]
+    add(20)
+    after = [measure(params) for params in filters]
+    assert [queries for queries, _ in after] == [queries for queries, _ in before]
+    assert [rows for _, rows in after] != [rows for _, rows in before]
+
+
+# America/Santiago changes its clocks at midnight. On Saturday 2026-04-04 at 24:00 (-03) the
+# clocks go back to 23:00 (-04), so the day lasts 25 hours and its last hour is repeated; on
+# 2026-09-06 midnight (-04) becomes 01:00 (-03), so the day starts at 01:00.
+SANTIAGO = ZoneInfo("America/Santiago")
+UTC = ZoneInfo("UTC")
+
+
+@pytest.mark.parametrize(
+    ("day", "starts", "ends"),
+    [
+        ("2026-04-04", datetime(2026, 4, 4, 3, tzinfo=UTC), datetime(2026, 4, 5, 4, tzinfo=UTC)),
+        ("2026-04-05", datetime(2026, 4, 5, 4, tzinfo=UTC), datetime(2026, 4, 6, 4, tzinfo=UTC)),
+        ("2026-09-06", datetime(2026, 9, 6, 4, tzinfo=UTC), datetime(2026, 9, 7, 3, tzinfo=UTC)),
+    ],
+)
+@pytest.mark.parametrize(
+    ("register", "event"), [("request", "decided"), ("shipment", "dispatched")]
+)
+def test_a_clock_change_at_midnight_keeps_whole_local_days(
+    client, people, settings, register, event, day, starts, ends, make_request, make_shipment
+):
+    settings.TIME_ZONE = SANTIAGO.key
+    microsecond = timedelta(microseconds=1)
+
+    def local_day(moment):
+        return moment.astimezone(SANTIAGO).date().isoformat()
+
+    assert (
+        local_day(starts - microsecond) < day == local_day(starts) == local_day(ends - microsecond)
+    )
+    assert local_day(ends) > day
+
+    def make(moment):
+        if register == "request":
+            return make_request(("approve", moment))
+        return make_shipment(moment)
+
+    make(starts - microsecond)
+    first = make(starts)
+    # 23:30 twice on 2026-04-04: once at -03, then again at -04 after the clocks go back.
+    late = make(ends - timedelta(minutes=90))
+    later = make(ends - timedelta(minutes=30))
+    last = make(ends - microsecond)
+    make(ends)
+    client.force_login(people["viewer"])
+    url = reverse(f"distribution:{register}-list")
+    params = {f"{event}_from": day, f"{event}_to": day}
+    expected = [last.number, later.number, late.number, first.number]
+    assert row_numbers(client.get(url, params)) == expected
+
+
+def test_decision_dates_combine_with_every_request_filter(
+    client, people, dist, world, make_request
+):
+    """Each other filter narrows the decision-date rows, and the dates narrow its rows."""
+    manager = people["manager"]
+    other_institution = Institution.objects.create(
+        code="EXO", name="Other Example Institute", created_by=manager
+    )
+    other_investigator = Investigator.objects.create(
+        code="INV-002",
+        name="Other Example Investigator",
+        institution=other_institution,
+        email="other-investigator@example.invalid",
+        created_by=manager,
+    )
+    specimen = dist.specimens[0]
+
+    # Decided today, through the services.
+    allocated = approved_request(people, dist, world)
+    allocate(people, allocated, [specimen])
+    plain = approved_request(people, dist, world)
+    resubmitted = new_request(people["technician"], dist, world)
+    resubmitted.refresh_from_db()
+    services.submit_request(
+        actor=people["technician"],
+        request_id=resubmitted.pk,
+        expected_revision=resubmitted.revision,
+    )
+    resubmitted.refresh_from_db()
+    services.decide_request(
+        actor=people["decider"],
+        request_id=resubmitted.pk,
+        expected_revision=resubmitted.revision,
+        submission_number=resubmitted.latest_submission,
+        decision="return",
+        conditions="",
+        committee_reference="",
+        conflicts_note="",
+        reason="Clarify the volumes",
+    )
+    resubmitted.refresh_from_db()
+    services.submit_request(
+        actor=people["technician"],
+        request_id=resubmitted.pk,
+        expected_revision=resubmitted.revision,
+    )
+    never_decided = new_request(people["technician"], dist, world)
+    never_decided.refresh_from_db()
+    services.submit_request(
+        actor=people["technician"],
+        request_id=never_decided.pk,
+        expected_revision=never_decided.revision,
+    )
+
+    # Decided on the past days.
+    past = make_request(("approve", FIRST))
+    past_awaiting = make_request(("return", LAST), status=SpecimenRequest.Status.SUBMITTED)
+    other = make_request(("approve", FIRST), investigator=other_investigator)
+
+    today = timezone.localdate()
+    recent = {
+        "decided_from": (today - timedelta(days=1)).isoformat(),
+        "decided_to": today.isoformat(),
+    }
+    earlier = date_range("decided")
+    client.force_login(people["decider_manager"])
+    url = reverse("distribution:request-list")
+
+    def rows(dates, **params):
+        return set(row_numbers(client.get(url, {**dates, **params, "per_page": 100})))
+
+    def numbers(*requests):
+        return {request.number for request in requests}
+
+    assert rows(recent) == numbers(allocated, plain, resubmitted)
+    assert rows(earlier) == numbers(past, past_awaiting, other)
+    cases = [
+        (
+            {"investigator": dist.investigator.pk},
+            (allocated, plain, resubmitted),
+            (past, past_awaiting),
+        ),
+        ({"investigator": other_investigator.pk}, (), (other,)),
+        (
+            {"institution": dist.institution.pk},
+            (allocated, plain, resubmitted),
+            (past, past_awaiting),
+        ),
+        ({"institution": other_institution.pk}, (), (other,)),
+        ({"specimen": specimen.accession.lower()}, (allocated,), ()),
+        ({"to_pick": "on"}, (allocated,), ()),
+        ({"unallocated": "on"}, (plain,), (past, other)),
+        ({"awaiting_me": "on"}, (resubmitted,), (past_awaiting,)),
+    ]
+    for params, in_recent, in_earlier in cases:
+        assert rows(recent, **params) == numbers(*in_recent), params
+        assert rows(earlier, **params) == numbers(*in_earlier), params
+    assert rows({}, awaiting_me="on") == numbers(resubmitted, never_decided, past_awaiting)

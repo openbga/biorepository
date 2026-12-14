@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 
 from django import forms
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
-from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from accounts.roles import can_decide_requests
+from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
 from specimens.queries import normalize_accession
 
 from .models import (
@@ -72,14 +72,6 @@ def _specimen_field():
     )
 
 
-def _date_field(label):
-    return forms.DateField(
-        label=label,
-        required=False,
-        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
-    )
-
-
 def _until_field(label, records):
     """An instant (ISO 8601 with its UTC offset) the list stops at, inclusive. Repository
     indicators' current-month links set it to the moment their figures were calculated, so the
@@ -93,12 +85,6 @@ def _until_field(label, records):
     )
 
 
-def _validate_date_range(form, start_name, end_name):
-    start, end = form.cleaned_data.get(start_name), form.cleaned_data.get(end_name)
-    if start and end and start > end:
-        form.add_error(end_name, "The end date is before the start date.")
-
-
 REQUEST_STATUS = [
     ("open", "Open (not final)"),
     *SpecimenRequest.Status.choices,
@@ -106,8 +92,8 @@ REQUEST_STATUS = [
 
 
 class RequestFilter(ListFilter):
-    decided_from = _date_field("Decision from")
-    decided_to = _date_field("Decision to")
+    decided_from = RegisterDateField("Decision from")
+    decided_to = RegisterDateField("Decision to")
     decided_until = _until_field("Decision up to", "Decisions")
 
     def __init__(self, *args, **kwargs):
@@ -149,7 +135,7 @@ class RequestFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
-        _validate_date_range(self, "decided_from", "decided_to")
+        validate_date_range(self, "decided_from", "decided_to")
         if "awaiting_me" in self.data and "awaiting_me" not in self.fields:
             raise forms.ValidationError(
                 "Awaiting my decision requires request decision permission. "
@@ -168,8 +154,8 @@ SHIPMENT_STATES = [
 
 
 class ShipmentFilter(ListFilter):
-    dispatched_from = _date_field("Dispatch from")
-    dispatched_to = _date_field("Dispatch to")
+    dispatched_from = RegisterDateField("Dispatch from")
+    dispatched_to = RegisterDateField("Dispatch to")
     dispatched_until = _until_field("Dispatch up to", "Dispatches")
 
     def __init__(self, *args, **kwargs):
@@ -190,7 +176,7 @@ class ShipmentFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
-        _validate_date_range(self, "dispatched_from", "dispatched_to")
+        validate_date_range(self, "dispatched_from", "dispatched_to")
         return cleaned
 
     def clean_specimen(self):
@@ -221,16 +207,7 @@ def _on_local_dates(queryset, timestamp_field, start, end, until=None):
     inclusive) and, when given, at or before the instant `until`."""
     if until is not None:
         queryset = queryset.filter(**{f"{timestamp_field}__lte": until})
-    if start is None and end is None:
-        return queryset
-    queryset = queryset.alias(
-        local_date=TruncDate(timestamp_field, tzinfo=timezone.get_default_timezone())
-    )
-    if start is not None:
-        queryset = queryset.filter(local_date__gte=start)
-    if end is not None:
-        queryset = queryset.filter(local_date__lte=end)
-    return queryset
+    return on_local_dates(queryset, timestamp_field, start, end)
 
 
 def request_rows(cleaned, user):
@@ -274,11 +251,15 @@ def request_rows(cleaned, user):
     if cleaned.get("awaiting_me"):
         queryset = awaiting_decision(user, queryset)
     decided = [cleaned.get(name) for name in ("decided_from", "decided_to", "decided_until")]
+    decisions = RequestDecision.objects.filter(submission__request=OuterRef("pk"))
     if any(decided):
         # One decision meets every bound (Exists): the dates and the instant.
-        decisions = RequestDecision.objects.filter(submission__request=OuterRef("pk"))
-        queryset = queryset.filter(Exists(_on_local_dates(decisions, "recorded_at", *decided)))
-    return queryset
+        decisions = _on_local_dates(decisions, "recorded_at", *decided)
+        queryset = queryset.filter(Exists(decisions))
+    # Decided: the latest decision, or the latest one that meets the decision filters, so a
+    # filtered row shows why it matched.
+    latest = decisions.order_by("-recorded_at", "-pk").values("recorded_at")[:1]
+    return queryset.annotate(decided_at=Subquery(latest))
 
 
 def awaiting_decision(user, queryset=None):
@@ -416,6 +397,7 @@ EXPORT = {
         ("allocated_or_picked", lambda o: o.open_count),
         ("shipped", lambda o: o.shipped_count),
         ("needed_by", lambda o: o.needed_by.isoformat() if o.needed_by else ""),
+        ("decided_at", lambda o: local(o.decided_at)),
         ("agreement", lambda o: f"AG-{o.agreement_id:06d}" if o.agreement_id else ""),
         ("created_at", lambda o: local(o.created_at)),
     ),
@@ -485,6 +467,7 @@ SPECS = {
             "title": "title",
             "investigator": "investigator__code",
             "needed": "needed_by",
+            "decided": "decided_at",
             "created": "created_at",
         },
         default_sort="-number",

@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-13)
+## December 2026 (2026-12-02 to 2026-12-14)
 
 ### High impact
 
@@ -54,7 +54,7 @@ The same list is shown in the application under What's new.
 
   Find excursions and deviations by their latest close date, deviations by the day they were created, and inventory audits by completion date. Open More filters to select the days you want to review or export.
 
-- **Added:** Filter Requests by decision date and Shipments by dispatch date (2026-12-13, [#125](https://github.com/openbga/biorepository/pull/125))
+- **Added:** Filter Requests by decision date and Shipments by dispatch date (2026-12-13, Requests, [#125](https://github.com/openbga/biorepository/pull/125))
 
   Use More filters to find requests by the local date a decision was recorded and shipments by the local date they were dispatched. Both registers apply those date filters to CSV exports.
 
@@ -211,6 +211,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Changed:** See when each request was decided and enter filter dates as YYYY-MM-DD (2026-12-14, Requests, [#145](https://github.com/openbga/biorepository/pull/145))
+
+  The Requests register has a Decided column, sortable and in the CSV export, with the latest decision's date and time; when you filter by decision date it shows the latest decision in that range, so you can see why a request matched. The decision and dispatch date filters on Requests and Shipments now accept only dates written as YYYY-MM-DD, as the date picker and shared links write them, and show an error for any other form instead of guessing the day and month.
 
 - **Fixed:** Choose a location with room for a new box, rack or shelf (2026-12-08, Storage)
 
