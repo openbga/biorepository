@@ -14,6 +14,14 @@ from .services import audits
 COLUMNS = {"number": "pk", "box": "box_code", "created": "created_at"}
 
 
+def completed_audits(queryset):
+    """Audits whose completion counts: finalized as completed, never cancelled or still open.
+    The register's completion-date filter and the inventory accuracy indicator
+    (quality.indicators) both select completions with this, so a linked count and the rows it
+    opens agree."""
+    return queryset.filter(finalization__outcome=AuditFinalization.Outcome.COMPLETED)
+
+
 def audit_selection(*, actor, params):
     # Both consumers need the frozen box code and outcome, not the position snapshots.
     rows = (
@@ -41,10 +49,9 @@ def audit_selection(*, actor, params):
         rows = rows.filter(finalization__isnull=True)
     elif status:
         rows = rows.filter(finalization__outcome=status)
-    start, end = form.cleaned_data["completed_from"], form.cleaned_data["completed_to"]
-    if start or end:
-        rows = rows.filter(finalization__outcome=AuditFinalization.Outcome.COMPLETED)
-        rows = on_local_dates(rows, "finalization__recorded_at", start, end)
+    completed = [form.cleaned_data[f"completed_{bound}"] for bound in ("from", "to", "until")]
+    if any(completed):
+        rows = on_local_dates(completed_audits(rows), "finalization__recorded_at", *completed)
     if grid.query:
         query = Q(box_code__icontains=grid.query) | Q(reason__icontains=grid.query)
         number = grid.query.upper().removeprefix("AUD-")

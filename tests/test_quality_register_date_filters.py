@@ -33,6 +33,7 @@ BEFORE = FIRST - timedelta(microseconds=1)
 END_OF_LAST = AFTER - timedelta(microseconds=1)
 
 RANGES = [
+    ("excursion", "opened"),
     ("excursion", "closed"),
     ("deviation", "created"),
     ("deviation", "closed"),
@@ -148,6 +149,47 @@ def test_excursion_range_uses_latest_close_and_combines_with_started_dates(clien
     ]
     assert row_numbers(client.get(url, {**params, "status": "open"})) == []
     assert row_numbers(client.get(url, {"status": "open"})) == [reopened.number]
+
+
+def test_excursion_opened_range_uses_the_record_opening_instead_of_the_start(client, people, tank):
+    """Opened is when the record was opened; Started is when the temperature left its limits.
+    Each excursion here started five hours before it was recorded."""
+    url = list_url("excursion")
+    client.force_login(people["viewer"])
+    rows = {}
+    for name, moment in (
+        ("earlier", BEFORE),
+        ("first", FIRST),
+        ("last", LAST),
+        ("late", END_OF_LAST),
+        ("later", AFTER),
+    ):
+        with patch("django.utils.timezone.now", return_value=moment):
+            rows[name] = in_review(people, tank).number
+    # Reopening does not move the opening: still listed on the day it was opened.
+    with patch("django.utils.timezone.now", return_value=AFTER):
+        reopen(people["manager"], close(people["manager"], in_review(people, tank)))
+
+    params = {**range_params("opened"), "sort": "number"}
+    assert row_numbers(client.get(url, params)) == [rows["first"], rows["last"], rows["late"]]
+    assert row_numbers(client.get(url, {"opened_to": params["opened_to"], "sort": "number"})) == [
+        rows["earlier"],
+        rows["first"],
+        rows["last"],
+        rows["late"],
+    ]
+    assert rows["later"] in row_numbers(
+        client.get(url, {"opened_from": AFTER.date().isoformat(), "sort": "number"})
+    )
+    # The record opened at the first midnight started the evening before, so the Started range
+    # of that day lists the one opened the next midnight instead; the two ranges combine.
+    first_day = FIRST.date().isoformat()
+    started = {"date_from": first_day, "date_to": first_day}
+    assert row_numbers(client.get(url, started)) == [rows["last"]]
+    assert row_numbers(client.get(url, range_params("opened", FIRST, FIRST))) == [rows["first"]]
+    assert row_numbers(client.get(url, {**params, "date_from": LAST.date().isoformat()})) == [
+        rows["late"]
+    ]
 
 
 def test_deviation_range_uses_latest_close_and_creation_instead_of_occurrence(client, people):

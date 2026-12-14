@@ -1,0 +1,6 @@
+{% comment %}
+The row header of an indicator table: a month (year and month, the current one marked "to date"),
+or one of the two totals with the months it covers. Context: span (core.indicators.Span), total
+(the total's label, else empty).
+{% endcomment %}
+{% if total %}<th scope="row">{{ total }} <span class="fw-normal"><span class="vr-id">{{ span.first_day|date:"Y-m" }}</span> to <span class="vr-id">{{ span.last_day|date:"Y-m" }}</span></span></th>{% else %}<th scope="row"><time class="vr-id" datetime="{{ span.first_day|date:'Y-m' }}">{{ span.first_day|date:"Y-m" }}</time>{% if span.current %} <span class="vr-muted fw-normal">to date</span>{% endif %}</th>{% endif %}

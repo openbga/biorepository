@@ -1,10 +1,49 @@
 """A manager opens Repository indicators from the manager dashboard and follows a month's count
-to the register behind it; a technician cannot open the page."""
+to the register behind it, for requests and, on the full demonstration, for excursions,
+deviations and inventory audits; a technician cannot open the page."""
+
+import re
 
 import pytest
+from django.core.management import call_command
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+FONTS_LOADED = """async () => {
+  await document.fonts.ready;
+  return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family);
+}"""
+# The scrolling wrapper's own widths, so its padding and the table's edge both count.
+OVERFLOW = """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
+  const wrap = table.closest('.vr-table-wrap');
+  const edge = table.getBoundingClientRect().right - wrap.getBoundingClientRect().right;
+  return Math.max(wrap.scrollWidth - wrap.clientWidth, Math.ceil(edge));
+})"""
+# The narrowest each table can be, against its wrapper.
+SPARE = """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
+  const wrap = table.closest('.vr-table-wrap');
+  table.style.width = 'min-content';
+  const narrowest = table.getBoundingClientRect().width;
+  table.style.width = '';
+  return Math.floor(wrap.clientWidth - narrowest);
+})"""
+
+
+def assert_tables_fit_a_phone(page: Page, tables: int):
+    """On a phone each table fits its width: month, counts and times without sideways scrolling.
+    Measured with the bundled fonts loaded: the fallback fonts are narrower and hide overflow.
+    And with a wide margin, because platforms set the same fonts differently: Linux Chromium
+    needs several pixels more than macOS."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    loaded = page.evaluate(FONTS_LOADED)
+    for family in ("Geologica", "Martian Mono"):
+        assert any(family in name for name in loaded), (family, loaded)
+    overflow = page.evaluate(OVERFLOW)
+    assert len(overflow) == tables and max(overflow) <= 0, overflow
+    spare = page.evaluate(SPARE)
+    assert min(spare) >= 24, spare
+    page.set_viewport_size({"width": 1366, "height": 900})
 
 
 def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as):
@@ -27,39 +66,10 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
     # Medians and percentiles are figures, never links.
     expect(current.get_by_role("link")).to_have_count(1)
 
-    # On a phone each table fits its width: month, counts and times without sideways scrolling.
-    # Measured with the bundled fonts loaded: the fallback fonts are narrower and hide overflow.
-    page.set_viewport_size({"width": 390, "height": 844})
-    loaded = page.evaluate(
-        """async () => {
-          await document.fonts.ready;
-          return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family);
-        }"""
-    )
-    for family in ("Geologica", "Martian Mono"):
-        assert any(family in name for name in loaded), (family, loaded)
-    # The scrolling wrapper's own widths, so its padding and the table's edge both count.
-    overflow = page.evaluate(
-        """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
-          const wrap = table.closest('.vr-table-wrap');
-          const edge = table.getBoundingClientRect().right - wrap.getBoundingClientRect().right;
-          return Math.max(wrap.scrollWidth - wrap.clientWidth, Math.ceil(edge));
-        })"""
-    )
-    assert len(overflow) == 2 and max(overflow) <= 0, overflow
-    # And with a wide margin (the narrowest each table can be), because platforms set the same
-    # fonts differently: Linux Chromium needs several pixels more than macOS.
-    spare = page.evaluate(
-        """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
-          const wrap = table.closest('.vr-table-wrap');
-          table.style.width = 'min-content';
-          const narrowest = table.getBoundingClientRect().width;
-          table.style.width = '';
-          return Math.floor(wrap.clientWidth - narrowest);
-        })"""
-    )
-    assert min(spare) >= 24, spare
-    page.set_viewport_size({"width": 1366, "height": 900})
+    # The minimal demonstration has decisions, dispatches and excursions; deviations and
+    # inventory accuracy say they have no records.
+    assert_tables_fit_a_phone(page, tables=3)
+    expect(page.get_by_text("No deviations were created, closed or open")).to_be_visible()
 
     count.focus()
     count.press("Enter")
@@ -70,6 +80,64 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
     expect(page.get_by_role("list", name="Active filters")).to_contain_text("Decision up to")
     register = page.get_by_role("table", name="Requests")
     expect(register.locator("tbody tr")).to_have_count(shown)
+    assert page.console_errors == []
+
+
+def test_manager_follows_quality_counts_to_their_registers(page: Page, sign_in_as):
+    """On the full demonstration: excursions, deviations and inventory accuracy each show their
+    figures, the five tables fit a phone, and a count from each opens its register with the
+    same number of rows; figures no register can list are not links."""
+    call_command("seed_demo", full=True, verbosity=0)
+    sign_in_as("manager")
+    page.goto("/dashboards/indicators/")
+    expect(page.get_by_role("navigation", name="On this page").get_by_role("link")).to_have_count(5)
+    assert_tables_fit_a_phone(page, tables=5)
+
+    journeys = (
+        # The table, the register its first count opens, the filter's name and its cutoff chip.
+        ("Temperature excursions", "Temperature excursions", "opened", "Opened up to"),
+        ("Deviations", "Deviations", "created", "Created up to"),
+        ("Inventory accuracy", "Inventory audits", "completed", "Completed up to"),
+    )
+    for name, register, parameter, chip in journeys:
+        page.goto("/dashboards/indicators/")
+        table = page.get_by_role("table", name=name, exact=True)
+        expect(table.locator("tbody tr")).to_have_count(13)
+        expect(table.locator("tfoot tr")).to_have_count(2)
+        current = table.locator("tbody tr").first
+        expect(current.get_by_role("rowheader")).to_contain_text("to date")
+        count = current.get_by_role("cell").first.get_by_role("link")
+        shown = int(count.inner_text())
+        assert shown > 0, f"the full demo has {name.lower()} this month"
+        count.focus()
+        count.press("Enter")
+        expect(page.get_by_role("heading", level=1, name=register, exact=True)).to_be_visible()
+        assert f"{parameter}_from=" in page.url and f"{parameter}_until=" in page.url
+        expect(page.get_by_role("list", name="Active filters")).to_contain_text(chip)
+        rows = page.get_by_role("table", name=register).locator("tbody tr")
+        expect(rows).to_have_count(shown)
+        # Apply keeps the cutoff, so the register still lists the records counted.
+        page.get_by_role("button", name="Apply").click()
+        assert f"{parameter}_until=" in page.url
+        expect(page.get_by_role("list", name="Active filters")).to_contain_text(chip)
+        expect(rows).to_have_count(shown)
+
+    # An earlier month's closed count links by dates alone and lists the same excursions.
+    page.goto("/dashboards/indicators/")
+    table = page.get_by_role("table", name="Temperature excursions", exact=True)
+    total = table.locator("tfoot tr").first
+    expect(total.get_by_role("rowheader")).to_contain_text("12 complete months")
+    closed = total.get_by_role("cell").nth(1).get_by_role("link")
+    shown = int(closed.inner_text())
+    assert shown >= 2, "the standby freezer's earlier excursions were closed in complete months"
+    # Opened and Closed are the row's only links: times and Open at month end are figures.
+    expect(total.get_by_role("link")).to_have_count(2)
+    closed.click()
+    assert "closed_from=" in page.url and "closed_until=" not in page.url
+    expect(
+        page.get_by_role("table", name="Temperature excursions").locator("tbody tr")
+    ).to_have_count(shown)
+    expect(page.get_by_role("link", name=re.compile(r"^EX-\d{6}$")).first).to_be_visible()
     assert page.console_errors == []
 
 

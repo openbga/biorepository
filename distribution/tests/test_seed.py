@@ -24,6 +24,8 @@ from distribution.models import (
     Study,
 )
 from distribution.seed import seed_distribution, seed_full_distribution
+from equipment.models import Equipment, Excursion
+from quality.models import Deviation
 from specimens.models import Specimen, SpecimenType
 
 pytestmark = pytest.mark.django_db
@@ -134,15 +136,25 @@ def _references(event):
         return found + [(str(obj.institution), _created(obj.institution))]
     if isinstance(obj, Study | Institution | ConsentScopeCategory | SpecimenType):
         return found
+    if isinstance(obj, Excursion):
+        used = [obj.equipment, *([obj.storage_unit] if obj.storage_unit_id else [])]
+        return found + [(str(r), _created(r)) for r in used]
+    if isinstance(obj, Equipment):
+        used = [obj.storage_unit] if obj.storage_unit_id else []
+        return found + [(str(r), _created(r)) for r in used]
+    if isinstance(obj, Deviation):
+        used = [r for r in (obj.excursion, obj.inventory_audit) if r is not None]
+        return found + [(str(r), _created(r)) for r in used]
     raise AssertionError(f"Backdated {event.action} on {event.object_type}: say what it uses.")
 
 
 @pytest.mark.parametrize("upgrade", [False, True], ids=["fresh-full", "minimal-to-full"])
 def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatch, upgrade):
-    """Each action the seeds backdate (distribution.seed.recorded_at) happens after its account
+    """Each action the seeds backdate (core.demo_clock.recorded_at) happens after its account
     joined and after the audited creation of every record it refers to: institution,
     investigator, studies, consent scope categories, specimen types and agreement, and the
-    agreement's execution when it links one. The minimal seed's own history is left as it was."""
+    agreement's execution when it links one; an excursion's equipment and storage unit; a
+    deviation's linked excursion or audit. The minimal seed's own history is left as it was."""
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-1")
     if upgrade:
         call_command("seed_demo", stdout=None)
@@ -166,6 +178,11 @@ def test_backdated_history_never_uses_a_record_before_it_was_recorded(monkeypatc
         "distribution.investigator",
         "distribution.consentscopecategory",
         "specimens.specimentype",
+        # Repository indicators' quality history: the standby freezer, its excursions and the
+        # earlier deviations.
+        "equipment.equipment",
+        "equipment.excursion",
+        "quality.deviation",
     }
     linked = [e for e in history if e.action == "distribution.request_agreement_linked"]
     assert linked, "the timed dispatch's request links its agreement in the past"

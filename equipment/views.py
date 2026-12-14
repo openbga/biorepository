@@ -25,6 +25,7 @@ from core.attachments import download_response
 from core.audit import history_page
 from core.grids import GridRequest, export_error_response
 from core.models import Attachment
+from core.register_dates import carried_inputs, cutoff_error_body, invalid_cutoffs, moment_text
 from specimens.models import Hold
 
 from . import exports, lists, queries, services
@@ -78,6 +79,8 @@ def chips(request, form):
         field = form.fields[name]
         if value is True:
             display = "Yes"
+        elif isinstance(value, datetime):
+            display = moment_text(value)
         elif hasattr(field, "queryset"):
             display = str(value)
         elif hasattr(field, "choices"):
@@ -128,6 +131,10 @@ def grid_response(request, spec, template, *, extra=None, more=None):
             "more": [form[name] for name in more if name in form.fields],
             "more_open": any(cleaned.get(name) for name in more),
             "noun": spec.noun,
+            # A cutoff carried by a Repository indicators link (ExcursionFilter's *_until).
+            "carried": carried_inputs(request, form, grid.sort),
+            "invalid_cutoffs": invalid_cutoffs(request, form),
+            "error_body": cutoff_error_body(form),
             "export_url": export_url,
             "exceeded_export_limit": f"{exports.EXPORT_CAP:,}" if over_limit else "",
             **flags(request.user),

@@ -92,7 +92,10 @@ Intentional divergences from Environmental LIMS (keep this list current):
   and a loader in that app's `indicators` module, like the dashboards' queue sections; the
   drill-down links name the registers' date filters in one place per app. Period bounds are
   UTC instants; only link dates are read in `TIME_ZONE`. The current month's links add the
-  register's hidden "up to" instant filter (`request_lists.ListSpec.carried`).
+  register's hidden "up to" instant filter: `request_lists.ListSpec.carried` in distribution,
+  `core.register_dates.RegisterUntilField` in the equipment and quality registers. A section
+  is one of two table shapes (`duration_table`, `figures_table`). The demonstration seeds
+  record earlier history under `core.demo_clock.recorded_at`.
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.
 - The shared remote select in `core/lookups.py` registers biorepository choices for coded

@@ -4,7 +4,7 @@ from django import forms
 from django.utils import timezone
 
 from accounts.roles import has_role, require_role
-from core.register_dates import RegisterDateField, validate_date_range
+from core.register_dates import RegisterDateField, RegisterUntilField, validate_date_range
 from equipment.forms import DATETIME, GroupedForm
 from equipment.models import Excursion
 from storage.forms import apply_errors  # noqa: F401 -- shared view error adapter
@@ -114,8 +114,10 @@ class ReviewForm(ActionForm):
 class FilterForm(forms.Form):
     created_from = RegisterDateField("Created from")
     created_to = RegisterDateField("Created to")
+    created_until = RegisterUntilField("Created up to", "Deviations")
     closed_from = RegisterDateField("Closed from")
     closed_to = RegisterDateField("Closed to")
+    closed_until = RegisterUntilField("Closed up to", "Closes")
 
     status = forms.ChoiceField(
         required=False, choices=[("", "All statuses"), *Deviation.Status.choices]
