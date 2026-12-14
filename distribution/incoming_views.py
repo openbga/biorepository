@@ -1,6 +1,8 @@
 """Authorized pages and downloads for incoming shipments."""
 
+from django import forms
 from django.core.exceptions import ValidationError
+from django.forms.utils import pretty_name
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -15,7 +17,7 @@ from core.timezones import format_recorded_time
 
 from . import incoming_register
 from .incoming_forms import IncomingReceiptForm
-from .incoming_models import IncomingReceipt, IncomingReceiptAttachment, IncomingShipment
+from .incoming_models import IncomingReceiptAttachment, IncomingShipment
 from .incoming_services import record_incoming_shipment
 from .request_views import _action, _files, _post
 from .services import OPERATE_ROLES, READ_ROLES
@@ -84,35 +86,40 @@ def create(request):
     )
 
 
+HISTORY_LABELS = {
+    "status": "Status",
+    "institution": "Sending institution",
+    **{
+        name: field.label or pretty_name(name)
+        for name, field in IncomingReceiptForm.base_fields.items()
+        if name not in ("institution", "attachments")
+    },
+    "attachments": "Attachments",
+}
+
+
+def history_value(key, value):
+    if value is None:
+        return ""
+    if key == "attachments":
+        return ", ".join(file["name"] for file in value)
+    if key == "received_at":
+        return format_recorded_time(value)
+    if key == "status":
+        return dict(IncomingShipment.Status.choices).get(value, value)
+    field = IncomingReceiptForm.base_fields[key]
+    if key == "institution" or not isinstance(field, forms.ChoiceField):
+        return str(value)
+    return str(dict(field.choices).get(value, value))
+
+
 def history_changes(event):
-    labels = {
-        "status": "Status",
-        "institution": "Sending institution",
-        "attachments": "Attachments",
-    }
-    fields = IncomingReceipt._meta
-    changes = []
-    for key, after in event.after.items():
-        if key == "institution_id":
-            continue
-        before = event.before.get(key)
-
-        def display(key, value):
-            if value is None:
-                return ""
-            if key == "attachments":
-                return ", ".join(file["name"] for file in value)
-            if key == "received_at":
-                return format_recorded_time(value)
-            if key == "status":
-                return dict(IncomingShipment.Status.choices).get(value, value)
-            if key in labels:
-                return value
-            return str(dict(fields.get_field(key).choices or []).get(value, value))
-
-        label = labels[key] if key in labels else fields.get_field(key).verbose_name
-        changes.append((label[:1].upper() + label[1:], display(key, before), display(key, after)))
-    return changes
+    """Changed values in the receipt form's order; keys this page does not know are left out."""
+    return [
+        (label, history_value(key, event.before.get(key)), history_value(key, event.after[key]))
+        for key, label in HISTORY_LABELS.items()
+        if key in event.after
+    ]
 
 
 @staff_role_required(*READ_ROLES)

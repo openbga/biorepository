@@ -110,6 +110,10 @@ Intentional divergences from Environmental LIMS (keep this list current):
   file stored once and referenced by equipment and distribution event versions, with the optional
   `ATTACHMENT_STORAGE_LIMIT_BYTES` total cap. Environmental LIMS keeps attachment bytes on its
   `laboratory` records.
+- The file control in `static/js/controls.js` honours `data-vr-max-total` on its input: it states
+  beside the field when the selected files together exceed that many bytes and stops the
+  submission, because `RequestBodyLimitMiddleware` refuses such a request before the form can
+  name the field. The incoming shipment form, which takes several files, sets it.
 - `static/js/form-dialog.js` refreshes shared row-selection counts after restoring controls from
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
   The form dialog also closes the Bootstrap dropdown that launched it so its toggle can regain
@@ -203,9 +207,11 @@ excursions and inventory audits provide context without changing their workflows
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
-history. Each receipt has protected links to its evidence in `core.Attachment`. Future specimen
-links can live in `distribution` and refer to the stable shipment and specimen, preserving the
-dependency direction when registration and import call into the linkage workflow.
+history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row
+is undeletable but not frozen: its status changes, and a correction appends a receipt version and
+points the shipment at it. Future specimen links can live in `distribution` and refer to the
+stable shipment and specimen; registration and import reach them through a hook that
+`distribution` registers in `AppConfig.ready`, as `specimens/record_links.py` does.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;

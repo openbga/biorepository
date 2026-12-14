@@ -42,9 +42,9 @@ HISTORY_TABLES = (
     ConsentWithdrawalEscalation._meta.db_table,
     "distribution_incomingreceipt",
     "distribution_incomingreceiptattachment",
-    "distribution_incomingshipment",
 )
-UNDELETABLE_TABLES = migration.UNDELETABLE_TABLES
+# The incoming shipment carries its status and current receipt: changed later, never deleted.
+UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
 MESSAGE = "Historical records cannot be updated or deleted"
 
 

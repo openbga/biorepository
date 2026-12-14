@@ -5,7 +5,8 @@
 //   select / select[multiple]   Tom Select (searchable above LONG_LIST options; remote with data-vr-lookup)
 //   input[data-vr-suggest]      Tom Select free text with suggestions (core.widgets.SuggestInput)
 //   input[data-vr-date]         typed date or date-time field with an inline calendar popover
-//   [data-vr-file]              file drop zone with the chosen file's name
+//   [data-vr-file]              file drop zone with the chosen file's name; data-vr-max-total on
+//                               the input stops a submission whose files exceed that many bytes
 //   input[type=search]          one clear button
 //   [title]                     Bootstrap tooltip (focus and hover) instead of the native tooltip
 //   form                        novalidate: errors are server-rendered inline feedback
@@ -1073,12 +1074,43 @@
     var input = zone.querySelector("input[type=file]");
     var name = zone.querySelector("[data-vr-file-name]");
     var drop = zone.querySelector(".vr-drop");
+    var maxTotal = Number(input.getAttribute("data-vr-max-total")) || 0;
+    var error = null;
+    if (maxTotal) {
+      // The request body limit refuses the whole save before the server can name the field.
+      error = document.createElement("div");
+      error.className = "invalid-feedback vr-file-error";
+      error.id = input.id + "_total_error";
+      zone.after(error);
+    }
+    function checkTotal(files) {
+      var total = files.reduce(function (sum, file) { return sum + file.size; }, 0);
+      var message = total > maxTotal ? "The selected files total " + sizeText(total) +
+        "; together they must stay under " + sizeText(maxTotal) +
+        ". Remove some files and add them in a later save." : "";
+      var ids = (input.getAttribute("aria-describedby") || "").split(" ").filter(function (part) {
+        return part && part !== error.id;
+      });
+      error.textContent = message;
+      if (message) {
+        ids.push(error.id);
+        input.setAttribute("aria-invalid", "true");
+        input.vrTotalInvalid = true;
+      } else if (input.vrTotalInvalid) {
+        input.removeAttribute("aria-invalid"); // Clears only what this script flagged.
+        input.vrTotalInvalid = false;
+      }
+      input.setAttribute("aria-describedby", ids.join(" "));
+    }
     function show() {
       var files = Array.prototype.slice.call(input.files || []);
       name.textContent = files.length ? files.map(function (file) {
         return file.name + " (" + sizeText(file.size) + ")";
       }).join(", ") : name.getAttribute("data-vr-file-empty");
       zone.classList.toggle("vr-file-chosen", files.length > 0);
+      if (error) {
+        checkTotal(files);
+      }
     }
     var hint = zone.querySelector(".vr-drop-hint");
     if (hint && input.accept) {
@@ -1111,6 +1143,19 @@
     zone.classList.add("vr-file-ready");
     show();
   }
+
+  // Files over their combined limit stop the submission, with the message beside the field.
+  document.addEventListener("submit", function (event) {
+    if (event.submitter && event.submitter.formNoValidate) {
+      return;
+    }
+    var over = event.target.querySelector("input[data-vr-max-total][aria-invalid=true]");
+    if (over && over.vrTotalInvalid) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      over.focus();
+    }
+  }, true);
 
   // ---------------------------------------------------------------- search boxes
 

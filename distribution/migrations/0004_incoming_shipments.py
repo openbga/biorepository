@@ -5,7 +5,17 @@ import django.utils.timezone
 from django.conf import settings
 from django.db import migrations, models
 
-from core.immutability import protect_history
+from core.immutability import FUNCTION, protect_history
+
+
+def delete_guard(table):
+    """The shipment is the lifecycle record: later increments change it, nobody deletes it."""
+    trigger = f"{table}_undeletable"
+    return migrations.RunSQL(
+        f"CREATE TRIGGER {trigger} BEFORE DELETE ON {table} "
+        f"FOR EACH ROW EXECUTE FUNCTION {FUNCTION}();",
+        f"DROP TRIGGER {trigger} ON {table};",
+    )
 
 
 class Migration(migrations.Migration):
@@ -157,7 +167,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "status",
-                    models.CharField(choices=[("open", "Open")], default="open", max_length=8),
+                    models.CharField(choices=[("open", "Open")], default="open", max_length=16),
                 ),
                 (
                     "receipt",
@@ -222,5 +232,5 @@ class Migration(migrations.Migration):
         ),
         protect_history("distribution_incomingreceipt"),
         protect_history("distribution_incomingreceiptattachment"),
-        protect_history("distribution_incomingshipment"),
+        delete_guard("distribution_incomingshipment"),
     ]

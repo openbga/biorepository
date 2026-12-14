@@ -5236,7 +5236,8 @@ a.vr-boxmap-cell:focus-visible {
   margin-top: var(--vr-space-1);
 }
 
-.vr-date-error:not(:empty) {
+.vr-date-error:not(:empty),
+.vr-file-error:not(:empty) {
   display: block;
 }
 

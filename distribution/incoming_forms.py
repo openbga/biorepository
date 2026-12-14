@@ -1,8 +1,10 @@
 """Forms for receiving an incoming delivery and filtering the register."""
 
-import re
+import math
 
 from django import forms
+from django.conf import settings
+from django.utils import timezone
 
 from core.attachments import HELP, AttachmentField
 from core.form_fields import RepositoryDateTimeField
@@ -12,15 +14,17 @@ from .incoming_models import ARRIVAL_CONDITIONS, IncomingShipment
 from .models import UPLOAD_TEXT, Institution, ShipmentReceipt
 from .request_forms import GroupedForm, line_field
 
+# Room left in the request body for the other fields and the multipart boundaries.
+FORM_OVERHEAD_BYTES = 512 * 1024
 
-class ArrivalTimeField(RepositoryDateTimeField):
-    def clean(self, value):
-        instant = super().clean(value)
-        if instant is not None and not re.search(
-            r"(?:Z|[+-]\d{2}:\d{2}(?::\d{2})?)$", value.strip()
-        ):
-            raise forms.ValidationError("Include the UTC offset, such as -05:00 or Z.")
-        return instant
+
+def combined_upload_limit():
+    """The largest total of files one save can send (RequestBodyLimitMiddleware refuses more)."""
+    return settings.MAX_REQUEST_BODY_BYTES - FORM_OVERHEAD_BYTES
+
+
+def mebibytes(size):
+    return f"{math.floor(size * 10 / 1024 / 1024) / 10:g} MiB"
 
 
 class FilesInput(forms.FileInput):
@@ -44,11 +48,7 @@ class IncomingReceiptForm(GroupedForm):
         label="Sending institution", queryset=Institution.objects.filter(is_active=True)
     )
     sender_reference = line_field("Sender's reference", required=True)
-    received_at = ArrivalTimeField(
-        label="Received at",
-        help_text="Enter the arrival time with its UTC offset, for example "
-        "2026-11-01T01:30:00.123456-04:00.",
-    )
+    received_at = RepositoryDateTimeField(label="Received at")
     received_by_name = forms.CharField(label="Received by", max_length=160)
     courier = line_field("Courier", max_length=80)
     tracking = line_field("Tracking number", max_length=80)
@@ -66,9 +66,7 @@ class IncomingReceiptForm(GroupedForm):
     )
     attachments = ReceiptFilesField(
         label="Attachments",
-        help_text=f"Select the sender's manifest, photographs or other receipt files. "
-        f"{HELP} The limit applies to each file. {UPLOAD_TEXT} "
-        "Use filenames free of donor identifiers.",
+        help_text=f"Select the sender's manifest, photographs or other receipt files. {HELP}",
     )
 
     groups = (
@@ -100,6 +98,23 @@ class IncomingReceiptForm(GroupedForm):
         ),
         ("Attachments", ["attachments"]),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.setdefault("received_at", timezone.localtime().replace(microsecond=0))
+        self.fields["received_at"].help_text = (
+            f"{timezone.get_default_timezone_name()} time, to the second or finer. Include the "
+            "UTC offset only for a repeated hour, for example 2026-11-01T01:30:00-04:00."
+        )
+        limit = combined_upload_limit()
+        attachments = self.fields["attachments"]
+        attachments.widget.attrs["data-vr-max-total"] = str(limit)
+        attachments.help_text = (
+            f"{attachments.help_text} The limit applies to each file, and the files "
+            f"saved together must stay under {mebibytes(limit)}; "
+            f"add more files in a later save. {UPLOAD_TEXT} "
+            "Use filenames free of donor identifiers."
+        )
 
 
 class IncomingRegisterFilter(forms.Form):

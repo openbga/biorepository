@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.urls import reverse
+from django.utils import timezone
 
 from core.attachments import MAX_ATTACHMENT_BYTES
 from core.audit import events_for
@@ -22,6 +24,7 @@ from distribution.incoming_models import (
     IncomingReceiptAttachment,
     IncomingShipment,
 )
+from distribution.incoming_views import history_changes
 from distribution.models import Institution, OutputRecord
 
 from .helpers import fast_password_hashing  # noqa: F401
@@ -177,7 +180,8 @@ def test_record_receipt_files_exact_time_and_field_level_audit(client, people, f
         ("sender_reference", "  "),
         ("received_by_name", ""),
         ("received_at", ""),
-        ("received_at", "2026-11-01T01:30:00"),
+        ("received_at", "2026-11-01T01:30:00"),  # repeated hour in America/New_York
+        ("received_at", "2026-03-08T02:30:00"),  # skipped hour
         ("received_at", "2026-11-01T01:30:00.1234567-04:00"),
         ("received_at", "2026-02-30T01:30:00-05:00"),
         ("received_at", "2099-01-01T01:30:00-05:00"),
@@ -191,7 +195,8 @@ def test_record_receipt_files_exact_time_and_field_level_audit(client, people, f
         ("specimens_received", str(2**31)),
     ],
 )
-def test_receipt_validation_preserves_input(client, people, facts, field, value):
+def test_receipt_validation_preserves_input(client, people, facts, field, value, settings):
+    settings.TIME_ZONE = "America/New_York"
     client.force_login(people["technician"])
     response = client.post(CREATE, {**facts, field: value})
     assert response.status_code == 422
@@ -357,3 +362,60 @@ def test_invalid_filters_show_errors_and_refuse_export(client, people, params):
     response = client.get(EXPORT, params)
     assert response.status_code == 302
     assert not OutputRecord.objects.exists()
+
+
+def test_received_at_takes_repository_time_and_starts_at_now(client, people, facts, settings):
+    settings.TIME_ZONE = "America/New_York"
+    client.force_login(people["technician"])
+    before = timezone.now().replace(microsecond=0)
+    page = client.get(CREATE)
+    prefilled = datetime.fromisoformat(page.context["form"]["received_at"].value())
+    assert before <= prefilled <= timezone.now()
+    assert "America/New_York time" in page.text
+    assert "UTC offset only for a repeated hour" in page.text
+
+    response = client.post(CREATE, {**facts, "received_at": "2026-12-13T09:15:30.5"})
+    assert response.status_code == 302
+    received = IncomingShipment.objects.get().receipt.received_at
+    assert received == datetime(2026, 12, 13, 14, 15, 30, 500000, tzinfo=UTC)
+
+
+def test_attachments_state_and_carry_the_combined_upload_limit(client, people, settings):
+    client.force_login(people["technician"])
+    page = client.get(CREATE)
+    assert 'data-vr-max-total="12058624"' in page.text  # 12 MiB request less 512 KiB
+    assert "up to 10 MiB" in page.text
+    assert "must stay under 11.5 MiB; add more files in a later save" in page.text
+    settings.MAX_REQUEST_BODY_BYTES = 20 * 1024 * 1024
+    page = client.get(CREATE)
+    assert 'data-vr-max-total="20447232"' in page.text
+    assert "must stay under 19.5 MiB" in page.text
+
+
+def test_history_follows_the_receipt_order_and_skips_unknown_keys():
+    after = {
+        "a_later_increment_key": "ignored",
+        "attachments": [{"name": "synthetic-manifest.pdf"}],
+        "tracking": "SYNTHETIC-TRACK-01",
+        "package_condition": "damaged",
+        "status": "open",
+        "institution_id": "1",
+        "sender_reference": "DEMO-MANIFEST-01",
+    }
+    event = type("Event", (), {"before": {}, "after": after})
+    assert history_changes(event) == [
+        ("Status", "", "Open"),
+        ("Sender's reference", "", "DEMO-MANIFEST-01"),
+        ("Tracking number", "", "SYNTHETIC-TRACK-01"),
+        ("Package condition", "", "Damaged"),
+        ("Attachments", "", "synthetic-manifest.pdf"),
+    ]
+
+
+def test_status_column_leaves_room_for_later_states():
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT character_maximum_length FROM information_schema.columns "
+            "WHERE table_name = 'distribution_incomingshipment' AND column_name = 'status'"
+        )
+        assert cursor.fetchone()[0] == 16

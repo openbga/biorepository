@@ -58,13 +58,16 @@ class IncomingReceipt(models.Model):
 
 
 class IncomingShipment(models.Model):
-    """Stable identity for links to a delivery and for its field-level audit history."""
+    """Stable identity for links to a delivery and for its field-level audit history.
+
+    Undeletable but not frozen: status changes and corrections (a new receipt) update this row.
+    """
 
     class Status(models.TextChoices):
         OPEN = "open", "Open"
 
     receipt = models.OneToOneField(IncomingReceipt, on_delete=models.PROTECT)
-    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
 
     class Meta:
         constraints = [_choices("status", ["open"], "dist_incoming_shipment_status")]
