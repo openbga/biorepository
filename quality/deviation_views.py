@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from accounts.models import User
 from accounts.roles import has_role, staff_role_required
 from core.grids import active_filters, export_error_response
+from core.register_dates import carried_inputs, cutoff_error_body, invalid_cutoffs
 
 from . import deviation_exports
 from . import deviation_services as services
@@ -47,6 +48,11 @@ def deviation_list(request):
             "inline": [form[name] for name in ("status", "awaiting_me") if name in form.fields],
             "more": more,
             "more_open": any(field.value() for field in more),
+            # A cutoff carried by a Repository indicators link (FilterForm's *_until).
+            "carried": carried_inputs(request, form, grid.sort),
+            "invalid_cutoffs": invalid_cutoffs(request, form),
+            # Only a cutoff invalid: nothing is highlighted. Else the form's own refusal.
+            "error_body": cutoff_error_body(form) or next(iter(form.non_field_errors()), None),
             "q": grid.query,
             "sort": grid.sort,
             "active_filters": chips,

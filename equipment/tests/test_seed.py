@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from accounts.models import User
+from core.models import AuditEvent
 from equipment import queries
 from equipment.models import AffectedSpecimen, Equipment, Excursion, TemperatureReading
 from equipment.seed import seed_equipment, seed_full_equipment
@@ -89,10 +90,24 @@ def test_full_equipment_seed_adds_a_believable_history_once(monkeypatch):
     assert results == [True, False]
     assert counts() == seeded
 
-    assert seeded[0] == 11 and seeded[3] > 150
+    assert seeded[0] == 12 and seeded[3] > 150
     assert StatusChange.objects.filter(equipment__code="FRZ-MF-03").count() == 2
-    assert Excursion.objects.filter(status="closed").count() == 2
+    assert Excursion.objects.filter(status="closed").count() == 5
     assert Excursion.objects.filter(status="open").count() == 2
+    # The standby freezer's earlier excursions for Repository indicators: registered before
+    # the first of them, each closed days after it was opened, one reopened and closed again.
+    standby = Equipment.objects.get(code="FRZ-SB-01")
+    assert standby.storage_unit_id is None
+    history = list(Excursion.objects.filter(equipment=standby).order_by("opened_at"))
+    assert len(history) == 3 and all(e.status == "closed" for e in history)
+    registered = AuditEvent.objects.filter(
+        object_type="equipment.equipment", object_id=str(standby.pk)
+    ).earliest("occurred_at")
+    assert registered.occurred_at < history[0].opened_at
+    assert all(e.closed_at - e.opened_at > timedelta(days=2) for e in history)
+    assert len({(e.opened_at.year, e.opened_at.month) for e in history}) == 3
+    assert history[1].events.filter(kind="reopened").count() == 1
+    assert history[1].events.filter(kind="closed").count() == 2
     assert queries.uncovered_readings().count() == 1  # RF-01's 9.10 °C, left for the queue
     # MON-02 overdue; MON-01, overdue in the basic demo, was recalibrated ten days ago.
     assert [e.equipment.code for e in queries.due_queryset(state="overdue")] == ["MON-02"]

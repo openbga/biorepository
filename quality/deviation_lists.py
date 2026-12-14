@@ -36,8 +36,11 @@ def deviation_selection(*, actor, params):
             Q(created_by=actor) | Q(submitted_by=actor)
         )
     cleaned = form.cleaned_data
-    rows = on_local_dates(rows, "created_at", cleaned["created_from"], cleaned["created_to"])
-    rows = on_local_dates(rows, "closed_at", cleaned["closed_from"], cleaned["closed_to"])
+    for event in ("created", "closed"):
+        # A deviation has a close time only while it is closed (quality_dev_closure), so a
+        # close bound selects closed deviations by their latest close.
+        bounds = (cleaned[f"{event}_from"], cleaned[f"{event}_to"], cleaned[f"{event}_until"])
+        rows = on_local_dates(rows, f"{event}_at", *bounds)
     if grid.query:
         query = Q(title__icontains=grid.query) | Q(description__icontains=grid.query)
         number = grid.query.upper().removeprefix("DEV-")

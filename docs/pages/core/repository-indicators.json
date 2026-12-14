@@ -2,8 +2,8 @@
   "id": "core-repository-indicators",
   "routes": ["repository-indicators"],
   "title": "Repository indicators",
-  "purpose": "Review monthly figures for periodic management review: how long request decisions and dispatches take, month by month.",
-  "summary": "See, month by month, how long request decisions take and how long approved requests wait for dispatch, with totals to compare one year with the year before. Managers and administrators only.",
+  "purpose": "Review monthly figures for periodic management review: decision and dispatch times, temperature excursions, deviations and inventory accuracy, month by month.",
+  "summary": "See, month by month, how long request decisions and dispatches take, how quickly excursions and deviations are closed and how accurate the inventory is. Managers and administrators only.",
   "tasks": [
     {
       "title": "See whether decision times are changing",
@@ -19,17 +19,31 @@
       ]
     },
     {
+      "title": "See how quickly excursions and deviations are closed",
+      "steps": [
+        "Under [[Temperature excursions]] or [[Deviations]], read [[Closed]], [[Median]] and [[90th percentile]] for each month.",
+        "[[Open at month end]] shows how many were still not closed when the month ended."
+      ]
+    },
+    {
+      "title": "Check inventory accuracy",
+      "steps": [
+        "Under [[Inventory accuracy]], compare [[No match]] between months: the share of audited positions that did not match the inventory.",
+        "[[Not found in picking]] counts allocated specimens that were not at their position when picked."
+      ]
+    },
+    {
       "title": "Open the records behind a month",
       "steps": [
-        "Select the count under [[Requests decided]] or [[Shipments dispatched]] for that month.",
+        "Select a linked count for that month, such as [[Requests decided]], [[Opened]], [[Closed]], [[Created]] or [[Audits]].",
         "The register opens filtered to the dates of that month or 12-month period."
       ]
     }
   ],
   "good_to_know": [
     "Times are calendar time, including nights, weekends and holidays. The product has no working-day calendar.",
-    "Decision time measures when a decision was recorded, not when a committee met.",
     "A request decided twice in one month, such as returned and then approved, is two cases but one request in the register.",
+    "An excursion or deviation closed, reopened and closed again counts once, in the month of its latest close, timed from when it was first opened or created.",
     "The page shows no targets and labels nothing late. Your repository sets its own expectations.",
     "Figures stop at the time shown as Figures calculated, and so does the register the current month's count opens: it lists the records counted, not those recorded since. Reload the page to include them."
   ],
@@ -37,10 +51,10 @@
     {
       "title": "Reading the page",
       "paragraphs": [
-        "Managers and administrators can open Repository indicators from the link under the title of the Manager dashboard. Manager dashboard under this page's title takes you back. Technicians and viewers cannot open the page.",
+        "Managers and administrators can open Repository indicators from the link under the title of the Manager dashboard. Manager dashboard under this page's title takes you back. Technicians and viewers cannot open the page. On this page, at the top, lists the indicators; select one to go to it.",
         "Months are calendar months in the repository's time zone, with the newest first: the current month to date (marked to date), which runs from the first of the month to the moment shown as Figures calculated, then the 12 complete months before it. A month starts at local midnight on the first, also in months when the clocks change.",
-        "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual cases, not by adding up the monthly figures.",
-        "Figures calculated gives the repository date, time and time zone of this visit. Under each section title a short note says what is counted, and that the linked count and Cases can differ. A section with no records in these 25 months says so in place of its table. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
+        "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual records, not by adding up the monthly figures: a median is the median of all the period's cases, a share is taken over all the period's positions, and boxes and allocations are counted once. Open at month end in a total line is the number open at the end of that period's last month.",
+        "Figures calculated gives the repository date, time and time zone of this visit. Under each section title a short note says what is counted and which figures are links. Only counts a register can list are links; medians, percentiles, shares and Open at month end are not. A section with no records in these 25 months says so in place of its table. A section whose module is not installed is absent. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
       ]
     },
     {
@@ -49,9 +63,18 @@
         {"label": "Month", "description": "The calendar month, as year and month. The current month is marked to date."},
         {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Decision up to chip, so the register lists the same number of requests. A request decided more than once in the period counts once."},
         {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range, which leaves out cancelled shipments in the same way. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Dispatch up to chip, so the register lists the same number of shipments."},
-        {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case."},
-        {"label": "Median", "description": "Half of the cases took this long or less. With an even number of cases, it is halfway between the two middle times. From one day upwards it is shown in days and whole hours, without the minutes; shorter times in hours and minutes. A dash means there were no cases."},
-        {"label": "90th percentile", "description": "An interpolated percentile: the cases are put in order and the figure is read nine tenths of the way from the shortest to the longest, between the two nearest cases. With many cases about nine in ten took this long or less; with only a few it lies between the two longest. It shows how long the slowest cases take without being set by one exceptional case. One case gives the same median and 90th percentile. A dash means there were no cases."}
+        {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case. Temperature excursions and Deviations have no Cases column: each record under Closed is one case."},
+        {"label": "Opened", "description": "Under Temperature excursions: the number of excursion records opened in the month or period, by the time shown as Opened on the excursion's page, not the time the temperature left its limits. Select it to open Temperature excursions filtered to that Opened date range. For the current month the filter stops at the moment shown as Figures calculated, shown as the Opened up to chip, so the register lists the same number of excursions."},
+        {"label": "Created", "description": "Under Deviations: the number of deviations created in the month or period, by the time the report was created in the register, not the time the deviation was observed. Select it to open Deviations filtered to that Created date range. For the current month the filter stops at the moment shown as Figures calculated, shown as the Created up to chip, so the register lists the same number of deviations."},
+        {"label": "Closed", "description": "The number of excursions, or deviations, that are closed and whose latest close falls in the month or period. Select it to open the register filtered to that Closed date range; for the current month the Closed up to chip stops it at the moment shown as Figures calculated. One closed, reopened and closed again counts once, in the month of the later close. One reopened and not closed again is not counted in any month."},
+        {"label": "Open at month end", "description": "The number of excursions, or deviations, that were not closed when the month ended: open or awaiting review. One closed and reopened is open from its reopening until it is closed again. For the current month it is the number at the moment shown as Figures calculated. Not a link: the registers filter by today's status, not by the status on an earlier day."},
+        {"label": "Audits", "description": "Under Inventory accuracy: the number of box inventory audits completed in the month or period. Cancelled and open audits are not counted. Select it to open Inventory audits filtered to that Completed date range; for the current month the Completed up to chip stops it at the moment shown as Figures calculated."},
+        {"label": "Boxes", "description": "The number of different boxes those audits covered. A box audited twice in the month or period counts once. Not a link."},
+        {"label": "Positions", "description": "The number of box positions those audits checked: every position of each audited box, empty ones included. Not a link."},
+        {"label": "No match", "description": "The share of those positions recorded as missing, unexpected or mismatched, as a percentage to one decimal place. A dash means no audit was completed. Not a link."},
+        {"label": "Not found in picking", "description": "The number of allocations marked Not found at its location when picking for a request, by the pick time entered. An allocation marked more than once in the month or period counts once. Shown when the distribution module is installed. Not a link."},
+        {"label": "Median", "description": "Half of the cases took this long or less. For excursions and deviations, each record under Closed is a case. With an even number of cases, it is halfway between the two middle times. From one day upwards it is shown in days and whole hours, without the minutes; shorter times in hours and minutes. A dash means there were no cases."},
+        {"label": "90th percentile", "description": "Headed 90th pct. on a phone. An interpolated percentile: the cases are put in order and the figure is read nine tenths of the way from the shortest to the longest, between the two nearest cases. With many cases about nine in ten took this long or less; with only a few it lies between the two longest. It shows how long the slowest cases take without being set by one exceptional case. One case gives the same median and 90th percentile. A dash means there were no cases."}
       ]
     },
     {
@@ -69,6 +92,29 @@
       ]
     },
     {
+      "title": "Temperature excursions",
+      "paragraphs": [
+        "Opened counts the excursion records opened in the month. An excursion is recorded by people, so the record can be opened some time after the temperature left its limits; the month is the month the record was opened.",
+        "Closed counts the excursions whose latest close falls in the month. The time runs from the opening of the record to that close, including any time it spent closed before it was reopened. Reopening an excursion removes its earlier close: until it is closed again it is not among the closed of any month, and afterwards it counts in the month of the new close.",
+        "Open at month end counts the excursions that had been opened and were not closed at the end of the month, whether open or awaiting review, read from each excursion's timeline."
+      ]
+    },
+    {
+      "title": "Deviations",
+      "paragraphs": [
+        "Created counts the deviations created in the month, by the time the report was created, whatever its Occurred at time. Closed counts the deviations whose latest close falls in the month, timed from the creation of the report to that close. Reopening a deviation removes its earlier close in the same way as for an excursion.",
+        "Open at month end counts the deviations that had been created and were not closed at the end of the month, whether open or awaiting review, read from each deviation's history."
+      ]
+    },
+    {
+      "title": "Inventory accuracy",
+      "paragraphs": [
+        "Audits, Boxes, Positions and No match come from the box inventory audits completed in the month, using the results saved when each audit was completed: each position is recorded as matching, missing (a specimen expected and none found), unexpected (one found where none was expected) or mismatched (a different specimen found). No match is the last three as a share of all positions checked. An audit counts in the month it was completed, whenever it was started.",
+        "Not found in picking counts allocations a picker marked Not found at its location while picking for a request. It is a separate signal from the audits: the specimen stays allocated and in the inventory until someone resolves it.",
+        "The figures describe what was audited and picked. Boxes that nobody audited in a month are not represented, so a low share says nothing about them."
+      ]
+    },
+    {
       "title": "What the figures do not say",
       "paragraphs": [
         "The page counts records. It sets no targets, labels nothing late and does not say whether the repository meets any standard. No participant, study or investigator appears on the page, and the figures are not broken down by study or institution."
@@ -77,6 +123,10 @@
   ],
   "sources": [
     "core/views.py", "core/indicators.py", "core/dashboards.py", "distribution/indicators.py",
+    "equipment/indicators.py", "equipment/lists.py", "equipment/models.py", "quality/indicators.py",
+    "quality/audit_lists.py", "quality/deviation_lists.py", "quality/models.py", "quality/services.py",
+    "templates/core/_indicator_table.html", "templates/core/_indicator_cells.html",
+    "templates/core/_indicator_span.html", "tests/test_quality_indicators.py",
     "distribution/models.py", "distribution/services.py", "distribution/request_lists.py",
     "templates/core/repository_indicators.html", "templates/core/_indicator_durations.html",
     "templates/core/_indicator_figures.html", "templates/core/_dashboard_links.html",
