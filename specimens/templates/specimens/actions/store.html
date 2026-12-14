@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% load specimens ui %}
 {% comment %}
 Entry grid: store several specimens without a position in one box, in the box's fill order
-(docs/ui-standards.md section 7, rules 7 and 8). Context (specimens.action_views.store): page_title,
+(docs/ui-standards.md section 7, rules 7 and 8). Below md the number, Type and Amount columns are
+hidden and type and amount stack under the ID, so the Position column stays in view at 390 px.
+Context (specimens.action_views.store): page_title,
 form (StoreForm: hidden id list, source and proposed_box; box, start, occurred_at, reason), formset
 (prefix "rows", StoreRowForm: hidden specimen and revisions, position_label), entries (one per
 selected specimen, in selection order: specimen, row (its form row, or None when it cannot be
@@ -50,19 +52,19 @@ saves.
     <div class="vr-table-wrap">
       <table class="table vr-table" id="store-grid">
         <thead><tr>
-          <th scope="col">#</th>
+          <th scope="col" class="d-none d-md-table-cell">#</th>
           <th scope="col">Specimen ID</th>
-          <th scope="col">Type</th>
-          <th scope="col" class="text-end">Amount</th>
+          <th scope="col" class="d-none d-md-table-cell">Type</th>
+          <th scope="col" class="text-end d-none d-md-table-cell">Amount</th>
           <th scope="col">Position in the box</th>
         </tr></thead>
         <tbody>
           {% for entry in entries %}{% with row=entry.row specimen=entry.specimen %}
           <tr{% if row.errors %} class="table-danger"{% endif %}>
-            <th scope="row" class="font-monospace">{{ forloop.counter }}</th>
-            <td class="vr-id"><a href="{% url 'specimens:specimen-detail' specimen.pk %}">{{ specimen.accession }}</a></td>
-            <td>{{ specimen.specimen_type.name }}</td>
-            <td class="text-end vr-id vr-nowrap">{{ specimen.quantity_on_hand|amount:specimen.unit }}</td>
+            <th scope="row" class="font-monospace d-none d-md-table-cell">{{ forloop.counter }}</th>
+            <td><a class="vr-id" href="{% url 'specimens:specimen-detail' specimen.pk %}">{{ specimen.accession }}</a><div class="d-md-none vr-muted">{{ specimen.specimen_type.name }} · <span class="vr-id">{{ specimen.quantity_on_hand|amount:specimen.unit }}</span></div></td>
+            <td class="d-none d-md-table-cell">{{ specimen.specimen_type.name }}</td>
+            <td class="text-end vr-id vr-nowrap d-none d-md-table-cell">{{ specimen.quantity_on_hand|amount:specimen.unit }}</td>
             <td class="vr-wrap">{% if row %}{% for field in row.hidden_fields %}{{ field }}{% endfor %}{% with field=row.position_label %}<label class="visually-hidden" for="{{ field.id_for_label }}">Position for {{ specimen.accession }}</label>{{ field }}{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}{% if entry.refusal %}<p class="vr-field-errors mb-0">{{ entry.refusal }}</p>{% endif %}{% else %}<span class="vr-muted">Not available: {{ entry.refusal }}</span>{% endif %}</td>
           </tr>
           {% if row.non_field_errors %}

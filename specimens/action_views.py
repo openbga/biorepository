@@ -1462,19 +1462,40 @@ def store(request):
                 del form.errors[name]
         formset = StoreRowFormSet(prefix="rows", initial=rows)
     else:
-        formset = StoreRowFormSet(post, prefix="rows")
-        rows_valid = formset.is_valid()
-        if form.is_valid() & rows_valid:
-            saved = _save_store(request, form, formset)
-            if saved is not None:
-                count = len(saved)
-                box = form.cleaned_data["box_object"]
-                messages.success(
-                    request,
-                    f"Stored {count} specimen{'s' if count != 1 else ''} in {box.code}.",
-                )
-                return redirect(back)
-        proposal = _shortfall(form, len(formset.forms), request.user)
+        posted = _posted_store_rows(post)
+        selected = {str(s.pk) for s in specimens}
+        outside = {
+            index
+            for index, values in enumerate(posted)
+            if (key := _uuid(values["specimen"])) is not None and str(key) not in selected
+        }
+        if outside:
+            # The grid shows only the selection, so a row from elsewhere could never show its
+            # error: refuse the save and show the selected rows as entered.
+            form.is_valid()
+            form.add_error(
+                None,
+                "Nothing was stored. A row is not one of the selected specimens. Select the "
+                "specimens again.",
+            )
+            formset = StoreRowFormSet(
+                prefix="rows",
+                initial=[values for index, values in enumerate(posted) if index not in outside],
+            )
+        else:
+            formset = StoreRowFormSet(post, prefix="rows")
+            rows_valid = formset.is_valid()
+            if form.is_valid() & rows_valid:
+                saved = _save_store(request, form, formset, specimens)
+                if saved is not None:
+                    count = len(saved)
+                    box = form.cleaned_data["box_object"]
+                    messages.success(
+                        request,
+                        f"Stored {count} specimen{'s' if count != 1 else ''} in {box.code}.",
+                    )
+                    return redirect(back)
+            proposal = _shortfall(form, len(formset.forms), request.user)
     over = len(specimens) > services.MAX_BATCH
     entries = [] if over else _store_entries(specimens, refusals, formset)
     notes = [
@@ -1508,7 +1529,12 @@ def store(request):
     )
 
 
-def _save_store(request, form, formset):
+def _stopped_by(form, accessions):
+    names = ", ".join(sorted(accessions))
+    form.add_error(None, f"Nothing was stored. These specimens stopped it: {names}.")
+
+
+def _save_store(request, form, formset, specimens):
     """Resolve each row's position in the chosen box and store the batch; None on errors."""
     data = form.cleaned_data
     box = Box.objects.filter(pk=_uuid(data["box"])).first()
@@ -1517,16 +1543,24 @@ def _save_store(request, form, formset):
         return None
     data["box_object"] = box
     if data.get("proposed_box") and data["proposed_box"] != str(box.pk):
+        # The first save after a box change stops once so that labels proposed for the other
+        # box are not stored by mistake. The form re-renders without the proposal's box, so
+        # saving again stores the positions as they now stand.
+        proposed = Box.objects.filter(pk=_uuid(data["proposed_box"])).first()
+        form.data["proposed_box"] = ""
         form.add_error(
             "box",
-            "The positions were proposed for another box. Select Propose positions again for "
-            f"{box.code}, or type its positions.",
+            f"The positions were proposed for {proposed.code if proposed else 'another box'}, "
+            f"not {box.code}. Select Propose positions again, or check each position for "
+            f"{box.code} and save again.",
         )
         return None
     labels = {position.label.upper(): position for position in Position.objects.filter(box=box)}
-    rows, rows_by_specimen = [], {}
+    accessions = {str(specimen.pk): specimen.accession for specimen in specimens}
+    rows, rows_by_specimen, refused = [], {}, []
     for row in formset.forms:
         values = row.cleaned_data
+        key = str(values["specimen"])
         label = (values.get("position_label") or "").strip()
         position = labels.get(label.upper())
         if not label:
@@ -1536,7 +1570,9 @@ def _save_store(request, form, formset):
             )
         elif position is None:
             row.add_error("position_label", f"{box.code} has no position {label}.")
-        rows_by_specimen[str(values["specimen"])] = row
+        if row.errors:
+            refused.append(accessions.get(key, key))
+        rows_by_specimen[key] = row
         rows.append(
             services.StoreRow(
                 specimen_id=values["specimen"],
@@ -1545,8 +1581,8 @@ def _save_store(request, form, formset):
                 position_id=position.pk if position else None,
             )
         )
-    if formset.total_error_count():
-        form.add_error(None, "Nothing was stored. Give every row a position in the box.")
+    if refused:
+        _stopped_by(form, refused)
         return None
     try:
         return services.store_specimens(
@@ -1559,9 +1595,7 @@ def _save_store(request, form, formset):
     except ValidationError as exc:
         named = _apply_store_errors(form, formset, exc, rows_by_specimen)
         if named:
-            accessions = dict(Specimen.objects.filter(pk__in=named).values_list("pk", "accession"))
-            names = ", ".join(sorted(accessions.values()))
-            form.add_error(None, f"Nothing was stored. These specimens stopped it: {names}.")
+            _stopped_by(form, {accessions.get(pk, pk) for pk in named})
         return None
 
 

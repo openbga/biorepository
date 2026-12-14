@@ -447,3 +447,81 @@ def test_a_committed_import_opens_with_its_specimens_without_a_position(client, 
         "A1",
         "A2",
     ]
+
+
+def test_after_proposing_for_one_box_typed_positions_for_another_box_are_stored(
+    client, people, world
+):
+    tech = people["technician"]
+    one, two = register(tech, world), register(tech, world)
+    client.force_login(tech)
+    page = client.get(store_url(id=[one.pk, two.pk]))
+    proposed = client.post(
+        reverse("specimens:store"), post_data(page, box=str(world.box.pk), propose="1")
+    )
+    assert proposed.context["form"]["proposed_box"].value() == str(world.box.pk)
+    switched = post_data(
+        proposed,
+        box=str(world.box2.pk),
+        **{"rows-0-position_label": "B1", "rows-1-position_label": "B2"},
+    )
+    # The first save after the box change stops once, naming both boxes.
+    refused = client.post(reverse("specimens:store"), switched)
+    assert refused.status_code == 422
+    assert "proposed for BOX-001, not BOX-002" in refused.text
+    assert refused.context["form"]["proposed_box"].value() in ("", None)
+    assert position_of(one) is None and position_of(two) is None
+    # Saving again stores the typed positions in the chosen box.
+    saved = client.post(reverse("specimens:store"), post_data(refused))
+    assert saved.status_code == 302
+    assert [(position_of(s).box_id, position_of(s).label) for s in (one, two)] == [
+        (world.box2.pk, "B1"),
+        (world.box2.pk, "B2"),
+    ]
+
+
+def test_a_row_outside_the_selection_is_refused_and_not_shown(client, people, world):
+    tech = people["technician"]
+    selected, other = register(tech, world), register(tech, world)
+    client.force_login(tech)
+    page = client.get(store_url(id=selected.pk))
+    data = post_data(page, box=str(world.box.pk), **{"rows-0-position_label": "A1"})
+    data.update(
+        {
+            "rows-TOTAL_FORMS": "2",
+            "rows-1-specimen": str(other.pk),
+            "rows-1-expected_revision": str(fresh(other).revision),
+            "rows-1-expected_occupancy_revision": str(occ_rev(other)),
+            "rows-1-position_label": "A2",
+        }
+    )
+    response = client.post(reverse("specimens:store"), data)
+    assert response.status_code == 422
+    assert "A row is not one of the selected specimens" in response.text
+    assert position_of(selected) is None and position_of(other) is None
+    # The form comes back with the selected row only, as entered, so it can be saved.
+    rows = response.context["formset"].forms
+    assert [(r["specimen"].value(), r["position_label"].value()) for r in rows] == [
+        (str(selected.pk), "A1")
+    ]
+    saved = client.post(reverse("specimens:store"), post_data(response))
+    assert saved.status_code == 302
+    assert position_of(selected).label == "A1" and position_of(other) is None
+
+
+def test_rows_the_form_refuses_are_named_above_the_form(client, people, world):
+    tech = people["technician"]
+    one, two, three = (register(tech, world) for _ in range(3))
+    client.force_login(tech)
+    page = client.get(store_url(id=[one.pk, two.pk, three.pk]))
+    data = post_data(
+        page,
+        box=str(world.box.pk),
+        **{"rows-0-position_label": "A1", "rows-2-position_label": "Z9"},
+    )
+    response = client.post(reverse("specimens:store"), data)
+    assert response.status_code == 422
+    names = ", ".join(sorted(fresh(s).accession for s in (two, three)))
+    assert f"Nothing was stored. These specimens stopped it: {names}." in response.text
+    assert "BOX-001 has no position Z9." in response.text
+    assert all(position_of(s) is None for s in (one, two, three))

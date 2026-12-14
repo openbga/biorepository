@@ -161,6 +161,56 @@ def test_two_batches_claiming_the_same_position_cannot_both_succeed(people, worl
         assert fresh(specimen).custody.filter(kind="place").count() == 0
 
 
+@pytest.mark.parametrize("single_first", [True, False], ids=["single-first", "batch-first"])
+def test_a_single_placement_and_a_batch_cannot_share_a_position(
+    people, world, monkeypatch, single_first
+):
+    t, m = people["technician"], people["manager"]
+    alone, one, two = (register(t, world) for _ in range(3))
+    seen = {s.pk: (s.revision, occ_rev(s)) for s in (alone, one, two)}
+    shared = world.position("A2")
+
+    def single():
+        return services.place_specimen(
+            actor=m,
+            specimen_id=alone.pk,
+            expected_revision=seen[alone.pk][0],
+            expected_occupancy_revision=seen[alone.pk][1],
+            position_id=shared.pk,
+            occurred_at=ago(100),
+            reason="Stored after processing",
+        )
+
+    def batch():
+        return services.store_specimens(
+            actor=t,
+            box_id=world.box.pk,
+            rows=[
+                services.StoreRow(s.pk, *seen[s.pk], world.position(label).pk)
+                for s, label in ((one, "A1"), (two, "A2"))
+            ],
+            occurred_at=ago(100),
+            reason="Stored after processing",
+        )
+
+    calls = (single, batch) if single_first else (batch, single)
+    first, second = race(HoldFirst(monkeypatch), *calls)
+    # Whichever waited for the storage lock found A2 taken and saved nothing.
+    assert codes(second) == {"occupied"}
+    if single_first:
+        assert isinstance(first, Specimen)
+        assert set(second.error_dict) == {f"{two.pk}:position"}
+        assert Occupancy.objects.get(position=shared).pk == alone.occupancy_id
+        losers = (one, two)
+    else:
+        assert [s.pk for s in first] == [one.pk, two.pk]
+        assert Occupancy.objects.get(position=shared).pk == two.occupancy_id
+        losers = (alone,)
+    for specimen in losers:
+        assert fresh(specimen).occupancy.position_id is None
+        assert fresh(specimen).custody.filter(kind="place").count() == 0
+
+
 def test_two_concurrent_approvals_leave_one_decision(people, world, monkeypatch):
     t = people["technician"]
     second_approver = make_user("sp-approver-2", "technician", approver=True)
