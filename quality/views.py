@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from accounts.roles import has_role, staff_role_required
 from core.grids import active_filters, export_error_response
 from core.models import AuditEvent
+from core.register_dates import carried_inputs, cutoff_error_body, invalid_cutoffs
 
 from . import audit_exports, services
 from .audit_lists import COLUMNS, applied_filters, audit_selection
@@ -48,6 +49,10 @@ def audit_list(request):
             "inline": [form["status"]],
             "more": more,
             "more_open": any(field.value() for field in more),
+            # A cutoff carried by a Repository indicators link (FilterForm.completed_until).
+            "carried": carried_inputs(request, form, grid.sort),
+            "invalid_cutoffs": invalid_cutoffs(request, form),
+            "error_body": cutoff_error_body(form),
             "q": grid.query,
             "sort": grid.sort,
             "active_filters": chips,

@@ -12,13 +12,20 @@ a total for the 12 complete months beside the total for the 12 months before the
 times are calendar time, reported as the median and 90th percentile (linear interpolation at
 rank (n - 1) x p between the closest ranks, as PostgreSQL's `percentile_cont`) with the number
 of cases. Everything is calculated on request; nothing is stored.
+
+Two table shapes serve the sections: `duration_table` (one elapsed time per section) and
+`figures_table` (any mix of linked counts, counts, elapsed times and shares, one column each).
+A count that a register can reproduce links to it through `span_url`; a figure counted at the
+end of a span (`open_at_end`) and a share are never links.
 """
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_HALF_EVEN, Decimal
 from fractions import Fraction
 
 from django.apps import apps
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
@@ -29,6 +36,7 @@ from .dashboards import _read
 ROLES = ("manager",)  # admin implies manager
 MONTHS_SHOWN = 12  # complete months, plus the current month to date
 DURATIONS = "core/_indicator_durations.html"
+FIGURES = "core/_indicator_table.html"
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,11 @@ SECTIONS = (
     ),
     IndicatorSection(
         "dispatch-time", "Approval to dispatch", "distribution", "approval_to_dispatch"
+    ),
+    IndicatorSection("excursions", "Temperature excursions", "equipment", "excursions", FIGURES),
+    IndicatorSection("deviations", "Deviations", "quality", "deviations", FIGURES),
+    IndicatorSection(
+        "inventory-accuracy", "Inventory accuracy", "quality", "inventory_accuracy", FIGURES
     ),
 )
 
@@ -105,6 +118,11 @@ class Period:
     def end(self):
         return self.months[0].end
 
+    @property
+    def spans(self):
+        """Every row of a section's table: the months, then the two totals."""
+        return (*self.months, self.recent, self.prior)
+
     def month_index(self, moment):
         """Position in `months` of the month holding `moment`, or None outside the page."""
         if not self.start <= moment.astimezone(UTC) < self.end:
@@ -140,6 +158,62 @@ def period(now=None):
     recent = Span("recent", starts[MONTHS_SHOWN + 1], starts[1], zone)
     prior = Span("prior", starts[2 * MONTHS_SHOWN + 1], starts[MONTHS_SHOWN + 1], zone)
     return Period(now=now, months=months, recent=recent, prior=prior)
+
+
+def span_url(span, route, start, end, until):
+    """The register `route` filtered to the span's records by its date-range filter (query
+    parameters `start` and `end`: the span's local days, both inclusive) and, for the current
+    month, its `until` cutoff: the moment the figures were calculated, so the register lists
+    the records counted and none recorded later that day."""
+    query = {start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
+    if span.until is not None:
+        # Repository-local time with its UTC offset: readable, and exact in a repeated hour.
+        query[until] = timezone.localtime(span.until, span.zone).isoformat()
+    return reverse(route, query=query)
+
+
+def bucket(period, pairs):
+    """The values of (moment, value) pairs falling in each of `period.spans`, in that order."""
+    found = [[] for _ in period.spans]
+    totals = tuple(enumerate((period.recent, period.prior), start=len(period.months)))
+    for moment, value in pairs:
+        index = period.month_index(moment)
+        if index is not None:
+            found[index].append(value)
+        for position, span in totals:
+            if moment in span:
+                found[position].append(value)
+    return found
+
+
+def open_at_end(period, records, changes):
+    """How many records were open (not closed) at the end of each of `period.spans`; for the
+    current month, at the moment the figures were calculated.
+
+    `records` are (key, opened, closed) rows: when the record was opened and its current close
+    (None while it is open). `changes` are their (key, moment, closed) close and reopen events.
+    A record is open from its opening to a close and from each reopening to the next close, so
+    one closed, reopened and closed again counts as open in between. The record's own close is
+    its latest, whatever the events hold."""
+    history = {key: [] for key, _, _ in records}
+    for key, moment, closed in changes:
+        if key in history:
+            history[key].append((moment, not closed))  # a reopening sorts after a close it ties
+    counts = [0] * len(period.spans)
+    for key, opened, closed_at in records:
+        moves = sorted(history[key])
+        if closed_at is not None:
+            moves.append((closed_at, False))
+        for position, span in enumerate(period.spans):
+            if opened >= span.end:
+                continue
+            is_open = True
+            for moment, state in moves:
+                if moment >= span.end:
+                    break
+                is_open = state
+            counts[position] += is_open
+    return counts
 
 
 # --- elapsed times --------------------------------------------------------------------------
@@ -219,42 +293,73 @@ def duration_table(period, cases, records, link, *, labels):
     (moment, record key) pairs whose distinct keys per span are the linked register's rows, and
     `link(span)` is the register filtered to that span: its local dates `first_day` to
     `last_day`, and up to `until` for the current month."""
-    by_month = [[] for _ in period.months]
-    totals = {"recent": [], "prior": []}
-    for moment, value in cases:
-        index = period.month_index(moment)
-        if index is not None:
-            by_month[index].append(value)
-        for span in (period.recent, period.prior):
-            if moment in span:
-                totals[span.key].append(value)
-    keys = [set() for _ in period.months]
-    total_keys = {"recent": set(), "prior": set()}
-    for moment, key in records:
-        index = period.month_index(moment)
-        if index is not None:
-            keys[index].add(key)
-        for span in (period.recent, period.prior):
-            if moment in span:
-                total_keys[span.key].add(key)
-
-    def row(span, values, found):
-        return {
+    rows = [
+        {
             "span": span,
             **duration_cells(timing(values)),
-            "records": len(found),
+            "records": len(set(keys)),
             "url": link(span),
         }
-
-    rows = [row(m, by_month[i], keys[i]) for i, m in enumerate(period.months)]
-    footer = [
-        row(span, totals[span.key], total_keys[span.key]) for span in (period.recent, period.prior)
+        for span, values, keys in zip(
+            period.spans, bucket(period, cases), bucket(period, records), strict=True
+        )
     ]
+    months = len(period.months)
     return {
-        "rows": rows,
-        "totals": footer,
+        "rows": rows[:months],
+        "totals": rows[months:],
         "labels": labels,
-        "empty": not any(r["records"] or r["cases"] for r in rows + footer),
+        "empty": not any(r["records"] or r["cases"] for r in rows),
+    }
+
+
+# --- figures --------------------------------------------------------------------------------
+
+
+def link_cell(count, url, noun):
+    """A count the register at `url` lists: the only kind of cell that is a link."""
+    return {"kind": "link", "value": count, "url": url, "noun": noun}
+
+
+def count_cell(count):
+    return {"kind": "count", "value": count}
+
+
+def duration_cell(value):
+    """An elapsed time, or a dash for None (no cases)."""
+    return {"kind": "duration", "text": elapsed(value), "iso": iso_duration(value)}
+
+
+def share_cell(part, whole):
+    """`part` of `whole` as a percentage to one decimal place (ties to even), or a dash when
+    there is nothing to take a share of."""
+    if not whole:
+        return {"kind": "share", "text": ""}
+    share = (Decimal(100 * part) / Decimal(whole)).quantize(Decimal("0.1"), ROUND_HALF_EVEN)
+    return {"kind": "share", "text": f"{share}%"}
+
+
+# A heading and the shorter form a phone shows, where the heading's longest word would set the
+# column's width (core/_indicator_heading.html).
+P90_HEADING = ("90th percentile", "90th pct.")
+
+
+def figures_table(period, columns, *, labels):
+    """Rows for a figures section (`core/_indicator_table.html`). `columns` are (heading, cells)
+    pairs, the cells one per span of `period.spans`; a heading is its text, or (text, shorter
+    text for a phone). The section reads as empty when no count in it is above zero."""
+    rows = [
+        {"span": span, "cells": [cells[position] for _, cells in columns]}
+        for position, span in enumerate(period.spans)
+    ]
+    months = len(period.months)
+    headings = [(h, "") if isinstance(h, str) else h for h, _ in columns]
+    return {
+        "columns": [{"label": label, "short": short} for label, short in headings],
+        "rows": rows[:months],
+        "totals": rows[months:],
+        "labels": labels,
+        "empty": not any(cell.get("value") for row in rows for cell in row["cells"]),
     }
 
 

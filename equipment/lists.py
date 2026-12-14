@@ -17,7 +17,12 @@ from django.db.models.functions import FirstValue
 from django.utils import timezone
 
 from accounts.roles import has_role
-from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
+from core.register_dates import (
+    RegisterDateField,
+    RegisterUntilField,
+    on_local_dates,
+    validate_date_range,
+)
 from specimens.queries import normalize_accession
 from storage.models import StorageUnit
 
@@ -199,11 +204,16 @@ EXCURSION_STATUS = [("active", "Open or awaiting review"), *Excursion.Status.cho
 
 
 class ExcursionFilter(ListFilter):
+    opened_from = RegisterDateField("Opened from")
+    opened_to = RegisterDateField("Opened to")
+    opened_until = RegisterUntilField("Opened up to", "Excursions")
     closed_from = RegisterDateField("Closed from")
     closed_to = RegisterDateField("Closed to")
+    closed_until = RegisterUntilField("Closed up to", "Closes")
 
     def clean(self):
         data = super().clean()
+        validate_date_range(self, "opened_from", "opened_to")
         validate_date_range(self, "closed_from", "closed_to")
         return data
 
@@ -230,6 +240,8 @@ class ExcursionFilter(ListFilter):
         self.fields["date_from"], self.fields["date_to"] = _dates()
         self.fields["date_from"].help_text = "Started on or after."
         self.fields["date_to"].help_text = "Started on or before."
+        self.fields["opened_from"].help_text = "Record opened on or after."
+        self.fields["opened_to"].help_text = "Record opened on or before."
 
     def clean_specimen(self):
         return normalize_accession(self.cleaned_data.get("specimen") or "")
@@ -330,6 +342,14 @@ def reading_rows(cleaned, user):
 EXCURSION_NUMBER = re.compile(r"^(?:EX-?)?0*(\d{1,12})$", re.I)
 
 
+def closed_excursions(queryset):
+    """Excursions whose close counts: closed now, so `closed_at` is the latest close (reopening
+    clears it). The register's close-date filter and the excursions indicator
+    (equipment.indicators) both select closes with this, so a linked count and the rows it
+    opens agree."""
+    return queryset.filter(status=Excursion.Status.CLOSED)
+
+
 def excursion_rows(cleaned, user):
     queryset = Excursion.objects.select_related("equipment", "storage_unit")
     status = cleaned.get("status")
@@ -354,11 +374,11 @@ def excursion_rows(cleaned, user):
         queryset = queryset.filter(started_at__gte=start)
     if end:
         queryset = queryset.filter(started_at__lt=end)
-    if cleaned.get("closed_from") or cleaned.get("closed_to"):
-        queryset = queryset.filter(status=Excursion.Status.CLOSED)
-        queryset = on_local_dates(
-            queryset, "closed_at", cleaned.get("closed_from"), cleaned.get("closed_to")
-        )
+    opened = [cleaned.get(name) for name in ("opened_from", "opened_to", "opened_until")]
+    queryset = on_local_dates(queryset, "opened_at", *opened)
+    closed = [cleaned.get(name) for name in ("closed_from", "closed_to", "closed_until")]
+    if any(closed):
+        queryset = on_local_dates(closed_excursions(queryset), "closed_at", *closed)
     return queryset
 
 
@@ -619,7 +639,16 @@ SPECS = {
         form_class=ExcursionFilter,
         search=search_excursions,
         inline=("status", "equipment", "cause_category"),
-        more=("awaiting_me", "specimen", "date_from", "date_to", "closed_from", "closed_to"),
+        more=(
+            "awaiting_me",
+            "specimen",
+            "date_from",
+            "date_to",
+            "opened_from",
+            "opened_to",
+            "closed_from",
+            "closed_to",
+        ),
         export_columns=EXPORT["excursion"],
     ),
     "import": ListSpec(

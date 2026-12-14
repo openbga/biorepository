@@ -13,7 +13,13 @@ Biorepository has no default limits.
 
 `seed_full_equipment` adds the equipment of the larger demonstration (`seed_demo --full`): the
 enclosures of VP-02, VP-03, MF-02, MF-03 and RF-01, a second monitor and dewar, and about three
-months of history.
+months of history. For Repository indicators it also registers a standby freezer that holds no
+storage unit and records three earlier excursions on it, opened, reviewed and closed over the
+last four months (one reopened and closed again). Those steps run through the services under
+`recorded_at` (core.demo_clock), so the records, their timelines and their audit events carry
+those days; the freezer is registered before its first excursion, and the demo accounts joined
+before that. The excursions of the storage units' own equipment are recorded at seed time, as
+that equipment is.
 """
 
 import io
@@ -23,6 +29,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from core.demo_clock import recorded_at
 from storage.models import StorageUnit
 
 from . import services
@@ -510,4 +517,97 @@ def seed_full_equipment(*, manager, technician, admin):
         cause_category="equipment",
         note="Warming since this morning; service company called.",
     )
+    _standby_history(manager=manager, technician=technician, admin=admin, seeded=now)
     return True
+
+
+STANDBY = "FRZ-SB-01"
+# Days before the seed that the standby freezer is registered: before its first excursion and
+# after the demo accounts joined (core.demo_clock.FOUNDED_DAYS).
+STANDBY_DAYS = 150
+# Earlier excursions of the standby freezer for Repository indicators: (days before the seed it
+# was opened, extreme reading in °C, cause category, cause, the steps that follow as (hours after
+# the previous step, action)). Each ends closed. The first waits 34 days for its review, so it
+# is open at the end of a month whatever day the seed runs; the second is reopened and closed
+# again.
+EXCURSION_HISTORY = (
+    (
+        118,
+        "-58.40",
+        "power",
+        "Breaker tripped overnight; the freezer restarted when it was reset.",
+        ((20, "submit"), (796, "close")),
+    ),
+    (
+        77,
+        "-63.10",
+        "door",
+        "Door left unlatched after the monthly defrost check.",
+        ((6, "submit"), (42, "close"), (168, "reopen"), (30, "submit"), (44, "close")),
+    ),
+    (
+        33,
+        "-61.70",
+        "equipment",
+        "Condenser filter clogged; cleaned by the service company.",
+        ((26, "submit"), (94, "close")),
+    ),
+)
+
+
+def _standby_history(*, manager, technician, admin, seeded):
+    """The standby freezer and its closed excursions, each step recorded when it happened."""
+    with recorded_at(seeded - timedelta(days=STANDBY_DAYS)):
+        standby = services.save_equipment(
+            actor=manager,
+            code=STANDBY,
+            name="Standby freezer SB-01 (empty)",
+            kind="freezer",
+            location="Freezer room, standby bay",
+            manufacturer="Example Cold Systems",
+            serial_number="SN-0000-0301",
+            installed_on=timezone.localdate() - timedelta(days=30),
+            service_provider="Example Service Co.",
+            upper_limit=Decimal("-70.00"),
+        )
+    for days, extreme, category, cause, steps in EXCURSION_HISTORY:
+        moment = seeded - timedelta(days=days)
+        with recorded_at(moment):
+            opened = timezone.now()
+            excursion = services.open_excursion(
+                actor=technician,
+                equipment_id=standby.pk,
+                started_at=opened - timedelta(hours=3),
+                ended_at=opened - timedelta(hours=1),
+                extreme_value=Decimal(extreme),
+                extreme_at=opened - timedelta(hours=2),
+                detection="alarm",
+                cause_category=category,
+                cause=cause,
+                action="Freezer watched until back below the limit; it holds no specimens.",
+                impact="None: the standby freezer was empty.",
+            )
+        for hours, action in steps:
+            moment += timedelta(hours=hours)
+            excursion.refresh_from_db()
+            with recorded_at(moment):
+                if action == "submit":
+                    services.submit_excursion(
+                        actor=technician,
+                        excursion_id=excursion.pk,
+                        expected_revision=excursion.revision,
+                    )
+                elif action == "close":
+                    services.close_excursion(
+                        actor=admin,
+                        excursion_id=excursion.pk,
+                        expected_revision=excursion.revision,
+                        note="Alarm log reviewed; no specimens were in the freezer.",
+                    )
+                else:
+                    services.reopen_excursion(
+                        actor=manager,
+                        excursion_id=excursion.pk,
+                        expected_revision=excursion.revision,
+                        reason="The door alarm sounded again; the latch is being replaced.",
+                    )
