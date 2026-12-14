@@ -237,6 +237,34 @@ def _equipment(technician):
     }
 
 
+def _waiting_aliquot(parent):
+    """Split one small aliquot, without a position, from a specimen in hand; True when made."""
+    amount = Decimal("0.1") if parent.unit.fractional else Decimal("1")
+    if parent.quantity_on_hand <= amount:
+        return False
+    specimen_services.derive_specimens(
+        actor=User.objects.get(username="demo_technician"),
+        parent_id=parent.pk,
+        expected_revision=parent.revision,
+        expected_occupancy_revision=parent.occupancy.revision,
+        kind="aliquot",
+        consumed=amount,
+        children=[
+            specimen_services.ChildSpec(
+                specimen_type_id=parent.specimen_type_id,
+                container_type_id=parent.container_type_id,
+                quantity=amount,
+                supplied_text=str(amount),
+                unit_id=parent.unit_id,
+            )
+        ],
+        procedure="",
+        occurred_at=timezone.now(),
+        reason="Aliquot for the form sweep (synthetic)",
+    )
+    return True
+
+
 def _specimens():
     """Specimen states the full demo already has, past the crawl's records-per-shape limit."""
     openers = {}
@@ -254,6 +282,17 @@ def _specimens():
     if out:
         for route in ("check-in", "consume", "derive"):
             openers[f"specimens:{route}"] = reverse("specimens:specimen-detail", args=[out.pk])
+    # A plain check-out (no hold, no request): its record then links Store specimens in a box
+    # for a new aliquot without a position.
+    bench = (
+        Specimen.objects.filter(open_checkout__kind="check_out", status="available")
+        .exclude(Exists(Hold.objects.filter(specimen=OuterRef("pk"), release__isnull=True)))
+        .exclude(pk=out.pk if out else None)
+        .order_by("accession")
+        .first()
+    )
+    if bench and _waiting_aliquot(bench):
+        openers["specimens:store"] = reverse("specimens:specimen-detail", args=[bench.pk])
     unstored = specimen_queryset({"status": "available", "placed": "no", "checked_out": "no"})
     if unstored.exists():
         openers["specimens:place"] = reverse(

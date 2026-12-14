@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from conftest import NARROW
 from django.contrib.auth.models import Permission
 from django.utils import timezone
 from helpers import (
@@ -391,3 +392,63 @@ def test_download_filtered_specimen_import_register(page: Page, tmp_path):
     # Reference sections are closed groups under the friendly help: the group names the export.
     expect(page.locator("#vr-documentation summary", has_text="Export CSV").first).to_be_visible()
     assert page.console_errors == []
+
+
+def test_store_specimens_in_a_box_from_the_register_at_390_px(page: Page):
+    """Select waiting specimens, propose positions in one box, switch boxes, store at 390 px."""
+    manager = make_user("store_manager", PASSWORD, "manager")
+    tech = make_user("store_tech", PASSWORD, "technician")
+    box, other_shelf = build_world(manager)
+    other = services.create_box(
+        actor=manager,
+        node_id=other_shelf.pk,
+        code="BOX-002",
+        name="Box 2",
+        slot=1,
+        container_type_id=box.container_type_id,
+    )
+    header = ",".join(importing.COLUMNS)
+    rows = [
+        f"R{n},PLASMA,CRYOVIAL-2ML,1.5,mL,2026-01-01T09:00:00Z,,,P-000123,DEMO,,,0"
+        for n in (1, 2, 3)
+    ]
+    batch = importing.validate_import(
+        actor=tech, csv_bytes=("\n".join([header, *rows]) + "\n").encode()
+    )
+    importing.commit_import(
+        actor=tech, batch_id=batch.pk, expected_sha256=batch.sha256, reason="Shipment 7"
+    )
+
+    sign_in(page, tech.username, PASSWORD)
+    page.goto("/specimens/")
+    page.get_by_label("Select all specimens on this page").check()
+    page.get_by_role("button", name="Store specimens in a box", exact=True).click()
+    form = dialog(page)
+    page.set_viewport_size(NARROW)
+    pick(field(form, "Box"), value=str(box.pk))
+    form.get_by_role("button", name="Propose positions", exact=True).click()
+    expect(form.locator(".alert", has_text="Proposed")).to_be_visible()
+    positions = form.locator("#store-grid input[name$='-position_label']")
+    expect(positions).to_have_count(3)
+    expect(positions.nth(0)).to_have_value("A1")
+    # At 390 px every position field is fully in view: the grid does not scroll sideways.
+    wrap = form.locator("#store-grid").locator("xpath=..")
+    assert wrap.evaluate("w => w.scrollWidth - w.clientWidth") <= 0
+    for index in range(3):
+        bounds = positions.nth(index).bounding_box()
+        assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= NARROW["width"]
+    expect(form.locator("#store-grid")).to_contain_text("Plasma · 1.5")
+
+    # Switch to another box and type its positions: the first save stops once, the next stores.
+    pick(field(form, "Box"), value=str(other.pk))
+    for index, label in enumerate(("C1", "C2", "C3")):
+        positions.nth(index).fill(label)
+    form.get_by_role("button", name="Store specimens", exact=True).click()
+    expect(form.get_by_text("proposed for BOX-001, not BOX-002").first).to_be_visible()
+    expect(positions.nth(2)).to_have_value("C3")
+    submit(form, "Store specimens")
+    expect(page.locator(".alert-success")).to_contain_text("Stored 3 specimens in BOX-002")
+    stored = Specimen.objects.filter(occupancy__position__box=other)
+    assert sorted(stored.values_list("occupancy__position__label", flat=True)) == ["C1", "C2", "C3"]
+    # The refused save is a 422 response, which the browser logs as a failed load.
+    assert [e for e in page.console_errors if "status of 422" not in e] == []

@@ -49,6 +49,7 @@ urlpatterns = [
     ),
     # Action forms and the entry grid (action_views)
     path("register/", actions.register, name="specimen-create"),
+    path("store/", actions.store, name="store"),
     path("<uuid:pk>/place/", actions.place, name="place"),
     path("<uuid:pk>/relocate/", actions.relocate, name="relocate"),
     path("<uuid:pk>/check-out/", actions.check_out, name="check-out"),

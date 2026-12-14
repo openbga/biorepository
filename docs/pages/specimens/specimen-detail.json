@@ -165,7 +165,7 @@
       "items": [
         {
           "label": "Aliquots and derivatives",
-          "description": "Specimens made from this one, each with its own ID, kind, type, amount and status; open one from its ID."
+          "description": "Specimens made from this one, each with its own ID, kind, type, amount and status; open one from its ID. While some of them are available, have no storage position and are not checked out, admin, manager and technician see Store specimens in a box, which opens the store form for those specimens to put them in one box with one save."
         },
         {
           "label": "Amount ledger",
@@ -215,6 +215,7 @@
     "specimens/tests/test_views_records.py",
     "specimens/tests/test_movement_corrections.py",
     "specimens/tests/test_views_actions.py",
-    "equipment/services.py"
+    "equipment/services.py",
+    "specimens/action_views.py"
   ]
 }
