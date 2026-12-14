@@ -200,8 +200,10 @@ def test_demo_seed_draws_with_the_system_random_source(people, world):
     with patch.object(
         services._SYSTEM_RANDOM, "sample", wraps=services._SYSTEM_RANDOM.sample
     ) as spy:
-        check = quality_seed._location_check(manager=people["manager"])
-    spy.assert_called_once()
+        check = quality_seed._location_checks(
+            manager=people["manager"], technician=people["technician"]
+        )
+    spy.assert_called_once()  # one unit only: just the open check is drawn
     assert check.method == services.METHOD and check.requested == 2
 
 
@@ -588,6 +590,16 @@ def test_register_search_filter_sort_and_export(client, people, world, second_un
     first = create(people, unit_ids=[world.unit.pk])
     second = create(people, unit_ids=[second_unit.pk])
     services.cancel_location_check(actor=tech, check_id=second.pk, reason="Wrong unit")
+    third = create(people, unit_ids=[world.unit.pk])
+    row = third.specimens[0]
+    services.complete_location_check(
+        actor=tech,
+        check_id=third.pk,
+        results={
+            row["specimen_id"]: {"result": "label", "explanation": "Label smudged (synthetic)"}
+        },
+        reason="Checked",
+    )
     client.force_login(people["viewer"])
     url = reverse("quality:location-check-list")
 
@@ -595,12 +607,13 @@ def test_register_search_filter_sort_and_export(client, people, world, second_un
         return list(client.get(url, params).context["page_obj"])
 
     assert found(q=first.number) == [first]
-    assert found(q=a.accession.lower()) == [first]
+    assert found(q=a.accession.lower()) == [third, first]
     assert found(q="mf-02") == [second]
     assert found(status="open") == [first]
     assert found(status="cancelled") == [second]
-    assert found(sort="created") == [first, second]
-    assert client.get(url, {"status": "completed"}).context["filter_form"].errors
+    assert found(status="completed") == [third]
+    assert found(sort="created") == [first, second, third]
+    assert [c.discrepancies for c in found(sort="created")] == ["", "", 1]
     response = client.get(reverse("quality:location-check-export"), {"sort": "created"})
     assert response.status_code == 200
     rows = list(csv.reader(io.StringIO(b"".join(response.streaming_content).decode())))
@@ -609,18 +622,20 @@ def test_register_search_filter_sort_and_export(client, people, world, second_un
         "Status",
         "Specimens",
         "Pool",
+        "Discrepancies",
         "Storage units",
         "Registered on or after",
         "Created",
         "Created by",
         "Reason",
     ]
-    assert [r[:5] for r in rows[1:]] == [
-        [first.number, "Open", "1", "1", "VP-01"],
-        [second.number, "Cancelled", "1", "1", "MF-02"],
+    assert [r[:6] for r in rows[1:]] == [
+        [first.number, "Open", "1", "1", "", "VP-01"],
+        [second.number, "Cancelled", "1", "1", "", "MF-02"],
+        [third.number, "Completed", "1", "1", "1", "VP-01"],
     ]
     event = AuditEvent.objects.get(action="quality.location_checks_exported")
-    assert event.actor == people["viewer"] and event.after["rows"] == 2
+    assert event.actor == people["viewer"] and event.after["rows"] == 3
     bad = client.get(reverse("quality:location-check-export"), {"unknown": "1"})
     assert bad.status_code in {302, 400}
 

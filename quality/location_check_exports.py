@@ -14,6 +14,7 @@ from .location_check_lists import (
     COLUMNS,
     applied_filters,
     check_selection,
+    discrepancies_display,
     scope_units_display,
 )
 
@@ -23,6 +24,7 @@ HEADINGS = (
     "Status",
     "Specimens",
     "Pool",
+    "Discrepancies",
     "Storage units",
     "Registered on or after",
     "Created",
@@ -61,6 +63,7 @@ def export_checks(*, actor, params):
                     check.status.capitalize(),
                     check.requested,
                     check.pool_size,
+                    discrepancies_display(check),
                     scope_units_display(check),
                     check.scope["registered_from"] or "",
                     timezone.localtime(check.created_at).isoformat(),

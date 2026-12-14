@@ -43,7 +43,7 @@
     {
       "title": "Report and navigation",
       "paragraphs": [
-        "The header shows the DEV identifier, Open, Awaiting review or Closed status and revision. On this page links jump to Report, Investigation and follow-up, Review facts and History. The breadcrumb returns to Deviations."
+        "The header shows the DEV identifier, Open, Awaiting review or Closed status, the occurred time, any linked excursion, inventory audit or location check, and the revision. On this page links jump to Report, Investigation and follow-up, Review facts and History. The breadcrumb returns to Deviations."
       ],
       "items": [
         {
@@ -75,8 +75,8 @@
           "description": "Up to 4,000 characters. Optional while open, required before submission. Record evidence or explain why unknown or not applicable."
         },
         {
-          "label": "Excursion and Inventory audit",
-          "description": "Optional links to existing evidence, in any status. Both can be linked or left blank. Open reports may correct or clear links with a reason; previous link identities remain in history. Linking never changes the related record."
+          "label": "Excursion, Inventory audit and Location check",
+          "description": "Optional links to existing evidence, in any status, shown as links to those records or None. A location check's record lists the deviations linked to it. Open reports may correct or clear links with a reason; previous link identities remain in history. Linking never changes the related record."
         }
       ]
     },

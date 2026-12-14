@@ -93,6 +93,7 @@ STAFF_NAV = (
         (
             "quality:location-check-create",
             "quality:location-check-detail",
+            "quality:location-check-complete",
             "quality:location-check-cancel",
         ),
     ),

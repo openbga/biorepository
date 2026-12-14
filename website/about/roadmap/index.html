@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and records freezer inventory audits. Monthly reports, shipment receipt checks and random location checks are planned.">
+  <meta name="description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and checks freezer inventory with box audits and random location checks. Monthly reports and shipment receipt checks are planned.">
   <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b141a" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Biorepository">
   <meta property="og:title" content="Biobank features and roadmap · OpenBGA Biorepository">
-  <meta property="og:description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and records freezer inventory audits. Monthly reports, shipment receipt checks and random location checks are planned.">
+  <meta property="og:description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and checks freezer inventory with box audits and random location checks. Monthly reports and shipment receipt checks are planned.">
   <meta property="og:url" content="https://openbga.github.io/biorepository/roadmap/">
   <meta property="og:image" content="https://openbga.github.io/biorepository/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -78,7 +78,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">9</span></a><span class="zone-note">Milestones 0 through 6.3</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">10</span></a><span class="zone-note">Milestones 0 through 6.3, and 8.3</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -89,15 +89,15 @@
               <li><a class="node" id="n-next-bench" href="#next-bench" aria-describedby="tip-next-bench"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check2"/></svg></span><span class="node-label"><span class="node-num">6.1</span>Bench dashboard</span><span class="tip" id="tip-next-bench" role="tooltip">See what needs to go back into storage and which shipments are ready to send.</span></a></li>
               <li><a class="node" id="n-next-manager" href="#next-manager" aria-describedby="tip-next-manager"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">6.2</span>Manager dashboard</span><span class="tip" id="tip-next-manager" role="tooltip">Find requests that need a decision and freezers that have little space left.</span></a></li>
               <li><a class="node" id="n-next-status" href="#next-status" aria-describedby="tip-next-status"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-half"/></svg></span><span class="node-label"><span class="node-num">6.3</span>Repository status</span><span class="tip" id="tip-next-status" role="tooltip">Viewers can check outstanding work and storage capacity without changing records.</span></a></li>
+              <li><a class="node" id="n-next-checks" href="#next-checks" aria-describedby="tip-next-checks"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">8.3</span>Random location checks</span><span class="tip" id="tip-next-checks" role="tooltip">Check a random sample of stored specimens against their recorded positions and explain what differs.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">5</span></a><span class="zone-note">Milestones 6.4 and 8</span></p>
+            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">4</span></a><span class="zone-note">Milestones 6.4, 8.1, 8.2 and 8.4</span></p>
             <ul>
               <li><a class="node" id="n-next-indicators" href="#next-indicators" aria-describedby="tip-next-indicators"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label"><span class="node-num">6.4</span>Monthly reports</span><span class="tip" id="tip-next-indicators" role="tooltip">Compare how long requests take and how often the contents of a box differ from the inventory.</span></a></li>
               <li><a class="node" id="n-next-batch" href="#next-batch" aria-describedby="tip-next-batch"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">8.1</span>Several specimens at once</span><span class="tip" id="tip-next-batch" role="tooltip">Store several specimens in one box in its fill order, or confirm a set against a pull list and check it out.</span></a></li>
               <li><a class="node" id="n-next-intake" href="#next-intake" aria-describedby="tip-next-intake"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg></span><span class="node-label"><span class="node-num">8.2</span>Incoming shipments</span><span class="tip" id="tip-next-intake" role="tooltip">Count and check what arrived from a collection site against the sender’s list.</span></a></li>
-              <li><a class="node" id="n-next-checks" href="#next-checks" aria-describedby="tip-next-checks"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">8.3</span>Random location checks</span><span class="tip" id="tip-next-checks" role="tooltip">Check a random sample of stored specimens against their recorded positions.</span></a></li>
               <li><a class="node" id="n-next-qc" href="#next-qc" aria-describedby="tip-next-qc"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-patch-check"/></svg></span><span class="node-label"><span class="node-num">8.4</span>Quality control results</span><span class="tip" id="tip-next-qc" role="tooltip">Keep a DNA concentration or hemolysis grade on the specimen it was measured on.</span></a></li>
             </ul>
           </div>
@@ -129,7 +129,7 @@
             <p class="status status-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built</p>
             <h2 id="built-title">What biobank staff can do</h2>
           </div>
-          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
+          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3 and the random location checks in 8.3. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
         </div>
         <table>
           <caption>Implemented biobank workflows by milestone</caption>
@@ -211,6 +211,14 @@
                 <a class="back-to-map" href="#n-next-status"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-checks">
+              <th scope="row">8.3 · Random location checks</th>
+              <td>
+                <p>Box audits check one box at a time. A location check draws one random sample from the specimens stored in the freezers you choose, optionally only those registered since the last check, and freezes where each one should be. Print the list in location order and record whether each specimen was at its position with a matching label.</p>
+                <p>A missing specimen, a specimen found elsewhere or a label problem needs an explanation. If a sampled specimen or its box moved after the draw, the check names it and cannot be completed, so you start a new one. Completing the check changes no locations, and a deviation can link to it. Your repository decides how often to check and how many specimens to sample.</p>
+                <a class="back-to-map" href="#n-next-checks"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -251,14 +259,6 @@
                 <p>When a box arrives from a collection site, staff would record when it arrived, the courier, the condition of the package and refrigerant, and how many packages and specimens the sender listed. Specimens registered or imported from the delivery would link to its receipt.</p>
                 <p>Staff would count what arrived and check the labels against the sender’s list before closing the receipt. A missing tube or a label that does not match would stay open as a discrepancy until someone records how it was resolved. Staff could send the sender a PDF report. The system would not reject material or put it on hold by itself. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#82-incoming-shipments">Read the plan</a>.</p>
                 <a class="back-to-map" href="#n-next-intake"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-checks">
-              <th scope="row">8.3 · Random location checks</th>
-              <td>
-                <p>Box audits check one box at a time. A location check would draw one random sample from all the specimens stored in the freezers you choose. You could limit it to specimens registered since the last check. Staff would record whether each one was at its position with a matching label.</p>
-                <p>A missing specimen, a specimen found elsewhere or a label problem needs an explanation. Completing the check changes no locations, and a deviation can link to it. Your repository decides how often to check and how many specimens to sample. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#83-random-location-checks">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-checks"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
             <tr id="next-qc">

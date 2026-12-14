@@ -200,6 +200,21 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
         TrainingRecord.objects.values_list("status", flat=True)
     )
     assert AuditEvent.objects.filter(action__startswith="quality.").exists()
+    # 8.3: a completed location check of ten specimens from two units, one not found and
+    # explained, with the manager's deviation linked to it; and an open check.
+    from quality.models import LocationCheck
+
+    checks = list(LocationCheck.objects.select_related("finalization"))
+    assert {"open", "completed"} <= {check.status for check in checks}
+    done = next(check for check in checks if check.status == "completed")
+    assert done.requested == 10 and len(done.scope["units"]) == 2
+    assert done.created_by.username == "demo_manager"
+    assert done.finalization.actor.username == "demo_technician"
+    assert done.finalization.counts["not_found"] == 1
+    assert sum(done.finalization.counts.values()) == 10
+    assert all(r["explanation"] for r in done.finalization.results if r["result"] != "found")
+    linked = done.deviations.get()
+    assert linked.created_by.username == "demo_manager"
 
     # The sign-in page lists the shared accounts by role and never the administrator's.
     page = client.get("/accounts/login/").content.decode()

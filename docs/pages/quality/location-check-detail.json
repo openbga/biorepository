@@ -4,8 +4,8 @@
     "quality:location-check-detail"
   ],
   "title": "Location check",
-  "purpose": "Review one location check's draw, its sampled specimens with their frozen expected locations, and its history.",
-  "summary": "One location check: what was drawn, from which pool, and where each sampled specimen was expected to be when it was drawn.",
+  "purpose": "Review one location check's draw, its sampled specimens with their frozen expected locations, what was found, linked deviations and its history.",
+  "summary": "One location check: what was drawn and from which pool, where each sampled specimen was expected to be, and what staff found once it is completed.",
   "tasks": [
     {
       "title": "Take the list to the freezers",
@@ -14,25 +14,37 @@
       ]
     },
     {
+      "title": "Record what you found",
+      "steps": [
+        "Select [[Complete check]], record what was found for every specimen and explain each discrepancy, then complete the check."
+      ]
+    },
+    {
+      "title": "Report a discrepancy as a deviation",
+      "steps": [
+        "In Deviations, select [[New deviation]]. The form opens with this check linked."
+      ]
+    },
+    {
       "title": "Cancel the check",
       "steps": [
-        "Select [[Cancel check]] and give the reason. The draw is kept."
+        "Select [[Cancel check]] and give the reason. The draw is kept. Cancel a check that storage changes have made stale, then start a new one."
       ]
     }
   ],
   "good_to_know": [
     "Expected locations are as frozen at the draw. A specimen moved since then still shows its original location here.",
-    "Nobody can choose, swap or edit the sampled specimens.",
-    "The pool fingerprint identifies the exact set of specimens the sample was drawn from.",
-    "Checks record evidence only. Follow up a discrepancy through the ordinary custody workflows."
+    "Nobody can choose, swap or edit the sampled specimens or the recorded results.",
+    "If storage changed for a sampled specimen since the draw, the check cannot be completed: cancel it and start a new one.",
+    "Completing changes no location or stock. Correct a location through the specimen's own custody actions."
   ],
   "sections": [
     {
       "title": "Access and actions",
       "paragraphs": [
-        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "Administrators, repository managers and technicians draw, complete and cancel location checks and record deviations. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
         "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
-        "Print list is available to every staff role. Cancel check is shown to operators: it works while the check is open and is disabled once the check is finalized, with the reason beside it. Viewers do not see it. The header shows the status, the number of specimens drawn and the pool size."
+        "While the check is open, operators see Cancel check, Print list and Complete check. Once it is completed or cancelled, Cancel check is disabled with the reason beside it, Complete check is gone and Print list remains. Viewers see only Print list. The header shows the status, the number of specimens drawn and the pool size, and the number of discrepancies once completed."
       ]
     },
     {
@@ -72,7 +84,11 @@
         },
         {
           "label": "Finalized and Final reason",
-          "description": "Shown once the check is cancelled: the outcome, time, person and reason."
+          "description": "Shown once the check is completed or cancelled: the outcome, server-recorded time, person and the reason they gave."
+        },
+        {
+          "label": "Results",
+          "description": "Shown once completed: how many specimens were found at their position with a matching label, found at another position, not found, and with a label unreadable or not matching."
         }
       ]
     },
@@ -96,8 +112,20 @@
           "description": "The box code and position label frozen at the draw."
         },
         {
+          "label": "What was found",
+          "description": "Shown once completed: Found at its position, label matches; Found at another position; Not found; or Label unreadable or not matching. Anything but the first is marked as a discrepancy."
+        },
+        {
+          "label": "Where it was found",
+          "description": "Shown once completed: what staff recorded as the other position, as text. It does not change the specimen's recorded location."
+        },
+        {
+          "label": "Explanation",
+          "description": "Shown once completed: the explanation recorded for the specimen. Every discrepancy has one."
+        },
+        {
           "label": "Columns",
-          "description": "Choose which table columns to show. # and Specimen remain available."
+          "description": "Choose which table columns to show. # and Specimen remain available. Box and Position are hidden by default on narrower screens."
         }
       ]
     },
@@ -108,9 +136,15 @@
       ]
     },
     {
+      "title": "Deviations",
+      "paragraphs": [
+        "Lists the deviations linked to this check, newest first, with their number, title, status and occurred time; each number opens the deviation. Operators see New deviation, which opens the deviation form with this check already chosen in Location check. A deviation can link to a check in any status, and linking changes neither record."
+      ]
+    },
+    {
       "title": "History",
       "paragraphs": [
-        "The history lists the draw, each generated list PDF and any cancellation, with who, when and the reason, oldest first."
+        "The history lists the draw, each generated list PDF, and the completion with its counts and discrepancies or the cancellation, with who, when and the reason, oldest first."
       ]
     }
   ],
@@ -123,6 +157,9 @@
     "quality/tests/test_location_checks.py",
     "quality/location_check_documents.py",
     "templates/quality/location_check_detail.html",
-    "quality/templates/quality/pdf/location_check.html"
+    "quality/templates/quality/pdf/location_check.html",
+    "templates/quality/location_check_complete.html",
+    "quality/tests/test_location_check_completion.py",
+    "quality/deviation_services.py"
   ]
 }
