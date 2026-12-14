@@ -52,6 +52,11 @@ urlpatterns = [
         name="location-check-pdf",
     ),
     path(
+        "location-checks/<int:pk>/complete/",
+        location_check_views.location_check_complete,
+        name="location-check-complete",
+    ),
+    path(
         "location-checks/<int:pk>/cancel/",
         location_check_views.location_check_cancel,
         name="location-check-cancel",

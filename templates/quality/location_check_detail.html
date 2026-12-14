@@ -2,20 +2,23 @@
 {% load ui %}
 {% comment %}
 One location check: the draw (scope, pool, method), the sampled specimens with their frozen
-expected locations in location order, any final result, and history. Context: check, final (the
-finalization or None), units (scope display), can_operate, toc, history (AuditEvents, oldest
-first).
+expected locations in location order and, once completed, what was found, the deviations linked
+to the check, and history. Context: check, final (the finalization or None), completed,
+discrepancies (count, when completed), counts [(result label, count)], rows (frozen rows with
+result and result_label), units (scope display), can_operate, deviations, new_deviation_url
+(operators only), toc, history (AuditEvents, oldest first).
 {% endcomment %}
 {% block page_kind %}record{% endblock %}
 {% block breadcrumbs %}{% url 'quality:location-check-list' as list_url %}{% breadcrumbs section="Location checks" section_url=list_url current=check.number %}{% endblock %}
-{% block page_meta %}{% page_meta %}{% meta_item %}{% include "quality/_status.html" with status=check.status %}{% endmeta_item %}{% meta_item label="Specimens" value=check.requested class="vr-id" %}{% meta_item label="Pool" value=check.pool_size class="vr-id" %}{% endpage_meta %}{% endblock %}
+{% block page_meta %}{% page_meta %}{% meta_item %}{% include "quality/_status.html" with status=check.status %}{% endmeta_item %}{% meta_item label="Specimens" value=check.requested class="vr-id" %}{% meta_item label="Pool" value=check.pool_size class="vr-id" %}{% if completed %}{% meta_item label="Discrepancies" value=discrepancies class="vr-id" %}{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}
 {% if can_operate %}{% if check.status == 'open' %}<a class="btn btn-outline-danger" href="{% url 'quality:location-check-cancel' check.pk %}">Cancel check</a>{% else %}<button class="btn btn-outline-danger" type="button" disabled>Cancel check</button><span class="vr-action-note">This location check is already finalized. Start a new check.</span>{% endif %}{% endif %}
-<a class="btn btn-primary" href="{% url 'quality:location-check-pdf' check.pk %}">{% icon name="printer" %}Print list</a>
+{% if can_operate and check.status == 'open' %}<a class="btn btn-outline-secondary" href="{% url 'quality:location-check-pdf' check.pk %}">{% icon name="printer" %}Print list</a>
+<a class="btn btn-primary" href="{% url 'quality:location-check-complete' check.pk %}">Complete check</a>{% else %}<a class="btn btn-primary" href="{% url 'quality:location-check-pdf' check.pk %}">{% icon name="printer" %}Print list</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% page_toc items=toc %}
-{% notice tone="info" label="Frozen draw" class="mb-3" %}The specimens and their expected locations were fixed when the check was drawn. Later movements do not change them, and they cannot be chosen, swapped or edited. Checks never change storage or specimens.{% endnotice %}
+{% notice tone="info" label="Frozen draw" class="mb-3" %}The specimens and their expected locations were fixed when the check was drawn. Later movements do not change them, and they cannot be chosen, swapped or edited. Checks never change storage or specimens{% if completed %}: correct a location through the specimen's ordinary custody actions{% endif %}.{% endnotice %}
 {% panel title="Draw" heading_id="draw-heading" class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Specimens drawn" value=check.requested class="vr-id" %}
@@ -29,17 +32,29 @@ first).
     {% if final %}
     {% fact label="Finalized" %}{{ final.get_outcome_display }}, <time datetime="{{ final.recorded_at|date:'c' }}">{{ final.recorded_at|date:"Y-m-d H:i T" }}</time> by {{ final.actor.get_full_name|default:final.actor.get_username }}{% endfact %}
     {% fact label="Final reason" value=final.reason|linebreaksbr wide=True %}
+    {% if completed %}{% fact label="Results" wide=True %}<ul class="list-unstyled mb-0">{% for label, count in counts %}<li><span class="vr-id">{{ count }}</span> {{ label|lower }}</li>{% endfor %}</ul>{% endfact %}{% endif %}
     {% endif %}
   </dl>
 {% endpanel %}
 {% panel title="Sampled specimens" heading_id="specimens-heading" count=check.specimens|length table=True class="mb-3" %}
   {% fill actions %}{% grid_columns_button grid="quality.location_check_specimens" %}{% endfill %}
-  <div class="vr-table-wrap"><table class="table vr-table" data-vr-grid="quality.location_check_specimens" data-vr-grid-version="1" aria-labelledby="specimens-heading">
-    <thead><tr><th scope="col" class="text-end" data-vr-col="line" data-vr-col-locked="true">#</th><th scope="col" data-vr-col="specimen" data-vr-col-locked="true">Specimen</th><th scope="col" data-vr-col="location">Expected location</th><th scope="col" data-vr-col="box">Box</th><th scope="col" data-vr-col="position">Position</th></tr></thead>
+  <div class="vr-table-wrap"><table class="table vr-table" data-vr-grid="quality.location_check_specimens" data-vr-grid-version="2" aria-labelledby="specimens-heading">
+    <thead><tr><th scope="col" class="text-end" data-vr-col="line" data-vr-col-locked="true">#</th><th scope="col" data-vr-col="specimen" data-vr-col-locked="true">Specimen</th><th scope="col" data-vr-col="location">Expected location</th><th scope="col" data-vr-col="box" data-vr-col-priority="low">Box</th><th scope="col" data-vr-col="position" data-vr-col-priority="low">Position</th>{% if completed %}<th scope="col" data-vr-col="result">What was found</th><th scope="col" data-vr-col="observed">Where it was found</th><th scope="col" data-vr-col="explanation">Explanation</th>{% endif %}</tr></thead>
     <tbody>
-      {% for row in check.specimens %}<tr><td class="text-end vr-id">{{ forloop.counter }}</td><th scope="row"><a class="vr-id" href="{% url 'specimens:specimen-detail' row.specimen_id %}">{{ row.accession }}</a></th><td class="vr-id">{{ row.location.display }}</td><td class="vr-id">{{ row.box_code }}</td><td class="vr-id">{{ row.position_label }}</td></tr>{% endfor %}
+      {% for row in rows %}<tr><td class="text-end vr-id">{{ forloop.counter }}</td><th scope="row"><a class="vr-id" href="{% url 'specimens:specimen-detail' row.specimen_id %}">{{ row.accession }}</a></th><td class="vr-id">{{ row.location.display }}</td><td><span class="vr-id">{{ row.box_code }}</span></td><td><span class="vr-id">{{ row.position_label }}</span></td>{% if completed %}<td>{% if row.result.result == 'found' %}{{ row.result_label }}{% else %}{% status label=row.result_label tone="warning" %}{% endif %}</td><td class="vr-id">{{ row.result.observed_location }}</td><td class="vr-wrap">{{ row.result.explanation|linebreaksbr }}</td>{% endif %}</tr>{% endfor %}
     </tbody>
   </table></div>
+{% endpanel %}
+{% panel title="Deviations" heading_id="deviations-heading" count=deviations|length table=True class="mb-3" %}
+  {% fill actions %}{% if new_deviation_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ new_deviation_url }}">New deviation</a>{% endif %}{% endfill %}
+  {% if deviations %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="deviations-heading">
+    <thead><tr><th scope="col">Deviation</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Occurred</th></tr></thead>
+    <tbody>{% for deviation in deviations %}<tr><th scope="row"><a class="vr-id" href="{% url 'quality:deviation-detail' deviation.pk %}">{{ deviation.number }}</a></th><td>{{ deviation.title }}</td><td>{% include "quality/_deviation_status.html" with status=deviation.status plain=True %}</td><td class="vr-nowrap"><time datetime="{{ deviation.occurred_at|date:'c' }}">{{ deviation.occurred_at|date:"Y-m-d H:i" }}</time></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="vr-muted">No deviation links to this check.{% if new_deviation_url %} Use New deviation to report a discrepancy that needs investigation.{% endif %}</p>
+  {% endif %}
 {% endpanel %}
 {% history_panel events=history collapsible=True %}{% endhistory_panel %}
 {% endblock %}

@@ -39,6 +39,7 @@ FORM_SURFACES = {
     "quality:audit-complete": "xl",
     "quality:audit-cancel": "lg",
     "quality:location-check-create": "lg",
+    "quality:location-check-complete": "xl",
     "quality:location-check-cancel": "lg",
     "announcement-create": "lg",
     "announcement-edit": "lg",

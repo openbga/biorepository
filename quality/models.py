@@ -194,6 +194,13 @@ class Deviation(models.Model):
         null=True,
         blank=True,
     )
+    location_check = models.ForeignKey(
+        LocationCheck,
+        on_delete=models.PROTECT,
+        related_name="deviations",
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"

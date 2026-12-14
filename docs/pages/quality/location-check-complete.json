@@ -1,0 +1,94 @@
+{
+  "id": "quality-location-check-complete",
+  "routes": [
+    "quality:location-check-complete"
+  ],
+  "title": "Complete location check",
+  "purpose": "Record what was found for every sampled specimen of a location check and freeze the results.",
+  "summary": "Record what was found for every sampled specimen, explain each discrepancy and complete the check. Completing changes no location or stock.",
+  "tasks": [
+    {
+      "title": "Record the results",
+      "steps": [
+        "For each specimen choose [[What was found *]].",
+        "For Found at another position, type [[Where it was found]]. For every discrepancy, type the [[Explanation]].",
+        "Give the [[Completion reason]] and select [[Complete check]]."
+      ]
+    },
+    {
+      "title": "When storage changed since the draw",
+      "steps": [
+        "The form names the affected specimens. Select [[Cancel check]], give the reason, then start a new check from Location checks."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every specimen needs a result. Nothing is filled in from the expected locations.",
+    "Results are saved together only when you complete the check. Leaving the form saves no draft.",
+    "Completing changes no location or stock. Correct a location through the specimen's own custody actions.",
+    "Once completed, the results cannot be edited. Link a deviation from the check's record for follow-up."
+  ],
+  "sections": [
+    {
+      "title": "Access and prerequisites",
+      "paragraphs": [
+        "Administrators, repository managers and technicians complete location checks. Viewers and accounts without an application role, including superuser accounts without a role, are refused.",
+        "The check must still be open, and no change recorded since the draw may affect a sampled specimen's expected location. A finalized check opens with a Not available notice, disabled fields and no Complete check button. Cancel returns to the check's record.",
+        "These are working product defaults, not repository policy. Location checks record evidence only: completing never changes storage positions, specimen records, quantities, statuses or holds, and the software does not judge the results."
+      ]
+    },
+    {
+      "title": "Sampled specimens",
+      "items": [
+        {
+          "label": "# and Specimen",
+          "description": "The sampled specimens in location order, with their IDs. On narrow screens the expected location is shown under the ID."
+        },
+        {
+          "label": "Expected location",
+          "description": "The full storage path frozen when the check was drawn."
+        },
+        {
+          "label": "What was found *",
+          "description": "Required for every specimen. Starts at Not yet recorded. Found at its position, label matches; Found at another position; Not found; or Label unreadable or not matching. Anything but the first is a discrepancy."
+        },
+        {
+          "label": "Where it was found",
+          "description": "Required for Found at another position, at most 200 characters, for example a box code and position. Leave it empty for any other result. It is recorded as text and does not move the specimen."
+        },
+        {
+          "label": "Explanation",
+          "description": "Required for every discrepancy, at most 4,000 characters: what was seen and what was done, for example the boxes searched. Optional for a specimen found at its position. Do not enter identifying information."
+        },
+        {
+          "label": "Completion reason",
+          "description": "Required, up to 4,000 characters. Kept with the completing person and the server-recorded time. Do not enter identifying information."
+        }
+      ]
+    },
+    {
+      "title": "Storage changes since the draw",
+      "paragraphs": [
+        "When the form opens and again when you select Complete check, under the storage lock, the system rechecks each sampled specimen's expected location. A specimen is affected if it moved, was checked out (even if checked back in to the same position) or disposed of, if its box or a rack or shelf above it moved (even away and back, and even if the moves were given earlier times), or if a code or slot in its path changed. Changes that leave the specimen in place do not count: a hold placed or released, a disposal requested or refused, a custody transfer, a quantity change or a correction to its record. Movements of other specimens, including in the same boxes, do not count either.",
+        "If any specimen is affected, the form says how many and lists their IDs, shows Cancel check and cannot be submitted. The results you typed stay visible in disabled fields but are not saved. Cancel the check with a reason; its draw stays on record. Then start a new check."
+      ]
+    },
+    {
+      "title": "Complete check and Cancel",
+      "paragraphs": [
+        "Complete check validates every row and saves all results at once, in one transaction with an audit event that records the counts and each discrepancy. If a row has an error, nothing is saved, the errors show under the row and your entries are kept. The check's record then shows the results and the number of discrepancies, and the check cannot be completed or cancelled again.",
+        "Cancel closes the form without saving anything."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/location_check_views.py",
+    "quality/location_check_forms.py",
+    "quality/location_check_services.py",
+    "quality/models.py",
+    "templates/quality/location_check_complete.html",
+    "quality/tests/test_location_check_completion.py",
+    "storage/services.py"
+  ]
+}

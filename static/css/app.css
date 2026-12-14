@@ -3056,6 +3056,59 @@ table.dtcr-cloned.dataTable {
   max-width: var(--vr-form-width);
 }
 
+/* An entry grid whose rows stack on phones (location check results): below md each row is a
+   block with its cells one under another and each control's label shown, so the identifier
+   stays in view instead of the grid scrolling sideways. From md the labels are visually hidden
+   and the grid is an ordinary table. */
+@media (max-width: 767.98px) {
+  .vr-table.vr-entry-stack > thead {
+    display: none;
+  }
+  .vr-table.vr-entry-stack,
+  .vr-table.vr-entry-stack > tbody,
+  .vr-table.vr-entry-stack > tbody > tr {
+    display: block;
+    width: 100%;
+  }
+  .vr-table.vr-entry-stack > tbody > tr {
+    padding-block: var(--vr-space-2);
+    border-bottom: var(--vr-border-width) solid var(--vr-border);
+  }
+  .vr-table.vr-entry-stack > tbody > tr > * {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    position: static;
+    white-space: normal;
+    border: 0;
+    padding-block: var(--vr-space-1);
+  }
+  /* The expected location stacked under the specimen ID is a long path: it wraps so the box
+     and position stay in view. */
+  .vr-table.vr-entry-stack > tbody > tr > * .vr-id {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vr-entry-stack .vr-stack-label {
+    display: block;
+    margin-bottom: var(--vr-space-1);
+  }
+}
+@media (min-width: 768px) {
+  .vr-entry-stack .vr-stack-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+}
+
 /* Reading width for panels that sit with a form (history under an edit form) but are not one. */
 .vr-narrow {
   max-width: var(--vr-form-width);
