@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-13)
+## December 2026 (2026-12-02 to 2026-12-14)
 
 ### High impact
+
+- **Added:** Store several specimens in a box with one save (2026-12-14, Specimens, [#143](https://github.com/openbga/biorepository/pull/143))
+
+  Tick up to 200 specimens without a position on the Specimens register, or open the waiting specimens of a committed import or a split, and choose Store specimens in a box. The form proposes the box's free positions in its fill order, you can change any of them, and every specimen gets its own placement in its history. If anything stops the batch, nothing is stored and the form names each specimen that stopped it.
 
 - **Added:** Draw random location checks across storage (2026-12-13, Location checks, [#140](https://github.com/openbga/biorepository/pull/140))
 

@@ -1,0 +1,106 @@
+{
+  "id": "specimens-store",
+  "routes": [
+    "specimens:store"
+  ],
+  "title": "Store specimens in a box",
+  "purpose": "Store several specimens that have no storage position into one box with one save, using positions proposed in the box's fill order.",
+  "summary": "Store up to 200 specimens that have no storage position into one box with one save. Positions are proposed in the box's fill order and you can change any of them.",
+  "tasks": [
+    {
+      "title": "Store the selected specimens in one box",
+      "steps": [
+        "Choose the [[Box]]. To start later in the box, type the first position in [[Start at]].",
+        "Select [[Propose positions]]. Each row gets the next free position in the box's fill order.",
+        "Change any [[Position in the box]] you want, then check [[Stored at]] and the [[Reason]].",
+        "Select [[Store specimens]]. Each specimen gets its own placement in its history."
+      ]
+    },
+    {
+      "title": "Choose what to store",
+      "steps": [
+        "On the Specimens register, tick the specimens and select [[Store specimens in a box]].",
+        "Or open it from a committed import or from a split's Aliquots and derivatives section."
+      ]
+    },
+    {
+      "title": "Fix a batch that was refused",
+      "steps": [
+        "Read the message above the form. It names each specimen that stopped the batch.",
+        "Correct the position on that row, or go back and leave the specimen out, then save again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The batch is saved whole or not at all. If one specimen is refused, nothing is stored.",
+    "Proposed positions are not reserved. Someone else can take one before you save; it is checked again then.",
+    "If the box has fewer free positions than specimens, the form says how many fit. Choose another box or store fewer.",
+    "Rows that cannot be placed, such as checked-out or already stored specimens, say why and are left out.",
+    "Blocked and occupied positions are never proposed. Positions before Start at are not used."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician can store specimens; a viewer never sees the action and the server refuses it.",
+        "The form opens from three places: Store specimens in a box on the Specimens register for the specimens ticked on the page; the same button on a committed import, for its specimens that are available, have no position and are not checked out (in file order, the first 200 if there are more); and the same button in the Aliquots and derivatives section of a specimen record, for that split's waiting aliquots and derivatives.",
+        "At most 200 specimens are stored at a time. A larger selection opens with a Not available notice and cannot be saved. When no selected specimen can be placed, or a selected specimen no longer exists, the form also opens as Not available, and Cancel returns to where you came from."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Box",
+          "description": "Required. Active boxes, shown with their storage unit, rack path and number of free positions. The whole batch goes into this one box."
+        },
+        {
+          "label": "Start at",
+          "description": "Optional. The position label where proposals start, such as C1; capitals do not matter. Positions before it in the fill order are not proposed. A label the box does not have gives an error."
+        },
+        {
+          "label": "Propose positions",
+          "description": "Fills each row's position with the box's free, unblocked positions in the box's fill order (across each row, or down each column, as set on its container type), starting at Start at. Nothing is saved or reserved. If there are fewer free positions than rows, the notice says how many fit and the last rows stay empty. If you change the box after proposing, the first save stops and says so, so that positions proposed for the other box are not stored by mistake: select Propose positions again, or check each position for the new box and save again."
+        },
+        {
+          "label": "Specimens",
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position stays in view. A row that Place in storage would refuse shows Not available with the reason (checked out, in hand after a return, already in storage, nothing on hand, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be stored."
+        },
+        {
+          "label": "Position in the box",
+          "description": "The position label for that specimen in the chosen box, proposed or typed. Every row being stored needs a position, each row a different one. Each position must exist in the box, be free and not blocked, and is checked again under lock when you save."
+        },
+        {
+          "label": "Stored at",
+          "description": "Required. One time for every specimen in the batch. Starts at the time the form opened. Use repository local time or include the source UTC offset. It cannot be in the future or earlier than any of the specimens' latest events, or the last move of the box or a rack or shelf holding it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters, kept in each specimen's history. Starts as “Stored after processing”. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "Store specimens records an ordinary placement for each specimen: its own placement custody event and storage movement, with the batch's one time, person and reason, exactly as Place in storage would. Each specimen passes the same checks as a single placement, and every position is checked again under the storage lock when you save. Only one specimen can occupy a position; the database enforces it.",
+        "The batch commits whole or not at all. If anything stops it, nothing is stored, your entries are kept, the message above the form names each specimen that stopped it and each of those rows shows its own error. Typical causes are a position taken or blocked meanwhile, a specimen changed by someone else since the form opened (its hidden revision no longer matches), or a time earlier than a specimen's latest event.",
+        "After a successful save you return to the Specimens register filtered to specimens waiting to be stored, to the import, or to the parent specimen, with a message saying how many were stored and where."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "storage/queries.py",
+    "storage/services.py",
+    "storage/models.py",
+    "core/form_fields.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/store.html",
+    "specimens/tests/test_store.py",
+    "specimens/tests/test_concurrency.py"
+  ]
+}

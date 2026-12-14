@@ -6,7 +6,8 @@ disposal requests, custody events, thaw records, then the full history. Header a
 specimens.views._record_actions: destructive (Request disposal), primary (the next step for the
 state) and the More menu; a state-blocked action carries its reason. Context: specimen (with
 held), location (path dict or None), state, destructive, primary, more,
-card_actions (enabled actions by key), children, ledger, initial, custody, thaws, holds,
+card_actions (enabled actions by key), children, store_children (an operating role may store
+the children without a position together: Store specimens in a box), ledger, initial, custody, thaws, holds,
 active_holds, disposals, open_request, execution, timeout, unplaced_running, thaw, history, live,
 can_operate, can_manage, excursions_url (equipment excursion list for this ID, "" without equipment),
 returned (the open period in hand is a return, not a check-out), away_now (the open time away of a
@@ -76,7 +77,7 @@ A distributed specimen has no custodian and no position: both read "Outside the 
   </dl>
 {% endpanel %}
 
-{% panel title="Aliquots and derivatives" heading_id="children-heading" table=True class="mb-3" %}{% fill count %}{{ children|length }}{% endfill %}{% fill actions %}{% if card_actions.derive %}<a class="btn btn-sm btn-outline-secondary" href="{{ card_actions.derive.url }}">{{ card_actions.derive.label }}</a>{% endif %}{% endfill %}
+{% panel title="Aliquots and derivatives" heading_id="children-heading" table=True class="mb-3" %}{% fill count %}{{ children|length }}{% endfill %}{% fill actions %}{% if store_children %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:store' %}?parent={{ specimen.pk }}">{% icon name="box-arrow-in-down" %}Store specimens in a box</a>{% endif %}{% if card_actions.derive %}<a class="btn btn-sm btn-outline-secondary" href="{{ card_actions.derive.url }}">{{ card_actions.derive.label }}</a>{% endif %}{% endfill %}
 {% if children %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Specimen ID</th><th scope="col">Kind</th><th scope="col">Type</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th></tr></thead>

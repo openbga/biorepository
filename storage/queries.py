@@ -136,6 +136,42 @@ def free_positions(*, actor, unit_id=None, node_id=None, box_id=None, offset=0, 
     )
 
 
+@dataclass(frozen=True)
+class FillProposal:
+    box: Box
+    start: Position | None  # the starting position asked for, or None for the box's first
+    positions: tuple  # free, unblocked positions in fill order from `start`, at most `limit`
+    free: int  # every free, unblocked position from `start` (may exceed `limit`)
+
+
+def fill_proposal(*, actor, box_id, start_label="", limit=MAX_PAGE):
+    """Free, unblocked positions of one active box in its fill order; nothing is reserved.
+
+    A position's ordinal follows its container type's fill order (row by row or column by
+    column, `grid_cells`), so the fill order is ordinal order. With `start_label` the proposal
+    starts at that position (case-insensitive label) and never wraps back to earlier ones.
+    Raises Box.DoesNotExist for a box that is unknown or not active under active ancestors, and
+    ValidationError (field "start") for a label the box does not have.
+    """
+    require_role(actor, *READ_ROLES)
+    _bounded(0, limit)
+    box = Box.objects.select_related("container_type", "node__unit").get(
+        pk=box_id, is_active=True, node__is_active=True, node__unit__is_active=True
+    )
+    queryset = Position.objects.filter(box=box, blocked=False, occupancy__isnull=True)
+    start = None
+    label = (start_label or "").strip()
+    if label:
+        start = Position.objects.filter(box=box, label__iexact=label).first()
+        if start is None:
+            raise _error(f"{box.code} has no position {label}.", "invalid", "start")
+        queryset = queryset.filter(ordinal__gte=start.ordinal)
+    queryset = queryset.order_by("ordinal", "id")
+    return FillProposal(
+        box=box, start=start, positions=tuple(queryset[:limit]), free=queryset.count()
+    )
+
+
 FREE_ORDER = ("box__node__unit__code", "box__node__path", "box__code", "ordinal", "id")
 
 

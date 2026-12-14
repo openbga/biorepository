@@ -29,7 +29,7 @@ from .models import (
     SpecimenType,
 )
 from .queries import movement_label, movement_reference
-from .services import MAX_BASELINE_THAWS, MAX_CHILDREN, TEXT_LIMIT
+from .services import MAX_BASELINE_THAWS, MAX_BATCH, MAX_CHILDREN, TEXT_LIMIT
 
 SUGGESTIONS = 12
 
@@ -360,6 +360,71 @@ class PlaceForm(ActionForm):
     occurred_at = RepositoryDateTimeField(label="Placed at")
     reason = reason_field(initial="Stored after processing")
     groups = (("Position", [POSITION_ROW]), ("Record", ["occurred_at", "reason"]))
+
+
+class StoreForm(ActionForm):
+    """Store in a box: the selection, the box, an optional start, and one time and reason.
+
+    The rows (StoreRowFormSet) carry each specimen's revisions and its position label.
+    """
+
+    id = forms.Field(required=False, widget=forms.MultipleHiddenInput)
+    source = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
+    proposed_box = forms.CharField(required=False, max_length=40, widget=forms.HiddenInput)
+    start = forms.CharField(
+        label="Start at",
+        max_length=20,
+        required=False,
+        help_text="Optional. The first position to fill, for example A1. Earlier positions are "
+        "not proposed.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    occurred_at = RepositoryDateTimeField(label="Stored at")
+    reason = reason_field(initial="Stored after processing")
+    groups = (
+        ("Where to store", [("box", "start")]),
+        ("Record", ["occurred_at", "reason"]),
+    )
+
+    def __init__(self, *args, choices=None, **kwargs):
+        # Own ids: the dialog opens over the Specimens register, whose filters have a "box" field.
+        kwargs.setdefault("auto_id", "store_%s")
+        super().__init__(*args, **kwargs)
+        self.fields["box"] = forms.ChoiceField(
+            label="Box",
+            choices=[("", "Choose a box…"), *(box_choices() if choices is None else choices)],
+            help_text="Active boxes with their storage unit, rack and free positions.",
+        )
+        self.fields["box"].col = "col-md-8"
+        self.fields["start"].col = "col-md-4"
+        self.order_fields(["box", "start"])
+
+    def clean_id(self):
+        value = self.cleaned_data.get("id") or []
+        return [value] if isinstance(value, str) else list(value)
+
+
+class StoreRowForm(forms.Form):
+    """One specimen of a batch store: hidden revisions seen when the form opened, its position."""
+
+    specimen = forms.UUIDField(widget=forms.HiddenInput)
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    expected_occupancy_revision = forms.IntegerField(widget=forms.HiddenInput)
+    position_label = forms.CharField(
+        label="Position",
+        max_length=20,
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+
+
+StoreRowFormSet = forms.formset_factory(
+    StoreRowForm,
+    extra=0,
+    max_num=MAX_BATCH,
+    validate_max=True,
+    absolute_max=MAX_BATCH,
+)
 
 
 class RelocateForm(ActionForm):
