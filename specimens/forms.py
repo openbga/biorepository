@@ -487,6 +487,59 @@ class CheckOutForm(ActionForm):
         self.initial.setdefault("recipient", self.actor.pk)
 
 
+class CheckOutSpecimensForm(ActionForm):
+    """Record one check-out for several specimens: the selection, the taker, the destination, one
+    time and reason. The rows (CheckOutRowFormSet) carry each specimen's revisions and whether
+    staff confirmed they took it."""
+
+    id = forms.Field(required=False, widget=forms.MultipleHiddenInput)
+    left_out = forms.Field(required=False, widget=forms.MultipleHiddenInput)
+    recipient = StaffChoiceField(label="Taken by", help_text="Who takes custody of them.")
+    destination = forms.CharField(
+        label="Destination",
+        max_length=160,
+        help_text="Where they are going, e.g. Processing bench 2.",
+    )
+    occurred_at = RepositoryDateTimeField(label="Checked out at")
+    reason = reason_field()
+    groups = (
+        ("Check-out", [("recipient", "destination")]),
+        ("Record", ["occurred_at", "reason"]),
+    )
+
+    def __init__(self, *args, **kwargs):
+        # Own ids: the dialog opens over pages whose filters may use the same field names.
+        kwargs.setdefault("auto_id", "checkout_%s")
+        super().__init__(*args, **kwargs)
+        self.fields["recipient"].queryset = staff_queryset()
+        self.initial.setdefault("recipient", self.actor.pk)
+        self.fields["recipient"].col = "col-md-6"
+        self.fields["destination"].col = "col-md-6"
+
+    def clean_id(self):
+        value = self.cleaned_data.get("id") or []
+        return [value] if isinstance(value, str) else list(value)
+
+
+class CheckOutRowForm(forms.Form):
+    """One specimen of a batch check-out: hidden revisions seen when the form opened, and the
+    confirmation that it was physically taken."""
+
+    specimen = forms.UUIDField(widget=forms.HiddenInput)
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    expected_occupancy_revision = forms.IntegerField(widget=forms.HiddenInput)
+    confirmed = forms.BooleanField(label="Taken", required=False)
+
+
+CheckOutRowFormSet = forms.formset_factory(
+    CheckOutRowForm,
+    extra=0,
+    max_num=MAX_BATCH,
+    validate_max=True,
+    absolute_max=MAX_BATCH,
+)
+
+
 THAW_CHOICES = (
     ("yes", "Yes, a thaw was observed"),
     ("no", "No thaw was observed"),

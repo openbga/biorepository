@@ -769,6 +769,7 @@ class OutputRecord(models.Model):
         LABELS = "labels", "Labels printed"
         EXPORT = "export", "Specimens exported"
         CATALOGUE_EXPORT = "catalogue_export", "Catalogue exported"
+        PULL_LIST = "pull_list", "Pull list printed"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=20, choices=Kind.choices)

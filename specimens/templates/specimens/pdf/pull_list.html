@@ -1,0 +1,48 @@
+<!doctype html>
+{% comment %}
+Pull list PDF for WeasyPrint (specimens/pull_list.py render_pull_list): the specimens selected for
+retrieval in walking order, a tick box per specimen and a sign-off block. A printout, not a
+record: the check-out is recorded in the application, which checks every specimen again. The
+stylesheet (specimens/pull_list.css) is passed by the renderer, so this document links nothing.
+Context: rows (pull_list.PullRow: specimen, path, refusal, checkout), blocked_count, out_count,
+repository_name,
+generated_at.
+{% endcomment %}
+{% load specimens %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pull list</title>
+</head>
+<body>
+<h1>Pull list</h1>
+<p class="sub">{% if repository_name %}{{ repository_name }} · {% endif %}{{ rows|length }} specimen{{ rows|length|pluralize }} selected, in walking order</p>
+{% if blocked_count %}<p class="notice">{{ blocked_count }} specimen{{ blocked_count|pluralize }} cannot be checked out now; the reason is on the row. Leave {{ blocked_count|pluralize:"it,them" }} in place.</p>{% endif %}
+<table>
+  <colgroup><col><col><col><col><col><col><col class="notes"></colgroup>
+  <thead><tr><th class="check">Took</th><th class="num">#</th><th>Specimen ID</th><th>Type</th><th class="num">Amount</th><th>Location</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    <td class="check">{% if not row.refusal %}<span class="box"></span>{% endif %}</td>
+    <td class="num">{{ forloop.counter }}</td>
+    <td class="id">{{ row.specimen.accession }}</td>
+    <td>{{ row.specimen.specimen_type.code }}</td>
+    <td class="num nowrap">{{ row.specimen.quantity_on_hand|amount:row.specimen.unit }}</td>
+    <td class="mono">{% if row.path %}{{ row.path.display }}{% else %}Not in storage{% endif %}</td>
+    <td class="small">{% if row.checkout %}<span class="na">Checked out to {{ row.checkout.to_custodian.get_full_name|default:row.checkout.to_custodian.get_username }}, {{ row.checkout.destination }}</span>{% elif row.refusal %}<span class="na">Cannot check out: {{ row.refusal }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Sign-off</h2>
+<table class="handwrite">
+  <tbody>
+  <tr><th>Pulled by</th><td></td></tr>
+  <tr><th>Checked by</th><td></td></tr>
+  <tr><th>Date and time</th><td></td></tr>
+  </tbody>
+</table>
+<p class="foot">Generated {{ generated_at|date:"Y-m-d H:i T" }}. Locations are as recorded when the list was generated. Tick each specimen you take, then confirm the same specimens in Record check-out, which checks them again. A specimen not found is followed up before it is checked out.</p>
+</body>
+</html>

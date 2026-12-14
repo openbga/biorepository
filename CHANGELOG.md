@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Print a pull list and check out several confirmed specimens at once (2026-12-14, Specimens, [#147](https://github.com/openbga/biorepository/pull/147))
+
+  Tick up to 200 stored specimens on the Specimens register and choose Print pull list to see them in walking order, with the reason any of them cannot be checked out, and download the list as a PDF before going to the freezer. After the pull, choose Record check-out, tick each specimen you took and record one check-out for them: each specimen gets its own check-out in its history. If a specimen is not ticked or is refused, nothing is saved and the form names it.
+
+  Technical notes:
+
+  > Migration `specimens.0005_pull_list_output` adds the "Pull list printed" kind to the output record choices; it changes no table or data. Each pull list PDF download is recorded as an output record and an audit event (`specimens.pull_list_printed`).
+
 - **Added:** Store several specimens in a box with one save (2026-12-14, Specimens, [#143](https://github.com/openbga/biorepository/pull/143))
 
   Tick up to 200 specimens without a position on the Specimens register, or open the waiting specimens of a committed import or a split, and choose Store specimens in a box. The form proposes the box's free positions in its fill order, you can change any of them, and every specimen gets its own placement in its history. If anything stops the batch, nothing is stored and the form names each specimen that stopped it.

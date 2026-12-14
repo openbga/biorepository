@@ -1,0 +1,92 @@
+{
+  "id": "specimens-pull-list",
+  "routes": [
+    "specimens:pull-list"
+  ],
+  "title": "Pull list",
+  "purpose": "List the specimens selected for retrieval in walking order before anyone goes to the freezer, print it, and start the check-out of the ones taken.",
+  "summary": "The specimens you selected, in the order you walk to them, with what would stop their check-out. Print it before retrieval, then record the check-out of the ones you took.",
+  "tasks": [
+    {
+      "title": "Print the pull list",
+      "steps": [
+        "On the Specimens register, tick the specimens and select [[Print pull list]].",
+        "Check the rows, then select [[Download PDF]]. The PDF has a tick box for each specimen that can be checked out."
+      ]
+    },
+    {
+      "title": "Record the check-out after the pull",
+      "steps": [
+        "Select [[Record check-out]] on this page.",
+        "Tick [[Taken]] for each specimen you took, fill in who took them, where they go and why, and save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Viewing this page and downloading the PDF move nothing. The PDF download is recorded in the audit trail.",
+    "Rows are sorted by site, room, storage unit, rack or shelf, box and position. Specimens not in storage come last.",
+    "A row with Not available, such as a use hold or an open check-out, is left out of the check-out.",
+    "Up to 200 specimens at a time. The register selects from one page, so filter it first.",
+    "Picking for a specimen request is done from the request's own pick list, not here."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician open it with Print pull list in the Specimens register's selection bar, for the specimens ticked on the page. A viewer never sees the button and the server refuses the page and the PDF.",
+        "At most 200 specimens are listed at a time. With no selection, more than 200, or a selected specimen that does not exist, the page shows No pull list with the reason and a link back to the register."
+      ]
+    },
+    {
+      "title": "What the page shows",
+      "items": [
+        {
+          "label": "Specimens",
+          "description": "How many specimens are selected."
+        },
+        {
+          "label": "Can be checked out",
+          "description": "How many of them Record check-out would accept now. Checked out counts those already on an open check-out, and a warning counts those that cannot be checked out for another reason."
+        },
+        {
+          "label": "Selected specimens in walking order",
+          "description": "One row per selected specimen: number, specimen ID (a link to the record), type, amount on hand, location and Check-out. Rows follow the same order as a request's pick list: site, room, storage unit, rack or shelf slots, box, then the position's fill order; specimens not in a position come last."
+        },
+        {
+          "label": "Location",
+          "description": "The current recorded location: storage unit, rack or shelf, box and position, or Not in storage."
+        },
+        {
+          "label": "Check-out",
+          "description": "Can be checked out; Checked out, with to whom, the destination and the time, for a specimen on an open check-out; or Not available with the reason Record check-out would give: a use or all-use hold (a disposal hold does not block it), already checked out, in hand after a return, not in storage, disposed or distributed."
+        },
+        {
+          "label": "Download PDF",
+          "description": "An A4 pull list in the same order with a Took tick box for each specimen that can be checked out, the reason on the others, and Pulled by, Checked by and Date and time lines to fill in by hand. Only the specimen ID, type, amount, location and, where it applies, the reason are printed; there is no participant column. Each download is recorded with who generated it and the specimen IDs; it records no movement or custody change."
+        },
+        {
+          "label": "Record check-out",
+          "description": "Opens Record check-out for the same specimens, where you confirm each one you took. Shown when at least one specimen can be checked out."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "The list is a printout, not a record. Locations and reasons are those recorded when the page or PDF was generated, and the check-out checks every specimen again when you save.",
+        "Picking for a specimen request stays in the request's own pick and pick list, which also record the allocation."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/views.py",
+    "specimens/pull_list.py",
+    "specimens/services.py",
+    "storage/queries.py",
+    "specimens/templates/specimens/pull_list.html",
+    "specimens/templates/specimens/pdf/pull_list.html",
+    "specimens/templates/specimens/specimen_list.html",
+    "specimens/tests/test_pull_list.py"
+  ]
+}

@@ -25,7 +25,7 @@ from storage import pathbar
 from storage import queries as storage_queries
 from storage.forms import apply_errors
 
-from . import exports, importing, labels, queries, record_links, services
+from . import exports, importing, labels, pull_list, queries, record_links, services
 from .action_views import refusal
 from .list_forms import (
     CatalogueFilter,
@@ -938,6 +938,62 @@ def _label_pdf_response(request, ids, *, back):
         return redirect(back)
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="labels-{_stamp()}.pdf"'
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+# --- pull list (Document) -------------------------------------------------------------------
+
+PULL_TITLE = "Pull list"
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def pull_list_page(request):
+    """The specimens selected on the register in walking order, before retrieval.
+
+    Shows each one's location and whether Record check-out would refuse it now. Viewing records
+    nothing; Download PDF is audited, and Record check-out opens the batch check-out form.
+    """
+    values = request.GET.getlist("id")
+    error, context = "", {"rows": (), "blocked_count": 0}
+    try:
+        context = pull_list.pull_list_context(actor=request.user, specimen_ids=values)
+    except ValidationError as exc:
+        error = " ".join(exc.messages)
+    query = [("id", row.specimen.pk) for row in context["rows"]]
+    available = sum(1 for row in context["rows"] if not row.refusal)
+    return render(
+        request,
+        "specimens/pull_list.html",
+        {
+            **context,
+            "page_title": PULL_TITLE,
+            "error": error,
+            "available": available,
+            "pdf_url": reverse("specimens:pull-list-pdf", query=query) if query else "",
+            "checkout_url": reverse("specimens:check-out-specimens", query=query)
+            if available
+            else "",
+        },
+    )
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def pull_list_pdf(request):
+    values = request.GET.getlist("id")
+    back = reverse("specimens:pull-list", query=[("id", value) for value in values])
+    try:
+        pdf = pull_list.render_pull_list(actor=request.user, specimen_ids=values)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect(back)
+    except OSError:
+        messages.error(request, "The pull list PDF cannot be produced on this server right now.")
+        return redirect(back)
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="pull-list-{_stamp()}.pdf"'
     response["Cache-Control"] = "no-store"
     return response
 

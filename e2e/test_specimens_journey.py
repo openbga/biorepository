@@ -32,7 +32,14 @@ from playwright.sync_api import Page, expect
 from core.timezones import format_recorded_time
 from specimens import importing
 from specimens import services as specimen_services
-from specimens.models import Specimen
+from specimens.models import (
+    Collection,
+    Participant,
+    QuantityUnit,
+    Specimen,
+    SpecimenContainerType,
+    SpecimenType,
+)
 from specimens.queries import time_out_of_storage
 from storage import services
 from storage.models import Box, StorageGate
@@ -451,4 +458,73 @@ def test_store_specimens_in_a_box_from_the_register_at_390_px(page: Page):
     stored = Specimen.objects.filter(occupancy__position__box=other)
     assert sorted(stored.values_list("occupancy__position__label", flat=True)) == ["C1", "C2", "C3"]
     # The refused save is a 422 response, which the browser logs as a failed load.
+    assert [e for e in page.console_errors if "status of 422" not in e] == []
+
+
+def test_pull_list_then_check_out_the_confirmed_specimens_at_390_px(page: Page, tmp_path):
+    """Print a pull list in walking order, then check out the specimens confirmed as taken."""
+    manager = make_user("pull_manager", PASSWORD, "manager")
+    tech = make_user("pull_tech", PASSWORD, "technician")
+    box, _ = build_world(manager)
+    specimens = []
+    for label in ("C3", "A1", "B2"):  # registered out of walking order
+        specimens.append(
+            specimen_services.register_specimen(
+                actor=tech,
+                data=specimen_services.Registration(
+                    specimen_type_id=SpecimenType.objects.get(code="PLASMA").pk,
+                    container_type_id=SpecimenContainerType.objects.get(code="CRYOVIAL-2ML").pk,
+                    quantity=Decimal("1.5"),
+                    supplied_text="1.5",
+                    unit_id=QuantityUnit.objects.get(code="mL").pk,
+                    collected_at=timezone.now() - timedelta(hours=5),
+                    processing_started_at=None,
+                    processing_completed_at=None,
+                    participant_id=Participant.objects.get(code="P-000123").pk,
+                    collection_id=Collection.objects.get(code="DEMO").pk,
+                    baseline_thaws=0,
+                    position_id=box.positions.get(label=label).pk,
+                ),
+                occurred_at=timezone.now() - timedelta(hours=4),
+                reason="Received from collection site",
+            )
+        )
+    walking = [specimens[1].accession, specimens[2].accession, specimens[0].accession]
+
+    sign_in(page, tech.username, PASSWORD)
+    page.goto("/specimens/")
+    page.get_by_label("Select all specimens on this page").check()
+    page.get_by_role("button", name="Print pull list", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Pull list")
+    rows = page.locator("#pull-list tbody th[scope=row] > a")
+    expect(rows).to_have_text(walking)
+    href = page.get_by_role("link", name="Download PDF").get_attribute("href")
+    response = page.request.get(href)
+    assert response.ok and response.body().startswith(b"%PDF")
+    target = tmp_path / "pull-list.pdf"
+    target.write_bytes(response.body())
+    text = pdf_text(target)
+    assert [text.index(a) for a in walking] == sorted(text.index(a) for a in walking)
+
+    page.set_viewport_size(NARROW)
+    page.get_by_role("link", name="Record check-out", exact=True).click()
+    form = dialog(page)
+    field(form, "Destination").fill("Processing bench 2")
+    form.get_by_label("Reason").fill("Aliquoting for the assay run")
+    taken = form.locator("#check-out-grid input[name$='-confirmed']")
+    expect(taken).to_have_count(3)
+    # At 390 px every Taken box is in view: the grid does not scroll sideways.
+    wrap = form.locator("#check-out-grid").locator("xpath=..")
+    assert wrap.evaluate("w => w.scrollWidth - w.clientWidth") <= 0
+    taken.nth(0).check()
+    taken.nth(2).check()
+    form.get_by_role("button", name="Record check-out", exact=True).click()
+    expect(form.get_by_text(f"Not confirmed as taken: {walking[1]}.")).to_be_visible()
+    assert not Specimen.objects.filter(open_checkout__isnull=False).exists()
+    form.get_by_role("button", name="Remove unconfirmed specimens", exact=True).click()
+    expect(taken).to_have_count(2)
+    submit(form, "Record check-out")
+    expect(page.locator(".alert-success")).to_contain_text("Recorded check-out of 2 specimens")
+    out = Specimen.objects.filter(open_checkout__isnull=False)
+    assert sorted(out.values_list("accession", flat=True)) == sorted([walking[0], walking[2]])
     assert [e for e in page.console_errors if "status of 422" not in e] == []
