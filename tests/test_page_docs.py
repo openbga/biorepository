@@ -51,6 +51,8 @@ NON_PAGE_ROUTES = {
     "specimens:import-template": "CSV template download from the import upload form",
     "equipment:attachment": "File download from the equipment and excursion pages",
     "quality:audit-export": "CSV download from the inventory audit register",
+    "quality:location-check-export": "CSV download from the location checks register",
+    "quality:location-check-pdf": "PDF download of a location check's list",
     "quality:deviation-export": "CSV download from the deviation register",
     "quality:training-export": "CSV download from the training register",
     "equipment:export": "CSV download from the equipment lists",

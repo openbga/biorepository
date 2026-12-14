@@ -86,6 +86,17 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "quality-location-checks",
+        "Location checks",
+        "quality:location-check-list",
+        "upc-scan",
+        (
+            "quality:location-check-create",
+            "quality:location-check-detail",
+            "quality:location-check-cancel",
+        ),
+    ),
+    NavItem(
         "quality-training",
         "Training records",
         "quality:training-list",

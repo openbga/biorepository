@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load ui %}
+{% comment %}
+The location checks register. Context: page_obj (checks with units_display), export_url,
+exceeded_export_limit, filter_form, inline, q, sort, active_filters, filtered, can_operate.
+{% endcomment %}
+{% block page_actions %}
+  {% if export_url %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}
+  {% if can_operate %}<a class="btn btn-primary" href="{% url 'quality:location-check-create' %}">New location check</a>{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Location checks" heading_id="location-checks-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter location checks" q=q inline=inline grid="quality.location_checks" %}
+  {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
+  {% if can_operate %}{% url 'quality:location-check-create' as create_url %}{% endif %}
+  {% list_results items=page_obj noun="location checks" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No location checks yet" empty_body="Check that specimens are where the inventory says by drawing a random sample across storage." action_url=create_url action_label="New location check" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." %}
+  <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="quality.location_checks" data-vr-grid-version="1" aria-labelledby="location-checks-heading">
+    <thead><tr>
+      {% sort_header label="Check" asc="number" desc="-number" col="number" locked=True %}
+      <th scope="col" data-vr-col="status">Status</th>
+      {% sort_header label="Specimens" asc="requested" desc="-requested" col="requested" class="text-end" %}
+      {% sort_header label="Pool" asc="pool" desc="-pool" col="pool" class="text-end" %}
+      <th scope="col" data-vr-col="units">Storage units</th>
+      <th scope="col" data-vr-col="registered">Registered on or after</th>
+      {% sort_header label="Created" asc="created" desc="-created" col="created" %}
+      <th scope="col" data-vr-col="actor">Created by</th><th scope="col" data-vr-col="reason">Reason</th>
+    </tr></thead>
+    <tbody>{% for check in page_obj %}<tr>
+      <th scope="row"><a class="vr-row-link vr-id" href="{% url 'quality:location-check-detail' check.pk %}">{{ check.number }}</a></th>
+      <td>{% include "quality/_status.html" with status=check.status plain=True %}</td>
+      <td class="text-end vr-id">{{ check.requested }}</td><td class="text-end vr-id">{{ check.pool_size }}</td>
+      <td class="vr-id">{{ check.units_display }}</td>
+      <td class="vr-nowrap">{{ check.scope.registered_from|default:"Any date" }}</td>
+      <td class="vr-nowrap"><time datetime="{{ check.created_at|date:'c' }}">{{ check.created_at|date:"Y-m-d H:i" }}</time></td>
+      <td>{{ check.created_by.get_full_name|default:check.created_by.get_username }}</td><td>{{ check.reason|truncatechars:100 }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
