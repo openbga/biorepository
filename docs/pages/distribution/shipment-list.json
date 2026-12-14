@@ -50,7 +50,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the shipment number (SH-000003 or 3), the request number (RQ-000012), part of the tracking number or of the ship-to institution. The default sort is Shipment, newest first. Sortable columns are Shipment, State, Request, Ship to, Packed and Dispatched."
+        "Search matches the shipment number (SH-000003 or 3), the request number (RQ-000012), part of the tracking number or of the ship-to institution. The default sort is Shipment, newest first. Sortable columns are Shipment, State, Request, Ship to, Packed and Dispatched. Shipments not yet packed or dispatched come last whichever way you sort."
       ],
       "items": [
         {
@@ -63,7 +63,7 @@
         },
         {
           "label": "Dispatch from",
-          "description": "Under More filters. Include shipments dispatched on or after this date in the repository time zone. Leave blank for no start date."
+          "description": "Under More filters. Include shipments dispatched on or after this date in the repository time zone. Leave blank for no start date. A date in a link or address must be YYYY-MM-DD; any other form shows an error. In the field you can also type 2026/2/1, 20260201 or a month-first date such as 02/01/2026: the field rewrites it as YYYY-MM-DD when you leave it, so check the date it shows before you apply."
         },
         {
           "label": "Dispatch to",
