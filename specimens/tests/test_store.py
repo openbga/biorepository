@@ -509,6 +509,31 @@ def test_a_row_outside_the_selection_is_refused_and_not_shown(client, people, wo
     assert position_of(selected).label == "A1" and position_of(other) is None
 
 
+@pytest.mark.parametrize("value", ["not-a-uuid", ""])
+def test_an_unparsable_row_is_refused_with_a_message(client, people, world, value):
+    tech = people["technician"]
+    selected = register(tech, world)
+    client.force_login(tech)
+    page = client.get(store_url(id=selected.pk))
+    data = post_data(page, box=str(world.box.pk), **{"rows-0-position_label": "A1"})
+    data.update(
+        {
+            "rows-TOTAL_FORMS": "2",
+            "rows-1-specimen": value,
+            "rows-1-expected_revision": "1",
+            "rows-1-expected_occupancy_revision": "1",
+            "rows-1-position_label": "A2",
+        }
+    )
+    response = client.post(reverse("specimens:store"), data)
+    assert response.status_code == 422
+    assert "A row is not one of the selected specimens" in response.text
+    assert len(response.context["formset"].forms) == 1
+    saved = client.post(reverse("specimens:store"), post_data(response))
+    assert saved.status_code == 302
+    assert position_of(selected).label == "A1"
+
+
 def test_rows_the_form_refuses_are_named_above_the_form(client, people, world):
     tech = people["technician"]
     one, two, three = (register(tech, world) for _ in range(3))

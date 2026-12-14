@@ -1228,6 +1228,123 @@ def check_out(
     return specimen
 
 
+def _refusal(check, *args):
+    try:
+        check(*args)
+    except ValidationError as exc:
+        return " ".join(exc.messages)
+    return ""
+
+
+def checkout_refusal(specimen, occupancy):
+    """Why Record check-out refuses this specimen now, or "".
+
+    The courtesy reason for a disabled form or row and the pull list; check_out repeats every
+    rule under lock.
+    """
+    if text := _refusal(_in_custody, specimen):
+        return text
+    if specimen.open_checkout_id:
+        if specimen.open_checkout.kind == CustodyEvent.Kind.RETURN:
+            return (
+                "This specimen is already in hand after its return. Record a check-in to store it."
+            )
+        return "This specimen is already checked out."
+    if text := _refusal(_no_all_use_hold, specimen, "checked out"):
+        return text
+    if occupancy.position_id is None:
+        return "This specimen is not in storage. Record a custody transfer to hand it over."
+    return ""
+
+
+@dataclass(frozen=True)
+class CheckOutRow:
+    """One specimen of a batch check-out: the revisions seen when the form opened, and whether
+    staff confirmed they physically took it."""
+
+    specimen_id: object
+    expected_revision: int | None
+    expected_occupancy_revision: int | None
+    confirmed: bool
+
+
+@storage.operation()
+def check_out_specimens(*, actor, rows, recipient_id, destination, occurred_at, reason):
+    """Record one check-out for up to MAX_BATCH stored specimens staff confirmed they took.
+
+    Each row is an ordinary check-out through `check_out`, so every specimen passes the single
+    check-out's checks under the storage lock (status, holds, open check-out, in storage,
+    chronology, revisions) and gets its own move, custody and audit events with the batch's one
+    time, actor, taker, destination and reason. A row not confirmed as taken stops the batch
+    (code "not_confirmed"). The batch commits whole or not at all: every failing row is
+    collected, then one ValidationError is raised, keyed by specimen id, whose messages name the
+    specimen. Batch-level errors use the fields "specimens", "recipient_id", "destination",
+    "occurred_at" and "reason".
+    """
+    require_role(actor, *OPERATE_ROLES)
+    reason = need_reason(reason)
+    destination = _text(destination, "destination", 160, label="where it is going")
+    rows = tuple(rows)
+    if not rows:
+        raise _error("Select at least one specimen to check out.", "required", "specimens")
+    if len(rows) > MAX_BATCH:
+        raise _error(
+            f"Check out at most {MAX_BATCH} specimens at a time; {len(rows)} were selected.",
+            "invalid",
+            "specimens",
+        )
+    _when(occurred_at)
+    _recipient(recipient_id)
+    storage.lock_gate()  # before any per-row savepoint, so a rolled-back row keeps the gate
+    specimen_ids = [_uuid(row.specimen_id) for row in rows]
+    if None in specimen_ids:
+        raise _error("A selected specimen does not exist.", "invalid", "specimens")
+    if len(set(specimen_ids)) != len(specimen_ids):
+        raise _error("A specimen is listed more than once.", "invalid", "specimens")
+    accessions = dict(Specimen.objects.filter(pk__in=specimen_ids).values_list("pk", "accession"))
+    if len(accessions) != len(specimen_ids):
+        raise _error("A selected specimen does not exist.", "invalid", "specimens")
+
+    errors = {}
+
+    def fail(pk, message, code):
+        accession = accessions[pk]
+        text = message if accession in message else f"{accession}: {message}"
+        errors.setdefault(str(pk), []).append(ValidationError(text, code=code))
+
+    taken = []
+    for pk, row in zip(specimen_ids, rows, strict=True):
+        if row.confirmed is not True:
+            fail(
+                pk,
+                f"{accessions[pk]} was not confirmed as taken. Find it, or record the check-out "
+                "again without it.",
+                "not_confirmed",
+            )
+            continue
+        try:
+            # A nested operation is a savepoint: a refused row leaves nothing behind, and the
+            # remaining rows are still checked so the form can name every specimen at once.
+            taken.append(
+                check_out(
+                    actor=actor,
+                    specimen_id=pk,
+                    expected_revision=row.expected_revision,
+                    expected_occupancy_revision=row.expected_occupancy_revision,
+                    recipient_id=recipient_id,
+                    destination=destination,
+                    occurred_at=occurred_at,
+                    reason=reason,
+                )
+            )
+        except ValidationError as exc:
+            for error in _flat_errors(exc):
+                fail(pk, " ".join(error.messages), error.code)
+    if errors:
+        raise ValidationError(errors)
+    return taken
+
+
 @storage.operation()
 def check_in(
     *,

@@ -316,6 +316,28 @@ def _specimens():
         openers["specimens:reverse"] = reverse(
             "specimens:specimen-detail", args=[entry.specimen_id]
         )
+    # A stored specimen with no use hold and no open check-out: its pull list opens Record
+    # check-out for several specimens (reached only through the register's selection).
+    pullable = (
+        Specimen.objects.filter(
+            occupancy__position__isnull=False,
+            open_checkout__isnull=True,
+            status__in=("available", "exhausted"),
+        )
+        .exclude(
+            Exists(
+                Hold.objects.filter(
+                    specimen=OuterRef("pk"), release__isnull=True, scope__in=("use", "all_use")
+                )
+            )
+        )
+        .order_by("accession")
+        .first()
+    )
+    if pullable:
+        openers["specimens:check-out-specimens"] = reverse(
+            "specimens:pull-list", query=[("id", pullable.pk)]
+        )
     return openers
 
 

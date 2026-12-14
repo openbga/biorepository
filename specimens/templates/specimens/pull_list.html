@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load specimens ui %}
+{% comment %}
+Pull list (Document page): the specimens selected on the Specimens register in walking order
+(site, room, unit, rack slots, box, position; not in storage last), each with type, amount,
+location and why Record check-out would refuse it now. It is a printout, not a record: viewing it
+records nothing, Download PDF records who generated it, and Record check-out opens the batch
+check-out form (specimens:check-out-specimens) for the same selection.
+Below md the number, Type, Amount and Location columns are hidden and type, amount and location
+stack under the ID, so the Check-out column stays in view at 390 px.
+Context (views.pull_list_page, pull_list.pull_list_context): rows (pull_list.PullRow: specimen,
+path, refusal, checkout), blocked_count (not available, other than checked out), out_count,
+available, repository_name, generated_at, error, pdf_url,
+checkout_url.
+{% endcomment %}
+{% block breadcrumbs %}{% url 'specimens:specimen-list' as list_url %}{% breadcrumbs section="Specimens" section_url=list_url current="Pull list" %}{% endblock %}
+{% block page_meta %}{% if rows %}{% page_meta %}{% meta_item label="Specimens" value=rows|length class="vr-id" %}{% meta_item label="Can be checked out" value=available class="vr-id" %}{% if out_count %}{% meta_item label="Checked out" value=out_count class="vr-id" %}{% endif %}{% if blocked_count %}{% meta_item %}{% status label=blocked_count|stringformat:"s"|add:" cannot be checked out now" tone="warning" %}{% endmeta_item %}{% endif %}{% endpage_meta %}{% endif %}{% endblock %}
+{% block page_actions %}{% if checkout_url %}<a class="btn btn-outline-secondary" href="{{ checkout_url }}">{% icon name="box-arrow-right" %}Record check-out</a>{% endif %}{% if pdf_url %}<a class="btn btn-primary" href="{{ pdf_url }}">{% icon name="download" %}Download PDF</a>{% endif %}{% endblock %}
+{% block content %}
+{% if error %}
+{% panel title="Pull list" heading_id="pull-heading" %}
+{% url 'specimens:specimen-list' as list_url %}{% empty_state kind="error" title="No pull list" body=error action_url=list_url action_label="Choose specimens" %}
+{% endpanel %}
+{% else %}
+{% if blocked_count %}{% notice tone="warning" label="Not available" class="mb-3" %}{{ blocked_count }} selected specimen{{ blocked_count|pluralize }} cannot be checked out now; the reason is on the row. Such rows have no tick box on the PDF and are left out of the check-out.{% endnotice %}{% endif %}
+{% panel title="Selected specimens in walking order" heading_id="pull-heading" table=True %}{% fill count %}{{ rows|length }}{% endfill %}
+  <div class="vr-table-wrap"><table class="table vr-table" id="pull-list">
+    <thead><tr><th scope="col" class="d-none d-md-table-cell">#</th><th scope="col">Specimen ID</th><th scope="col" class="d-none d-md-table-cell">Type</th><th scope="col" class="text-end d-none d-md-table-cell">Amount</th><th scope="col" class="d-none d-md-table-cell">Location</th><th scope="col">Check-out</th></tr></thead>
+    <tbody>{% for row in rows %}
+      <tr>
+        <td class="vr-id d-none d-md-table-cell">{{ forloop.counter }}</td>
+        <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' row.specimen.pk %}">{{ row.specimen.accession }}</a><div class="d-md-none vr-muted fw-normal">{{ row.specimen.specimen_type.name }} · <span class="vr-id">{{ row.specimen.quantity_on_hand|amount:row.specimen.unit }}</span></div><div class="d-md-none vr-id vr-path small fw-normal">{% if row.path %}{% include "storage/_path.html" with p=row.path %}{% else %}Not in storage{% endif %}</div></th>
+        <td class="d-none d-md-table-cell">{{ row.specimen.specimen_type.name }} <span class="vr-muted vr-id">{{ row.specimen.specimen_type.code }}</span></td>
+        <td class="text-end d-none d-md-table-cell"><span class="vr-id">{{ row.specimen.quantity_on_hand|amount:row.specimen.unit }}</span></td>
+        <td class="vr-id vr-path d-none d-md-table-cell">{% if row.path %}{% include "storage/_path.html" with p=row.path %}{% else %}Not in storage{% endif %}</td>
+        <td class="text-wrap">{% if row.checkout %}{% status label="Checked out" tone="info" %}<span class="d-block small">To {{ row.checkout.to_custodian.get_full_name|default:row.checkout.to_custodian.get_username }}, {{ row.checkout.destination }}, <time datetime="{{ row.checkout.occurred_at|date:'c' }}">{{ row.checkout.occurred_at|date:"Y-m-d H:i" }}</time></span>{% elif row.refusal %}{% status label="Not available" tone="warning" %}<span class="d-block small">{{ row.refusal }}</span>{% else %}<span class="vr-muted">Can be checked out</span>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  <p class="vr-muted small">Locations as recorded now, <time datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:"Y-m-d H:i" }}</time>. Nothing is recorded until the check-out, which checks every specimen again.</p>
+{% endpanel %}
+{% endif %}
+{% endblock %}

@@ -30,11 +30,12 @@
       ]
     },
     {
-      "title": "Print labels or store selected specimens",
+      "title": "Print labels, store or pull selected specimens",
       "steps": [
         "Tick the specimens on this page.",
         "Select [[Print labels]] and check the preview.",
-        "Or select [[Store specimens in a box]] to give the ones without a position places in one box."
+        "Or select [[Store specimens in a box]] to give the ones without a position places in one box.",
+        "Or select [[Print pull list]] to list stored ones in walking order before retrieval and then check them out."
       ]
     },
     {
@@ -55,7 +56,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen and Store specimens in a box appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
+        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen, Store specimens in a box and Print pull list appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
         "Specimen IDs are opaque numbers assigned by the system when a specimen is registered, such as VP-000123. They do not contain a location, participant, study or date, and they never change or get reused."
       ]
     },
@@ -192,6 +193,10 @@
           "description": "Admin, manager and technician. Tick the specimens on this page, then choose Store specimens in a box to open the store form for them: up to 200 specimens go into one box with one save, at positions proposed in the box's fill order. Ticked specimens that cannot be placed (already stored, checked out, nothing on hand, disposed or distributed) are shown there as not available. Filter In storage to No to list the ones waiting to be stored."
         },
         {
+          "label": "Print pull list",
+          "description": "Admin, manager and technician. Tick the specimens on this page, then choose Print pull list to open the pull list: up to 200 specimens in walking order (site, room, storage unit, rack or shelf, box, position) with what would stop their check-out, a PDF to print, and Record check-out for the ones you confirm you took. Opening it moves nothing."
+        },
+        {
           "label": "Row link",
           "description": "Opens the specimen record."
         }
@@ -222,6 +227,7 @@
     "specimens/tests/test_views_records.py",
     "specimens/tests/test_outputs.py",
     "specimens/tests/test_concurrency.py",
-    "specimens/action_views.py"
+    "specimens/action_views.py",
+    "specimens/pull_list.py"
   ]
 }

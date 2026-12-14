@@ -21,6 +21,8 @@ urlpatterns = [
     path("export/", views.export, name="export"),
     path("labels/", views.label_preview, name="label-preview"),
     path("labels/pdf/", views.label_pdf, name="label-pdf"),
+    path("pull-list/", views.pull_list_page, name="pull-list"),
+    path("pull-list/pdf/", views.pull_list_pdf, name="pull-list-pdf"),
     path("<uuid:pk>/", views.specimen_detail, name="specimen-detail"),
     path("disposals/", views.disposal_list, name="disposal-list"),
     path("disposals/export/", views.disposal_export, name="disposal-export"),
@@ -50,6 +52,7 @@ urlpatterns = [
     # Action forms and the entry grid (action_views)
     path("register/", actions.register, name="specimen-create"),
     path("store/", actions.store, name="store"),
+    path("check-out/", actions.check_out_specimens, name="check-out-specimens"),
     path("<uuid:pk>/place/", actions.place, name="place"),
     path("<uuid:pk>/relocate/", actions.relocate, name="relocate"),
     path("<uuid:pk>/check-out/", actions.check_out, name="check-out"),

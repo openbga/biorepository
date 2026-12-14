@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% load specimens ui %}
+{% comment %}
+Entry grid: record one check-out for the specimens of a pull list that staff confirm they took
+(docs/ui-standards.md section 7). Rows are in walking order, like the pull list. Below md the
+number, Type and Amount columns are hidden and type, amount and location stack under the ID, so
+the Taken box stays in view at 390 px.
+Context (specimens.action_views.check_out_specimens): page_title, form (CheckOutSpecimensForm:
+hidden id and left_out lists; recipient, destination, occurred_at, reason), formset (prefix "rows",
+CheckOutRowForm: hidden specimen and revisions, confirmed), entries (one per selected specimen in
+walking order: specimen, path, refusal, row (its form row, or None when it cannot be checked
+out), left_out (removed as not confirmed)), selected, eligible, max_batch, notes, blocked, submit_label, back_url, crumbs.
+"Remove unconfirmed specimens" is a submit button: the server keeps only the rows ticked as taken
+(the others stay listed as left out) and records nothing, so it works without JavaScript. A hidden copy of the save button comes first
+so Enter in a field saves.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form formset=formset formset_label="specimens" class="vr-form-wide" cancel_url=back_url submit_label=submit_label no_submit=blocked no_required_note=blocked note="One check-out is recorded for each specimen, with the same time, person, destination and reason." %}
+  {% if not blocked %}<button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ submit_label }}</button>{% endif %}
+  {% if formset.non_form_errors %}{% notice tone="danger" label="Error" blocking=True %}<ul class="mb-0 ps-3">{% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endif %}
+  {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  {% with sections=form.grouped %}{% for legend, rows in sections %}
+  <fieldset class="vr-form-section">
+    <legend>{{ legend }}</legend>
+    {% for row in rows %}
+    {% if row|length > 1 %}
+    <div class="row g-3 mb-4">
+      {% for field in row %}<div class="{{ field.field.col|default:'col-md' }}">{% field field=field %}</div>{% endfor %}
+    </div>
+    {% else %}
+    {% field field=row.0 %}
+    {% endif %}
+    {% endfor %}
+  </fieldset>
+  {% if forloop.first %}
+  <fieldset class="vr-form-section">
+    <legend>Specimens taken</legend>
+    <p class="vr-form-note">{{ eligible }} of {{ selected }} selected specimen{{ selected|pluralize }} {{ eligible|pluralize:"is,are" }} in this check-out, at most {{ max_batch }} at a time. Rows that cannot be checked out, or that were removed as not confirmed, say why and are left out.</p>
+    {{ formset.management_form }}
+    {% if entries %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" id="check-out-grid">
+        <thead><tr>
+          <th scope="col" class="d-none d-md-table-cell">#</th>
+          <th scope="col">Specimen ID</th>
+          <th scope="col" class="d-none d-md-table-cell">Type</th>
+          <th scope="col" class="text-end d-none d-md-table-cell">Amount</th>
+          <th scope="col" class="d-none d-md-table-cell">Location</th>
+          <th scope="col">Taken</th>
+        </tr></thead>
+        <tbody>
+          {% for entry in entries %}{% with row=entry.row specimen=entry.specimen %}
+          <tr{% if row.errors %} class="table-danger"{% endif %}>
+            <th scope="row" class="font-monospace d-none d-md-table-cell">{{ forloop.counter }}</th>
+            <td><a class="vr-id" href="{% url 'specimens:specimen-detail' specimen.pk %}">{{ specimen.accession }}</a><div class="d-md-none vr-muted">{{ specimen.specimen_type.name }} · <span class="vr-id">{{ specimen.quantity_on_hand|amount:specimen.unit }}</span></div><div class="d-md-none vr-id vr-path small">{% if entry.path %}{% include "storage/_path.html" with p=entry.path %}{% else %}Not in storage{% endif %}</div></td>
+            <td class="d-none d-md-table-cell">{{ specimen.specimen_type.name }}</td>
+            <td class="text-end vr-id vr-nowrap d-none d-md-table-cell">{{ specimen.quantity_on_hand|amount:specimen.unit }}</td>
+            <td class="vr-id vr-path d-none d-md-table-cell">{% if entry.path %}{% include "storage/_path.html" with p=entry.path %}{% else %}Not in storage{% endif %}</td>
+            <td class="vr-wrap">{% if row %}{% for field in row.hidden_fields %}{{ field }}{% endfor %}{% with field=row.confirmed %}<div class="form-check mb-0">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">Taken<span class="visually-hidden"> {{ specimen.accession }}</span></label></div>{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}{% if entry.refusal %}<p class="vr-field-errors mb-0">{{ entry.refusal }}</p>{% endif %}{% elif entry.left_out %}<span class="vr-muted">Left out of this check-out: not confirmed as taken.</span>{% else %}<span class="vr-muted">Not available: {{ entry.refusal }}</span>{% endif %}</td>
+          </tr>
+          {% if row.non_field_errors %}
+          <tr class="table-danger"><td colspan="6" class="vr-wrap"><ul class="vr-field-errors mb-0" id="{{ row.prefix }}-errors">{% for error in row.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></td></tr>
+          {% endif %}
+          {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not blocked %}<div class="mt-3"><button class="btn btn-outline-secondary" type="submit" name="leave_out" value="1" formnovalidate>{% icon name="list-check" %}Remove unconfirmed specimens</button></div>{% endif %}
+    {% endif %}
+  </fieldset>
+  {% endif %}
+  {% endfor %}{% endwith %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}
