@@ -18,6 +18,8 @@
         <th scope="col" data-vr-col="unit" data-vr-col-label="Storage unit">Storage unit</th>
         {% sort_header label="Started" asc="started" desc="-started" first="desc" col="started" %}
         {% sort_header label="Ended" asc="ended" desc="-ended" first="desc" col="ended" %}
+        {% sort_header label="Opened" asc="opened" desc="-opened" first="desc" col="opened" priority="low" %}
+        {% sort_header label="Closed" asc="closed" desc="-closed" first="desc" col="closed" priority="low" %}
         {% sort_header label="Extreme (°C)" asc="extreme" desc="-extreme" col="extreme" class="text-end" %}
         <th scope="col" data-vr-col="cause" data-vr-col-label="Cause">Cause</th>
       </tr></thead>
@@ -30,6 +32,8 @@
           <td>{% if row.storage_unit %}<a class="vr-id" href="{% url 'storage:unit-detail' row.storage_unit_id %}">{{ row.storage_unit.code }}</a>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="vr-nowrap"><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i" }}</time></td>
           <td class="vr-nowrap">{% if row.ended_at %}<time datetime="{{ row.ended_at|date:'c' }}">{{ row.ended_at|date:"Y-m-d H:i" }}</time>{% else %}{% clock value=row.started_at|timesince running=True tone="neutral" label="Ongoing for" %}{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ row.opened_at|date:'c' }}">{{ row.opened_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap">{% if row.closed_at %}<time datetime="{{ row.closed_at|date:'c' }}">{{ row.closed_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td class="text-end vr-id">{% if row.extreme_value is not None %}<span class="vr-tone" data-tone="danger">{{ row.extreme_value }}</span>{% if row.storage_unit %} <span class="vr-muted">nominal {{ row.storage_unit.nominal_temperature }}</span>{% endif %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
           <td>{{ row.get_cause_category_display }}</td>
         </tr>

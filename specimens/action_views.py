@@ -22,13 +22,15 @@ from storage.models import Box, Occupancy, Position
 from storage.queries import fill_proposal
 from storage.services import position_path
 
-from . import services
+from . import pull_list, services
 from .forms import (
     CHILD_FIELDS,
     DECISION_LABELS,
     AdjustForm,
     CheckInForm,
     CheckOutForm,
+    CheckOutRowFormSet,
+    CheckOutSpecimensForm,
     ChildFormSet,
     ConsumeForm,
     CorrectForm,
@@ -418,18 +420,7 @@ def relocate(request, pk):
 def check_out(request, pk):
     specimen = _specimen(pk)
     occupancy = _occupancy(specimen)
-    blocked = _first(
-        _away(specimen),
-        specimen.open_checkout_id
-        and (
-            "This specimen is already in hand after its return. Record a check-in to store it."
-            if _returned(specimen)
-            else "This specimen is already checked out."
-        ),
-        _use_hold(specimen, "checked out"),
-        not occupancy.position_id
-        and "This specimen is not in storage. Record a custody transfer to hand it over.",
-    )
+    blocked = services.checkout_refusal(specimen, occupancy)
     return _action(
         request,
         specimen,
@@ -1467,7 +1458,8 @@ def store(request):
         outside = {
             index
             for index, values in enumerate(posted)
-            if (key := _uuid(values["specimen"])) is not None and str(key) not in selected
+            # A blank or unparsable value counts as outside too, so the refusal is always shown.
+            if (key := _uuid(values["specimen"])) is None or str(key) not in selected
         }
         if outside:
             # The grid shows only the selection, so a row from elsewhere could never show its
@@ -1612,3 +1604,248 @@ def _store_entries(specimens, refusals, formset):
             {"specimen": specimen, "row": rows.pop(key, None), "refusal": refusals.get(key, "")}
         )
     return entries
+
+
+# --- check out several specimens after a pull -----------------------------------------------
+
+CHECKOUT_TITLE = "Record check-out"
+CHECKOUT_TEMPLATE = "specimens/actions/check_out_specimens.html"
+
+
+def _checkout_row_values(specimen):
+    """A row as the form opens: revisions seen now, not yet confirmed as taken."""
+    return {
+        "specimen": str(specimen.pk),
+        "expected_revision": specimen.revision,
+        "expected_occupancy_revision": specimen.occupancy.revision,
+        "confirmed": False,
+    }
+
+
+def _posted_checkout_rows(data, prefix="rows"):
+    try:
+        total = int(data.get(f"{prefix}-TOTAL_FORMS", 0))
+    except ValueError:
+        total = 0
+    rows = []
+    for i in range(max(0, min(total, services.MAX_BATCH))):
+        values = {
+            name: data.get(f"{prefix}-{i}-{name}", "")
+            for name in ("specimen", "expected_revision", "expected_occupancy_revision")
+        }
+        values["confirmed"] = data.get(f"{prefix}-{i}-confirmed", "") in ("on", "true", "1")
+        rows.append(values)
+    return rows
+
+
+def _apply_checkout_errors(form, formset, exc, accessions):
+    """Specimen-keyed service errors go on that row; the summary on top names the specimens.
+
+    "Not confirmed" goes on the row's Taken box and gets its own sentence, so staff can tell the
+    specimens to look for from those the single check-out refused.
+    """
+    if not hasattr(exc, "error_dict"):
+        apply_errors(form, exc)
+        return
+    rows = {str(row["specimen"].value()): row for row in formset.forms}
+    missing, stopped, rest = [], [], {}
+    for key, errors in exc.error_dict.items():
+        row = rows.get(key)
+        if row is None:
+            rest[key] = errors
+            continue
+        for error in errors:
+            if error.code == "not_confirmed":
+                row.add_error("confirmed", error)
+                missing.append(accessions.get(key, key))
+            else:
+                row.add_error(None, error)
+                stopped.append(accessions.get(key, key))
+    if rest:
+        apply_errors(form, ValidationError(rest))
+    if missing:
+        names = ", ".join(sorted(set(missing)))
+        form.add_error(
+            None,
+            f"Nothing was checked out. Not confirmed as taken: {names}. Find "
+            f"{'it' if len(set(missing)) == 1 else 'them'}, or select Remove unconfirmed "
+            "specimens and record the check-out for the others.",
+        )
+    if stopped:
+        names = ", ".join(sorted(set(stopped)))
+        form.add_error(None, f"Nothing was checked out. These specimens stopped it: {names}.")
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def check_out_specimens(request):
+    """Record one check-out for the specimens of a pull list that staff confirm they took.
+
+    GET opens the form for the `id` selection (from the Pull list page), rows in walking order.
+    POST with `leave_out` takes the rows not ticked as taken out of this check-out (they stay in the
+    selection as `left_out`, shown as left out) and records nothing; POST without it checks out
+    every row in one transaction through services.check_out_specimens, which refuses the whole
+    batch when a row is not confirmed or fails a single check-out's checks.
+    """
+    post = request.POST if request.method == "POST" else None
+    ids = (post or request.GET).getlist("id")
+    leaving_out = post is not None and "leave_out" in post
+    posted = _posted_checkout_rows(post) if post is not None else []
+    blocked, rows = "", ()
+    try:
+        rows = pull_list.pull_rows(actor=request.user, specimen_ids=ids)
+    except ValidationError as exc:
+        blocked = " ".join(exc.messages)
+    selection = [str(row.specimen.pk) for row in rows] if not blocked else []
+    back = (
+        url("specimens:pull-list", query=[("id", pk) for pk in selection])
+        if selection
+        else url("specimens:specimen-list")
+    )
+    eligible = [row for row in rows if not row.refusal]
+    if not blocked and not eligible:
+        blocked = "None of the selected specimens can be checked out. Each row says why."
+    left_out = {
+        str(key)
+        for value in (post.getlist("left_out") if post is not None else [])
+        if (key := _uuid(value)) is not None
+    }
+    nothing_ticked = False
+    if leaving_out:
+        unticked = {
+            str(key)
+            for row in posted
+            if not row["confirmed"] and (key := _uuid(row["specimen"])) is not None
+        }
+        if len(unticked) < len(posted):
+            left_out |= unticked
+        else:
+            nothing_ticked = True
+    left_out &= set(selection)
+    data = None
+    if post is not None:
+        data = post.copy()
+        data.setlist("id", selection)
+        data.setlist("left_out", sorted(left_out))
+    form = CheckOutSpecimensForm(data, actor=request.user, initial={"id": selection})
+    if blocked:
+        form.disable()
+        formset = CheckOutRowFormSet(prefix="rows", initial=[])
+        if post is not None:
+            form.is_valid()
+    elif post is None:
+        formset = CheckOutRowFormSet(
+            prefix="rows", initial=[_checkout_row_values(row.specimen) for row in eligible]
+        )
+    elif leaving_out:
+        form.is_valid()
+        for name in list(form.errors):
+            del form.errors[name]
+        if nothing_ticked:
+            form.add_error(
+                None,
+                "No specimen is ticked as taken, so none would be left. Tick each specimen you "
+                "took, then remove the others.",
+            )
+        formset = CheckOutRowFormSet(
+            prefix="rows",
+            initial=[
+                row
+                for row in posted
+                if str(_uuid(row["specimen"])) in set(selection)
+                and str(_uuid(row["specimen"])) not in left_out
+            ],
+        )
+    else:
+        # A selected specimen that became ineligible after the form opened is still sent to the
+        # service, which refuses the batch and names it.
+        selected = set(selection)
+        outside = [
+            index
+            for index, values in enumerate(posted)
+            if (key := _uuid(values["specimen"])) is None or str(key) not in selected
+        ]
+        if outside:
+            # The grid shows only the selection's eligible rows, so a row from elsewhere could
+            # never show its error: refuse the save and show the selected rows as entered.
+            form.is_valid()
+            form.add_error(
+                None,
+                "Nothing was checked out. A row is not one of the selected specimens. Open the "
+                "pull list and select Record check-out again.",
+            )
+            formset = CheckOutRowFormSet(
+                prefix="rows",
+                initial=[values for index, values in enumerate(posted) if index not in outside],
+            )
+        else:
+            formset = CheckOutRowFormSet(post, prefix="rows")
+            rows_valid = formset.is_valid()
+            if form.is_valid() & rows_valid:
+                cleaned = form.cleaned_data
+                accessions = {str(row.specimen.pk): row.specimen.accession for row in rows}
+                try:
+                    taken = services.check_out_specimens(
+                        actor=request.user,
+                        rows=[
+                            services.CheckOutRow(
+                                specimen_id=row.cleaned_data["specimen"],
+                                expected_revision=row.cleaned_data["expected_revision"],
+                                expected_occupancy_revision=row.cleaned_data[
+                                    "expected_occupancy_revision"
+                                ],
+                                confirmed=row.cleaned_data["confirmed"],
+                            )
+                            for row in formset.forms
+                        ],
+                        recipient_id=cleaned["recipient"].pk,
+                        destination=cleaned["destination"],
+                        occurred_at=cleaned["occurred_at"],
+                        reason=cleaned["reason"],
+                    )
+                except ValidationError as exc:
+                    _apply_checkout_errors(form, formset, exc, accessions)
+                else:
+                    count = len(taken)
+                    messages.success(
+                        request,
+                        f"Recorded check-out of {count} specimen{'s' if count != 1 else ''} to "
+                        f"{_who(cleaned['recipient'])}.",
+                    )
+                    return redirect(back)
+    form_rows = {str(row["specimen"].value()): row for row in formset.forms}
+    entries = [
+        {
+            "specimen": row.specimen,
+            "path": row.path,
+            "refusal": row.refusal,
+            "row": form_rows.get(str(row.specimen.pk)),
+            "left_out": str(row.specimen.pk) in left_out,
+        }
+        for row in rows
+    ]
+    return _page(
+        request,
+        form,
+        title=CHECKOUT_TITLE,
+        submit=CHECKOUT_TITLE,
+        back_url=back,
+        crumbs=[
+            ("Specimens", url("specimens:specimen-list")),
+            *([("Pull list", back)] if selection else []),
+            (CHECKOUT_TITLE, None),
+        ],
+        blocked=blocked,
+        notes=(
+            "Tick each specimen you physically took. A specimen not ticked stops the check-out "
+            "and nothing is saved: find it, or remove it and record the check-out for the others.",
+        ),
+        template=CHECKOUT_TEMPLATE,
+        extra={
+            "formset": formset,
+            "entries": entries,
+            "selected": len(rows),
+            "eligible": len(formset.forms),
+            "max_batch": services.MAX_BATCH,
+        },
+    )

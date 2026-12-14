@@ -1,0 +1,96 @@
+{
+  "id": "specimens-check-out-specimens",
+  "routes": [
+    "specimens:check-out-specimens"
+  ],
+  "title": "Record check-out",
+  "purpose": "Record one check-out for the specimens of a pull list that staff confirm they physically took: who took them, where they go and why.",
+  "summary": "Confirm each specimen you took from the pull list, then record one check-out for them. Each specimen gets its own check-out in its history.",
+  "tasks": [
+    {
+      "title": "Check out the specimens you took",
+      "steps": [
+        "Choose who took them in [[Taken by]] and type the [[Destination]].",
+        "Tick [[Taken]] on the row of each specimen you physically took.",
+        "Check [[Checked out at]], add the [[Reason]] and select [[Record check-out]]."
+      ]
+    },
+    {
+      "title": "A specimen was not found",
+      "steps": [
+        "Leave its [[Taken]] box empty. Saving then stops, names it and saves nothing.",
+        "Follow it up. To check out the others now, select [[Remove unconfirmed specimens]], then save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The check-out is saved whole or not at all. One unticked or refused specimen stops it and is named.",
+    "Each specimen gets its own ordinary check-out, with the same time, person, destination and reason.",
+    "Rows marked Not available, such as a use hold or an open check-out, are left out and cannot be ticked.",
+    "Checking out frees each position and starts each specimen's time-out-of-storage clock.",
+    "Up to 200 specimens at a time."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician open it with Record check-out on the Pull list page, for the specimens on that list. A viewer never sees it and the server refuses it.",
+        "At most 200 specimens at a time. When no selected specimen can be checked out, a selected specimen does not exist or the selection is too large, the form opens with a Not available notice and cannot be saved; Cancel returns to the pull list or the register."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Taken by",
+          "description": "Required. The active staff member who takes custody of all the specimens; starts as you."
+        },
+        {
+          "label": "Destination",
+          "description": "Required, up to 160 characters. Where they are going, for example Processing bench 2."
+        },
+        {
+          "label": "Specimens taken",
+          "description": "One row per selected specimen in walking order, as on the pull list: number, specimen ID (a link to the record), type, amount on hand and location. On a narrow screen the number, type, amount and location show under the ID. A row that Record check-out would refuse shows Not available with the reason (a use or all-use hold, already checked out, in hand after a return, not in storage, disposed or distributed) and is left out. The note above the rows says how many can be checked out."
+        },
+        {
+          "label": "Taken",
+          "description": "Tick it for each specimen you physically took. Nothing is ticked when the form opens, and there is no tick-all control: each specimen is confirmed on its own. A row left unticked stops the save."
+        },
+        {
+          "label": "Remove unconfirmed specimens",
+          "description": "Takes every unticked row out of this check-out and keeps the rest of your entries. The removed specimens stay listed as Left out of this check-out: not confirmed as taken. Nothing is saved; select Record check-out afterwards. The removed specimens stay where they are recorded and can be followed up and checked out later from the same pull list. With nothing ticked, the form says so and removes nothing."
+        },
+        {
+          "label": "Checked out at",
+          "description": "Required. One time for every specimen. Starts at the time the form opened. Use repository local time or include the source UTC offset. It cannot be in the future or earlier than any of the specimens' latest events."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters, kept in each specimen's history. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "Record check-out records an ordinary check-out for each ticked specimen: its own check-out custody event and storage movement, with the batch's one time, person, taker, destination and reason, exactly as Record check-out on one specimen would. Each specimen passes the same checks, again under the storage lock when you save.",
+        "The check-out commits whole or not at all. If a row is not ticked, the message above the form says Not confirmed as taken and names those specimens; if a specimen was refused, it says These specimens stopped it and names them, and each row shows its own error. Typical causes are a hold placed or a check-out recorded by someone else since the form opened (the specimen's hidden revision no longer matches), or a time earlier than a specimen's latest event. Nothing is saved and your entries are kept.",
+        "After a successful save you return to the whole pull list, with a message saying how many were checked out and to whom. It shows the checked-out specimens as Checked out, and a specimen that was left out as Can be checked out, so it can be followed up."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "specimens/pull_list.py",
+    "storage/queries.py",
+    "core/form_fields.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/check_out_specimens.html",
+    "specimens/tests/test_pull_list.py",
+    "specimens/tests/test_concurrency.py"
+  ]
+}

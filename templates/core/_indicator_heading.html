@@ -1,6 +1,8 @@
 {% comment %}
 A column heading of an indicator table. With `short`, a phone shows that instead of `label`: a
 heading's longest word sets its column's narrowest width, and the tables must fit a phone
-(e2e/test_repository_indicators.py). Context: label, short (optional).
+(e2e/test_repository_indicators.py). Screen readers still read `label` there: the short form is
+hidden from them and the full one is visually hidden, out of the layout, so it adds no width.
+Context: label, short (optional).
 {% endcomment %}
-<th scope="col" class="text-end">{% if short %}<span class="d-none d-sm-inline">{{ label }}</span><span class="d-sm-none">{{ short }}</span>{% else %}{{ label }}{% endif %}</th>
+<th scope="col" class="text-end">{% if short %}<span class="d-none d-sm-inline">{{ label }}</span><span class="d-sm-none"><span aria-hidden="true">{{ short }}</span><span class="visually-hidden">{{ label }}</span></span>{% else %}{{ label }}{% endif %}</th>

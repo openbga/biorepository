@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Print a pull list and check out several confirmed specimens at once (2026-12-14, Specimens, [#147](https://github.com/openbga/biorepository/pull/147))
+
+  Tick up to 200 stored specimens on the Specimens register and choose Print pull list to see them in walking order, with the reason any of them cannot be checked out, and download the list as a PDF before going to the freezer. After the pull, choose Record check-out, tick each specimen you took and record one check-out for them: each specimen gets its own check-out in its history. If a specimen is not ticked or is refused, nothing is saved and the form names it.
+
+  Technical notes:
+
+  > Migration `specimens.0005_pull_list_output` adds the "Pull list printed" kind to the output record choices; it changes no table or data. Each pull list PDF download is recorded as an output record and an audit event (`specimens.pull_list_printed`).
+
 - **Added:** Record and complete random location checks (2026-12-14, Location checks, [#148](https://github.com/openbga/biorepository/pull/148))
 
   Complete check on an open location check records, for every sampled specimen, whether it was found at its position with a matching label, found at another position (and where), not found, or had a label unreadable or not matching, with an explanation for every discrepancy. If a sampled specimen, its box or a rack or shelf above it has moved since the draw, the form names the specimens so you can cancel the check and start a new one. Completing changes no location or stock; the record and the register show the results and the number of discrepancies, and a deviation can now link to a location check, which lists its deviations.
@@ -235,6 +243,10 @@ The same list is shown in the application under What's new.
   Technical notes:
 
   > The Requests CSV export gains a `decided_at` column (repository time, `YYYY-MM-DD HH:MM:SS`, empty when there is no decision), added as the last column after `created_at`, so the existing columns keep their positions.
+
+- **Changed:** See when each temperature excursion was opened and closed (2026-12-14, Temperature excursions, [#149](https://github.com/openbga/biorepository/pull/149))
+
+  Temperature excursions now has Opened and Closed columns, in repository time, which Export CSV always includes, so a monthly count followed from Repository indicators can be checked row by row. On a phone, screen readers now read the shortened "90th pct." heading on Repository indicators as "90th percentile".
 
 - **Fixed:** Choose a location with room for a new box, rack or shelf (2026-12-08, Storage)
 

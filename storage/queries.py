@@ -253,6 +253,29 @@ def locations(*, actor, occupancy_ids):
     return {c.pk: (paths[c.position_id] if c.position_id else None) for c in claims}
 
 
+def walking_order(path):
+    """Sort key for a recorded path (from `locations`) in walking order: site, room, unit, node
+    slots, box slot and code, then the position's fill order; no path (not in storage) last.
+
+    The same order as the request pick list (distribution.queries `_sort_key`).
+    """
+    if path is None:
+        return (1,)
+    nodes = tuple((n.get("slot") or 0) for n in path.get("nodes", []))
+    box = path.get("box") or {}
+    position = path.get("position") or {}
+    return (
+        0,
+        path["site"]["code"],
+        path["room"]["code"],
+        path["unit"]["code"],
+        nodes,
+        box.get("slot") or 0,
+        box.get("code") or "",
+        position.get("ordinal") or 0,
+    )
+
+
 def movement_history(*, actor, occupancy_id):
     """Every recorded movement of one storage key, oldest first, with the paths as recorded."""
     require_role(actor, *READ_ROLES)

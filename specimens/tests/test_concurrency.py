@@ -211,6 +211,65 @@ def test_a_single_placement_and_a_batch_cannot_share_a_position(
         assert fresh(specimen).custody.filter(kind="place").count() == 0
 
 
+def _check_out_batch(actor, specimens, seen):
+    def call():
+        return services.check_out_specimens(
+            actor=actor,
+            rows=[services.CheckOutRow(s.pk, *seen[s.pk], True) for s in specimens],
+            recipient_id=actor.pk,
+            destination="Processing bench 2",
+            occurred_at=ago(100),
+            reason="Aliquoting",
+        )
+
+    return call
+
+
+def test_a_hold_placed_while_a_batch_check_out_waits_is_caught_under_the_lock(
+    people, world, monkeypatch
+):
+    t, m = people["technician"], people["manager"]
+    one, two = stored(t, world, "A1"), stored(t, world, "A2")
+    seen = {s.pk: (s.revision, occ_rev(s)) for s in (one, two)}  # when the form opened
+
+    def place_hold():
+        return services.place_hold(
+            actor=m,
+            specimen_id=two.pk,
+            expected_revision=seen[two.pk][0],
+            scope="use",
+            occurred_at=ago(150),
+            reason="Quality review",
+        )
+
+    first, second = race(HoldFirst(monkeypatch), place_hold, _check_out_batch(t, [one, two], seen))
+    assert not isinstance(first, Exception), first
+    # The batch waited for the storage lock, then found specimen two changed: nothing is saved.
+    assert set(second.error_dict) == {str(two.pk)}
+    assert fresh(two).accession in " ".join(second.messages)
+    for specimen in (one, two):
+        assert fresh(specimen).open_checkout_id is None
+        assert fresh(specimen).occupancy.position_id is not None
+        assert fresh(specimen).custody.filter(kind="check_out").count() == 0
+
+
+def test_two_batch_check_outs_of_the_same_specimen_cannot_both_succeed(people, world, monkeypatch):
+    t, m = people["technician"], people["manager"]
+    one, shared, three = (stored(t, world, label) for label in ("A1", "A2", "A3"))
+    seen = {s.pk: (s.revision, occ_rev(s)) for s in (one, shared, three)}
+    first, second = race(
+        HoldFirst(monkeypatch),
+        _check_out_batch(t, [one, shared], seen),
+        _check_out_batch(m, [shared, three], seen),
+    )
+    assert [s.pk for s in first] == [one.pk, shared.pk]
+    assert set(second.error_dict) == {str(shared.pk)}
+    assert fresh(shared).custody.filter(kind="check_out").count() == 1
+    assert fresh(shared).open_checkout.actor_id == t.pk
+    assert fresh(three).open_checkout_id is None
+    assert fresh(three).custody.filter(kind="check_out").count() == 0
+
+
 def test_two_concurrent_approvals_leave_one_decision(people, world, monkeypatch):
     t = people["technician"]
     second_approver = make_user("sp-approver-2", "technician", approver=True)
