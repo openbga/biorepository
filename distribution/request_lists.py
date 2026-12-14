@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from django import forms
-from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from accounts.roles import can_decide_requests
@@ -397,9 +397,10 @@ EXPORT = {
         ("allocated_or_picked", lambda o: o.open_count),
         ("shipped", lambda o: o.shipped_count),
         ("needed_by", lambda o: o.needed_by.isoformat() if o.needed_by else ""),
-        ("decided_at", lambda o: local(o.decided_at)),
         ("agreement", lambda o: f"AG-{o.agreement_id:06d}" if o.agreement_id else ""),
         ("created_at", lambda o: local(o.created_at)),
+        # Appended last so readers of the file by position keep their columns.
+        ("decided_at", lambda o: local(o.decided_at)),
     ),
     "shipment": (
         ("shipment", lambda o: o.number),
@@ -443,7 +444,7 @@ class ListSpec:
     title: str
     noun: str
     build: Callable  # (cleaned, user) -> queryset
-    empty: Callable
+    empty: Callable  # no rows, with every annotation a sort column names
     columns: dict  # sort key -> ORM ordering field
     default_sort: str
     form_class: type
@@ -452,6 +453,7 @@ class ListSpec:
     more: tuple = ()
     carried: tuple = ()  # filters without a control, carried as hidden inputs (_until_field)
     export_columns: tuple = field(default=())
+    blank_last: tuple = ()  # sort keys whose value can be empty; empty values sort last
 
 
 SPECS = {
@@ -460,7 +462,8 @@ SPECS = {
         title="Requests",
         noun="requests",
         build=request_rows,
-        empty=SpecimenRequest.objects.none,
+        # The empty list keeps the Decided annotation, so sorting by it still works.
+        empty=lambda: request_rows({}, None).none(),
         columns={
             "number": "id",
             "status": "status",
@@ -477,6 +480,7 @@ SPECS = {
         more=("decided_from", "decided_to", "specimen", "to_pick", "unallocated", "awaiting_me"),
         carried=("decided_until",),
         export_columns=EXPORT["request"],
+        blank_last=("needed", "decided"),
     ),
     "shipment": ListSpec(
         key="shipment",
@@ -499,6 +503,7 @@ SPECS = {
         more=("dispatched_from", "dispatched_to", "specimen"),
         carried=("dispatched_until",),
         export_columns=EXPORT["shipment"],
+        blank_last=("packed", "dispatched"),
     ),
     "return": ListSpec(
         key="return",
@@ -536,10 +541,15 @@ def filtered(spec, data, user):
 
 
 def ordered(spec, queryset, sort):
-    """Apply an allowlisted sort with the primary key as the stable tie-break."""
+    """Apply an allowlisted sort with the primary key as the stable tie-break. Rows with no
+    value in a `blank_last` column come last in both directions."""
     key = (sort or spec.default_sort).removeprefix("-")
     if key not in spec.columns:
         sort = spec.default_sort
         key = sort.removeprefix("-")
     prefix = "-" if sort.startswith("-") else ""
-    return queryset.order_by(prefix + spec.columns[key], prefix + "pk")
+    column = prefix + spec.columns[key]
+    if key in spec.blank_last:
+        value = F(spec.columns[key])
+        column = value.desc(nulls_last=True) if prefix else value.asc(nulls_last=True)
+    return queryset.order_by(column, prefix + "pk")

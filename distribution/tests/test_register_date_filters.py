@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core import changelog
-from distribution import services
+from distribution import request_lists, services
 from distribution.models import (
     Institution,
     Investigator,
@@ -273,6 +273,7 @@ def test_decided_column_shows_the_latest_decision_that_meets_the_filters(
     rows, response = decided({})
     assert rows == {draft.number: None, single.number: FIRST, multiple.number: AFTER}
     assert f'datetime="{AFTER.isoformat()}"' in response.text
+    assert f'datetime="{AFTER.isoformat()}">2026-11-02 00:00</time>' in response.text
 
     # Filtered by the two local days, every row shows a decision inside them.
     rows, response = decided(date_range("decided"))
@@ -285,6 +286,9 @@ def test_decided_column_shows_the_latest_decision_that_meets_the_filters(
     # Sortable, and in the CSV with the list's value.
     sorted_rows = client.get(url, {"sort": "decided"}).context["page_obj"]
     assert [row.number for row in sorted_rows] == [single.number, multiple.number, draft.number]
+    # Newest first too, with the undecided request still last.
+    sorted_rows = client.get(url, {"sort": "-decided"}).context["page_obj"]
+    assert [row.number for row in sorted_rows] == [multiple.number, single.number, draft.number]
     export = client.get(reverse("distribution:export", args=["requests"]), date_range("decided"))
     assert {
         row["request"]: row["decided_at"] for row in csv.DictReader(io.StringIO(export.text))
@@ -520,3 +524,146 @@ def test_decision_dates_combine_with_every_request_filter(
         assert rows(recent, **params) == numbers(*in_recent), params
         assert rows(earlier, **params) == numbers(*in_earlier), params
     assert rows({}, awaiting_me="on") == numbers(resubmitted, never_decided, past_awaiting)
+
+
+# --- review of #145 ---------------------------------------------------------------------------
+
+INVALID = {
+    "request": {"decided_from": "01/02/2026"},
+    "shipment": {"dispatched_from": "01/02/2026"},
+    "return": {"review": "bogus"},
+}
+
+
+@pytest.mark.parametrize(
+    ("register", "sort"),
+    [
+        (key, prefix + column)
+        for key, spec in request_lists.SPECS.items()
+        for column in spec.columns
+        for prefix in ("", "-")
+    ],
+)
+def test_every_sort_works_with_an_invalid_filter(client, people, register, sort):
+    client.force_login(people["manager"])
+    response = client.get(
+        reverse(f"distribution:{register}-list"), {**INVALID[register], "sort": sort}
+    )
+    assert row_numbers(response) == []
+    assert response.context["filter_form"].errors
+    assert "These filters cannot be applied" in response.text
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"decided_from": "01/02/2026"},
+        {"decided_until": "garbage"},
+        {"decided_from": "2026-11-02", "decided_to": "2026-11-01"},
+        {"status": "bogus"},
+        {"investigator": "999999"},
+        {"awaiting_me": "on"},
+    ],
+)
+def test_a_saved_decided_sort_survives_an_invalid_filter(client, people, make_request, params):
+    make_request(("approve", FIRST))
+    client.force_login(people["viewer"])  # cannot decide, so awaiting_me is invalid
+    url = reverse("distribution:request-list")
+    for sort in ("decided", "-decided"):
+        assert client.get(url, {"sort": sort}).status_code == 200  # saved per user
+        response = client.get(url, params)
+        assert response.context["sort"] == sort
+        assert row_numbers(response) == []
+        assert response.context["filter_form"].errors
+
+
+def test_decided_column_honours_the_decision_cutoff(client, people, make_request):
+    cutoff = FIRST + timedelta(hours=3)
+    request = make_request(("return", FIRST), ("approve", FIRST + timedelta(hours=6)))
+    client.force_login(people["manager"])
+    day = {"decided_from": FIRST.date().isoformat(), "decided_to": FIRST.date().isoformat()}
+    url = reverse("distribution:request-list")
+
+    response = client.get(url, day)
+    assert [row.decided_at for row in response.context["page_obj"]] == [FIRST + timedelta(hours=6)]
+    params = {**day, "decided_until": cutoff.isoformat()}
+    response = client.get(url, params)
+    assert [row.decided_at for row in response.context["page_obj"]] == [FIRST]
+    export = client.get(reverse("distribution:export", args=["requests"]), params)
+    assert [row["decided_at"] for row in csv.DictReader(io.StringIO(export.text))] == [
+        FIRST.strftime("%Y-%m-%d %H:%M:%S")
+    ]
+    assert request.number in export.text
+
+
+def test_request_csv_appends_decided_at_after_the_existing_columns(client, people, make_request):
+    make_request(("approve", FIRST))
+    client.force_login(people["manager"])
+    export = client.get(reverse("distribution:export", args=["requests"]))
+    header = next(csv.reader(io.StringIO(export.text)))
+    assert header == [
+        "request",
+        "status",
+        "title",
+        "investigator",
+        "institution",
+        "received_via",
+        "lines",
+        "allocated_or_picked",
+        "shipped",
+        "needed_by",
+        "agreement",
+        "created_at",
+        "decided_at",
+    ]
+
+
+def test_empty_dates_sort_last_in_both_directions(client, people, make_request, make_shipment):
+    early = make_request(("approve", FIRST))
+    late = make_request(("approve", AFTER))
+    early.needed_by, late.needed_by = FIRST.date(), AFTER.date()
+    SpecimenRequest.objects.bulk_update([early, late], ["needed_by"])
+    undated = make_request(status=SpecimenRequest.Status.DRAFT)
+    sent_early, sent_late = make_shipment(FIRST), make_shipment(AFTER)
+    draft = make_shipment(None, state=Shipment.State.DRAFT)
+    # The shipments' request is decided; give it a date too, so one request has neither.
+    SpecimenRequest.objects.filter(shipments__isnull=False).update(needed_by=BEFORE.date())
+    client.force_login(people["manager"])
+
+    requests = reverse("distribution:request-list")
+    shipments = reverse("distribution:shipment-list")
+    for url, column, first, second, blank in (
+        (requests, "needed", early, late, undated),
+        (requests, "decided", early, late, undated),
+        (shipments, "packed", sent_early, sent_late, draft),
+        (shipments, "dispatched", sent_early, sent_late, draft),
+    ):
+        ascending = row_numbers(client.get(url, {"sort": column}))
+        descending = row_numbers(client.get(url, {"sort": f"-{column}"}))
+        assert ascending[-1] == descending[-1] == blank.number, column
+        assert ascending.index(first.number) < ascending.index(second.number), column
+        assert descending.index(second.number) < descending.index(first.number), column
+
+    export = client.get(reverse("distribution:export", args=["requests"]), {"sort": "-decided"})
+    assert [row["request"] for row in csv.DictReader(io.StringIO(export.text))][-1] == (
+        undated.number
+    )
+
+
+@pytest.mark.parametrize(
+    ("register", "label"), [("request", "Decision from"), ("shipment", "Dispatch from")]
+)
+def test_help_says_which_date_forms_are_refused(client, people, register, label):
+    client.force_login(people["viewer"])
+    text = unescape(client.get(reverse(f"distribution:{register}-list")).text)
+    assert "as the date picker does; any other form shows an error" not in text
+    assert "A date in a link or address must be YYYY-MM-DD; any other form shows an error." in text
+    assert "rewrites it as YYYY-MM-DD" in text
+    assert "come last whichever way you sort" in text
+
+
+def test_decided_column_changelog_entry_says_what_the_date_fields_refuse():
+    entry = next(e for e in changelog.entries() if e.title.startswith("See when each request"))
+    assert "in a link or address" in entry.summary
+    assert "still rewrite what you type" in entry.summary
+    assert "`decided_at`" in entry.notes and "last column" in entry.notes

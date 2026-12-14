@@ -58,7 +58,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by, Decided and Created."
+        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by, Decided and Created. Requests with no Needed by date or no decision come last whichever way you sort."
       ],
       "items": [
         {
@@ -75,7 +75,7 @@
         },
         {
           "label": "Decision from",
-          "description": "Under More filters. Include requests with a decision recorded on or after this date in the repository time zone. Leave blank for no start date. Type the date as YYYY-MM-DD, as the date picker does; any other form shows an error."
+          "description": "Under More filters. Include requests with a decision recorded on or after this date in the repository time zone. Leave blank for no start date. A date in a link or address must be YYYY-MM-DD; any other form shows an error. In the field you can also type 2026/2/1, 20260201 or a month-first date such as 02/01/2026: the field rewrites it as YYYY-MM-DD when you leave it, so check the date it shows before you apply."
         },
         {
           "label": "Decision to",
