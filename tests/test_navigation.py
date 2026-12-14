@@ -72,6 +72,8 @@ NON_PAGE_ROUTES = {
     "mfa_download_recovery_codes",
     "equipment:attachment",
     "quality:audit-export",
+    "quality:location-check-export",
+    "quality:location-check-pdf",
     "quality:deviation-export",
     "quality:training-export",
     "equipment:export",

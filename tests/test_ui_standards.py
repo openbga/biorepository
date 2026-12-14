@@ -20,6 +20,7 @@ ROOT = Path(settings.BASE_DIR)
 DOCUMENTS = {
     "distribution/templates/distribution/pdf/manifest.html",
     "distribution/templates/distribution/pdf/pick_list.html",
+    "quality/templates/quality/pdf/location_check.html",
     "specimens/templates/specimens/pdf/labels.html",
 }
 

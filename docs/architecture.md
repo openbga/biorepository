@@ -182,10 +182,10 @@ spread it across UI handlers.
 | `storage` | Sites, rooms, storage units and classes, container types and grids, racks, boxes, positions, occupancy, moves |
 | `specimens` | Participants (coded), collections, specimen types, specimens and aliquots, quantity ledger, placement, custody events, check-out/in, holds, disposal |
 | `equipment` | Equipment linked to storage units, service events, LN2 level and fill log, temperature readings and excursions |
-| `quality` | Box inventory audits with immutable snapshots and observations; deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history |
+| `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history |
 | `distribution` | Studies and their collections, consent records and withdrawals, institutions, investigators, requests and decisions, allocations and pick lists, shipments and manifests, receipts, returns, agreements |
 
-Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, deviations and staff training records.
+Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, location checks, deviations and staff training records, and renders its own location check list PDF.
 
 Integrity rules: append-only event tables protected by database triggers; one occupant per
 position by a unique constraint, allocation under row lock; state change, checks and audit event
@@ -200,6 +200,12 @@ Neither `storage` nor `specimens` depends on `equipment`, `distribution` or `qua
 `quality` reads storage and specimen identities and takes the storage gate for consistent audit
 snapshots and completion checks. It never changes custody or inventory. Its snapshots and
 finalizations use the same append-only database protection as other history records.
+A location check is drawn under the storage gate: the pool (specimens holding a position, with no
+open check-out, not disposed of or distributed, in the chosen units and registration window) is
+read, sampled with `random.SystemRandom` over its sorted ids, and each sampled specimen's path and
+occupancy, position and box revisions are frozen in one append-only row with the scope, pool size,
+pool digest and method. Tests inject a seeded generator; pages never do. Cancelling takes the gate
+and then the check row, the order completion must also use.
 Deviation transitions lock their own record and check its revision; they change no storage or
 specimen state and need no storage gate. The report is undeletable, and every change adds a
 protected event and field-level audit entry in the same transaction. Optional links to equipment

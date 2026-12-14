@@ -38,6 +38,8 @@ FORM_SURFACES = {
     "quality:audit-create": "lg",
     "quality:audit-complete": "xl",
     "quality:audit-cancel": "lg",
+    "quality:location-check-create": "lg",
+    "quality:location-check-cancel": "lg",
     "announcement-create": "lg",
     "announcement-edit": "lg",
     "storage:site-create": "lg",

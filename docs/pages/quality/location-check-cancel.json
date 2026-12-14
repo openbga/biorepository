@@ -1,0 +1,59 @@
+{
+  "id": "quality-location-check-cancel",
+  "routes": [
+    "quality:location-check-cancel"
+  ],
+  "title": "Cancel location check",
+  "purpose": "End an open location check while keeping its draw.",
+  "summary": "End an open location check. Its draw and expected locations are kept.",
+  "tasks": [
+    {
+      "title": "Cancel the check",
+      "steps": [
+        "Give the [[Reason for cancellation]], for example the check was started on the wrong day, and select [[Cancel check]]."
+      ]
+    },
+    {
+      "title": "Start again",
+      "steps": [
+        "Select New location check on Location checks. A new check makes a new random draw."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A cancelled check cannot be reopened or changed.",
+    "The cancelled check keeps its draw, pool and expected locations.",
+    "A new check draws a new random sample; it does not reuse this one."
+  ],
+  "sections": [
+    {
+      "title": "Access and prerequisites",
+      "paragraphs": [
+        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "Only an open check can be cancelled. An already cancelled check shows Not available and has no submit button. If someone else cancels the check before you submit, your submission is rejected and the reason you typed stays visible in a disabled control."
+      ]
+    },
+    {
+      "title": "Reason for cancellation",
+      "paragraphs": [
+        "Required, up to 4,000 characters. It is kept with the cancelling person and server-recorded time. Do not enter identifying information."
+      ]
+    },
+    {
+      "title": "Cancel check and Cancel",
+      "paragraphs": [
+        "Cancel check records one immutable cancellation and an audit event together, then opens the check record. These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged.",
+        "Cancel leaves this form and returns to the check record without changing it. Validation errors keep the entered reason."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/location_check_views.py",
+    "quality/location_check_forms.py",
+    "quality/location_check_services.py",
+    "quality/models.py",
+    "quality/tests/test_location_checks.py",
+    "templates/quality/form.html"
+  ]
+}

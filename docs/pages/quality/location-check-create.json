@@ -1,0 +1,78 @@
+{
+  "id": "quality-location-check-create",
+  "routes": [
+    "quality:location-check-create"
+  ],
+  "title": "New location check",
+  "purpose": "Draw a random sample of stored specimens and freeze where each one should be.",
+  "summary": "Draw a random sample of stored specimens, across storage or in chosen units, and freeze where each one should be.",
+  "tasks": [
+    {
+      "title": "Draw a check",
+      "steps": [
+        "Enter [[Specimens to check]], from 1 to 200.",
+        "Optionally choose [[Storage units]] and a [[Registered on or after]] date, for example the date of the last check.",
+        "Give the [[Reason for the check]] and select [[Draw specimens]]."
+      ]
+    },
+    {
+      "title": "Sample material added since the last check",
+      "steps": [
+        "Set [[Registered on or after]] to the date of the last check. Only specimens registered on or after that date are drawn from."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The system draws the specimens at random. You cannot choose or swap them afterwards.",
+    "If fewer specimens are stored in the scope than you ask for, the form says how many there are and saves nothing.",
+    "Checked-out, disposed, distributed and never-stored specimens are never drawn.",
+    "Do not enter identifying information in the reason."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Administrators, repository managers and technicians draw and cancel location checks. Viewers read checks, export the register and print a check's list. Accounts without an application role, including superuser accounts without a role, have no access.",
+        "These are working product defaults, not repository policy. Location checks record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. Box inventory audits are a separate workflow and are unchanged."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Specimens to check",
+          "description": "Required, a whole number from 1 to 200 (the milestone's working bound per batch). The server checks it again."
+        },
+        {
+          "label": "Storage units",
+          "description": "Optional, one or more active storage units, shown as code and name. Specimens anywhere inside the chosen units are drawn from together, as one pool. Leave it empty to draw from all storage."
+        },
+        {
+          "label": "Registered on or after",
+          "description": "Optional date in repository time. Only specimens whose registration was recorded on or after the start of that day (the Registered time in the Specimens register) are drawn from. Leave it empty for any date."
+        },
+        {
+          "label": "Reason for the check",
+          "description": "Required, up to 4,000 characters, for example a scheduled quarterly check. It is kept with the check, its creator and the server-recorded time. Do not enter identifying information."
+        }
+      ]
+    },
+    {
+      "title": "Draw specimens and Cancel",
+      "paragraphs": [
+        "Draw specimens takes the storage lock, so no movement is recorded while it reads the pool. The pool is every specimen that currently holds a storage position, is not checked out and is neither disposed of nor distributed, within the scope. The system then picks the requested number at random, without repeats, using the operating system's random source.",
+        "The check records the scope, the pool size, a fingerprint of the pool (a SHA-256 digest of the pool's specimen identifiers in order) and the method, and freezes each sampled specimen's expected location: storage unit, racks and shelves, box and position. The draw and an audit event are saved together, and the check record opens.",
+        "If the scope holds no stored specimens, or fewer than requested, the form says how many are in scope and nothing is saved. Errors keep the entered values. Cancel leaves the form and returns to Location checks without creating a check."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/location_check_views.py",
+    "quality/location_check_forms.py",
+    "quality/location_check_services.py",
+    "quality/models.py",
+    "quality/tests/test_location_checks.py",
+    "templates/quality/form.html"
+  ]
+}
