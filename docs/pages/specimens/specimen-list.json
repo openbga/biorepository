@@ -5,7 +5,7 @@
   ],
   "title": "Specimens",
   "purpose": "Find specimens, aliquots and derivatives, see what is on hand and where each one is, export the result, and print labels.",
-  "summary": "Find specimens, aliquots and derivatives, see what is on hand and where each one is, export the list and print labels.",
+  "summary": "Find specimens, aliquots and derivatives, see what is on hand and where each one is, export the list, print labels and store several specimens in a box.",
   "tasks": [
     {
       "title": "Open a specimen you have in hand",
@@ -30,10 +30,11 @@
       ]
     },
     {
-      "title": "Print labels",
+      "title": "Print labels or store selected specimens",
       "steps": [
         "Tick the specimens on this page.",
-        "Select [[Print labels]] and check the preview."
+        "Select [[Print labels]] and check the preview.",
+        "Or select [[Store specimens in a box]] to give the ones without a position places in one box."
       ]
     },
     {
@@ -54,7 +55,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen appears only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
+        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen and Store specimens in a box appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
         "Specimen IDs are opaque numbers assigned by the system when a specimen is registered, such as VP-000123. They do not contain a location, participant, study or date, and they never change or get reused."
       ]
     },
@@ -187,6 +188,10 @@
           "description": "Tick the boxes of the specimens on this page (the box in the heading selects the whole page), then choose Print labels to open the label preview. The counter shows how many are selected. Selection applies to the current page only. Up to 200 labels can be previewed at a time."
         },
         {
+          "label": "Store specimens in a box",
+          "description": "Admin, manager and technician. Tick the specimens on this page, then choose Store specimens in a box to open the store form for them: up to 200 specimens go into one box with one save, at positions proposed in the box's fill order. Ticked specimens that cannot be placed (already stored, checked out, nothing on hand, disposed or distributed) are shown there as not available. Filter In storage to No to list the ones waiting to be stored."
+        },
+        {
           "label": "Row link",
           "description": "Opens the specimen record."
         }
@@ -216,6 +221,7 @@
     "templates/layouts/document.html",
     "specimens/tests/test_views_records.py",
     "specimens/tests/test_outputs.py",
-    "specimens/tests/test_concurrency.py"
+    "specimens/tests/test_concurrency.py",
+    "specimens/action_views.py"
   ]
 }

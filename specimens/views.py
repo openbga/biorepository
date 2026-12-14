@@ -457,6 +457,11 @@ def specimen_detail(request, pk):
     execution = getattr(specimen, "disposal", None)
     can_operate = has_role(user, *OPERATE)
     live = can_operate and not specimen.is_disposed
+    children = list(
+        Specimen.objects.filter(parent=specimen)
+        .select_related("specimen_type", "unit", "occupancy")
+        .order_by("accession")
+    )
     for entry in ledger:
         entry.reversible = entry.reversible and not specimen.is_distributed
     return render(
@@ -484,9 +489,14 @@ def specimen_detail(request, pk):
             "primary": primary,
             "more": more,
             "card_actions": {a["key"]: a for a in more if not a["reason"]} if live else {},
-            "children": Specimen.objects.filter(parent=specimen)
-            .select_related("specimen_type", "unit")
-            .order_by("accession"),
+            "children": children,
+            "store_children": live
+            and any(
+                child.occupancy.position_id is None
+                and child.status == Specimen.Status.AVAILABLE
+                and not child.open_checkout_id
+                for child in children
+            ),
             "ledger": ledger,
             "initial": initial,
             "custody": custody,
@@ -738,6 +748,7 @@ def import_detail(request, pk):
     commit = getattr(batch, "commit", None) if state == "committed" else None
     created = []
     label_groups = []
+    unplaced = 0
     if commit:
         specimens = Specimen.objects.filter(pk__in=commit.specimen_ids).select_related(
             "specimen_type", "unit"
@@ -750,6 +761,9 @@ def import_detail(request, pk):
             if pk in by_id
         ]
         count = len(commit.specimen_ids)
+        unplaced = specimens.filter(
+            occupancy__position__isnull=True, status="available", open_checkout__isnull=True
+        ).count()
         label_groups = [
             (group, start + 1, min(start + labels.MAX_LABELS, count))
             for group, start in enumerate(range(0, count, labels.MAX_LABELS), start=1)
@@ -782,6 +796,7 @@ def import_detail(request, pk):
             "commit": commit,
             "created": created,
             "label_groups": label_groups,
+            "unplaced": unplaced,
             "may_commit": may_commit,
             "form": form,
             **flags(request.user),

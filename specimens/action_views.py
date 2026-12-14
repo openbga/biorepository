@@ -7,6 +7,8 @@ concern. The services repeat every rule under lock; a form shown as unavailable 
 courtesy, not the gate.
 """
 
+import uuid
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,7 +18,8 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
 from core.timezones import format_recorded_time
-from storage.models import Occupancy
+from storage.models import Box, Occupancy, Position
+from storage.queries import fill_proposal
 from storage.services import position_path
 
 from . import services
@@ -38,6 +41,8 @@ from .forms import (
     ReasonForm,
     RegisterForm,
     RelocateForm,
+    StoreForm,
+    StoreRowFormSet,
     ThawCorrectForm,
     TimedReasonForm,
     TransferForm,
@@ -51,6 +56,7 @@ from .models import (
     Derivation,
     DisposalRequest,
     Hold,
+    ImportCommit,
     QuantityEntry,
     QuantityUnit,
     Specimen,
@@ -333,12 +339,12 @@ def register(request):
 # --- placement and custody ------------------------------------------------------------------
 
 
-@staff_role_required(*OPERATE)
-@ACTION_METHODS
-def place(request, pk):
-    specimen = _specimen(pk)
-    occupancy = _occupancy(specimen)
-    blocked = _first(
+def placement_refusal(specimen, occupancy):
+    """Why Place in storage (and so Store specimens in a box) refuses this specimen now, or "".
+
+    The courtesy reason for a disabled form or row; place_specimen repeats the rules under lock.
+    """
+    return _first(
         _away(specimen),
         specimen.open_checkout_id
         and (
@@ -351,6 +357,13 @@ def place(request, pk):
         specimen.status != Specimen.Status.AVAILABLE
         and "Only material with an amount on hand is placed.",
     )
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def place(request, pk):
+    specimen = _specimen(pk)
+    blocked = placement_refusal(specimen, _occupancy(specimen))
     return _action(
         request,
         specimen,
@@ -1232,3 +1245,336 @@ def derive(request, pk):
             "aliquot": Derivation.Kind.ALIQUOT,
         },
     )
+
+
+# --- store several specimens in a box -------------------------------------------------------
+
+STORE_TITLE = "Store specimens in a box"
+STORE_SUBMIT = "Store specimens"
+STORE_TEMPLATE = "specimens/actions/store.html"
+UNSTORED_QUERY = "?status=available&placed=no&checked_out=no"  # the dashboard's queue
+
+
+def _uuid(value):
+    try:
+        return uuid.UUID(str(value))
+    except ValueError, TypeError, AttributeError:
+        return None
+
+
+def _store_source(request):
+    """(ids, source, back URL, note) for the selection the form was opened with.
+
+    From a committed import (`?import=<id>`): its specimens waiting to be stored (available, no
+    position, not checked out), in commit order; from a split (`?parent=<id>`): the parent's
+    aliquots and derivatives waiting to be stored;
+    otherwise the `id` values ticked on the Specimens register. The import and split selections
+    are capped at MAX_BATCH; the register sends at most one page.
+    """
+    data = request.POST if request.method == "POST" else request.GET
+    source = (data.get("source") or "").strip()
+    kind, _, value = source.partition(":")
+    if request.method == "GET":
+        if "import" in data:
+            kind, value = "import", data.get("import")
+        elif "parent" in data:
+            kind, value = "parent", data.get("parent")
+    pk = _uuid(value)
+    # Waiting to be stored, as the dashboard queue counts them: available, no position, in hand.
+    unplaced = Specimen.objects.filter(
+        occupancy__position__isnull=True,
+        status=Specimen.Status.AVAILABLE,
+        open_checkout__isnull=True,
+    )
+    if kind == "import" and pk:
+        commit = get_object_or_404(ImportCommit, batch_id=pk)
+        back = url("specimens:import-detail", args=[pk])
+        waiting = set(
+            map(str, unplaced.filter(pk__in=commit.specimen_ids).values_list("pk", flat=True))
+        )
+        ids = [i for i in commit.specimen_ids if i in waiting]
+    elif kind == "parent" and pk:
+        parent = get_object_or_404(Specimen, pk=pk)
+        back = _detail(parent)
+        children = unplaced.filter(parent=parent).order_by("accession")
+        ids = [str(i) for i in children.values_list("pk", flat=True)]
+    else:
+        return data.getlist("id"), "", url("specimens:specimen-list") + UNSTORED_QUERY, ""
+    source = f"{kind}:{pk}"
+    if request.method == "POST":
+        return data.getlist("id"), source, back, ""
+    note = ""
+    if len(ids) > services.MAX_BATCH:
+        note = (
+            f"The first {services.MAX_BATCH} of {len(ids)} specimens without a position are "
+            "selected. Store the rest after saving this batch."
+        )
+        ids = ids[: services.MAX_BATCH]
+    return ids, source, back, note
+
+
+def _store_specimens(ids):
+    """The selected specimens in selection order (repeats once), and whether an id was unknown."""
+    keys = list(dict.fromkeys(_uuid(value) for value in ids))
+    if None in keys:
+        return [], True
+    found = Specimen.objects.select_related(
+        "specimen_type", "unit", "occupancy__position", "open_checkout"
+    ).in_bulk(keys)
+    return [found[k] for k in keys if k in found], len(found) != len(keys)
+
+
+def _row_values(specimen):
+    return {
+        "specimen": str(specimen.pk),
+        "expected_revision": specimen.revision,
+        "expected_occupancy_revision": specimen.occupancy.revision,
+        "position_label": "",
+    }
+
+
+def _posted_store_rows(data, prefix="rows"):
+    try:
+        total = int(data.get(f"{prefix}-TOTAL_FORMS", 0))
+    except ValueError:
+        total = 0
+    names = ("specimen", "expected_revision", "expected_occupancy_revision", "position_label")
+    return [
+        {name: data.get(f"{prefix}-{i}-{name}", "") for name in names}
+        for i in range(max(0, min(total, services.MAX_BATCH)))
+    ]
+
+
+def _propose(form, rows, actor):
+    """Fill the rows' positions from the chosen box's free positions in its fill order."""
+    box_id = form.cleaned_data.get("box") if hasattr(form, "cleaned_data") else None
+    if not box_id:
+        return None
+    try:
+        proposal = fill_proposal(
+            actor=actor,
+            box_id=box_id,
+            start_label=form.cleaned_data.get("start", ""),
+            limit=services.MAX_BATCH,
+        )
+    except Box.DoesNotExist:
+        form.add_error("box", "Choose an active box.")
+        return None
+    except ValidationError as exc:
+        apply_errors(form, exc)
+        return None
+    labels = [p.label for p in proposal.positions]
+    for row, label in zip(rows, labels + [""] * len(rows), strict=False):
+        row["position_label"] = label
+    return proposal
+
+
+def _shortfall(form, rows, actor):
+    """After a refused save: the chosen box's fill proposal when fewer positions fit than rows."""
+    box_id = getattr(form, "cleaned_data", {}).get("box")
+    if not box_id:
+        return None
+    try:
+        proposal = fill_proposal(
+            actor=actor, box_id=box_id, start_label=form.cleaned_data.get("start", ""), limit=1
+        )
+    except Box.DoesNotExist, ValidationError:
+        return None
+    return proposal if proposal.free < rows else None
+
+
+def _apply_store_errors(form, formset, exc, rows_by_specimen):
+    """Specimen-keyed service errors go on that row (its position, or the row); the rest on top."""
+    if not hasattr(exc, "error_dict"):
+        apply_errors(form, exc)
+        return []
+    named, rest = [], {}
+    for key, errors in exc.error_dict.items():
+        specimen_id, _, part = key.partition(":")
+        row = rows_by_specimen.get(specimen_id)
+        if row is None:
+            rest[key] = errors
+            continue
+        named.append(specimen_id)
+        for error in errors:
+            row.add_error("position_label" if part == "position" else None, error)
+    if rest:
+        apply_errors(form, ValidationError(rest))
+    return named
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def store(request):
+    """Store several specimens without a position in one box, in the box's fill order.
+
+    GET opens the form for a selection. POST with `propose` fills each row's position with the
+    box's free, unblocked positions in fill order (from the optional start) and records nothing;
+    POST without it stores every row in one transaction through services.store_specimens.
+    """
+    ids, source, back, source_note = _store_source(request)
+    specimens, unknown = _store_specimens(ids)
+    post = request.POST if request.method == "POST" else None
+    proposing = post is not None and "propose" in post
+    data = None
+    if post is not None:
+        data = post.copy()
+        data.setlist("id", [str(s.pk) for s in specimens])
+        data["source"] = source
+    form = StoreForm(
+        data,
+        actor=request.user,
+        initial={"id": [str(s.pk) for s in specimens], "source": source},
+    )
+    refusals = {str(s.pk): placement_refusal(s, s.occupancy) for s in specimens}
+    blocked = _first(
+        unknown and "A selected specimen does not exist. Select the specimens again.",
+        not specimens and "Select the specimens to store on the Specimens register first.",
+        len(specimens) > services.MAX_BATCH
+        and f"Store at most {services.MAX_BATCH} specimens at a time; "
+        f"{len(specimens)} were selected.",
+        specimens
+        and not any(not reason for reason in refusals.values())
+        and "None of the selected specimens can be placed in storage. Each row says why.",
+    )
+    proposal = None
+    if blocked:
+        form.disable()
+        formset = StoreRowFormSet(prefix="rows", initial=[])
+        if post is not None:
+            form.is_valid()
+    elif post is None:
+        eligible = [s for s in specimens if not refusals[str(s.pk)]]
+        formset = StoreRowFormSet(prefix="rows", initial=[_row_values(s) for s in eligible])
+    elif proposing:
+        # Propose without saving: check only the box and start, keep the rest as entered.
+        rows = _posted_store_rows(post)
+        form.is_valid()
+        for name in list(form.errors):
+            if name not in ("box", "start"):
+                del form.errors[name]
+        proposal = _propose(form, rows, request.user)
+        if proposal is not None:
+            data["proposed_box"] = str(proposal.box.pk)
+            form = StoreForm(data, actor=request.user)
+            form.is_valid()
+            for name in list(form.errors):
+                del form.errors[name]
+        formset = StoreRowFormSet(prefix="rows", initial=rows)
+    else:
+        formset = StoreRowFormSet(post, prefix="rows")
+        rows_valid = formset.is_valid()
+        if form.is_valid() & rows_valid:
+            saved = _save_store(request, form, formset)
+            if saved is not None:
+                count = len(saved)
+                box = form.cleaned_data["box_object"]
+                messages.success(
+                    request,
+                    f"Stored {count} specimen{'s' if count != 1 else ''} in {box.code}.",
+                )
+                return redirect(back)
+        proposal = _shortfall(form, len(formset.forms), request.user)
+    over = len(specimens) > services.MAX_BATCH
+    entries = [] if over else _store_entries(specimens, refusals, formset)
+    notes = [
+        note
+        for note in (
+            source_note,
+            "Positions are proposed in the box's fill order and nothing is reserved until you "
+            "save. Each position is checked again when you save; the batch is stored whole or "
+            "not at all.",
+        )
+        if note
+    ]
+    return _page(
+        request,
+        form,
+        title=STORE_TITLE,
+        submit=STORE_SUBMIT,
+        back_url=back,
+        crumbs=[("Specimens", url("specimens:specimen-list")), (STORE_TITLE, None)],
+        blocked=blocked,
+        notes=notes,
+        template=STORE_TEMPLATE,
+        extra={
+            "formset": formset,
+            "entries": entries,
+            "proposal": proposal,
+            "selected": len(specimens),
+            "storable": len(formset.forms),
+            "max_batch": services.MAX_BATCH,
+        },
+    )
+
+
+def _save_store(request, form, formset):
+    """Resolve each row's position in the chosen box and store the batch; None on errors."""
+    data = form.cleaned_data
+    box = Box.objects.filter(pk=_uuid(data["box"])).first()
+    if box is None:
+        form.add_error("box", "Choose an existing box.")
+        return None
+    data["box_object"] = box
+    if data.get("proposed_box") and data["proposed_box"] != str(box.pk):
+        form.add_error(
+            "box",
+            "The positions were proposed for another box. Select Propose positions again for "
+            f"{box.code}, or type its positions.",
+        )
+        return None
+    labels = {position.label.upper(): position for position in Position.objects.filter(box=box)}
+    rows, rows_by_specimen = [], {}
+    for row in formset.forms:
+        values = row.cleaned_data
+        label = (values.get("position_label") or "").strip()
+        position = labels.get(label.upper())
+        if not label:
+            row.add_error(
+                "position_label",
+                "Give a position. Select Propose positions to fill the free ones in order.",
+            )
+        elif position is None:
+            row.add_error("position_label", f"{box.code} has no position {label}.")
+        rows_by_specimen[str(values["specimen"])] = row
+        rows.append(
+            services.StoreRow(
+                specimen_id=values["specimen"],
+                expected_revision=values["expected_revision"],
+                expected_occupancy_revision=values["expected_occupancy_revision"],
+                position_id=position.pk if position else None,
+            )
+        )
+    if formset.total_error_count():
+        form.add_error(None, "Nothing was stored. Give every row a position in the box.")
+        return None
+    try:
+        return services.store_specimens(
+            actor=request.user,
+            box_id=box.pk,
+            rows=rows,
+            occurred_at=data["occurred_at"],
+            reason=data["reason"],
+        )
+    except ValidationError as exc:
+        named = _apply_store_errors(form, formset, exc, rows_by_specimen)
+        if named:
+            accessions = dict(Specimen.objects.filter(pk__in=named).values_list("pk", "accession"))
+            names = ", ".join(sorted(accessions.values()))
+            form.add_error(None, f"Nothing was stored. These specimens stopped it: {names}.")
+        return None
+
+
+def _store_entries(specimens, refusals, formset):
+    """One table row per selected specimen, in selection order, with its form row if storable."""
+    rows = {}
+    for row in formset.forms:
+        value = row["specimen"].value()
+        rows[str(value)] = row
+    entries = []
+    for specimen in specimens:
+        key = str(specimen.pk)
+        entries.append(
+            {"specimen": specimen, "row": rows.pop(key, None), "refusal": refusals.get(key, "")}
+        )
+    return entries

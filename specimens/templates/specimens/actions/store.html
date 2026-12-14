@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% load specimens ui %}
+{% comment %}
+Entry grid: store several specimens without a position in one box, in the box's fill order
+(docs/ui-standards.md section 7, rules 7 and 8). Context (specimens.action_views.store): page_title,
+form (StoreForm: hidden id list, source and proposed_box; box, start, occurred_at, reason), formset
+(prefix "rows", StoreRowForm: hidden specimen and revisions, position_label), entries (one per
+selected specimen, in selection order: specimen, row (its form row, or None when it cannot be
+stored), refusal), proposal (storage.queries.FillProposal after Propose positions, or None),
+selected, storable, max_batch, notes, blocked, submit_label, back_url, crumbs.
+"Propose positions" is a submit button: the server fills the rows' positions and records nothing,
+so it works without JavaScript. A hidden copy of the save button comes first so Enter in a field
+saves.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form formset=formset formset_label="specimens" class="vr-form-wide" cancel_url=back_url submit_label=submit_label no_submit=blocked no_required_note=blocked note="One placement is recorded for each specimen, with the same time, person and reason." %}
+  {% if not blocked %}<button class="visually-hidden" type="submit" tabindex="-1" aria-hidden="true">{{ submit_label }}</button>{% endif %}
+  {% if formset.non_form_errors %}{% notice tone="danger" label="Error" blocking=True %}<ul class="mb-0 ps-3">{% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endnotice %}{% endif %}
+  {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% for note in notes %}<p class="vr-form-note">{{ note }}</p>{% endfor %}
+  {% with sections=form.grouped %}{% for legend, rows in sections %}
+  <fieldset class="vr-form-section">
+    <legend>{{ legend }}</legend>
+    {% for row in rows %}
+    {% if row|length > 1 %}
+    <div class="row g-3 mb-4">
+      {% for field in row %}<div class="{{ field.field.col|default:'col-md' }}">{% field field=field %}</div>{% endfor %}
+    </div>
+    {% else %}
+    {% field field=row.0 %}
+    {% endif %}
+    {% endfor %}
+    {% if forloop.first and not blocked %}
+    <div><button class="btn btn-outline-secondary" type="submit" name="propose" value="1" formnovalidate>{% icon name="box-arrow-in-down" %}Propose positions</button></div>
+    {% if proposal %}
+    {% if proposal.free < storable %}
+    {% notice tone="warning" label="Not enough room" blocking=True class="mt-3 mb-0" %}{{ proposal.box.code }} has {{ proposal.free }} free position{{ proposal.free|pluralize }}{% if proposal.start %} from {{ proposal.start.label }}{% endif %} for {{ storable }} specimen{{ storable|pluralize }}: {{ proposal.free }} fit. Choose another box{% if proposal.start %} or an earlier start{% endif %}, or store fewer specimens. Nothing is saved while a row has no position.{% endnotice %}
+    {% else %}
+    {% notice tone="info" label="Proposed" class="mt-3 mb-0" %}{{ storable }} position{{ storable|pluralize }} in {{ proposal.box.code }}, {% if proposal.box.container_type.fill_order == "column_major" %}down each column{% else %}across each row{% endif %}, from {% with first=proposal.positions.0 %}{{ first.label }}{% endwith %}. Blocked and occupied positions are skipped. Change any position before saving.{% endnotice %}
+    {% endif %}
+    {% endif %}
+    {% endif %}
+  </fieldset>
+  {% if forloop.first %}
+  <fieldset class="vr-form-section">
+    <legend>Specimens</legend>
+    <p class="vr-form-note">{{ storable }} of {{ selected }} selected specimen{{ selected|pluralize }} can be stored, at most {{ max_batch }} at a time. Rows that cannot be placed in storage say why and are left out.</p>
+    {{ formset.management_form }}
+    {% if entries %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" id="store-grid">
+        <thead><tr>
+          <th scope="col">#</th>
+          <th scope="col">Specimen ID</th>
+          <th scope="col">Type</th>
+          <th scope="col" class="text-end">Amount</th>
+          <th scope="col">Position in the box</th>
+        </tr></thead>
+        <tbody>
+          {% for entry in entries %}{% with row=entry.row specimen=entry.specimen %}
+          <tr{% if row.errors %} class="table-danger"{% endif %}>
+            <th scope="row" class="font-monospace">{{ forloop.counter }}</th>
+            <td class="vr-id"><a href="{% url 'specimens:specimen-detail' specimen.pk %}">{{ specimen.accession }}</a></td>
+            <td>{{ specimen.specimen_type.name }}</td>
+            <td class="text-end vr-id vr-nowrap">{{ specimen.quantity_on_hand|amount:specimen.unit }}</td>
+            <td class="vr-wrap">{% if row %}{% for field in row.hidden_fields %}{{ field }}{% endfor %}{% with field=row.position_label %}<label class="visually-hidden" for="{{ field.id_for_label }}">Position for {{ specimen.accession }}</label>{{ field }}{% if field.errors %}<ul class="vr-field-errors" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}{% endwith %}{% if entry.refusal %}<p class="vr-field-errors mb-0">{{ entry.refusal }}</p>{% endif %}{% else %}<span class="vr-muted">Not available: {{ entry.refusal }}</span>{% endif %}</td>
+          </tr>
+          {% if row.non_field_errors %}
+          <tr class="table-danger"><td colspan="5" class="vr-wrap"><ul class="vr-field-errors mb-0" id="{{ row.prefix }}-errors">{% for error in row.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></td></tr>
+          {% endif %}
+          {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </fieldset>
+  {% endif %}
+  {% endfor %}{% endwith %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endblock %}

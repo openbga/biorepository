@@ -32,6 +32,13 @@
         "For up to 200 specimens, select [[Print labels]]. For larger imports, choose a range under [[Registered specimens]].",
         "Check the preview, then select [[Download PDF]]. Return to the import to print the next range."
       ]
+    },
+    {
+      "title": "Store the new specimens in a box",
+      "steps": [
+        "Under [[Registered specimens]], select [[Store specimens in a box]]. It appears while some have no storage position.",
+        "Choose the box, propose positions and save."
+      ]
     }
   ],
   "good_to_know": [
@@ -87,6 +94,10 @@
         {
           "label": "Print labels",
           "description": "Administrators, managers and technicians can print labels from a committed import. Up to 200 specimens share one preview. For larger imports, Registered specimens has a link for each consecutive range in file order. Each link opens a separate preview and PDF."
+        },
+        {
+          "label": "Store specimens in a box",
+          "description": "Admin, manager and technician, after the import is committed and while some of its specimens are available, have no storage position and are not checked out; the panel says how many. Opens the store form with those specimens in file order (the first 200 when there are more), to store them in one box with one save. After saving you return to this import."
         }
       ]
     }
@@ -106,6 +117,7 @@
     "specimens/templates/specimens/label_preview.html",
     "specimens/tests/test_views_records.py",
     "core/timezones.py",
-    "specimens/tests/test_import_export.py"
+    "specimens/tests/test_import_export.py",
+    "specimens/action_views.py"
   ]
 }

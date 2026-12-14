@@ -125,6 +125,42 @@ def test_two_specimens_cannot_be_placed_into_the_same_free_position(people, worl
     assert fresh(two).custody.filter(kind="place").count() == 0
 
 
+def test_two_batches_claiming_the_same_position_cannot_both_succeed(people, world, monkeypatch):
+    t, m = people["technician"], people["manager"]
+    one, two, three, four = (register(t, world) for _ in range(4))
+    seen = {s.pk: (s.revision, occ_rev(s)) for s in (one, two, three, four)}
+    shared = world.position("B2")
+
+    def batch(actor, rows):
+        def call():
+            return services.store_specimens(
+                actor=actor,
+                box_id=world.box.pk,
+                rows=[
+                    services.StoreRow(specimen.pk, *seen[specimen.pk], world.position(label).pk)
+                    for specimen, label in rows
+                ],
+                occurred_at=ago(100),
+                reason="Stored after processing",
+            )
+
+        return call
+
+    first, second = race(
+        HoldFirst(monkeypatch),
+        batch(t, [(one, "B1"), (two, "B2")]),
+        batch(m, [(three, "B2"), (four, "B3")]),
+    )
+    assert [s.pk for s in first] == [one.pk, two.pk]
+    # The second batch waited for the storage lock, then found B2 taken: nothing of it is saved.
+    assert codes(second) == {"occupied"}
+    assert set(second.error_dict) == {f"{three.pk}:position"}
+    assert Occupancy.objects.get(position=shared).pk == two.occupancy_id
+    for specimen in (three, four):
+        assert fresh(specimen).occupancy.position_id is None
+        assert fresh(specimen).custody.filter(kind="place").count() == 0
+
+
 def test_two_concurrent_approvals_leave_one_decision(people, world, monkeypatch):
     t = people["technician"]
     second_approver = make_user("sp-approver-2", "technician", approver=True)
