@@ -18,6 +18,14 @@ The same list is shown in the application under What's new.
 
   > Migration `quality.0004_location_checks` adds two append-only tables, `quality_locationcheck` and `quality_locationcheckfinalization`, protected by the history triggers. Recording results and completing a check come in a later release.
 
+- **Added:** Record incoming shipments from collection sites (2026-12-13, Incoming shipments, [#141](https://github.com/openbga/biorepository/pull/141))
+
+  In Distribution → Incoming shipments, staff can record a delivery's arrival time in repository time, its counts, condition and supporting files (up to 10 MiB each and 11.5 MiB together per save by default). Staff with read access can open the receipt and its history, or filter the register and export a CSV.
+
+  Technical notes:
+
+  > Apply distribution migration 0004 to add incoming shipments, their append-only receipts and links to stored attachments. The database refuses deleting an incoming shipment and refuses changing or deleting a receipt or attachment link. The combined file limit is `MAX_REQUEST_BODY_BYTES` less 512 KiB.
+
 - **Added:** Review monthly request decision and approval-to-dispatch times (2026-12-13, Dashboard, [#139](https://github.com/openbga/biorepository/pull/139))
 
   Managers and administrators can open Repository indicators from the manager dashboard. For each of

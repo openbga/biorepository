@@ -1,0 +1,67 @@
+{
+  "id": "distribution-incoming-shipment-create",
+  "routes": ["distribution:incoming-shipment-create"],
+  "title": "New incoming shipment",
+  "purpose": "Record a delivery's arrival, counts and condition with its supporting files.",
+  "summary": "Record what arrived from a sending institution. Admins, managers and technicians can save the receipt.",
+  "tasks": [
+    {
+      "title": "Record the arrival",
+      "steps": [
+        "Choose the [[Sending institution]] and enter the [[Sender's reference]], [[Received at]] and [[Received by]].",
+        "Enter the expected and received counts and record the condition on arrival.",
+        "Select [[Record receipt]] to save and open the shipment."
+      ]
+    },
+    {
+      "title": "Include the sender's manifest and photographs",
+      "steps": [
+        "Select the files together in [[Attachments]] or drop them on that field."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "[[Received at]] starts at the current repository time; change it to the arrival. Add a UTC offset only for an hour that repeats when clocks go back.",
+    "Keep donor identifiers out of the reference, notes, filenames and uploaded documents or images.",
+    "If a save shows a field error, correct it and check that your files are still selected before submitting again."
+  ],
+  "sections": [
+    {
+      "title": "Delivery",
+      "items": [
+        {"label": "Sending institution", "description": "Required. Choose the collection site or repository from the active Institutions catalogue."},
+        {"label": "Sender's reference", "description": "Required. The sender's identifier for the delivery, up to 160 characters. Use text free of donor identifiers."},
+        {"label": "Received at", "description": "Required. The arrival date and time in the repository's time zone, filled in with the current time to the second. Seconds and up to six fractional digits are accepted. A time in the hour that repeats when clocks go back needs its UTC offset, such as 2026-11-01T01:30:00-04:00; any other time may include an offset or Z. Use a time at or before the present."},
+        {"label": "Received by", "description": "Required. Enter the name of the staff member who received the shipment, up to 160 characters. The receipt also records who saved it."},
+        {"label": "Courier and Tracking number", "description": "Enter the courier and its tracking reference if known, up to 80 characters each."}
+      ]
+    },
+    {
+      "title": "Counts and condition on arrival",
+      "items": [
+        {"label": "Packages expected and Specimens expected", "description": "Required. Enter the counts on the sender's manifest. Use whole numbers of zero or greater."},
+        {"label": "Packages received and Specimens received", "description": "Required. Enter the counts observed on arrival. Use whole numbers of zero or greater. The received counts may differ from the expected counts."},
+        {"label": "Package condition and Container condition", "description": "Required. Describe the delivery packages and the specimen containers separately. Choose As expected, With discrepancies or Damaged for each."},
+        {"label": "Refrigerant on arrival", "description": "Required. Choose Refrigerant remaining, Refrigerant depleted, Not applicable or Not reported."},
+        {"label": "Temperature or logger note", "description": "Optional. Record a reading with its unit or describe what the logger showed, in up to 160 characters."}
+      ]
+    },
+    {
+      "title": "Files and actions",
+      "items": [
+        {"label": "Attachments", "description": "Optional. Add one or more PDF, PNG, JPEG, TXT or CSV files, up to 10 MiB each. The files in one save must also stay under the combined limit shown under the field (11.5 MiB with the default request size); add more files in a later save. If the selection is over that limit, the field says so and the form is not sent. Keep donor identifiers out of the files and filenames. The application checks the type and size of each file. Check the contents yourself before saving."},
+        {"label": "Record receipt", "description": "Save the shipment as Open and record who saved it in History. A validation or file storage error leaves the receipt unsaved."},
+        {"label": "Cancel", "description": "Leave the form without recording the delivery."}
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_models.py",
+    "distribution/incoming_forms.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/tests/test_incoming_shipments.py",
+    "core/attachments.py"
+  ]
+}
