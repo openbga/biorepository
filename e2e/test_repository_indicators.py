@@ -30,12 +30,17 @@ SPARE = """() => [...document.querySelectorAll('.vr-indicator-table')].map(table
 })"""
 
 
-def assert_tables_fit_a_phone(page: Page, tables: int):
+def assert_tables_fit_a_phone(page: Page, tables: int, percentiles: int):
     """On a phone each table fits its width: month, counts and times without sideways scrolling.
     Measured with the bundled fonts loaded: the fallback fonts are narrower and hide overflow.
     And with a wide margin, because platforms set the same fonts differently: Linux Chromium
-    needs several pixels more than macOS."""
+    needs several pixels more than macOS. The short "90th pct." heading that makes room is still
+    named "90th percentile" for a screen reader."""
     page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.get_by_text("90th pct.", exact=True)).to_have_count(percentiles)
+    expect(page.get_by_role("columnheader", name="90th percentile", exact=True)).to_have_count(
+        percentiles
+    )
     loaded = page.evaluate(FONTS_LOADED)
     for family in ("Geologica", "Martian Mono"):
         assert any(family in name for name in loaded), (family, loaded)
@@ -68,7 +73,7 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
 
     # The minimal demonstration has decisions, dispatches and excursions; deviations and
     # inventory accuracy say they have no records.
-    assert_tables_fit_a_phone(page, tables=3)
+    assert_tables_fit_a_phone(page, tables=3, percentiles=3)
     expect(page.get_by_text("No deviations were created, closed or open")).to_be_visible()
 
     count.focus()
@@ -91,7 +96,8 @@ def test_manager_follows_quality_counts_to_their_registers(page: Page, sign_in_a
     sign_in_as("manager")
     page.goto("/dashboards/indicators/")
     expect(page.get_by_role("navigation", name="On this page").get_by_role("link")).to_have_count(5)
-    assert_tables_fit_a_phone(page, tables=5)
+    # Inventory accuracy has no times, so no percentile.
+    assert_tables_fit_a_phone(page, tables=5, percentiles=4)
 
     journeys = (
         # The table, the register its first count opens, the filter's name and its cutoff chip.
@@ -116,6 +122,13 @@ def test_manager_follows_quality_counts_to_their_registers(page: Page, sign_in_a
         expect(page.get_by_role("list", name="Active filters")).to_contain_text(chip)
         rows = page.get_by_role("table", name=register).locator("tbody tr")
         expect(rows).to_have_count(shown)
+        if parameter == "opened":
+            # The register shows the time each record was opened, in the month counted.
+            month = re.search(r"opened_from=(\d{4}-\d{2})-01", page.url)[1]
+            grid = page.get_by_role("table", name=register)
+            column = grid.get_by_role("columnheader").all_inner_texts().index("Opened")
+            for opened in rows.locator(f"> :nth-child({column + 1})").all_inner_texts():
+                assert opened.startswith(month), (month, opened)
         # Apply keeps the cutoff, so the register still lists the records counted.
         page.get_by_role("button", name="Apply").click()
         assert f"{parameter}_until=" in page.url
