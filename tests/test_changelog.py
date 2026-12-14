@@ -360,15 +360,30 @@ def test_every_go_to_link_opens_for_the_account_it_is_shown_to(client, staff, ro
     be stricter than the menu item it marks, as Repository indicators is under Dashboard)."""
     client.force_login(staff(f"wn-opens-{role}", role))
     html = client.get(reverse("whats-new")).content.decode()
-    links = set(re.findall(r'<a class="vr-change-link" href="([^"]+)"', html))
-    assert links
-    for url in sorted(links):
-        assert client.get(url).status_code == 200, (role, url)
-    # And the other way round: every linked page the account can open is offered, except What's
-    # new itself (no menu item, so no link to the page being read).
-    expected = {
-        url
-        for url in {reverse(e.link) for e in changelog.entries() if e.link} - {reverse("whats-new")}
-        if client.get(url).status_code == 200
+    offered = {
+        entry_id: re.findall(r'<a class="vr-change-link" href="([^"]+)"', body)
+        for entry_id, body in re.findall(
+            r'<li class="vr-change" data-vr-entry="([^"]+)">(.*?)</li>', html, re.S
+        )
     }
-    assert expected - links == set(), role
+    opens = {}  # each destination is requested once per role
+
+    def admitted(url):
+        if url not in opens:
+            opens[url] = client.get(url).status_code == 200
+        return opens[url]
+
+    real = changelog.entries()
+    assert set(offered) == {e.id for e in real}
+    assert any(offered.values())
+    for item in real:
+        destination = reverse(item.link) if item.link else None
+        expected = (
+            [destination]
+            if destination and destination != reverse("whats-new") and admitted(destination)
+            else []
+        )
+        # By entry: a link opens for the account and goes to the entry's own page, and every
+        # entry whose page the account can open offers it, except What's new itself (no menu
+        # item, so no link to the page being read).
+        assert offered[item.id] == expected, (role, item.id, offered[item.id], expected)

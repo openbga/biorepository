@@ -194,6 +194,7 @@
   --vr-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; /* code only */
   --vr-data-stretch: 80%;
   --vr-font-size-1: 0.8571rem; /* 12px at the 14px desktop root */
+  --vr-font-size-1-phone: 0.75rem; /* 12px at the 16px phone root: size 1 kept on a phone */
   --vr-font-size-2: 0.9286rem; /* 13px: tables, help, nav */
   --vr-font-size-3: 1.0714rem; /* 15px: body */
   --vr-font-size-5: 1.2143rem; /* 17px: panel titles */
@@ -2434,18 +2435,33 @@ a.vr-path-seg:hover {
 }
 
 /* Repository indicators: on a phone headings and figures wrap, cells tighten and the table
-   drops the wrapper's inset (its first and last cells keep theirs), so a month's count, median
-   and 90th percentile stay in view without scrolling the table at 390 px, with room to spare
-   for font metrics that differ between platforms. A cell keeps the wider gap on its right: the
-   figures are right-aligned, so that gap separates one column's figures from the next. */
+   drops the wrapper's inset, so a month's count, median and 90th percentile stay in view without
+   scrolling the table at 390 px, with a wide margin for font metrics that differ between
+   platforms (Linux Chromium sets the bundled fonts wider than macOS). The column headings and
+   the totals' labels, which set the narrowest width, keep their desktop size instead of growing
+   with the phone root. The figures are right-aligned, so each cell's gap is on its right, where
+   it separates its figures from the next column's; the first and last cells keep a narrow outer
+   inset, in every row so the months and the totals align. */
 @media (max-width: 575.98px) {
   .vr-table-card.vr-indicator .vr-table-wrap {
     padding-inline: 0;
   }
 
-  .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > * {
-    padding-inline: var(--vr-space-0-5) var(--vr-space-1);
+  .vr-table-card .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > * {
+    padding-inline: 0 var(--vr-space-2);
     white-space: normal;
+  }
+
+  .vr-table-card .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > :first-child {
+    padding-inline-start: var(--vr-space-1-5);
+  }
+
+  .vr-table-card .vr-table.vr-indicator-table > :is(thead, tbody, tfoot) > tr > :last-child {
+    padding-inline-end: var(--vr-space-1-5);
+  }
+
+  .vr-table.vr-indicator-table > :is(thead, tfoot) > tr > th {
+    font-size: var(--vr-font-size-1-phone);
   }
 }
 

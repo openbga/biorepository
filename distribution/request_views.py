@@ -240,13 +240,32 @@ def chips(request, form):
             display = dict((str(k), v) for k, v in field.choices).get(str(value), value)
         else:
             display = value
-        params = request.GET.copy()
-        params.pop(name, None)
-        params.pop("page", None)
         result.append(
-            {"label": field.label, "value": str(display), "remove_url": "?" + params.urlencode()}
+            {"label": field.label, "value": str(display), "remove_url": _without(request, name)}
         )
     return result
+
+
+def _without(request, name):
+    """This list's URL without one filter (and the page number)."""
+    params = request.GET.copy()
+    params.pop(name, None)
+    params.pop("page", None)
+    return "?" + params.urlencode()
+
+
+def invalid_carried(request, form, spec):
+    """The carried filters (no control, so no field to highlight) whose value is invalid, each
+    with its errors and a link that drops only it."""
+    return [
+        {
+            "label": form.fields[name].label,
+            "errors": form.errors[name],
+            "remove_url": _without(request, name),
+        }
+        for name in spec.carried
+        if name in form.errors
+    ]
 
 
 def grid_response(request, key, template, *, export_kind, extra=None):
@@ -264,6 +283,7 @@ def grid_response(request, key, template, *, export_kind, extra=None):
     active = chips(request, form) if form.is_valid() else []
     cleaned = getattr(form, "cleaned_data", {})
     carried = [name for name in spec.carried if form.data.get(name)]
+    broken = invalid_carried(request, form, spec)
     return render(
         request,
         template,
@@ -279,6 +299,13 @@ def grid_response(request, key, template, *, export_kind, extra=None):
             "more": [form[name] for name in spec.more if name in form.fields],
             "more_open": any(cleaned.get(name) for name in spec.more),
             "noun": spec.noun,
+            "invalid_carried": broken,
+            # With only a carried filter invalid there is nothing highlighted to correct.
+            "error_body": (
+                "Remove the invalid limit above, or clear the filters."
+                if broken and set(form.errors) <= set(spec.carried)
+                else None
+            ),
             # The toolbar carries sort and rows per page by default; with a carried filter
             # (request_lists.ListSpec.carried) it is given all three.
             "carried": [

@@ -28,8 +28,17 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
     expect(current.get_by_role("link")).to_have_count(1)
 
     # On a phone each table fits its width: month, counts and times without sideways scrolling.
-    # The scrolling wrapper's own widths, so its padding and the table's edge both count.
+    # Measured with the bundled fonts loaded: the fallback fonts are narrower and hide overflow.
     page.set_viewport_size({"width": 390, "height": 844})
+    loaded = page.evaluate(
+        """async () => {
+          await document.fonts.ready;
+          return [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family);
+        }"""
+    )
+    for family in ("Geologica", "Martian Mono"):
+        assert any(family in name for name in loaded), (family, loaded)
+    # The scrolling wrapper's own widths, so its padding and the table's edge both count.
     overflow = page.evaluate(
         """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
           const wrap = table.closest('.vr-table-wrap');
@@ -38,8 +47,8 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
         })"""
     )
     assert len(overflow) == 2 and max(overflow) <= 0, overflow
-    # And with room to spare (the narrowest each table can be), so a platform whose fonts run
-    # a few pixels wider still fits.
+    # And with a wide margin (the narrowest each table can be), because platforms set the same
+    # fonts differently: Linux Chromium needs several pixels more than macOS.
     spare = page.evaluate(
         """() => [...document.querySelectorAll('.vr-indicator-table')].map(table => {
           const wrap = table.closest('.vr-table-wrap');
@@ -49,7 +58,7 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
           return Math.floor(wrap.clientWidth - narrowest);
         })"""
     )
-    assert min(spare) >= 8, spare
+    assert min(spare) >= 24, spare
     page.set_viewport_size({"width": 1366, "height": 900})
 
     count.focus()
