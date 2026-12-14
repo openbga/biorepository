@@ -339,7 +339,7 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators in progress. |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Next, after 6.4 |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next, after milestone 8 |
-| 10. Retention, use after shipment and emergencies | Retention reviews of collections and disposal of several specimens with a request, a decision and a recorded disposal for each; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -347,8 +347,8 @@ Technicians, managers and viewers each have a dashboard. Monthly indicators for 
 next, followed by milestone 8 for work at intake and the bench. Milestone 9 then lets staff find
 a specimen by an identifier it already carries and record how it was collected and processed,
 and milestone 10 covers retention reviews, what recipients report back and emptying a storage
-unit in an emergency. Other later items and the
-exploring items need a demonstrated repository need or the dependencies described below.
+unit in an emergency. Other later items and the exploring items need a demonstrated repository
+need or the dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -796,8 +796,9 @@ Rules for every item in this milestone:
 - **Basis.** ISBER Best Practices, 5th ed., J3.1.1, p. 147 (identifiers integrated in the
   container, such as 2D codes imprinted on it), J3.1.2.1, p. 148 (pre-coded containers favoured
   over adhesive labels at ultra-low temperatures) and J3.1.3.1, p. 149 (loaned, legacy and
-  external specimens keep clear traceability to their historic references, and a repository's
-  systems should take in identifiers that come from other organizations); NCI Best Practices,
+  external specimens keep clear traceability to their historic references, and repositories
+  should consider whether their systems can take in identifiers that come from other
+  organizations); NCI Best Practices,
   4th ed., C.6.2.3, p. 66 (tracking includes cross-referencing multiple, pre-existing or external
   physical identifiers, such as barcodes with non-identifying information).
 - **Done means.** The demonstration seeds two kinds, a container barcode on its DNA extracts and
@@ -816,19 +817,27 @@ Rules for every item in this milestone:
 - **Who and why.** Staff registering specimens, and the people who later choose specimens for a
   request, need to know how a specimen was obtained and handled: whether plasma came from an EDTA
   or a citrate tube, which procedure it was processed under, which study visit it belongs to.
-  Today the record keeps the collection and processing times and nothing else about them, and a
-  collection is a grouping, not a visit.
+  Today the record keeps the collection and processing times, and a split keeps an optional
+  Procedure text (up to 160 characters) on the derivation, shown in the parent's history.
+  Nothing records the collection method, the additive or the processing method, the procedure
+  of a specimen that was not split from another, or the visit, and a collection is a grouping,
+  not a visit.
 - **Catalogues.** Administrators and managers define collection methods (for example
   venipuncture or mid-stream urine), additives and preservatives (EDTA, sodium citrate, none) and
   processing methods (double centrifugation, column extraction).
 - **On the specimen.** Five optional details: collection method, additive or preservative,
   processing method, a procedure reference (the repository's own procedure number and version as
-  text, up to 80 characters; the document stays wherever the repository controls its documents)
-  and a visit label (up to 40 characters, such as "Baseline" or "Month 6"). They are entered at
-  registration and through new optional import columns, which take catalogue codes. A manager
-  corrects them through Correct specimen with a reason. Aliquots take all five from their parent.
-  For derivatives the split form asks for the processing method and procedure of the derivation,
-  and the children take the other three from the parent.
+  text, up to 160 characters like the split's Procedure; the document stays wherever the
+  repository controls its documents) and a visit label (up to 40 characters, such as "Baseline"
+  or "Month 6"). They are entered at registration and through new optional import columns,
+  which take catalogue codes. A manager corrects them through Correct specimen with a reason.
+- **Splits.** The split form keeps its existing Procedure field, which stays the derivation's
+  procedure; no second procedure field is added. Each child gets one procedure reference,
+  stored when the split is saved: the split's Procedure when one was entered, otherwise the
+  parent's procedure reference. The specimen record shows that value for an aliquot or
+  derivative, and a correction changes only that child. Aliquots take the other four details
+  from their parent. For derivatives the split form also asks for the processing method, and
+  the children take the collection method, additive and visit from the parent.
 - **Where it shows.** The specimen record, with the time from collection to the start of
   processing computed from the recorded times and no limit applied. The Specimens register
   filters by collection method, additive, processing method and visit, shows them as optional
@@ -841,13 +850,17 @@ Rules for every item in this milestone:
   elsewhere) and J5, p. 161 (a delay before centrifugation as a non-conformity worth recording);
   NCI Best Practices, 4th ed., C.2.4.1.2, pp. 47–49 (the method of collection, the collection
   container and its additives, and processing steps affect what can be measured and warrant
-  documentation) and C.6.2.1, p. 65 (key steps and parameters that should be recorded).
+  documentation) and C.6.2.1, p. 65 (it refers to SPREC for the key steps and parameters that
+  should be recorded and recommends standard terminology; 9.2 records a subset as catalogue
+  entries that a repository can align with a standard).
 - **Done means.** The demonstration defines a few entries in each catalogue and its plasma and
   serum carry them. There a technician registers plasma collected in an EDTA tube at a named
   visit and imports a file with the new columns; a manager corrects an additive with a reason;
   the register is filtered by additive and exported; an allocation shows the details on its
   candidates. Tests cover an unknown code named by row and column, what aliquots and derivatives
-  take from the parent, a correction keeping the earlier value, and the CSV columns.
+  take from the parent, a child's procedure reference coming from the split's Procedure when one
+  was entered and from the parent's otherwise, a correction keeping the earlier value, and the
+  CSV columns.
 - **Leaves out** SPREC and other coded standards (see Exploring), centrifugation speed,
   temperature and duration as fields of their own, tissue-specific details such as ischemia times
   and fixation, limits or flags on any interval, details a repository defines for itself (custom
@@ -861,8 +874,13 @@ Rules for every item in this milestone:
 - **Print.** From a box, rack, shelf or storage unit record, and for up to 200 selected rows of
   the Boxes and the Racks and shelves registers, any role prints a PDF with one label per page:
   the location's code as text and as a Code 128 barcode, nothing else, on the stock the specimen
-  labels use. Each print is audited with the codes, count, stock and template version, and makes
-  no claim that a label was affixed.
+  labels use. The specimen labels' checks apply unchanged: a code of 1 to 32 printable
+  characters whose barcode, at the same bar width, and text fit the stock. A location code may
+  be up to 40 characters, so a code longer than 32 cannot be labelled, and the default 50.8 mm
+  stock fits a barcode of about 12 mixed letters and digits. A code that does not fit is refused
+  and named with the width it needs, and nothing prints; the deployment configures wider stock
+  or the repository shortens the code. Each print is audited with the codes, count, stock and
+  template version, and makes no claim that a label was affixed.
 - **Find.** After the specimen ID, the top bar matches a typed or scanned text against box, rack
   and shelf, and storage unit codes and opens the record; a box opens on its grid. If the same
   code belongs to more than one kind of location, the matches are listed.
@@ -872,8 +890,9 @@ Rules for every item in this milestone:
   several specimens).
 - **Done means.** On the demonstration, a technician prints labels for the boxes of one rack and
   types a box code in the top bar to open its grid. Tests cover the label's content, the limit of
-  200, the audit entry, the specimen ID taking precedence in the lookup and a code shared by two
-  kinds of location.
+  200, the audit entry, a code that does not fit the stock or is longer than 32 characters
+  refused and named with nothing printed, the specimen ID taking precedence in the lookup and a
+  code shared by two kinds of location.
 - **Leaves out** 2D codes, labels for single positions, a label stock per kind of location,
   scanning inside the forms whose location pickers already search by code, and reading the
   barcodes with a physical scanner, which the project has not done for specimen labels either.
@@ -923,22 +942,23 @@ Rules for every item in this milestone:
 
 ### Milestone 10: retention, use after shipment and emergencies
 
-Three kinds of work are recorded one piece at a time or not at all. A collection that has reached
-the end of its retention period is disposed of with one request, one approval and one recorded
-disposal per specimen, and nothing shows that a review is due. An agreement holds one reporting
-date and a term for what the recipient does with surplus material, but nothing records that a
-report arrived or what became of the specimens sent. When a freezer fails, every rack is a move
-form of its own, and so is its way back. The items do not depend on each other or on milestones
-8 and 9, so they can be built in parallel.
+Three kinds of work are recorded one piece at a time or not at all. Nothing records that a
+collection was reviewed for continued retention or shows that a review is due, and a disposal
+request's reason is free text that cannot be counted. An agreement holds one reporting date and
+a term for what the recipient does with surplus material, but nothing records that a report
+arrived or what became of the specimens sent. When a freezer fails, every rack is a move form of
+its own, and so is its way back. The items do not depend on each other or on milestones 8 and 9,
+so they can be built in parallel.
 
 Rules for every item in this milestone:
 
-- **Roles and second persons.** The existing roles and permissions, unchanged. Disposal approval
-  stays the per-person permission and nobody approves their own request. In a batch, every
-  specimen keeps its own request, its own decision and its own recorded disposal.
-- **The single action's rules apply to each record.** As in milestone 8: each specimen or
-  container passes the checks its single action applies, rechecked under the lock; the batch
-  commits whole or not at all and the form names what stopped it. At most 200 per batch.
+- **Roles and second persons.** The existing roles and permissions, unchanged. Disposal is still
+  requested, approved and recorded one specimen at a time, approval stays the per-person
+  permission and nobody approves their own request.
+- **The single action's rules apply to each record.** As in milestone 8: where 10.2 or 10.3 acts
+  on several items or containers, each passes the checks its single action applies, rechecked
+  under the lock; the step commits whole or not at all and the form names what stopped it. At
+  most 200 per step.
 - **Dates and criteria belong to the repository.** No retention period, review interval or
   reporting interval is built in. The product shows the dates the repository entered, with the
   dashboards' existing 60-day display horizon, and labels nothing late against a rule of its own.
@@ -952,55 +972,48 @@ Rules for every item in this milestone:
 - **Leaves out** for the whole milestone: email and other notifications, accounts for recipients,
   and alarms from storage monitors (later items).
 
-#### 10.1 Retention reviews and disposal of several specimens
+#### 10.1 Retention reviews and disposal reasons
 
 - **Who and why.** Managers reviewing whether a collection still meets the repository's criteria
-  for keeping it, and the staff who then dispose of what was selected. Today Record retention is
-  a statement about electronic records, not specimens. Disposal is requested, approved and
-  recorded on one specimen at a time: a withdrawal with a destruction instruction can file the
-  requests for a participant's held specimens together, and another person then approves each on
-  its own form.
+  for keeping it, and anyone who later needs to know why specimens were disposed of. Today
+  Record retention is a statement about electronic records, not specimens; nothing records a
+  review of a collection or when the next one is due. A disposal request keeps its reason as free
+  text, so disposals cannot be counted by reason.
 - **Retention review.** On a collection, a manager records a review: its date, the outcome as
   the repository decided it (retain; dispose of some or all; transfer some or all), a note and an
   optional date for the next review. Reviews are appended, and the collection shows the latest
   one and the next date. The Collections register filters by a review due, and the manager
   dashboard lists collections whose next review falls within 60 days or has passed. A review
-  changes no specimen.
-- **Reason categories.** Administrators and managers define disposal reason categories (for
-  example retention period ended, quality compromised, consent withdrawn, container empty or
-  damaged). A disposal request names one beside its reason; earlier requests show none. The
-  Disposal requests register filters by category and exports it.
-- **Request.** From the Specimens register, an operating role selects up to 200 specimens and
-  enters the method, destination, category and reason once. Each specimen gets its own request
-  with its own snapshot. Rows that cannot be requested are disabled with the reason, such as a
-  disposal hold or an open request.
-- **Decide.** A person with the disposal approval permission selects up to 200 requests awaiting
-  approval that other people made, and approves or rejects them with one reason. Each request
-  gets its own decision. If one is out of date, on hold or the person's own, nothing is saved
-  and the form names it.
-- **Record.** For approved requests, an operating role prints a disposal list (PDF, sorted by
-  location; audited, not a record), confirms each specimen actually removed, and records the
-  disposal of the confirmed ones with one time. Each specimen gets its own disposal event and
-  its position is freed.
+  changes no specimen and files no request; staff dispose of selected specimens through the
+  existing disposal workflow, one specimen at a time.
+- **Reason categories.** Administrators and managers define disposal reason categories as
+  catalogue entries with a code and a name, change history and CSV export (for example retention
+  period ended, quality compromised, consent withdrawn, container empty or damaged). The product
+  ships none; the demonstration seeds a few. The Request disposal form offers an optional
+  category beside the reason, and the request keeps the category as it was chosen. Earlier
+  requests, and those a withdrawal with a destruction instruction files, show none. The Disposal
+  requests register filters by category, shows it as a column and exports it.
 - **Basis.** ISBER Best Practices, 5th ed., K4.1, p. 171 (selective or wholesale disposal when
-  specimens have fulfilled their purpose or retention time), K4.3, pp. 172–173 (document each
-  disposal and its reason; best practices: regularly scheduled reviews of the inventory against
-  the criteria for continued retention, policies that state the approvals needed, and monitoring
-  disposal due to compromised quality) and J8, p. 164 (selective disposal where space is
-  limited); NCI Best Practices, 4th ed., B.8.1.4, p. 24 (planned depletion is documented and
-  follows policy, including when specimens have fulfilled their purpose) and B.12.1.4, p. 33
-  (culling specimens of unknown provenance or poor quality).
+  specimens have fulfilled their purpose or retention time) and K4.3, pp. 172–173 (document each
+  disposal and its reason, which can indicate areas needing improvement; best practices:
+  regularly scheduled reviews of the inventory against the criteria for continued retention, and
+  monitoring disposal due to compromised quality); NCI Best Practices, 4th ed., B.8.1.4, p. 24
+  (planned depletion is documented and follows policy, including when specimens have fulfilled
+  their purpose) and B.12.1.4, p. 33 (culling specimens of unknown provenance or poor quality).
 - **Done means.** The demonstration seeds the categories and a collection with a review due.
-  There a manager records a review with the outcome to dispose of some specimens, a technician
-  requests disposal of five in one step, a second person approves the five together, and the
-  technician prints the list, confirms and records the disposal. Tests show that every specimen
-  has its own request, decision and event; that a batch decision containing the person's own
-  request, a held specimen or an out-of-date request saves nothing and names it; that two people
-  deciding the same requests cannot both succeed; and that the category reaches the CSV.
-- **Leaves out** retention periods and rules that calculate a date, choosing specimens
+  There a manager records a review with the outcome to dispose of some specimens and a next
+  date, so the dashboard queue no longer lists the collection; a technician requests disposal of
+  one of its specimens with a category, and a second person approves it as today; the Disposal
+  requests register is filtered by that category and exported. Tests cover reviews appended with
+  the earlier ones kept, a review changing no specimen, the queue's count matching the register
+  it opens, a category kept on the request after a catalogue correction, requests without a
+  category, and the category in the CSV.
+- **Leaves out** disposal requests and decisions for several specimens in one step, which 8.1
+  also leaves out (an open question for the project owner, not planned work), holds for several
+  specimens, retention periods and rules that calculate a date, choosing specimens
   automatically, deleting any record, the transfer of a whole collection to a new custodian as a
-  workflow of its own (shipments under an agreement carry up to 200 specimens today), disposal
-  figures by category on Repository indicators, and holds for several specimens.
+  workflow of its own (shipments under an agreement carry up to 200 specimens today), and
+  disposal figures by category on Repository indicators.
 
 #### 10.2 Recipient reports and end of use
 
@@ -1008,7 +1021,10 @@ Rules for every item in this milestone:
   use, publications that acknowledge the repository, and the return or destruction of surplus
   material. Today an agreement has one reporting date and an end-of-use term. The dashboards list
   the date when it is near or past, and the only way to clear it is to edit the date. Nothing
-  records what was received or what became of the specimens sent.
+  records a report received. What became of the specimens sent is recorded only after a consent
+  withdrawal: a manager records follow-ups per shipment for the withdrawn participant's material,
+  such as "Destruction confirmed by recipient" or "Material returned", and a return is recorded
+  when the material arrives. Other shipped specimens have no record of their end of use.
 - **Reports received.** On an executed agreement, a manager records a report: the date received,
   its kind (use report, publication, data returned, other), the period it covers, a reference (a
   citation, a DOI or where it is filed), a note and attachments. In the same step the manager
@@ -1017,9 +1033,15 @@ Rules for every item in this milestone:
 - **End of use.** For a dispatched shipment, an operating role records what the recipient
   reported for each item: used up, destroyed by the recipient, or retained under the agreement,
   with the date reported, who reported it, a reference and an attachment such as a destruction
-  attestation. Up to 200 items of a shipment take the same answer in one step. A recorded return
-  counts as the end of use for that item and is not entered twice. The specimen stays
+  attestation. Up to 200 items of a shipment take the same answer in one step. The specimen stays
   distributed; its record shows the end of use.
+- **What already counts.** Nothing is entered twice. A recorded return counts as the end of use
+  for that item. A withdrawal follow-up "Destruction confirmed by recipient" counts as destroyed
+  by the recipient for the withdrawn participant's items in that shipment: those items show the
+  follow-up as their end of use, with a link to it, and the End of use form lists them as
+  already recorded rather than offering them. A follow-up "Material returned" ends use only once
+  the return itself is recorded, and the other follow-up actions end nothing. Follow-ups stay
+  where they are recorded today and are not copied.
 - **Follow-up.** The manager dashboard lists agreements that have expired or been terminated
   with shipped specimens that have no end of use recorded, and links to those shipments. A
   register of reports filters by kind, agreement and date received and exports its columns, so
@@ -1037,9 +1059,11 @@ Rules for every item in this milestone:
   publication; and records the end of use for the items of the received shipment, one of them
   destroyed with an attestation attached. The seed includes an ended agreement whose shipped
   specimens appear in the follow-up queue until their end of use is recorded. Tests cover the
-  reporting date's history, corrections by version, a returned item needing no second entry, the
-  queue's count matching the register it opens, and that an end of use changes no specimen
-  status.
+  reporting date's history, corrections by version, a returned item and an item covered by a
+  "Destruction confirmed by recipient" follow-up each needing no second entry and absent from the
+  follow-up queue, a "Material returned" follow-up without a recorded return leaving the item in
+  the queue, the queue's count matching the register it opens, and that an end of use changes no
+  specimen status.
 - **Leaves out** reminders by email and recipient accounts (later items), interpreting an
   agreement or judging whether a report satisfies it, recalling material, storing returned data
   as data (a reference and an attachment only), citation look-ups, and publication figures on
@@ -1143,10 +1167,11 @@ for its intended use.
 ## Evidence and limits
 
 - Read directly on 2026-12-14 for milestones 9 and 10, in the same two documents: ISBER Best
-  Practices, 5th ed., H9, I3 introduction, I3.1–I3.3, I3.6, I3.7, I3.10, I3.12, I3.15, J3.1, J5,
-  J8, K2.3, K3.1, K4 and L4.2–L4.3; NCI Best Practices for Biospecimen Resources, 4th ed.,
-  B.8.1.3–B.8.1.5, B.9.1, B.12.1.3–B.12.2, C.1.5.4–C.1.6.3, C.2.4.1.2, C.2.8.3–C.2.9 and
-  C.6.1–C.6.2. Both are voluntary guidance. Identifier kinds and their uniqueness, the five
+  Practices, 5th ed., H9, I3 introduction, I3.1, I3.2, I3.3 (to I3.3.1), I3.6, I3.7, I3.10,
+  I3.12, I3.15, J3.1, J5, J8, K2.3, K3.1, K4 and L4.2–L4.3; NCI Best Practices for Biospecimen
+  Resources, 4th ed., B.8.1.3–B.8.1.5, B.9.1, B.12.1.3, B.12.1.4, B.12.2 (first page),
+  C.1.5.4–C.1.6.3, C.2.4.1.2 (introduction and C.2.4.1.2.2), C.2.8.3–C.2.9 and C.6.1–C.6.2.
+  Both are voluntary guidance. Identifier kinds and their uniqueness, the five
   collection and processing details, the label for a location, the columns of the participant
   and consent files, review outcomes and disposal reason categories, the kinds of recipient
   report and end of use, and the transfer of a unit's racks are product choices consistent with
