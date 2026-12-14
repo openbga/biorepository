@@ -1,0 +1,6 @@
+{% comment %}
+A column heading of an indicator table. With `short`, a phone shows that instead of `label`: a
+heading's longest word sets its column's narrowest width, and the tables must fit a phone
+(e2e/test_repository_indicators.py). Context: label, short (optional).
+{% endcomment %}
+<th scope="col" class="text-end">{% if short %}<span class="d-none d-sm-inline">{{ label }}</span><span class="d-sm-none">{{ short }}</span>{% else %}{{ label }}{% endif %}</th>

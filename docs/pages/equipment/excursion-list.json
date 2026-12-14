@@ -20,10 +20,10 @@
       ]
     },
     {
-      "title": "Find excursions closed in a period",
+      "title": "Find excursions opened or closed in a period",
       "steps": [
         "Open [[More filters]].",
-        "Set [[Closed from]] or [[Closed to]], then select [[Apply]]."
+        "Set [[Opened from]] and [[Opened to]], or [[Closed from]] and [[Closed to]], then select [[Apply]]."
       ]
     },
     {
@@ -80,8 +80,16 @@
           "description": "Under More filters. Excursions that started on or after the first date and on or before the second."
         },
         {
+          "label": "Opened from, Opened to",
+          "description": "Under More filters. Matches the day the excursion record was opened in the register, shown as Opened on the excursion's page. This can be later than Started, the time the temperature left its limits. Reopening an excursion does not change the day it was opened."
+        },
+        {
           "label": "Closed from, Closed to",
           "description": "Under More filters. Matches the latest close of a currently closed excursion. Open excursions and those awaiting review have no current close date. After an excursion is reopened and closed again, only the new close date counts."
+        },
+        {
+          "label": "Opened up to, Closed up to",
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Opened up to includes excursions opened at or before that moment (shown with its time zone), and Closed up to those whose latest close is at or before it, so the list holds the excursions the figure counted and not those opened or closed later. Remove the chip to include later ones; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a link that drops only this limit and keeps the other filters."
         }
       ]
     },
@@ -137,6 +145,10 @@
         {
           "label": "No temperature excursions recorded",
           "description": "None has been recorded. Technicians and above see a New excursion button."
+        },
+        {
+          "label": "These filters cannot be applied",
+          "description": "A filter value is not valid; correct it. No rows are shown until every filter is valid. When only an Opened up to or Closed up to limit is invalid, remove it with the link above the list, or clear the filters."
         }
       ]
     }
@@ -152,6 +164,9 @@
     "equipment/templates/equipment/_list_actions.html",
     "equipment/services.py",
     "core/register_dates.py",
-    "tests/test_quality_register_date_filters.py"
+    "templates/core/_invalid_cutoffs.html",
+    "equipment/indicators.py",
+    "tests/test_quality_register_date_filters.py",
+    "tests/test_quality_indicators.py"
   ]
 }

@@ -14,16 +14,18 @@ review; and a second request awaiting a decision. Recognised by study DEMO-STUDY
 `seed_full_distribution` (for `seed_demo --full`, after the full specimens story) adds STUDY-A
 governing COH-A under consent records (one participant withdrawn with holds, one refused),
 STUDY-B governing COH-B under a study-level determination, PILOT left ungoverned, a second
-institution with an agreement expiring within 60 days and a shipment packed awaiting dispatch.
+institution with an agreement expiring within 60 days and a shipment packed awaiting dispatch
+(one more tube of its request was marked not found at its location during picking).
 One current consent expires in 30 days and another approved request awaits its first allocation.
 For Repository indicators it adds request decisions spread over the last six months (approvals,
 rejections and returns for changes, each request ending rejected or closed) and a STUDY-B request
 approved days before its shipment is dispatched. Those earlier steps run through the services
-under `recorded_at`, so their history reads as if recorded on those days, and so do the records
-they refer to (the second institution, its investigator, STUDY-B and the agreement), recorded
-before their first use (PARTIES_DAYS, AGREEMENT_DAYS). The demo accounts and the shared
-catalogue entries (specimen types, scope categories) are recorded FOUNDED_DAYS back when first
-created (seed_foundation, seed_demo), before all of it; existing records keep their history.
+under `recorded_at` (core.demo_clock), so their history reads as if recorded on those days, and
+so do the records they refer to (the second institution, its investigator, STUDY-B and the
+agreement), recorded before their first use (PARTIES_DAYS, AGREEMENT_DAYS). The demo accounts
+and the shared catalogue entries (specimen types, scope categories) are recorded FOUNDED_DAYS
+back when first created (seed_foundation, seed_demo), before all of it; existing records keep
+their history.
 The backdated requests are created before the present-day ones, so numbers follow time.
 Recognised by study STUDY-A.
 
@@ -31,15 +33,15 @@ Nothing here is a real agreement, consent or person. Accessions are whatever the
 produced; nothing assumes a number.
 """
 
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from datetime import timedelta
-from unittest import mock
 
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
 
+from core.demo_clock import FOUNDED_DAYS, recorded_at
 from specimens import services as specimen_services
 from specimens.models import Collection, Participant, Specimen, SpecimenType
 from storage.models import Occupancy
@@ -82,28 +84,8 @@ DECISION_HISTORY = (
 # executed AGREEMENT_DAYS before it (before the timed dispatch's request links it).
 PARTIES_DAYS = 180
 AGREEMENT_DAYS = 20
-# The demo accounts (seed_demo) and the shared catalogues every request refers to (specimen types
-# and consent scope categories, seed_foundation) are recorded this many days before the seed when
-# it first creates them: before PARTIES_DAYS and every backdated step.
-FOUNDED_DAYS = 200
-
-
-@contextmanager
-def recorded_at(moment):
-    """Run the services as if the clock read `moment` (and advanced from there in real time).
-
-    Demonstration seeding only. The services and the models' time defaults all read
-    `django.utils.timezone.now`, which reads the `datetime` class this replaces for the block."""
-    real = timezone.datetime
-    offset = moment - timezone.now()
-
-    class Shifted(real):
-        @classmethod
-        def now(cls, tz=None):
-            return real.now(tz) + offset
-
-    with mock.patch.object(timezone, "datetime", Shifted):
-        yield
+# The demo accounts and the shared catalogues every request refers to are recorded FOUNDED_DAYS
+# (core.demo_clock) before the seed: before PARTIES_DAYS and every backdated step.
 
 
 def seed_foundation(*, manager):
@@ -444,7 +426,9 @@ def _allocate(manager, request, count):
     return rows
 
 
-def _pick(technician, request, allocations):
+def _pick(technician, request, allocations, missing=()):
+    """Pick the allocations; those in `missing` are marked "Not found at its location"."""
+    absent = {allocation.pk for allocation in missing}
     lines = []
     for allocation in allocations:
         specimen = Specimen.objects.get(pk=allocation.specimen_id)
@@ -454,6 +438,8 @@ def _pick(technician, request, allocations):
                 allocation_id=allocation.pk,
                 expected_revision=specimen.revision,
                 expected_occupancy_revision=occupancy.revision,
+                missing=allocation.pk in absent,
+                note="Position empty at retrieval (synthetic)" if allocation.pk in absent else "",
             )
         )
     services.pick(
@@ -687,7 +673,9 @@ def seed_full_distribution(*, manager, technician, admin):
     allocations = _allocate(manager, request, 4)
     if len(allocations) >= 2:
         picked = allocations[:2]
-        _pick(technician, request, picked)
+        # The third tube was not at its position: marked not found, it stays allocated and in
+        # the inventory, for Repository indicators' picking figure and a location check.
+        _pick(technician, request, allocations[:3], missing=allocations[2:3])
         _pack(technician, manager, request, picked)
     unallocated = _request(
         technician,

@@ -73,6 +73,10 @@
         {
           "label": "Closed from, Closed to",
           "description": "Under More filters. Matches the latest close of a currently closed deviation. Open deviations and those awaiting review have no current close date. After a deviation is reopened and closed again, only the new close date counts."
+        },
+        {
+          "label": "Created up to, Closed up to",
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Created up to includes deviations created at or before that moment (shown with its time zone), and Closed up to those whose latest close is at or before it, so the list holds the deviations the figure counted and not those created or closed later. Remove the chip to include later ones; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a link that drops only this limit and keeps the other filters. Until the limit is removed the list shows These filters cannot be applied."
         }
       ]
     },
@@ -97,6 +101,9 @@
     "templates/quality/deviation_list.html",
     "templates/quality/form.html",
     "quality/deviation_lists.py",
+    "quality/indicators.py",
+    "templates/core/_invalid_cutoffs.html",
+    "tests/test_quality_indicators.py",
     "core/grids.py",
     "quality/deviation_exports.py",
     "quality/tests/test_deviation_export.py",

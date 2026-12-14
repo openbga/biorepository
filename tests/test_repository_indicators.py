@@ -14,7 +14,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from core.dashboards import DASHBOARDS
-from core.indicators import P90, elapsed, percentile, period
+from core.indicators import P90, elapsed, open_at_end, percentile, period, share_cell
 
 pytestmark = pytest.mark.django_db
 
@@ -43,7 +43,12 @@ def test_managers_and_administrators_open_the_page(client, staff, role, status):
         assert [s["key"] for s in response.context["sections"]] == [
             "decision-time",
             "dispatch-time",
+            "excursions",
+            "deviations",
+            "inventory-accuracy",
         ]
+        # Five sections: the page lists them as links to each.
+        assert 'href="#inventory-accuracy"' in response.content.decode()
         html = response.content.decode()
         assert "Figures calculated" in html and 'aria-current="page"' in html
         # Only the manager dashboard links here; the bench dashboard does not.
@@ -128,7 +133,56 @@ def test_percentile_interpolates_between_closest_ranks():
     assert elapsed(timedelta(days=2, hours=3, minutes=40)) == f"2{nbsp}d 3{nbsp}h"
 
 
-def test_demo_shows_both_indicators_with_the_same_query_count(client, monkeypatch, settings):
+def test_open_at_end_follows_closes_and_reopenings(settings):
+    """A record is open from its opening to a close and from each reopening to the next close.
+    Its own close time is its latest close, also when no close entry was kept for it."""
+    settings.TIME_ZONE = "America/New_York"
+    zone = ZoneInfo("America/New_York")
+    found = period(datetime(2026, 12, 13, 12, tzinfo=zone))
+    keys = [span.key for span in found.spans]
+
+    def day(month, number, hour=9):
+        return datetime(2026, month, number, hour, tzinfo=zone)
+
+    records = [
+        ("never-closed", day(8, 10), None),
+        ("closed-once", day(8, 10), day(9, 20)),
+        # Closed in September, reopened in October, closed again in November.
+        ("closed-twice", day(8, 10), day(11, 5)),
+        # Closed and reopened at the same instant: the reopening comes after the close.
+        ("reopened-at-once", day(8, 10), None),
+        # Its close has no entry among the changes: the record's own close time counts.
+        ("close-without-entry", day(8, 10), day(9, 20)),
+        ("opened-later", day(12, 14), None),  # after the figures were calculated
+    ]
+    changes = [
+        ("closed-once", day(9, 20), True),
+        ("closed-twice", day(9, 20), True),
+        ("closed-twice", day(10, 10), False),
+        ("closed-twice", day(11, 5), True),
+        ("reopened-at-once", day(9, 20), False),
+        ("reopened-at-once", day(9, 20), True),
+        ("somebody-else", day(9, 1), True),  # not among the records: ignored
+    ]
+    counts = dict(zip(keys, open_at_end(found, records, changes), strict=True))
+    assert counts["2026-07"] == 0
+    assert counts["2026-08"] == 5
+    assert counts["2026-09"] == 2  # never-closed and reopened-at-once
+    assert counts["2026-10"] == 3  # and closed-twice, reopened on the 10th
+    assert counts["2026-11"] == 2
+    assert counts["2026-12"] == 2  # opened-later is after the calculation moment
+    assert counts["recent"] == 2 and counts["prior"] == 0
+
+
+def test_share_is_a_percentage_to_one_decimal_or_a_dash():
+    assert share_cell(4, 36)["text"] == "11.1%"
+    assert share_cell(1, 8)["text"] == "12.5%"
+    assert share_cell(1, 16)["text"] == "6.2%"  # 6.25 exactly: ties go to the even digit
+    assert share_cell(0, 20)["text"] == "0.0%"
+    assert share_cell(0, 0)["text"] == ""  # nothing to take a share of: a dash
+
+
+def test_demo_shows_every_indicator_with_the_same_query_count(client, monkeypatch, settings):
     settings.STORAGES = {
         **settings.STORAGES,
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
@@ -157,3 +211,44 @@ def test_demo_shows_both_indicators_with_the_same_query_count(client, monkeypatc
     assert decisions["totals"][0]["cases"] >= 8
     current = dispatches["rows"][0]
     assert current["cases"] >= 2 and not current["p90_iso"].startswith("P0D")
+
+    # Indicators 4 to 6: several earlier months each, with days between opening and close.
+    def column(key, heading):
+        found = sections[key]
+        assert not found["error"] and not found["empty"]
+        position = [column["label"] for column in found["columns"]].index(heading)
+        return [row["cells"][position] for row in found["rows"]], found["totals"][0]["cells"][
+            position
+        ]
+
+    for key, opened in (("excursions", "Opened"), ("deviations", "Created")):
+        months, total = column(key, opened)
+        assert sum(1 for cell in months[1:] if cell["value"]) >= 3, key
+        assert total["value"] >= 3, key
+        # The latest of the earlier closes can fall in the current month late in a month.
+        months, total = column(key, "Closed")
+        assert sum(1 for cell in months[1:] if cell["value"]) >= 2 and total["value"] >= 2, key
+        _, total = column(key, "Median")
+        assert not total["iso"].startswith("P0D"), key  # closed days after it began
+        still_open, _ = column(key, "Open at month end")
+        assert still_open[0]["value"] >= 2, key  # open or awaiting review now
+        assert any(cell["value"] for cell in still_open[1:]), (
+            key
+        )  # one stayed open over a month end
+    audits, _ = column("inventory-accuracy", "Audits")
+    assert audits[0]["value"] == 2
+    assert column("inventory-accuracy", "Boxes")[0][0]["value"] == 2
+    assert column("inventory-accuracy", "Positions")[0][0]["value"] > 0
+    share = column("inventory-accuracy", "No match")[0][0]["text"]
+    assert share.endswith("%") and share != "0.0%"  # one audit found a tube missing
+    assert column("inventory-accuracy", "Not found in picking")[0][0]["value"] == 1
+    # Each linked count opens its register with the same number of rows.
+    followed = 0
+    for key in ("excursions", "deviations", "inventory-accuracy"):
+        for row in sections[key]["rows"] + sections[key]["totals"]:
+            for cell in row["cells"]:
+                if cell["kind"] == "link":
+                    listed = client.get(cell["url"]).context["page_obj"].paginator.count
+                    assert listed == cell["value"], (key, row["span"].key, cell["url"])
+                    followed += 1
+    assert followed == 15 * 5

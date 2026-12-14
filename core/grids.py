@@ -2,6 +2,7 @@
 
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import datetime
 
 from django import forms
 from django.contrib import messages
@@ -9,6 +10,8 @@ from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect
 from django.urls import reverse
+
+from .register_dates import moment_text
 
 PAGE_SIZES = (25, 50, 100)
 
@@ -75,7 +78,9 @@ def active_filters(request, form):
         field = form.fields[name]
         label = field.label or name.replace("_", " ").capitalize()
         display = value
-        if hasattr(field, "choices") and not hasattr(field, "queryset"):
+        if isinstance(value, datetime):
+            display = moment_text(value)  # a register cutoff, in repository time
+        elif hasattr(field, "choices") and not hasattr(field, "queryset"):
             display = dict(field.choices).get(value, value)
         params = request.GET.copy()
         params.pop(name, None)

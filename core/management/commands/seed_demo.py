@@ -11,13 +11,9 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.roles import ROLES
 from core.announcements import save_announcement
+from core.demo_clock import FOUNDED_DAYS
 from core.models import Announcement, Repository
-from distribution.seed import (
-    FOUNDED_DAYS,
-    seed_distribution,
-    seed_foundation,
-    seed_full_distribution,
-)
+from distribution.seed import seed_distribution, seed_foundation, seed_full_distribution
 from equipment.seed import seed_equipment, seed_full_equipment
 from quality.seed import seed_full_quality
 from specimens.seed import seed_specimens

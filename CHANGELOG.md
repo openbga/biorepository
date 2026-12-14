@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-13)
+## December 2026 (2026-12-02 to 2026-12-14)
 
 ### High impact
 
@@ -49,6 +49,10 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Added:** Review monthly excursion, deviation and inventory accuracy figures (2026-12-14, Dashboard, [#144](https://github.com/openbga/biorepository/pull/144))
+
+  Repository indicators now also shows, month by month, the temperature excursions opened and closed and the deviations created and closed, with the median and 90th percentile time to their latest close and how many were still open at month end. Inventory accuracy shows the box audits completed, the boxes and positions they covered, the share of positions that did not match the inventory and the allocations marked not found during picking. The counts of excursions, deviations and audits open their registers for that month, and Temperature excursions can now be filtered by the day a record was opened, under More filters.
 
 - **Added:** Filter excursions, deviations and inventory audits by date (2026-12-13, Temperature excursions, [#138](https://github.com/openbga/biorepository/pull/138))
 

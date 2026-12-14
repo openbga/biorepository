@@ -1,0 +1,6 @@
+{% comment %}
+A register cutoff (core.register_dates.RegisterUntilField) whose value is invalid: it came with
+the link that opened the register and has no control, so the notice names it and offers the one
+link that drops it. Context: items (core.register_dates.invalid_cutoffs).
+{% endcomment %}
+{% load ui %}{% for item in items %}{% notice tone="danger" %}{{ item.label }}: {{ item.errors|join:" " }} This limit came with the link that opened the list and has no field to correct. <a href="{{ item.remove_url }}">Remove {{ item.label|lower }}</a> to keep the other filters.{% endnotice %}{% endfor %}

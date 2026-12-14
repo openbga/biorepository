@@ -11,16 +11,19 @@
 Each section reads its records in one query, whatever the number of months or records. The
 linked count is the number of distinct records the register lists for the same dates; it can
 differ from the cases (a request decided twice in a month is one row of the register).
+
+`not_found_picks` supplies the picking figure of the inventory accuracy section, which the
+quality app owns (quality.indicators).
 """
 
 from django.db.models import OuterRef, Subquery
-from django.urls import reverse
-from django.utils import timezone
 
-from core.indicators import duration_table
+from accounts.roles import require_role
+from core.indicators import duration_table, span_url
 
-from .models import RequestDecision, Shipment
+from .models import AllocationEvent, RequestDecision, Shipment
 from .request_lists import counted_dispatches
+from .services import READ_ROLES
 
 # Drill-down: the date-range filters of the Requests and Shipments registers
 # (distribution.request_lists): local dates in TIME_ZONE, both ends inclusive, rows distinct
@@ -41,12 +44,7 @@ REGISTER_DATES = {
 def register_url(register, span):
     """The register filtered to the span's records: recorded on its local days and, for the
     current month, at or before the moment the figures were calculated."""
-    route, start, end, until = REGISTER_DATES[register]
-    query = {start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
-    if span.until is not None:
-        # Repository-local time with its UTC offset: readable, and exact in a repeated hour.
-        query[until] = timezone.localtime(span.until, span.zone).isoformat()
-    return reverse(route, query=query)
+    return span_url(span, *REGISTER_DATES[register])
 
 
 def request_decision_time(period, user):
@@ -111,4 +109,22 @@ def approval_to_dispatch(period, user):
             "empty_title": "No dispatches",
             "empty": "No shipments were dispatched in these months.",
         },
+    )
+
+
+def not_found_picks(period, user):
+    """(moment, allocation) for each time an allocation was marked "Not found at its location"
+    during picking, by the pick time entered; one query. An allocation marked more than once in
+    a span is one allocation there. A mark recorded after the figures were calculated is left
+    out, whatever pick time it carries."""
+    require_role(user, *READ_ROLES)
+    return list(
+        AllocationEvent.objects.filter(
+            kind=AllocationEvent.Kind.NOT_FOUND,
+            occurred_at__gte=period.start,
+            occurred_at__lt=period.end,
+            recorded_at__lt=period.end,
+        )
+        .order_by()
+        .values_list("occurred_at", "allocation_id")
     )

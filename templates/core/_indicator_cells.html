@@ -1,0 +1,7 @@
+{% comment %}
+The figures of one row of a figures table (core.indicators.figures_table), a cell per column. Only
+a count its register can list is a link; counts at the end of a span, elapsed times and shares
+are figures. Context: row.
+{% endcomment %}
+{% for cell in row.cells %}<td class="text-end vr-id{% if cell.kind == 'count' and not cell.value %} vr-muted{% endif %}">{% if cell.kind == "link" %}<a class="vr-row-link vr-id{% if not cell.value %} vr-muted{% endif %}" href="{{ cell.url }}" aria-label="{{ cell.value|floatformat:'0g' }} {{ cell.noun }}, {{ row.span.first_day|date:'Y-m' }}{% if row.span.first_day|date:'Y-m' != row.span.last_day|date:'Y-m' %} to {{ row.span.last_day|date:'Y-m' }}{% endif %}">{{ cell.value|floatformat:"0g" }}</a>{% elif cell.kind == "count" %}{{ cell.value|floatformat:"0g" }}{% elif not cell.text %}<span class="vr-muted">—</span>{% elif cell.kind == "duration" %}<time datetime="{{ cell.iso }}">{{ cell.text }}</time>{% else %}{{ cell.text }}{% endif %}</td>
+{% endfor %}

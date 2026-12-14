@@ -468,8 +468,8 @@ count opens the matching register. The dashboard has no workflow actions.
 
 #### 6.4 Repository indicators for managers
 
-**In progress.** The page, its period and totals, and indicators 1 and 2 are built; indicators
-3 to 7 are next.
+**In progress.** The page, its period and totals, and indicators 1, 2, 4, 5 and 6 are built;
+indicators 3 and 7 are next.
 
 - **Who and why.** `manager` and `admin`. A report page, linked from the manager dashboard, for
   periodic review: is decision and dispatch time changing, how many specimens come in and go out,
@@ -492,20 +492,25 @@ count opens the matching register. The dashboard has no workflow actions.
      with a custody correction counts as the specimen's History presents it after the
      correction. Aliquots and derivatives are counted
      with primaries and shown separately.
-  4. Excursions: excursions opened in the month, and for excursions closed in the month the time
-     from opening to the latest close; open excursions at month end.
+  4. Excursions: excursions opened in the month (when the record was opened, which can be
+     later than the excursion started), and for excursions closed in the month the time from
+     opening to the latest close; open excursions at month end (not closed: open or awaiting
+     review). One reopened and not closed again has no close.
   5. Deviations: deviations created and closed in the month, the time from creation to the
-     latest close for those closed, and open deviations at month end.
+     latest close for those closed, and open deviations at month end, on the same rules.
   6. Inventory accuracy: completed inventory audits in the month, distinct boxes audited,
      positions audited, and the share of audited positions recorded as missing, unexpected or
      mismatched (from the counts saved at completion; cancelled audits excluded); and allocations
-     marked "Not found at its location" during picking in the month.
+     marked "Not found at its location" during picking in the month, by the pick time entered,
+     each allocation once.
   7. Recipient-reported exceptions: items on receipts recorded in the month and the share with a
      receipt exception (missing, damaged, arrived thawed, does not match, other).
 - **Drill-down.** Each month's count links to the list of the records behind it where the list
   can filter by that date range (adds date-range filters to the lists that lack them); the
   current month's link also stops at the moment the figures were calculated, so the list holds
-  the records counted. A median or share is not a link.
+  the records counted. A median or share is not a link, and neither is a count no list can
+  reproduce: open at month end (the lists filter by today's status), boxes, positions and
+  not-found picks.
 - **Presentation.** Tables first. A small server-drawn line per indicator is optional and, if
   present, is decorative beside its table, which stays the text alternative. No targets are
   shown: the repository sets its own.

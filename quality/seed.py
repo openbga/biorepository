@@ -3,7 +3,12 @@ deviations and training.
 
 Everything is made through the quality services, so every record carries its audit events and the
 same checks as work done in the application. Content is obviously synthetic. Idempotent: the
-seed is recognised by its first deviation's title and adds nothing when that exists.
+seed is recognised by one deviation's title (MARKER) and adds nothing when that exists.
+
+The deviations are recorded over the last four months (core.demo_clock.recorded_at), so
+Repository indicators shows them created and closed in several months. The audits are recorded
+at seed time: an audit freezes a box's contents, and the demonstration's boxes and specimens are
+recorded at seed time too.
 """
 
 from datetime import timedelta
@@ -11,6 +16,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from core.demo_clock import recorded_at
 from storage.models import Box
 
 from . import deviation_services, location_check_services, services, training_services
@@ -84,116 +90,159 @@ def _audits(*, manager, technician):
 
 
 def _deviations(*, manager, technician, audits):
-    """Open, awaiting review, closed, and closed after a return for revision."""
-    now = timezone.now()
-    complete = {
-        "investigation": "Door alarm log reviewed; the latch did not engage (synthetic).",
-        "corrective_action": "Latch replaced and door check added to the shift list (synthetic).",
-        "effectiveness": "No recurrence over the following two weeks (synthetic).",
-    }
-    closed = deviation_services.create_deviation(
-        actor=technician,
-        values={
-            "title": MARKER,
-            "occurred_at": now - timedelta(days=21, hours=3),
-            "description": "Freezer door found ajar at the start of the shift (synthetic).",
-            "immediate_action": "Door closed; temperature log checked (synthetic).",
-            **complete,
-        },
-        reason="Reported at the start of the shift (synthetic)",
-    )
-    closed = deviation_services.submit_deviation(
-        actor=technician,
-        deviation_id=closed.pk,
-        expected_revision=closed.revision,
-        reason="Investigation complete (synthetic)",
-    )
-    deviation_services.review_deviation(
-        actor=manager,
-        deviation_id=closed.pk,
-        expected_revision=closed.revision,
-        decision="close",
-        reason="Evidence reviewed; actions are effective (synthetic)",
-    )
+    """Open, awaiting review, closed and closed after a return for revision, and before them two
+    reports closed in earlier months, one of them reopened and closed again.
 
-    review = deviation_services.create_deviation(
-        actor=technician,
-        values={
-            "title": "Synthetic label printed with the wrong stock (demonstration)",
-            "occurred_at": now - timedelta(days=6, hours=2),
-            "description": "Labels came out on the smaller stock and were reprinted (synthetic).",
-            "immediate_action": "Affected labels reprinted on the right stock (synthetic).",
-            "investigation": "The printer tray had the wrong roll loaded (synthetic).",
-            "corrective_action": "Tray labelled with the stock it takes (synthetic).",
-            "effectiveness": "To be confirmed at the next print run (synthetic).",
-        },
-        reason="Reported after reprinting (synthetic)",
+    The reports are recorded over the last four months: each step runs through the services under
+    `recorded_at`, days before the seed, so Repository indicators has deviations created and
+    closed in several months with days between. A backdated report uses only the demo accounts,
+    which joined before it (core.demo_clock.FOUNDED_DAYS); the report raised from today's audit is
+    recorded today. Created oldest first, so numbers follow time."""
+    seeded = timezone.now()
+
+    def on(days, hours=0):
+        """The clock `days` before the seed, `hours` later in that day."""
+        return recorded_at(seeded - timedelta(days=days) + timedelta(hours=hours))
+
+    def report(days, title, description, *, observed_hours=3, **narrative):
+        with on(days):
+            return deviation_services.create_deviation(
+                actor=technician,
+                values={
+                    "title": title,
+                    "occurred_at": timezone.now() - timedelta(hours=observed_hours),
+                    "description": description,
+                    **narrative,
+                },
+                reason="Reported by the bench (synthetic)",
+            )
+
+    def submit(days, deviation, reason, hours=0):
+        with on(days, hours):
+            return deviation_services.submit_deviation(
+                actor=technician,
+                deviation_id=deviation.pk,
+                expected_revision=deviation.revision,
+                reason=reason,
+            )
+
+    def decide(days, deviation, decision, reason):
+        with on(days):
+            return deviation_services.review_deviation(
+                actor=manager,
+                deviation_id=deviation.pk,
+                expected_revision=deviation.revision,
+                decision=decision,
+                reason=reason,
+            )
+
+    def revise(days, deviation, values, reason):
+        with on(days):
+            return deviation_services.update_deviation(
+                actor=technician,
+                deviation_id=deviation.pk,
+                expected_revision=deviation.revision,
+                values=values,
+                reason=reason,
+            )
+
+    filed = report(
+        128,
+        "Synthetic shipment paperwork filed late (demonstration)",
+        "A shipment's paperwork was filed two days after dispatch (synthetic).",
+        immediate_action="Paperwork filed and the shipment record checked (synthetic).",
+        investigation="The filing step was not on the dispatch checklist (synthetic).",
+        corrective_action="Filing added to the dispatch checklist (synthetic).",
+        effectiveness="The next three dispatches were filed the same day (synthetic).",
     )
-    deviation_services.submit_deviation(
-        actor=technician,
-        deviation_id=review.pk,
-        expected_revision=review.revision,
-        reason="Ready for review (synthetic)",
+    filed = submit(126, filed, "Investigation complete (synthetic)")
+    # Reviewed 36 days after it was reported, so it is open at the end of a month whatever day
+    # the seed runs.
+    decide(92, filed, "close", "Checklist change reviewed after three dispatches (synthetic)")
+
+    faded = report(
+        86,
+        "Synthetic rack label faded (demonstration)",
+        "A rack label could not be read at retrieval (synthetic).",
+        immediate_action="Rack relabelled from the storage record (synthetic).",
+        investigation="The label stock was not rated for the freezer (synthetic).",
+        corrective_action="Rack relabelled with cryogenic stock (synthetic).",
+        effectiveness="Label read at the next retrieval (synthetic).",
     )
+    faded = submit(84, faded, "Investigation complete (synthetic)")
+    faded = decide(83, faded, "close", "Relabelling reviewed (synthetic)")
+    with on(70):
+        faded = deviation_services.reopen_deviation(
+            actor=manager,
+            deviation_id=faded.pk,
+            expected_revision=faded.revision,
+            reason="A second faded label was found on the same shelf (synthetic)",
+        )
+    faded = revise(
+        68,
+        faded,
+        {"corrective_action": "Every rack on the shelf relabelled (synthetic)."},
+        "Corrective action widened to the shelf (synthetic)",
+    )
+    faded = submit(66, faded, "Resubmitted after relabelling the shelf (synthetic)")
+    decide(64, faded, "close", "Shelf checked; labels readable (synthetic)")
+
+    returned = report(
+        40,
+        "Synthetic late check-in after processing (demonstration)",
+        "A specimen was checked in later than planned (synthetic).",
+        observed_hours=4,
+        immediate_action="Time out of storage reviewed (synthetic).",
+        investigation="Bench queue longer than usual (synthetic).",
+        corrective_action="None needed yet (synthetic).",
+        effectiveness="Not applicable (synthetic).",
+    )
+    returned = submit(38, returned, "Submitted (synthetic)")
+    returned = decide(
+        36, returned, "return", "Explain why no corrective action is needed (synthetic)"
+    )
+    returned = revise(
+        35,
+        returned,
+        {"corrective_action": "Queue reviewed weekly; no change to the procedure (synthetic)."},
+        "Corrective action explained (synthetic)",
+    )
+    returned = submit(35, returned, "Resubmitted (synthetic)", hours=2)
+    decide(33, returned, "close", "Explanation accepted (synthetic)")
+
+    closed = report(
+        21,
+        MARKER,
+        "Freezer door found ajar at the start of the shift (synthetic).",
+        immediate_action="Door closed; temperature log checked (synthetic).",
+        investigation="Door alarm log reviewed; the latch did not engage (synthetic).",
+        corrective_action="Latch replaced and door check added to the shift list (synthetic).",
+        effectiveness="No recurrence over the following two weeks (synthetic).",
+    )
+    closed = submit(19, closed, "Investigation complete (synthetic)")
+    decide(16, closed, "close", "Evidence reviewed; actions are effective (synthetic)")
+
+    review = report(
+        6,
+        "Synthetic label printed with the wrong stock (demonstration)",
+        "Labels came out on the smaller stock and were reprinted (synthetic).",
+        observed_hours=2,
+        immediate_action="Affected labels reprinted on the right stock (synthetic).",
+        investigation="The printer tray had the wrong roll loaded (synthetic).",
+        corrective_action="Tray labelled with the stock it takes (synthetic).",
+        effectiveness="To be confirmed at the next print run (synthetic).",
+    )
+    submit(5, review, "Ready for review (synthetic)")
 
     deviation_services.create_deviation(
         actor=technician,
         values={
             "title": "Synthetic tube missing at audit (demonstration)",
-            "occurred_at": now - timedelta(days=1, hours=5),
+            "occurred_at": seeded - timedelta(hours=5),
             "description": "An inventory audit found one position empty (synthetic).",
             "inventory_audit_id": audits["discrepancy"].pk if audits.get("discrepancy") else None,
         },
         reason="Raised from the audit discrepancy (synthetic)",
-    )
-
-    returned = deviation_services.create_deviation(
-        actor=technician,
-        values={
-            "title": "Synthetic late check-in after processing (demonstration)",
-            "occurred_at": now - timedelta(days=40),
-            "description": "A specimen was checked in later than planned (synthetic).",
-            "immediate_action": "Time out of storage reviewed (synthetic).",
-            "investigation": "Bench queue longer than usual (synthetic).",
-            "corrective_action": "None needed yet (synthetic).",
-            "effectiveness": "Not applicable (synthetic).",
-        },
-        reason="Reported by the bench (synthetic)",
-    )
-    returned = deviation_services.submit_deviation(
-        actor=technician,
-        deviation_id=returned.pk,
-        expected_revision=returned.revision,
-        reason="Submitted (synthetic)",
-    )
-    returned = deviation_services.review_deviation(
-        actor=manager,
-        deviation_id=returned.pk,
-        expected_revision=returned.revision,
-        decision="return",
-        reason="Explain why no corrective action is needed (synthetic)",
-    )
-    returned = deviation_services.update_deviation(
-        actor=technician,
-        deviation_id=returned.pk,
-        expected_revision=returned.revision,
-        values={
-            "corrective_action": "Queue reviewed weekly; no change to the procedure (synthetic)."
-        },
-        reason="Corrective action explained (synthetic)",
-    )
-    returned = deviation_services.submit_deviation(
-        actor=technician,
-        deviation_id=returned.pk,
-        expected_revision=returned.revision,
-        reason="Resubmitted (synthetic)",
-    )
-    deviation_services.review_deviation(
-        actor=manager,
-        deviation_id=returned.pk,
-        expected_revision=returned.revision,
-        decision="close",
-        reason="Explanation accepted (synthetic)",
     )
 
 
