@@ -19,6 +19,7 @@ superuser status never satisfies it, and nobody approves a disposal they request
 """
 
 import json
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -33,7 +34,7 @@ from accounts.roles import can_approve_disposal, effective_roles, has_role, requ
 from core.audit import record_event
 from core.timezones import as_utc_instant, format_recorded_time
 from storage import services as storage
-from storage.models import MoveMember, Occupancy
+from storage.models import Box, MoveMember, Occupancy, Position
 
 from .models import (
     QUANTITY_DIGITS,
@@ -62,6 +63,7 @@ OPERATE_ROLES = storage.OPERATE_ROLES
 MANAGE_ROLES = storage.MANAGE_ROLES
 INITIAL_REASON = "Initial definition"
 MAX_CHILDREN = 50
+MAX_BATCH = 200  # specimens per batch action, the existing operational bound (product.md § 8)
 MAX_QUANTITY_TEXT = QuantityEntry._meta.get_field("supplied_text").max_length
 MAX_BASELINE_THAWS = 1000
 TEXT_LIMIT = 2000
@@ -975,6 +977,126 @@ def place_specimen(
         reason=reason,
     )
     return specimen
+
+
+@dataclass(frozen=True)
+class StoreRow:
+    """One specimen of a batch store: the revisions seen when the form opened and its target."""
+
+    specimen_id: object
+    expected_revision: int | None
+    expected_occupancy_revision: int | None
+    position_id: object
+
+
+def _uuid(value):
+    try:
+        return uuid.UUID(str(value))
+    except ValueError, TypeError, AttributeError:
+        return None
+
+
+@storage.operation()
+def store_specimens(*, actor, box_id, rows, occurred_at, reason):
+    """Store up to MAX_BATCH unplaced specimens in one box with one time, actor and reason.
+
+    Each row is an ordinary placement through `place_specimen`, so every specimen passes the
+    single placement's checks under the storage lock and gets its own move, custody and audit
+    events. The batch commits whole or not at all: every failing row is collected first, then
+    one ValidationError is raised whose keys are the specimen ids (`"<id>"` for the row,
+    `"<id>:position"` for its position) and whose messages name the specimen. Batch-level errors
+    use the fields "specimens", "box", "occurred_at" and "reason".
+    """
+    require_role(actor, *OPERATE_ROLES)
+    reason = need_reason(reason)
+    rows = tuple(rows)
+    if not rows:
+        raise _error("Select at least one specimen to store.", "required", "specimens")
+    if len(rows) > MAX_BATCH:
+        raise _error(
+            f"Store at most {MAX_BATCH} specimens at a time; {len(rows)} were selected.",
+            "invalid",
+            "specimens",
+        )
+    _when(occurred_at)
+    storage.lock_gate()  # before any per-row savepoint, so a rolled-back row keeps the gate
+    box = Box.objects.filter(pk=_uuid(box_id)).first() if _uuid(box_id) else None
+    if box is None:
+        raise _error("Choose an existing box.", "invalid", "box")
+    if not box.is_active:
+        raise _error(f"Box {box.code} is retired.", "inactive_location", "box")
+
+    specimen_ids = [_uuid(row.specimen_id) for row in rows]
+    if None in specimen_ids:
+        raise _error("A selected specimen does not exist.", "invalid", "specimens")
+    if len(set(specimen_ids)) != len(specimen_ids):
+        raise _error("A specimen is listed more than once.", "invalid", "specimens")
+    accessions = dict(Specimen.objects.filter(pk__in=specimen_ids).values_list("pk", "accession"))
+    if len(accessions) != len(specimen_ids):
+        raise _error("A selected specimen does not exist.", "invalid", "specimens")
+    position_ids = {_uuid(row.position_id) for row in rows} - {None}
+    positions = {p.pk: p for p in Position.objects.filter(pk__in=position_ids)}
+
+    errors = {}
+
+    def fail(pk, message, code, on_position=False):
+        accession = accessions[pk]
+        text = message if accession in message else f"{accession}: {message}"
+        key = f"{pk}:position" if on_position else str(pk)
+        errors.setdefault(key, []).append(ValidationError(text, code=code))
+
+    claimed = {}
+    for pk, row in zip(specimen_ids, rows, strict=True):
+        position = positions.get(_uuid(row.position_id))
+        if position is None:
+            fail(pk, "Give it a position in the box.", "required", on_position=True)
+        elif position.box_id != box.pk:
+            fail(
+                pk,
+                f"The position is not in box {box.code}. A batch stores into one box.",
+                "invalid",
+                on_position=True,
+            )
+        else:
+            claimed.setdefault(position.pk, []).append(pk)
+    for position_pk, owners in claimed.items():
+        if len(owners) > 1:
+            names = ", ".join(accessions[pk] for pk in owners)
+            for pk in owners:
+                fail(
+                    pk,
+                    f"Position {box.code} {positions[position_pk].label} is given to more than "
+                    f"one specimen ({names}).",
+                    "occupied",
+                    on_position=True,
+                )
+
+    stored = []
+    for pk, row in zip(specimen_ids, rows, strict=True):
+        if any(key.split(":")[0] == str(pk) for key in errors):
+            continue
+        try:
+            # A nested operation is a savepoint: a refused row leaves nothing behind, and the
+            # remaining rows are still checked so the form can name every specimen at once.
+            stored.append(
+                place_specimen(
+                    actor=actor,
+                    specimen_id=pk,
+                    expected_revision=row.expected_revision,
+                    expected_occupancy_revision=row.expected_occupancy_revision,
+                    position_id=_uuid(row.position_id),
+                    occurred_at=occurred_at,
+                    reason=reason,
+                )
+            )
+        except ValidationError as exc:
+            fields = getattr(exc, "error_dict", {})
+            for name, items in fields.items() or [(None, exc.error_list)]:
+                for item in items:
+                    fail(pk, " ".join(item.messages), item.code, on_position=name == "position_id")
+    if errors:
+        raise ValidationError(errors)
+    return stored
 
 
 @storage.operation()

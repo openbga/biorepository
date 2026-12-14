@@ -4,7 +4,8 @@
 One validated CSV import: warnings, file and row errors, a preview of the normalized rows, then
 either the commit form (valid, unexpired, not committed) or the specimens it registered.
 Context: batch (errors keeps the first importing.MAX_ERRORS; total_errors, errors_truncated),
-state, file_errors, row_errors, rows, commit, created (specimen, source row), label_groups (number, first, last), may_commit,
+state, file_errors, row_errors, rows, commit, created (specimen, source row), label_groups (number, first, last), unplaced (committed specimens
+available, without a position and not checked out: Store specimens in a box opens for them), may_commit,
 form (ImportCommitForm).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
@@ -37,8 +38,8 @@ form (ImportCommitForm).
 {% endif %}
 
 {% if commit %}
-{% panel title="Registered specimens" heading_id="created-heading" table=True class="mb-3" %}{% fill count %}{{ created|length }}{% endfill %}
-{% panel_section %}<p class="mb-0">Committed <time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor.get_full_name|default:commit.actor.get_username }}: {{ commit.reason }}</p>{% endpanel_section %}
+{% panel title="Registered specimens" heading_id="created-heading" table=True class="mb-3" %}{% fill count %}{{ created|length }}{% endfill %}{% fill actions %}{% if unplaced %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:store' %}?import={{ batch.pk }}">{% icon name="box-arrow-in-down" %}Store specimens in a box</a>{% endif %}{% endfill %}
+{% panel_section %}<p class="mb-0">Committed <time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor.get_full_name|default:commit.actor.get_username }}: {{ commit.reason }}</p>{% if unplaced %}<p class="mb-0 vr-muted">{{ unplaced }} of these specimens have no storage position yet.</p>{% endif %}{% endpanel_section %}
 {% if label_groups|length > 1 %}
 {% panel_section %}
   <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">

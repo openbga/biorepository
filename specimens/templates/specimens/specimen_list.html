@@ -4,7 +4,8 @@
 Specimens list: server search, filters, sort and pagination over specimens.queries.specimen_queryset.
 Context: page_obj (rows include current occupancy paths and .held), filter_form, q, sort,
 inline, more, more_open, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
-Selecting rows prints their labels (label preview, at most max_labels).
+Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
+opens Store specimens in a box for them (specimens:store, which disables rows it cannot store).
 {% endcomment %}
 {% block page_actions %}
 {% if export_url %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}
@@ -17,9 +18,10 @@ Selecting rows prints their labels (label preview, at most max_labels).
   {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
   {% list_results items=page_obj noun="specimens" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No specimens registered yet" empty_body="Register a specimen, or import many at once from a CSV file." action_url=create_url action_label="Register specimen" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above. No results are shown until every filter is valid." %}
   {# form: bulk-selection #}
-  <form method="get" action="{% url 'specimens:label-preview' %}" aria-label="Print labels for selected specimens">
+  <form method="get" action="{% url 'specimens:label-preview' %}" aria-label="Actions for selected specimens">
     <div class="vr-bulkbar">
       <button class="btn btn-sm btn-outline-secondary" type="submit">{% icon name="printer" %}Print labels</button>
+      {% if can_operate %}<button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:store' %}">{% icon name="box-arrow-in-down" %}Store specimens in a box</button>{% endif %}
       <span class="vr-count" data-vr-select-count="id" aria-live="polite"></span>
       <span class="vr-muted small">Select up to {{ max_labels }} specimens on this page.</span>
     </div>

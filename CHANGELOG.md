@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Store several specimens in a box with one save (2026-12-14, Specimens, [#143](https://github.com/openbga/biorepository/pull/143))
+
+  Tick up to 200 specimens without a position on the Specimens register, or open the waiting specimens of a committed import or a split, and choose Store specimens in a box. The form proposes the box's free positions in its fill order, you can change any of them, and every specimen gets its own placement in its history. If anything stops the batch, nothing is stored and the form names each specimen that stopped it.
+
 - **Added:** Draw random location checks across storage (2026-12-13, Location checks, [#140](https://github.com/openbga/biorepository/pull/140))
 
   Check that specimens are where the inventory says by sampling across storage instead of one whole box. Under Quality, New location check draws 1 to 200 stored specimens at random from all storage or from chosen storage units, optionally only those registered on or after a date, and freezes where each one should be; print the list in location order to take to the freezers. A check can be cancelled with a reason and keeps its draw, and the Location checks register exports to CSV.
