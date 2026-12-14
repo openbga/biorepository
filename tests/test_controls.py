@@ -138,6 +138,8 @@ def test_every_declared_date_field_uses_the_date_control():
                 expected = "date"
             else:
                 continue
+            if field.widget.is_hidden:
+                continue  # no control to render (a list filter carried by its links)
             checked += 1
             if field.widget.input_type != expected:
                 problems.append(f"{cls.__module__}.{cls.__name__}.{name}")

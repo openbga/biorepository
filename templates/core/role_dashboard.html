@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block page_kind %}overview{% endblock %}
-{% block page_intro %}{% include "core/_dashboard_links.html" with links=dashboard_links only %}{% endblock %}
+{% block page_intro %}{% include "core/_dashboard_links.html" with links=dashboard_links reports=report_links only %}{% endblock %}
 {% block page_dateline %}
 <p class="vr-dateline"><span class="vr-bench-time-label">Figures calculated</span><time datetime="{{ calculated_at|date:'c' }}">{{ calculated_at|date:"Y-m-d H:i T" }}</time></p>
 {% endblock %}

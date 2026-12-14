@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.module_loading import import_string
 
 from .announcements import announcements_for
+from .templatetags.navigation import destination_roles
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,20 @@ def other_dashboards(current, roles):
         for page in DASHBOARDS
         if page != current and roles.intersection(page.roles)
     ]
+
+
+REPORTS = {MANAGER.key: (("Repository indicators", "repository-indicators"),)}
+
+
+def report_links(current, roles):
+    """Report pages linked under a dashboard's title (Repository indicators on the manager's),
+    each only for the roles its own view admits (navigation.destination_roles)."""
+    links = []
+    for title, route in REPORTS.get(current.key, ()):
+        admitted = destination_roles(route)
+        if admitted is None or roles.intersection(admitted):
+            links.append({"title": title, "url": reverse(route)})
+    return links
 
 
 # The specimen journey on the dashboard: (key, label, icon, unit, queue keys). Each stage lists the

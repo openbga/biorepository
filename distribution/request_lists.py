@@ -80,6 +80,19 @@ def _date_field(label):
     )
 
 
+def _until_field(label, records):
+    """An instant (ISO 8601 with its UTC offset) the list stops at, inclusive. Repository
+    indicators' current-month links set it to the moment their figures were calculated, so the
+    list holds the records counted, not those recorded later that day. No control shows it: it
+    is carried by the toolbar and the CSV download and removed from its chip."""
+    return forms.DateTimeField(
+        label=label,
+        required=False,
+        widget=forms.HiddenInput(),
+        help_text=f"{records} recorded at or before this moment.",
+    )
+
+
 def _validate_date_range(form, start_name, end_name):
     start, end = form.cleaned_data.get(start_name), form.cleaned_data.get(end_name)
     if start and end and start > end:
@@ -95,6 +108,7 @@ REQUEST_STATUS = [
 class RequestFilter(ListFilter):
     decided_from = _date_field("Decision from")
     decided_to = _date_field("Decision to")
+    decided_until = _until_field("Decision up to", "Decisions")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -156,6 +170,7 @@ SHIPMENT_STATES = [
 class ShipmentFilter(ListFilter):
     dispatched_from = _date_field("Dispatch from")
     dispatched_to = _date_field("Dispatch to")
+    dispatched_until = _until_field("Dispatch up to", "Dispatches")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -201,7 +216,11 @@ class ReturnFilter(ListFilter):
 # --- queries --------------------------------------------------------------------------------
 
 
-def _on_local_dates(queryset, timestamp_field, start, end):
+def _on_local_dates(queryset, timestamp_field, start, end, until=None):
+    """Rows whose timestamp falls on the local dates `start` to `end` (TIME_ZONE, both
+    inclusive) and, when given, at or before the instant `until`."""
+    if until is not None:
+        queryset = queryset.filter(**{f"{timestamp_field}__lte": until})
     if start is None and end is None:
         return queryset
     queryset = queryset.alias(
@@ -254,12 +273,11 @@ def request_rows(cleaned, user):
         queryset = queryset.filter(~Exists(taken), status=SpecimenRequest.Status.APPROVED)
     if cleaned.get("awaiting_me"):
         queryset = awaiting_decision(user, queryset)
-    decided_from, decided_to = cleaned.get("decided_from"), cleaned.get("decided_to")
-    if decided_from or decided_to:
+    decided = [cleaned.get(name) for name in ("decided_from", "decided_to", "decided_until")]
+    if any(decided):
+        # One decision meets every bound (Exists): the dates and the instant.
         decisions = RequestDecision.objects.filter(submission__request=OuterRef("pk"))
-        queryset = queryset.filter(
-            Exists(_on_local_dates(decisions, "recorded_at", decided_from, decided_to))
-        )
+        queryset = queryset.filter(Exists(_on_local_dates(decisions, "recorded_at", *decided)))
     return queryset
 
 
@@ -293,6 +311,14 @@ def _effective_condition():
     )
 
 
+def counted_dispatches(queryset):
+    """Shipments whose dispatch counts: dispatched (a dispatch time is recorded) and not cancelled.
+    The Shipments register's dispatch-date filter and the approval-to-dispatch indicator
+    (distribution.indicators) both select dispatches with this, so a linked count and the rows
+    it opens agree."""
+    return queryset.filter(dispatched_at__isnull=False).exclude(state=Shipment.State.CANCELLED)
+
+
 def shipment_rows(cleaned, user):
     queryset = Shipment.objects.select_related("request", "request__institution").annotate(
         planned_count=Count("allocations", distinct=True),
@@ -316,9 +342,12 @@ def shipment_rows(cleaned, user):
                 ).values("shipment_id")
             )
         )
-    return _on_local_dates(
-        queryset, "dispatched_at", cleaned.get("dispatched_from"), cleaned.get("dispatched_to")
-    )
+    dispatched = [
+        cleaned.get(name) for name in ("dispatched_from", "dispatched_to", "dispatched_until")
+    ]
+    if any(dispatched):
+        queryset = _on_local_dates(counted_dispatches(queryset), "dispatched_at", *dispatched)
+    return queryset
 
 
 def search_shipments(queryset, text):
@@ -439,6 +468,7 @@ class ListSpec:
     search: Callable
     inline: tuple = ()
     more: tuple = ()
+    carried: tuple = ()  # filters without a control, carried as hidden inputs (_until_field)
     export_columns: tuple = field(default=())
 
 
@@ -462,6 +492,7 @@ SPECS = {
         search=search_requests,
         inline=("status", "investigator", "institution"),
         more=("decided_from", "decided_to", "specimen", "to_pick", "unallocated", "awaiting_me"),
+        carried=("decided_until",),
         export_columns=EXPORT["request"],
     ),
     "shipment": ListSpec(
@@ -483,6 +514,7 @@ SPECS = {
         search=search_shipments,
         inline=("state", "institution"),
         more=("dispatched_from", "dispatched_to", "specimen"),
+        carried=("dispatched_until",),
         export_columns=EXPORT["shipment"],
     ),
     "return": ListSpec(

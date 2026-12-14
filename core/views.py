@@ -6,13 +6,13 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import effective_roles, has_role, require_staff
+from accounts.roles import effective_roles, has_role, require_staff, staff_role_required
 
-from . import changelog, dashboards
+from . import changelog, dashboards, indicators
 from .audit import events_for
 from .models import AuditEvent, Repository
-from .page_docs import documentation_for_route
-from .templatetags.navigation import ITEMS, ROUTE_ITEMS, visible
+from .page_docs import document_for_route, documentation_for_route
+from .templatetags.navigation import ITEMS, ROUTE_ITEMS, offered
 
 
 @login_required
@@ -29,7 +29,25 @@ def dashboard(request, page=None):
             **dashboards.dashboard_context(page, request.user),
             "page_title": page.title,
             "dashboard_links": dashboards.other_dashboards(page, roles),
+            "report_links": dashboards.report_links(page, roles),
             "page_documentation": documentation_for_route(page.route),
+        },
+    )
+
+
+@staff_role_required(*indicators.ROLES)
+def repository_indicators(request):
+    """Monthly figures for managers and administrators (core.indicators)."""
+    return render(
+        request,
+        "core/repository_indicators.html",
+        {
+            **indicators.indicators_context(request.user),
+            "page_title": "Repository indicators",
+            "dashboard_links": [
+                {"title": dashboards.MANAGER.title, "url": reverse(dashboards.MANAGER.route)}
+            ],
+            "page_documentation": documentation_for_route("repository-indicators"),
         },
     )
 
@@ -84,12 +102,18 @@ def csrf_failure(request, reason=""):
 
 
 def _entry_link(entry, user, roles):
-    """The menu destination an entry points to, if the user's menus offer it (visible())."""
-    key = ROUTE_ITEMS.get(entry.link)
-    if not entry.link or key is None or not visible(key, user, roles):
+    """The destination an entry points to, if the user may open it (navigation.offered): its
+    menu item is visible to them and its own view admits their roles. A page beneath an item
+    (not the item's own list) is named by its page title."""
+    if not entry.link or not offered(entry.link, user, roles):
         return None
+    item = ITEMS[ROUTE_ITEMS[entry.link]]
+    label = item.label
+    if entry.link != item.url_name:
+        page = document_for_route(entry.link)
+        label = page["title"] if page else label
     try:
-        return {"url": reverse(entry.link), "label": ITEMS[key].label}
+        return {"url": reverse(entry.link), "label": label}
     except NoReverseMatch:
         return None
 

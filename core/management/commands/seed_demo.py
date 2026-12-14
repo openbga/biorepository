@@ -1,16 +1,23 @@
 import logging
 import os
+from datetime import timedelta
 
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import ROLES
 from core.announcements import save_announcement
 from core.models import Announcement, Repository
-from distribution.seed import seed_distribution, seed_full_distribution
+from distribution.seed import (
+    FOUNDED_DAYS,
+    seed_distribution,
+    seed_foundation,
+    seed_full_distribution,
+)
 from equipment.seed import seed_equipment, seed_full_equipment
 from quality.seed import seed_full_quality
 from specimens.seed import seed_specimens
@@ -94,6 +101,9 @@ class Command(BaseCommand):
         )
         if len(approvals) != len(APPROVAL_PERMISSIONS):
             raise CommandError("Run migrate first: the approval permissions are missing.")
+        # New demo accounts join FOUNDED_DAYS back, before the history they act in (the full
+        # seed's backdated requests); an existing account keeps its own date.
+        founded = timezone.now() - timedelta(days=FOUNDED_DAYS)
         for role in ROLES:
             group, _ = Group.objects.get_or_create(name=role)
             user, new = User.objects.get_or_create(
@@ -103,6 +113,7 @@ class Command(BaseCommand):
                     "first_name": "Demo",
                     "last_name": role,
                     "is_staff": role == "admin",
+                    "date_joined": founded,
                 },
             )
             if new:
@@ -118,6 +129,8 @@ class Command(BaseCommand):
                 if posted
                 else "Demo accounts announcement already present; left as it is."
             )
+        # The shared catalogues requests refer to, recorded when the accounts joined.
+        seed_foundation(manager=User.objects.get(username="demo_manager"))
         # Storage, then specimens and their events.
         seed_storage(actor=User.objects.get(username="demo_manager"))
         # The first journey, through the specimen services; idempotent by the DEMO collection.

@@ -36,16 +36,19 @@ def require_staff(user):
 
 
 def staff_role_required(*roles):
-    """View decorator: sign-in first, then one of the named roles (403 otherwise)."""
+    """View decorator: sign-in first, then one of the named roles (403 otherwise).
+
+    The view keeps the roles as `required_roles`, so a link to it can be offered only to those
+    roles (core.templatetags.navigation.offered)."""
 
     def decorator(view):
-        @login_required
         @wraps(view)
         def wrapper(request, *args, **kwargs):
             require_role(request.user, *roles)
             return view(request, *args, **kwargs)
 
-        return wrapper
+        wrapper.required_roles = tuple(roles)
+        return login_required(wrapper)
 
     return decorator
 

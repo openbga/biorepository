@@ -35,7 +35,7 @@
   "good_to_know": [
     "Shipments start from requests, so this list has no New button.",
     "Receipt shows the condition as corrected, or Not yet recorded after dispatch.",
-    "A dispatch date filter shows only shipments with a recorded dispatch, including those with a receipt.",
+    "A dispatch date filter shows shipments with a recorded dispatch, including those with a receipt, and never a cancelled one. Repository indicators counts dispatches the same way.",
     "[[Specimen]] under More filters finds shipments that hold or sent that specimen.",
     "If more than 10,000 rows match, narrow the filters to see [[Export CSV]]."
   ],
@@ -68,6 +68,10 @@
         {
           "label": "Dispatch to",
           "description": "Under More filters. Include shipments dispatched on or before this date in the repository time zone. Leave blank for no end date. The end date must be on or after the start date."
+        },
+        {
+          "label": "Dispatch up to",
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes shipments dispatched at or before that moment (shown with its time zone) and never a cancelled one, so the list holds the shipments the figure counted and not those dispatched later. Remove the chip to include later dispatches; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a Remove dispatch up to link that drops only this limit and keeps the other filters."
         },
         {
           "label": "Specimen",
@@ -134,7 +138,7 @@
         },
         {
           "label": "These filters cannot be applied",
-          "description": "Correct the filter values to see results."
+          "description": "Correct the filter values to see results. When only the Dispatch up to limit is invalid, remove it with the link above the list, or clear the filters."
         }
       ]
     }

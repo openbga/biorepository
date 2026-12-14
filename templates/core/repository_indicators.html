@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_kind %}overview{% endblock %}
+{% block page_intro %}{% include "core/_dashboard_links.html" with links=dashboard_links only %}{% endblock %}
+{% block page_dateline %}
+<p class="vr-dateline"><span class="vr-bench-time-label">Figures calculated</span><time datetime="{{ calculated_at|date:'c' }}">{{ calculated_at|date:"Y-m-d H:i T" }}</time></p>
+{% endblock %}
+
+{% block content %}
+{% if toc|length >= 4 %}{% page_toc items=toc %}{% endif %}
+{% for section in sections %}
+  {% panel title=section.title heading_id=section.key table=True flush=True class="vr-indicator mb-3" %}
+    {% if section.error %}
+    {% panel_section %}
+      {% notice tone="danger" %}This indicator could not be calculated. Reload the page to try again.{% endnotice %}
+    {% endpanel_section %}
+    {% else %}
+      {% include section.template with section=section only %}
+    {% endif %}
+  {% endpanel %}
+{% empty %}
+  {% notice %}No indicators are available in this installation.{% endnotice %}
+{% endfor %}
+{% endblock %}
