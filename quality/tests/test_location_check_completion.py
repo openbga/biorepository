@@ -3,6 +3,7 @@
 import random
 import threading
 import time
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -26,14 +27,17 @@ from specimens.tests.conftest import (
     execute,
     fresh,
     gate_revision,
+    hold,
     move_box,
+    occ_rev,
     place,
     register,
+    release,
     stored,
 )
 from storage import queries as storage_queries
 from storage import services as storage
-from storage.models import MoveEvent, Occupancy, StorageGate
+from storage.models import MoveEvent, MoveMember, Occupancy, StorageGate
 
 from .test_location_checks import REASON, create, second_unit  # noqa: F401
 
@@ -264,17 +268,6 @@ def test_completion_is_refused_after_a_box_is_moved_away_and_back_with_a_backdat
     assert error.affected == [a.accession, b.accession]  # c's box did not move
 
 
-def test_moves_recorded_after_the_draw_are_caught_even_when_revisions_match(people, world, sampled):
-    """The recorded-time rule on its own: with the storage key's revision forced back to the
-    frozen value, a move away and back recorded after the draw still refuses completion."""
-    check, a, *_ = sampled
-    row = next(r for r in check.specimens if r["accession"] == a.accession)
-    move_box(people["manager"], world.box, world.shelf2, occurred_at=ago(30))
-    move_box(people["manager"], world.box, world.shelf1, slot=1, occurred_at=ago(20))
-    Occupancy.objects.filter(pk=row["occupancy_id"]).update(revision=row["occupancy_revision"])
-    assert a.accession in services.affected_specimens(actor=people["viewer"], check=check)
-
-
 def test_renaming_a_unit_leaves_the_check_usable_but_a_changed_code_does_not(
     people, world, sampled
 ):
@@ -295,12 +288,111 @@ def test_renaming_a_unit_leaves_the_check_usable_but_a_changed_code_does_not(
     assert services.affected_specimens(actor=people["viewer"], check=check) == [c.accession]
 
 
-def test_a_changed_storage_key_revision_alone_refuses_completion(people, sampled):
-    """Defensive: a revision change without a recorded movement still names the specimen."""
+@pytest.mark.parametrize(
+    "change",
+    [
+        "hold_placed",
+        "hold_released",
+        "disposal_requested",
+        "disposal_refused",
+        "custody_transferred",
+        "quantity_adjusted",
+    ],
+)
+def test_changes_that_leave_a_specimen_in_place_leave_the_check_completable(
+    people, sampled, change
+):
+    """A hold, a disposal request and the like raise the storage key's revision but record no
+    movement: the specimen is still at its expected location, so the check completes."""
     check, a, *_ = sampled
+    tech, manager = people["technician"], people["manager"]
     row = next(r for r in check.specimens if r["accession"] == a.accession)
-    Occupancy.objects.filter(pk=row["occupancy_id"]).update(revision=row["occupancy_revision"] + 1)
-    assert refused(people, check).affected == [a.accession]
+    if change in ("hold_placed", "hold_released"):
+        held = hold(tech, a)
+        if change == "hold_released":
+            release(manager, held)
+    elif change in ("disposal_requested", "disposal_refused"):
+        disposal = ask_disposal(tech, a)
+        if change == "disposal_refused":
+            decide(people["approver"], disposal, decision="reject", reason="Still needed")
+    elif change == "custody_transferred":
+        specimen_services.transfer_custody(
+            actor=tech,
+            specimen_id=a.pk,
+            expected_revision=fresh(a).revision,
+            expected_occupancy_revision=occ_rev(a),
+            recipient_id=manager.pk,
+            destination="",
+            occurred_at=ago(5),
+            reason="Shift handover",
+        )
+    else:
+        specimen_services.adjust_quantity(
+            actor=manager,
+            specimen_id=a.pk,
+            expected_revision=fresh(a).revision,
+            delta="-0.100000",
+            supplied_text="",
+            occurred_at=ago(5),
+            reason="Recount",
+        )
+    claim = Occupancy.objects.get(pk=row["occupancy_id"])
+    assert claim.revision > row["occupancy_revision"]  # the change did touch the storage key
+    assert str(claim.position_id) == row["position_id"]
+    assert not MoveMember.objects.filter(
+        occupancy=claim, event__recorded_at__gte=check.created_at
+    ).exists()
+
+    assert services.affected_specimens(actor=people["viewer"], check=check) == []
+    complete(people, check)
+    assert LocationCheckFinalization.objects.get(location_check=check).outcome == "completed"
+
+
+@pytest.mark.parametrize("change", ["relocated", "checked_out", "disposed", "shelf_moved"])
+def test_location_changes_are_caught_without_the_recorded_time_rule(people, world, sampled, change):
+    """The position and path rules on their own. The change is recorded by a server whose clock
+    is behind the draw's, so its recorded time falls before the draw and the recorded-move rule
+    misses it; the specimen is still named because it is no longer where the check expects."""
+    check, a, b, c = sampled
+    tech = people["technician"]
+    behind = check.created_at - timedelta(minutes=1)
+    with patch("django.utils.timezone.now", return_value=behind):
+        if change == "relocated":
+            specimen_services.relocate_specimen(
+                actor=tech,
+                specimen_id=a.pk,
+                expected_revision=fresh(a).revision,
+                expected_occupancy_revision=occ_rev(a),
+                position_id=world.position("C3").pk,
+                occurred_at=behind,
+                reason="Consolidating",
+            )
+        elif change == "checked_out":
+            check_out(tech, a, tech, occurred_at=behind)
+        elif change == "disposed":
+            disposal = ask_disposal(tech, a)
+            decide(people["approver"], disposal)
+            execute(tech, disposal, occurred_at=behind)
+        else:
+            world.shelf1.refresh_from_db()
+            storage.move_container(
+                actor=people["manager"],
+                kind="node",
+                object_id=world.shelf1.pk,
+                expected_revision=world.shelf1.revision,
+                expected_gate_revision=gate_revision(),
+                target_kind="unit",
+                target_id=world.unit.pk,
+                target_slot=2,
+                occurred_at=behind,
+                reason="Shelf moved out of the tower",
+            )
+    assert MoveMember.objects.filter(occupancy_id=a.occupancy_id).count() == 2  # placed, changed
+    assert not MoveMember.objects.filter(event__recorded_at__gte=check.created_at).exists()
+    expected = (
+        [row["accession"] for row in check.specimens] if change == "shelf_moved" else [a.accession]
+    )
+    assert refused(people, check).affected == expected
 
 
 @pytest.mark.parametrize("change", ["relocated", "away_and_back", "checked_out", "disposed"])

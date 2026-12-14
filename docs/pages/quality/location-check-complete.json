@@ -69,7 +69,7 @@
     {
       "title": "Storage changes since the draw",
       "paragraphs": [
-        "When the form opens and again when you select Complete check, under the storage lock, the system rechecks each sampled specimen's expected location. A specimen is affected if it moved, was checked out (even if checked back in to the same position) or disposed of, if its box or a rack or shelf above it moved (even away and back, and even if the moves were given earlier times), or if a code or slot in its path changed. Movements of other specimens, including in the same boxes, do not count.",
+        "When the form opens and again when you select Complete check, under the storage lock, the system rechecks each sampled specimen's expected location. A specimen is affected if it moved, was checked out (even if checked back in to the same position) or disposed of, if its box or a rack or shelf above it moved (even away and back, and even if the moves were given earlier times), or if a code or slot in its path changed. Changes that leave the specimen in place do not count: a hold placed or released, a disposal requested or refused, a custody transfer, a quantity change or a correction to its record. Movements of other specimens, including in the same boxes, do not count either.",
         "If any specimen is affected, the form says how many and lists their IDs, shows Cancel check and cannot be submitted. The results you typed stay visible in disabled fields but are not saved. Cancel the check with a reason; its draw stays on record. Then start a new check."
       ]
     },

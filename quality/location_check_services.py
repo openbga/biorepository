@@ -14,9 +14,10 @@ pages never do. The check records the scope, the pool size, a SHA-256 digest of 
 ids and the method name, so a later reader can see which pool the sample came from.
 
 Completion. Under the storage gate, then the check's row lock (the same order as cancelling),
-every sampled specimen's expected location is rechecked (`affected_specimens`). Any change
-recorded since the draw that touches it refuses completion and names the specimens: staff cancel
-and draw again. All results are saved together with their audit event, in one transaction.
+every sampled specimen's expected location is rechecked (`affected_specimens`). A location change
+recorded since the draw refuses completion and names the specimens: staff cancel and draw again.
+Changes that leave the specimen in place (a hold, a disposal request) do not. All results are
+saved together with their audit event, in one transaction.
 """
 
 import hashlib
@@ -136,8 +137,9 @@ def location_sort_key(path):
 
 
 def _freeze(actor, specimen_ids):
-    """Expected location of each sampled specimen, with the revisions a later recheck can
-    compare (specimen storage key, position and box), sorted by location."""
+    """Expected location of each sampled specimen, with the storage key, position and box
+    revisions at the draw (kept as evidence; completion does not compare them), sorted by
+    location."""
     specimens = list(
         Specimen.objects.filter(pk__in=specimen_ids).only("pk", "accession", "occupancy_id")
     )
@@ -267,20 +269,25 @@ def affected_specimens(*, actor, check):
     """Accessions of the sampled specimens whose expected location a change recorded since the
     draw affects, in the check's location order. Completion calls it under the storage gate.
 
-    A specimen is affected when its storage key no longer holds the frozen position or revision
-    (it moved, was checked out or disposed of, or its box or a container above it moved: those
-    moves change the key's revision too), when its current path differs from the frozen one by
-    identity, code or slot, or when any movement of it was recorded at or after the draw. The
-    last rule uses the server's recorded time, because the time a move occurred can be backdated,
-    so a box moved away and back is caught even if both moves claim times before the draw.
-    Movements of other specimens, including in the same box, do not affect the check.
+    A specimen is affected when its storage key no longer holds the frozen position (it was
+    relocated, checked out or disposed of), when its current path differs from the frozen one by
+    identity, code or slot (its box or a container above it moved), or when any movement of it
+    was recorded at or after the draw. Every location change writes a `MoveMember` for the
+    storage key, in `storage.services.change_occupancy` or `move_container`, with the server's
+    recorded time taken under the storage gate, as the draw's time is. The time a move occurred
+    can be backdated, so the last rule is what catches a specimen or box moved away and back.
+
+    The storage key's revision is not compared: holds, disposal requests, custody transfers,
+    record corrections and quantity changes raise it too (`storage.services.touch_occupancy`)
+    and leave the specimen where it is. Movements of other specimens, including in the same box,
+    do not affect the check.
     """
     require_role(actor, *READ_ROLES)
     rows = check.specimens
     claims = {
         str(claim.pk): claim
         for claim in Occupancy.objects.filter(pk__in=[row["occupancy_id"] for row in rows]).only(
-            "pk", "position_id", "revision"
+            "pk", "position_id"
         )
     }
     paths = {
@@ -299,7 +306,6 @@ def affected_specimens(*, actor, check):
         if (
             claim is None
             or str(claim.position_id) != row["position_id"]
-            or claim.revision != row["occupancy_revision"]
             or row["occupancy_id"] in moved
             or _place(paths.get(row["occupancy_id"])) != _place(row["location"])
         ):

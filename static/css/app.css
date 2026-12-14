@@ -3084,6 +3084,12 @@ table.dtcr-cloned.dataTable {
     border: 0;
     padding-block: var(--vr-space-1);
   }
+  /* The expected location stacked under the specimen ID is a long path: it wraps so the box
+     and position stay in view. */
+  .vr-table.vr-entry-stack > tbody > tr > * .vr-id {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .vr-entry-stack .vr-stack-label {
     display: block;
     margin-bottom: var(--vr-space-1);

@@ -1,11 +1,15 @@
 """8.3 Done means, on the full demonstration: a manager draws ten specimens from the combined
 pool of two units, a technician completes the check with one specimen not found and explained,
 the manager links a deviation to the check and the check shows it. Completing changes no
-location. A viewer reads the results and cannot complete or cancel."""
+location. A viewer reads the results and cannot complete or cancel.
+
+On a phone the completion grid stacks each row, and the expected location under the specimen ID
+wraps, so the box and position stay in view for the deepest storage path."""
 
 import re
 
 import pytest
+from conftest import NARROW
 from django.core.management import call_command
 from helpers import field, nav, pick, sign_out
 from playwright.sync_api import Page, expect
@@ -80,6 +84,19 @@ def test_location_check_done_means(page: Page, sign_in_as):
     expect(main).to_contain_text("Not found")
     expect(main).to_contain_text("Searched the box and its neighbours (synthetic).")
     expect(page.locator(".vr-page-meta")).to_contain_text("Discrepancies")
+    # Box codes and position labels stay on one line in the results table.
+    results = page.locator("table[data-vr-grid='quality.location_check_specimens']")
+    wrapping = results.evaluate(
+        """table => {
+            const heads = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
+            return [...table.querySelectorAll("tbody tr")].flatMap(row =>
+                ["Box", "Position"].map(
+                    name => getComputedStyle(row.children[heads.indexOf(name)]).whiteSpace
+                )
+            );
+        }"""
+    )
+    assert len(wrapping) == 20 and set(wrapping) == {"nowrap"}
     check.refresh_from_db()
     assert check.finalization.counts == {"found": 9, "elsewhere": 0, "not_found": 1, "label": 0}
     assert {
@@ -116,4 +133,50 @@ def test_location_check_done_means(page: Page, sign_in_as):
     expect(page.get_by_role("link", name="New deviation", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Cancel check", exact=True)).to_have_count(0)
     assert page.request.get(check_url + "complete/").status == 403
+    assert page.console_errors == []
+
+
+class Including:
+    """A draw that is sure to contain one specimen (the layout below needs the longest path)."""
+
+    def __init__(self, specimen_id):
+        self.specimen_id = specimen_id
+
+    def sample(self, pool, count):
+        return [self.specimen_id, *[pk for pk in pool if pk != self.specimen_id][: count - 1]]
+
+
+def test_completion_grid_wraps_the_deepest_expected_location_at_390_px(page: Page, sign_in_as):
+    from django.contrib.auth import get_user_model
+
+    from quality import location_check_services as services
+    from storage import queries as storage_queries
+
+    call_command("seed_demo", full=True, verbosity=0)
+    manager = get_user_model().objects.get(username="demo_manager")
+    pool = dict(services.stored_pool([], None).values_list("occupancy_id", "pk"))
+    paths = storage_queries.locations(actor=manager, occupancy_ids=list(pool))
+    deepest = max(paths, key=lambda pk: len(paths[pk]["display"]))
+    assert len(paths[deepest]["display"]) >= 50  # too long for one line at 390 px
+    check = services.create_location_check(
+        actor=manager, requested=3, reason="Synthetic layout check", rng=Including(pool[deepest])
+    )
+    row = next(r for r in check.specimens if r["specimen_id"] == str(pool[deepest]))
+
+    page.set_viewport_size(NARROW)
+    sign_in_as("technician")
+    page.goto(f"/quality/location-checks/{check.pk}/complete/")
+    grid = dialog(page).locator("#location-check-results")
+    stacked = grid.locator("tbody tr", has_text=row["accession"]).locator("th div")
+    expect(stacked).to_have_text(row["location"]["display"])
+    expect(stacked).to_be_visible()
+    # The whole path is inside its cell and the screen; the grid does not scroll sideways.
+    assert stacked.evaluate("el => el.scrollWidth - el.clientWidth") <= 0
+    past_cell = (
+        "el => el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right"
+    )
+    assert stacked.evaluate(past_cell) <= 0
+    bounds = stacked.bounding_box()
+    assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= NARROW["width"]
+    assert grid.locator("xpath=..").evaluate("w => w.scrollWidth - w.clientWidth") <= 0
     assert page.console_errors == []

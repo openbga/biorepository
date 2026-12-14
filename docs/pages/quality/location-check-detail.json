@@ -35,7 +35,7 @@
   "good_to_know": [
     "Expected locations are as frozen at the draw. A specimen moved since then still shows its original location here.",
     "Nobody can choose, swap or edit the sampled specimens or the recorded results.",
-    "If storage changed for a sampled specimen since the draw, the check cannot be completed: cancel it and start a new one.",
+    "If a sampled specimen's location changed since the draw, the check cannot be completed: cancel it and start a new one. A hold or a disposal request on a sampled specimen does not stop completion.",
     "Completing changes no location or stock. Correct a location through the specimen's own custody actions."
   ],
   "sections": [
