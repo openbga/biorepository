@@ -44,6 +44,7 @@ from .forms import (
     DisposalRequestForm,
     HoldForm,
     IdentifierForm,
+    IntakeForm,
     PlaceForm,
     ReasonForm,
     RegisterForm,
@@ -178,6 +179,10 @@ def _page(
         **(_context(specimen, occupancy) if specimen is not None else {}),
         **(extra or {}),
     }
+    if isinstance(form, IntakeForm) and form.is_bound and not form.compatible(form.data):
+        # An older worker cannot redraw the unknown fields. A retry on another
+        # worker could otherwise submit a valid form that silently omitted them.
+        return render(request, "specimens/actions/intake_changed.html", context, status=409)
     status = _status(request, form, blocked, (extra or {}).get("formset"))
     return render(request, template, context, status=status)
 
