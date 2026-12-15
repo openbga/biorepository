@@ -1,0 +1,83 @@
+{
+  "id": "distribution-end-of-use-correct",
+  "routes": [
+    "distribution:end-of-use-correct"
+  ],
+  "title": "Correct end of use",
+  "purpose": "Correct the recipient’s answer for one shipment item. Each correction keeps the previous version and its evidence.",
+  "summary": "Correct the recipient’s answer for one shipment item. Each correction keeps the previous version and its evidence.",
+  "tasks": [
+    {
+      "title": "Check the source",
+      "steps": [
+        "Confirm the shipment, specimen ID and version. Review the recipient’s report before changing any value.",
+        "Correct the answer, date, reporter or reference. Enter a reason for the correction."
+      ]
+    },
+    {
+      "title": "Check the attachment and save",
+      "steps": [
+        "Keep the existing file, leave it off this version or upload its replacement.",
+        "Select Correct end of use. Review the current answer and expand Earlier answer on the shipment to compare versions."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Administrators, managers and technicians can record end of use. Viewers can read the shipment and its history.",
+    "End of use leaves custody, status and the quantity on hand unchanged. Record an actual return through Record return.",
+    "A withdrawal follow-up counts as destruction only for that participant’s items in the shipment from collections governed by the withdrawn study."
+  ],
+  "sections": [
+    {
+      "title": "Recipient report",
+      "items": [
+        {
+          "label": "End of use",
+          "description": "Choose Used up, Destroyed by the recipient or Retained under the agreement as reported. The software does not interpret the agreement."
+        },
+        {
+          "label": "Date reported",
+          "description": "Enter the date reported by the recipient. Use the dispatch date or a later date, up to today."
+        },
+        {
+          "label": "Reported by",
+          "description": "Identify the recipient who reported the answer. Keep participant details out of this field."
+        },
+        {
+          "label": "Reference",
+          "description": "Give the reference that lets staff locate the report, up to 500 characters."
+        },
+        {
+          "label": "Attachment",
+          "description": "Add supporting evidence if available, such as a destruction attestation. Use only files without identifying participant information."
+        }
+      ]
+    },
+    {
+      "title": "Correction",
+      "paragraphs": [
+        "If another staff member has already corrected this answer, or a return or destruction confirmation now covers the item, review the latest shipment record. The previous answer stays in its history."
+      ],
+      "items": [
+        {
+          "label": "Leave the earlier attachment off this version",
+          "description": "Select this when the current file should stay only with the earlier answer. Uploading a replacement also keeps the original with that earlier version."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Explain the mistake and the source you checked. This reason stays with the new version."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/models.py",
+    "distribution/queries.py",
+    "distribution/services.py",
+    "distribution/request_views.py",
+    "distribution/request_forms.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/templates/distribution/shipments/_end_of_use.html",
+    "distribution/tests/test_end_of_use.py"
+  ]
+}

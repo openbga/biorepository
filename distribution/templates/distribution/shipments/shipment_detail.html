@@ -111,6 +111,7 @@ for a packed shipment), actions, events, toc, history, can_manage, can_operate.
 {% endhistory_panel %}
 {% endif %}
 
+{% include "distribution/shipments/_end_of_use.html" %}
 {% panel title="Returns" heading_id="returns-heading" table=True class="mb-3" %}{% fill count %}{{ returned_count }} of {{ items|length }}{% endfill %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Specimen</th><th scope="col">Return</th><th scope="col">Returned</th><th scope="col" class="text-end">Amount returned</th><th scope="col" class="text-end">Thaws reported (count)</th><th scope="col">Attachment</th>{% if can_operate or can_manage %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>

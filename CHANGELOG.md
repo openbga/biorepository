@@ -34,6 +34,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration `0007_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.
 
+- **Added:** Track the end of use of shipped specimens (2026-12-15, Shipments, [#183](https://github.com/openbga/biorepository/pull/183))
+
+  Record a recipient’s answer for up to 200 items in the same shipment. Staff can see the answer from the specimen record and correct it with a reason. Recorded returns and applicable confirmations of destruction already count. Managers can open the shipments still awaiting answers under each ended agreement.
+
+  Technical notes:
+
+  > Apply distribution migration 0008 for immutable end-of-use versions. Reversing it drops those records. An end-of-use report leaves the original dispatch, specimen status and custody unchanged.
+
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
   On an incoming shipment, record that you checked the containers and specimen labels against the sender's manifest, record each discrepancy by the sender's reference or the registered specimen, and resolve each with a reason. Close shipment is refused, naming what is still open, until the verification is recorded and every discrepancy is resolved. Nothing places a hold or changes a specimen by itself, and choosing a shipment that is no longer listed when registering now asks you to choose one of the open shipments listed.

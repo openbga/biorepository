@@ -332,13 +332,14 @@ def test_role_dashboard_query_counts_stay_flat_from_minimal_to_full_demo(monkeyp
     manager, manager_after = measure(supervisor, "Manager dashboard")
     status, status_after = measure(observer, "Repository status")
     assert bench_before == bench_after == 44
-    assert manager_before == manager_after == 51
+    assert manager_before == manager_after == 52
     assert status_before == status_after == 38
     assert all(not section.get("error") and not section["empty"] for section in status["sections"])
     assert status["capacity"] == manager["capacity"] and status["storage_census"]
     assert manager["capacity"] and manager["journey"] and not manager["journey_error"]
     assert all(not section.get("error") and not section["empty"] for section in manager["sections"])
     queues = {row["key"]: row for section in manager["sections"] for row in section["rows"]}
+    assert any(k.startswith("shipment_end_use_") and q["count"] for k, q in queues.items())
     for key in ("request_unallocated", "deviation_review", "consent_expiring"):
         assert queues[key]["count"] > 0
     assert all(not section.get("error") and not section["empty"] for section in full["sections"])

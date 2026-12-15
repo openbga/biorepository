@@ -10,12 +10,12 @@ from django.utils import timezone
 from helpers import field, pick
 from playwright.sync_api import Page, expect
 
-from distribution.models import Agreement, RecipientReport
+from distribution.models import Agreement, EndOfUse, RecipientReport, Shipment
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_reporting_schedule_and_publication(page: Page, sign_in_as):
+def test_reporting_schedule_publication_and_end_of_use(page: Page, sign_in_as):
     call_command("seed_demo", full=True, verbosity=0)
     sign_in_as("manager")
     agreement = Agreement.objects.get(title="Project MTA with Example Valley Institute")
@@ -83,3 +83,49 @@ def test_reporting_schedule_and_publication(page: Page, sign_in_as):
         (row,) = csv.DictReader(stream)
     assert row["Kind"] == "Publication" and row["Reference"] == replacement
     assert RecipientReport.objects.filter(agreement=agreement).count() == 3
+
+    def record_use(outcome, reference, count, *, evidence=False):
+        page.get_by_role("link", name="Record end of use", exact=True).click()
+        expect(form).to_be_visible()
+        choices = form.locator('input[name="items"]')
+        expect(choices).to_have_count(count)
+        for choice in choices.all():
+            choice.check()
+        pick(field(form, "End of use"), label=outcome)
+        field(form, "Date reported").fill(timezone.localdate().isoformat())
+        field(form, "Reported by").fill("Synthetic receiving desk")
+        field(form, "Reference").fill(reference)
+        if evidence:
+            field(form, "Attachment").set_input_files(
+                {
+                    "name": "synthetic-attestation.csv",
+                    "mimeType": "text/csv",
+                    "buffer": b"example,answer\nSYN-1,destroyed\n",
+                }
+            )
+        form.get_by_role("button", name="Record end of use", exact=True).click()
+        expect(form).to_be_hidden()
+        expect(page.locator("main")).to_contain_text(reference)
+
+    received = Shipment.objects.get(tracking="EX-TRACK-0001")
+    item = received.items.get(specimen_return__isnull=True)
+    page.goto(reverse("distribution:shipment-detail", args=[received.pk]))
+    expect(page.locator("main")).to_contain_text("Recorded return")
+    record_use("Destroyed by the recipient", "SYN-ATTESTATION", 1, evidence=True)
+    expect(page.get_by_role("link", name="synthetic-attestation.csv")).to_be_visible()
+    assert EndOfUse.objects.get(item=item).attachment_id
+    page.goto(reverse("specimens:specimen-detail", args=[item.specimen_id]))
+    expect(page.locator("main")).to_contain_text("Destroyed by the recipient")
+    assert item.specimen.status == "distributed"
+
+    ended = Shipment.objects.get(tracking="EX-TRACK-0002")
+    label = f"{ended.request.agreement.number} · Shipments missing end of use"
+    page.goto(reverse("dashboard"))
+    followup = page.get_by_role("link").filter(has_text=label)
+    followup.first.click()
+    expect(page.locator("tbody tr")).to_have_count(1)
+    page.get_by_role("link", name=ended.number, exact=True).first.click()
+    record_use("Used up", "SYN-COMPLETE", ended.items.count())
+    page.goto(reverse("dashboard"))
+    expect(followup).to_have_count(0)
+    assert EndOfUse.objects.filter(item__shipment=ended).count() == ended.items.count()

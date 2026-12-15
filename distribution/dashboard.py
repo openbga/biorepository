@@ -12,8 +12,8 @@ from django.urls import reverse
 
 from accounts.roles import can_decide_requests, effective_roles, has_role
 
-from . import governance_lists, request_lists
-from .models import Allocation
+from . import governance_lists, queries, request_lists
+from .models import Allocation, Shipment
 from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
 
@@ -159,6 +159,27 @@ def status_waiting(user):
     ]
 
 
+def _ended_agreements():
+    shipments = queries.awaiting_end_of_use(Shipment.objects.all())
+    groups = (
+        shipments.values("request__agreement_id")
+        .annotate(count=Count("pk"))
+        .order_by("request__agreement_id")
+    )
+    for group in groups:
+        agreement = group["request__agreement_id"]
+        yield {
+            "key": f"shipment_end_use_{agreement}",
+            "label": f"AG-{agreement:06d} · Shipments missing end of use",
+            "count": group["count"],
+            "url": _url(
+                "distribution:shipment-list", {"agreement": agreement, "end_use": "pending"}
+            ),
+            "note": "This agreement ended. At least one item in each shipment needs an answer.",
+            "tone": "warning",
+        }
+
+
 def manager_followups(user):
     if not has_role(user, *MANAGE_ROLES):
         return []
@@ -173,6 +194,7 @@ def manager_followups(user):
         },
         _returns_review(user),
         _withdrawals(user),
+        *_ended_agreements(),
     ]
 
 

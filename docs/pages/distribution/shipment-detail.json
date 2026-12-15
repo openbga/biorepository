@@ -94,6 +94,23 @@
       ]
     },
     {
+      "title": "End of use",
+      "items": [
+        {
+          "label": "Record end of use",
+          "description": "After dispatch, administrators, managers and technicians can select up to 200 specimens with the same recipient answer, date, reference and evidence. The specimen stays distributed."
+        },
+        {
+          "label": "Source and evidence",
+          "description": "Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study, including former links. Material returned counts only when staff record the return."
+        },
+        {
+          "label": "Correct end of use",
+          "description": "Correct one current recipient answer with a reason. Expand Earlier answer to see previous versions and their attachments."
+        }
+      ]
+    },
+    {
       "title": "Returns",
       "paragraphs": [
         "After dispatch: each item sent, with its return if one was recorded (review state, time, amount, thaws reported, attachment). Record return on an item not yet returned (technicians and above); Review on a return not yet released for use (managers and administrators)."
@@ -120,6 +137,7 @@
     "core/audit.py",
     "templates/core/_record_history.html",
     "templates/includes/history_panel.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "distribution/templates/distribution/shipments/_end_of_use.html"
   ]
 }

@@ -339,15 +339,15 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1, 8.3 and 8.4 built. 8.2 next. |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next, after milestone 8 |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.2 built. 10.1 and 10.3 next. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 Technicians, managers and viewers each have a dashboard, managers have monthly indicators (6.4),
 and work on several specimens at once (8.1), random location checks (8.3) and quality control
-results (8.4) are built. The rest of milestone 8, for work at intake and the bench, is next. Milestone 9 then lets staff find a specimen by an identifier it already
+results (8.4) are built. Staff can record recipient reports and end of use (10.2). The rest of milestone 8, for work at intake and the bench, is next. Milestone 9 then lets staff find a specimen by an identifier it already
 carries and record how it was collected and processed, and milestone 10 covers retention reviews,
-what recipients report back and emptying a storage unit in an emergency. Other later items and
+recipient reports and emptying a storage unit in an emergency. Other later items and
 the exploring items need a demonstrated repository need or the dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
@@ -957,11 +957,9 @@ Rules for every item in this milestone:
 
 ### Milestone 10: retention, use after shipment and emergencies
 
-Three kinds of work are recorded one piece at a time or not at all. Nothing records that a
-collection was reviewed for continued retention or shows that a review is due, and a disposal
-request's reason is free text that cannot be counted. An agreement holds one reporting date and
-a term for what the recipient does with surplus material, but nothing records that a report
-arrived or what became of the specimens sent. When a freezer fails, every rack is a move form of
+Managers can follow reports on an agreement and see which shipments still need an end of use.
+A collection still needs a place to record a retention review and when it is next due. Staff
+need a way to count the reasons for disposal. When a freezer fails, every rack is a move form of
 its own, and so is its way back. The items do not depend on each other or on milestones 8 and 9,
 so they can be built in parallel.
 
@@ -1034,12 +1032,8 @@ Rules for every item in this milestone:
 
 - **Who and why.** Managers following up what an agreement asks of the recipient: reports on
   use, publications that acknowledge the repository, and the return or destruction of surplus
-  material. Today an agreement has one reporting date and an end-of-use term. The dashboards list
-  the date when it is near or past, and the only way to clear it is to edit the date. Nothing
-  records a report received. What became of the specimens sent is recorded only after a consent
-  withdrawal: a manager records follow-ups per shipment for the withdrawn participant's material,
-  such as "Destruction confirmed by recipient" or "Material returned", and a return is recorded
-  when the material arrives. Other shipped specimens have no record of their end of use.
+  material. The report belongs with the agreement. Each shipped item needs its own outcome,
+  even when one answer from the recipient covers several items.
 - **Reports received.** On an executed agreement, a manager records a report: the date received,
   its kind (use report, publication, data returned, other), the period it covers, a reference (a
   citation, a DOI or where it is filed), a note and attachments. In the same step the manager

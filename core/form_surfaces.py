@@ -143,6 +143,8 @@ FORM_SURFACES = {
     "distribution:receipt-correct": "lg",
     "distribution:shipment-cancel": "lg",
     "distribution:shipment-note": "lg",
+    "distribution:end-of-use": "lg",
+    "distribution:end-of-use-correct": "lg",
     "distribution:return-record": "lg",
     "distribution:return-review": "lg",
     "distribution:study-create": "lg",

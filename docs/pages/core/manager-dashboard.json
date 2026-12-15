@@ -66,7 +66,8 @@
       "items": [
         {"label": "Approved requests with nothing allocated", "description": "Approved requests with no specimen allocation in the Allocated, Picked or Shipped state. Requests can return to this queue after all their allocations are released. A pick marked not found still has an allocation until it is released."},
         {"label": "Returns awaiting review", "description": "Specimen returns that still need a manager’s review. The returned material stays on a use hold pending review."},
-        {"label": "Withdrawals needing follow-up", "description": "Withdrawals in effect with specimens in custody missing a withdrawal hold, or with material already shipped and no follow-up recorded for that shipment."}
+        {"label": "Withdrawals needing follow-up", "description": "Withdrawals in effect with specimens in custody missing a withdrawal hold, or with material already shipped and no follow-up recorded for that shipment."},
+        {"label": "Shipments missing end of use", "description": "Each ended agreement shows the number of shipments with at least one item awaiting an answer. Open the count to see those shipments. A recorded return or applicable destruction confirmation also counts as an answer."}
       ]
     },
     {
@@ -94,6 +95,7 @@
     "specimens/dashboard.py", "specimens/queries.py", "distribution/dashboard.py",
     "distribution/request_lists.py", "distribution/governance_lists.py", "distribution/services.py", "equipment/dashboard.py",
     "equipment/queries.py", "quality/dashboard.py", "quality/deviation_services.py",
-    "quality/training_lists.py", "storage/dashboard.py", "storage/lists.py", "storage/pathbar.py"
+    "quality/training_lists.py", "storage/dashboard.py", "storage/lists.py", "storage/pathbar.py",
+    "distribution/queries.py"
   ]
 }

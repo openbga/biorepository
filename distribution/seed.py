@@ -679,11 +679,26 @@ def seed_full_distribution(*, manager, technician, admin):
             executed_days_ago=0,
             today=today,
         )
+        follow_up = _agreement(
+            manager,
+            institution,
+            "Completed cohort B project (synthetic)",
+            expires_in_days=365,
+            executed_days_ago=0,
+            today=today,
+        )
     plasma = Specimen.objects.filter(collection__code="COH-A").first().specimen_type
     # The backdated requests first, so request numbers follow the order they were recorded in
     # and the newest requests are the open ones below.
     _decision_history(manager, technician, investigator, plasma, categories)
-    _timed_dispatch(manager, technician, investigator, agreement, categories)
+    _timed_dispatch(manager, technician, investigator, follow_up, categories)
+    services.terminate_agreement(
+        actor=manager,
+        agreement_id=follow_up.pk,
+        expected_revision=follow_up.revision,
+        terminated_on=timezone.localdate(),
+        reason="Project ended after dispatch (synthetic)",
+    )
     request = _request(
         technician,
         investigator,

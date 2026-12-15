@@ -104,7 +104,7 @@ can_manage.
         <td>{% if agreement %}<a class="vr-id" href="{% url 'distribution:agreement-detail' agreement.pk %}">{{ agreement.number }}</a>{% else %}<span class="vr-muted">None linked</span>{% endif %}</td>
         <td>{{ agreement.get_end_disposition_display|default:"—" }}</td>
         <td>{{ agreement.get_onward_transfer_display|default:"—" }}</td>
-        <td class="vr-wrap">{% for f in group.follow_ups %}<div>{{ f.get_action_display }}, <time datetime="{{ f.occurred_at|date:'c' }}">{{ f.occurred_at|date:"Y-m-d H:i" }}</time>, {{ f.actor|person }}: {{ f.note }}{% if f.attachment_id %} {% include "distribution/governance/_attachment.html" with item=f kind="follow-up" %}{% endif %}</div>{% empty %}<span class="vr-muted">None recorded</span>{% endfor %}</td>
+        <td class="vr-wrap">{% for f in group.follow_ups %}<div id="follow-up-{{ f.pk }}">{{ f.get_action_display }}, <time datetime="{{ f.occurred_at|date:'c' }}">{{ f.occurred_at|date:"Y-m-d H:i" }}</time>, {{ f.actor|person }}: {{ f.note }}{% if f.attachment_id %} {% include "distribution/governance/_attachment.html" with item=f kind="follow-up" %}{% endif %}</div>{% empty %}<span class="vr-muted">None recorded</span>{% endfor %}</td>
         {% if can_manage and open_withdrawal %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:withdrawal-follow-up' open_withdrawal.pk %}?shipment={{ shipment.pk }}">Record follow-up</a></td>{% endif %}
       </tr>{% endwith %}{% endfor %}
     </tbody>

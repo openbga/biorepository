@@ -38,6 +38,16 @@ the gate would refuse now; the service checks again on submit).
     {% endfor %}
   </fieldset>
   {% endfor %}{% endwith %}
+  {% if recorded_items %}
+  <section class="vr-form-section" aria-label="Already recorded">
+    <h2 class="h6">Already recorded</h2>
+    <ul class="mb-0">
+      {% for item in recorded_items %}
+        <li><span class="vr-id">{{ item.accession }}</span> · {{ item.use_label }}{% if item.use_source %} · <a href="{{ item.use_source }}">{% if item.returned_id %}Return{% else %}Withdrawal follow-up{% endif %}<span class="visually-hidden"> for {{ item.accession }}</span></a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% endform_page %}
 {% endblock %}

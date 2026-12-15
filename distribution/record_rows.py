@@ -1,7 +1,7 @@
 """The specimen record's Distribution rows (specimens.record_links): presentation only.
 
 The requests that allocated the specimen and the participant's consents, each with its status,
-for a user with distribution read access; nothing for anyone else. Two queries per record.
+and the end of use of its shipped items, for a user with distribution read access.
 `specimen_arrival` is the incoming shipment the specimen arrived in (specimens.arrivals).
 """
 
@@ -9,8 +9,9 @@ from django.urls import reverse
 
 from accounts.roles import has_role
 
+from . import queries
 from .incoming_models import IncomingShipmentSpecimen
-from .models import Allocation, Consent
+from .models import Allocation, Consent, ShipmentItem
 from .services import READ_ROLES
 from .templatetags.distribution import MODELS, TONES
 
@@ -37,6 +38,25 @@ def specimen_rows(user, specimen):
                 "status_tone": TONES["request"][request.status],
             }
         )
+    if seen:
+        shipped = ShipmentItem.objects.filter(specimen=specimen).select_related("shipment")
+        for item in queries.with_end_of_use(shipped).order_by("shipment__dispatched_at"):
+            if not (label := queries.end_of_use_label(item)):
+                continue
+            if item.destruction_id and not item.returned_id:
+                url = reverse("distribution:consent-detail", args=[item.destruction_consent_id])
+                url += f"#follow-up-{item.destruction_id}"
+            else:
+                url = reverse("distribution:shipment-detail", args=[item.shipment_id])
+                url += f"#end-of-use-{item.pk}"
+            rows.append(
+                {
+                    "label": f"{item.shipment.number} · End of use",
+                    "url": url,
+                    "status_label": label,
+                    "status_tone": "neutral",
+                }
+            )
     if specimen.participant_id:
         consents = (
             Consent.objects.filter(participant_id=specimen.participant_id)
