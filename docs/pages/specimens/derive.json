@@ -65,7 +65,7 @@
         },
         {
           "label": "Procedure",
-          "description": "Optional, up to 160 characters. Each child keeps this value as its procedure reference. If blank, each child keeps the parent’s reference. The split history keeps what you entered."
+          "description": "Optional, one line of up to 160 characters. Each child keeps this value as its procedure reference. If blank, each child keeps the parent’s reference. The split history keeps what you entered."
         },
         {
           "label": "Processing method for derivatives",

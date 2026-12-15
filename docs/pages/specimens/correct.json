@@ -79,11 +79,11 @@
         },
         {
           "label": "Procedure reference",
-          "description": "Enter the repository’s procedure number and version, up to 160 characters. Keep the document in its usual system. Omit identifying information."
+          "description": "Enter the repository’s procedure number and version on one line, up to 160 characters. Keep the document in its usual system. Omit identifying information."
         },
         {
           "label": "Visit label",
-          "description": "Use a short label such as Baseline or Month 6, up to 40 characters. Omit names, record numbers and other identifying information."
+          "description": "Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
         },
         {
           "label": "Collected, Processing started, Processing completed",

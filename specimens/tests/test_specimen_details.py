@@ -159,6 +159,8 @@ def test_inactive_entries_limits_and_missing_times(client, people, world, entrie
     for field, limit in (("visit_label", 40), ("procedure_reference", 160)):
         with pytest.raises(ValidationError, match=str(limit)):
             register(tech, world, **{field: "X" * (limit + 1)})
+        with pytest.raises(ValidationError, match="one line"):
+            register(tech, world, **{field: "SYN\r\nNEXT"})
     for kind in ("collection_method", "additive", "processing_method"):
         entry = getattr(parent, kind)
         kwargs = dict(
@@ -194,6 +196,8 @@ def test_inactive_entries_limits_and_missing_times(client, people, world, entrie
         services.derive_specimens(kind="derivative", processing_method_id=entries["SYN-A"], **split)
     with pytest.raises(ValidationError, match="Aliquots"):
         services.derive_specimens(kind="aliquot", processing_method_id=entries["SYN-B"], **split)
+    with pytest.raises(ValidationError, match="one line"):
+        services.derive_specimens(kind="derivative", **{**split, "procedure": "SYN\nNEXT"})
     made = services.derive_specimens(kind="derivative", **split)[0]
     assert made.procedure_reference == parent.procedure_reference
     assert made.processing_method is None
