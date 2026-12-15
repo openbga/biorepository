@@ -13,6 +13,9 @@ CATALOGUE_ROUTES = (
     ("container-types", "container-type", "container_type"),
     ("units", "unit", "unit"),
     ("identifier-kinds", "identifier-kind", "identifier_kind"),
+    ("collection-methods", "collection-method", "collection_method"),
+    ("additives", "additive", "additive"),
+    ("processing-methods", "processing-method", "processing_method"),
 )
 
 urlpatterns = [

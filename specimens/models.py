@@ -90,6 +90,45 @@ class Collection(Definition):
         return self.code
 
 
+class CollectionMethod(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_collectionmethod_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class Additive(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_additive_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class ProcessingMethod(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_processingmethod_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
 class SpecimenType(Definition):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=40, unique=True)
@@ -221,6 +260,18 @@ class Specimen(models.Model):
     collected_at = models.DateTimeField()
     processing_started_at = models.DateTimeField(null=True, blank=True)
     processing_completed_at = models.DateTimeField(null=True, blank=True)
+    collection_method = models.ForeignKey(
+        CollectionMethod, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    additive = models.ForeignKey(
+        Additive, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    processing_method = models.ForeignKey(
+        ProcessingMethod, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    # The prior reader can still register specimens during a rolling deployment.
+    procedure_reference = models.CharField(max_length=160, blank=True, default="", db_default="")
+    visit_label = models.CharField(max_length=40, blank=True, default="", db_default="")
     registered_at = models.DateTimeField(default=timezone.now, editable=False)
     registered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False

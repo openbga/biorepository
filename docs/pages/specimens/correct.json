@@ -4,13 +4,14 @@
     "specimens:correct"
   ],
   "title": "Correct specimen",
-  "purpose": "Correct a specimen’s type, container, participant, collection or timestamps.",
-  "summary": "Correct a specimen’s type, container, participant, collection or timestamps. Admin and manager only.",
+  "purpose": "Correct a specimen’s type, container, participant, collection, methods, additive, procedure reference, visit label or timestamps.",
+  "summary": "Correct a specimen’s type, container, participant, collection, methods, additive, procedure reference, visit label or timestamps. Admin and manager only.",
   "tasks": [
     {
       "title": "Correct the details",
       "steps": [
         "Change only the fields that are wrong.",
+        "Check the specimen ID. Changing the method, additive, procedure reference or visit label affects this record alone. Correct each affected child separately.",
         "Explain why in [[Reason]] and select [[Correct specimen]]."
       ]
     },
@@ -63,6 +64,26 @@
         {
           "label": "Collection",
           "description": "Optional grouping."
+        },
+        {
+          "label": "Collection method",
+          "description": "Choose the recorded method from the catalogue if known. Collection is the grouping the specimen belongs to."
+        },
+        {
+          "label": "Additive or preservative",
+          "description": "Choose the entry on the source record. Leave blank if unknown. An explicit None entry means the source says there was none."
+        },
+        {
+          "label": "Processing method",
+          "description": "Choose the recorded method if known. The processing times have their own fields."
+        },
+        {
+          "label": "Procedure reference",
+          "description": "Enter the repository’s procedure number and version, up to 160 characters. Keep the document in its usual system. Omit identifying information."
+        },
+        {
+          "label": "Visit label",
+          "description": "Use a short label such as Baseline or Month 6, up to 40 characters. Omit names, record numbers and other identifying information."
         },
         {
           "label": "Collected, Processing started, Processing completed",

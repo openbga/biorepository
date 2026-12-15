@@ -152,6 +152,18 @@
           "description": "Start and finish in repository time. If only the start was recorded, it appears with “to not recorded”. If neither was recorded, this field shows “Not recorded”."
         },
         {
+          "label": "Collection method, Additive or preservative, Processing method",
+          "description": "Catalogue entries recorded for this specimen. Aliquots take the parent’s methods when created. Derivatives can have their own processing method."
+        },
+        {
+          "label": "Collection to processing start",
+          "description": "Elapsed time in whole minutes from collection to the recorded start of processing. Missing times show Not recorded. There is no threshold or flag."
+        },
+        {
+          "label": "Procedure reference, Visit label",
+          "description": "The repository’s own reference and the visit this specimen belongs to. On a split, each child takes the Procedure entered for the split or, when blank, the parent’s reference. Each can be corrected separately."
+        },
+        {
           "label": "Registered",
           "description": "When registration took place and who registered the specimen. The time includes seconds, any fractional seconds and the UTC offset. If the system recorded the registration at a different instant, Recorded shows that time underneath."
         },

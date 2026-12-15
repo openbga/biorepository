@@ -323,6 +323,11 @@ def register(request):
             collected_at=data["collected_at"],
             processing_started_at=data.get("processing_started_at"),
             processing_completed_at=data.get("processing_completed_at"),
+            collection_method_id=getattr(data["collection_method"], "pk", None),
+            additive_id=getattr(data["additive"], "pk", None),
+            processing_method_id=getattr(data["processing_method"], "pk", None),
+            procedure_reference=data["procedure_reference"],
+            visit_label=data["visit_label"],
             participant_id=data["participant"].pk if data.get("participant") else None,
             collection_id=data["collection"].pk if data.get("collection") else None,
             baseline_thaws=data.get("baseline_thaws"),
@@ -909,8 +914,8 @@ def correct(request, pk):
         values = services.CorrectionValues(
             fields=frozenset(names),
             **{
-                (f"{n}_id" if not n.endswith("_at") else n): (
-                    getattr(data[n], "pk", None) if not n.endswith("_at") else data[n]
+                (f"{n}_id" if n in services.CATALOGUES else n): (
+                    getattr(data[n], "pk", None) if n in services.CATALOGUES else data[n]
                 )
                 for n in names
             },
@@ -1293,6 +1298,7 @@ def derive(request, pk):
                 consumed=data["consumed"],
                 children=children,
                 procedure=data["procedure"],
+                processing_method_id=getattr(data["processing_method"], "pk", None),
                 occurred_at=data["occurred_at"],
                 reason=data["reason"],
                 **_revisions(data),
