@@ -33,7 +33,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
       <span class="vr-muted small">Select up to {{ max_labels }} specimens on this page.</span>
     </div>
     <div class="vr-table-wrap">
-      <table class="table table-hover vr-table" data-vr-grid="specimens.specimens" data-vr-grid-version="1" aria-labelledby="specimens-heading">
+      <table class="table table-hover vr-table" data-vr-grid="specimens.specimens" data-vr-grid-version="2" aria-labelledby="specimens-heading">
         <thead><tr>
           <th scope="col" data-vr-col="select" data-vr-col-label="Select" data-vr-col-locked>{% select_all name="id" label="Select all specimens on this page" %}</th>
           {% sort_header label="Specimen ID" asc="accession" desc="-accession" col="accession" locked=True %}

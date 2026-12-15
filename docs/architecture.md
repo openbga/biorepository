@@ -261,8 +261,11 @@ whitespace trimmed, compared exactly) and a copy of the kind's `unique_values`; 
 its deletion and every update except setting `ended` once to an append-only `IdentifierEnd` (actor,
 time, reason). Partial unique indexes on current rows refuse a second current value of a unique
 kind and a second current identifier of one kind on one specimen, so concurrent saves are decided
-by the database. Adding or ending takes the specimen row lock, not the StorageGate: it is not a
-storage step. The top-bar lookup tries the specimen ID first, then current identifiers.
+by the database. Adding and ending lock the specimen without taking the storage gate. Adds also
+take a shared lock on the kind before reading the current setting. An immediate composite
+foreign key enforces agreement between the copy and the kind even for the first identifier
+during a concurrent catalogue edit. The top-bar lookup tries the specimen ID first, then
+current identifiers.
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

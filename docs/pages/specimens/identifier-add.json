@@ -47,7 +47,7 @@
         },
         {
           "label": "Identifier",
-          "description": "Required, up to 80 characters. The value as printed on the container or the sender's list. Spaces at either end are dropped; everything else is kept and compared exactly, capitals included. Tabs, line breaks and other control characters are refused. Do not enter a value derived from a name, a record number or a birth date: the product cannot check what a value contains."
+          "description": "Required, up to 80 characters. The value as printed on the container or the sender's list. Spaces at either end are dropped; everything else is kept and compared exactly, capitals included. Use printable characters with ordinary spaces. Tabs, line breaks and invisible formatting characters are refused. Do not enter a value derived from a name, a record number or a birth date: the product cannot check what a value contains."
         }
       ]
     },

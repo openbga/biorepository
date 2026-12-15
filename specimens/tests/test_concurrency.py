@@ -400,7 +400,7 @@ def test_a_failed_concurrent_transaction_leaves_nothing_behind(people, world, mo
 
 
 def test_two_saves_of_one_unique_identifier_value_leave_one(people, world, monkeypatch):
-    """Two specimens, no shared lock: the second insert waits on the unique index the first
+    """Two specimens, compatible kind locks: the second insert waits on the unique index the first
     holds, then the database refuses it."""
     t, m = people["technician"], people["manager"]
     barcode = catalogue(m, "identifier_kind", code="BARCODE", name="Container barcode")
@@ -422,6 +422,48 @@ def test_two_saves_of_one_unique_identifier_value_leave_one(people, world, monke
     assert one.accession in " ".join(second.messages)
     assert list(SpecimenIdentifier.objects.values_list("specimen_id", flat=True)) == [one.pk]
     assert fresh(two).revision == revisions[two.pk]  # the loser changed nothing
+
+
+@pytest.mark.parametrize("order", ["add first", "edit first", "retire first"])
+def test_first_identifier_and_kind_edit_serialize(people, world, monkeypatch, order):
+    t, m = people["technician"], people["manager"]
+    kind = catalogue(m, "identifier_kind", code="SITE", name="Site", unique_values=False)
+    specimen = register(t, world)
+    revision = fresh(specimen).revision
+
+    def add():
+        return services.add_identifier(
+            actor=t,
+            specimen_id=specimen.pk,
+            expected_revision=revision,
+            kind_id=kind.pk,
+            value="SITE-1",
+        )
+
+    def edit():
+        return services.save_specimen_catalogue(
+            actor=m,
+            kind="identifier_kind",
+            object_id=kind.pk,
+            expected_revision=kind.revision,
+            values={"is_active": False} if order == "retire first" else {"unique_values": True},
+            reason="Catalogue review",
+        )
+
+    if order == "add first":
+        added, changed = race(HoldFirst(monkeypatch), add, edit)
+        assert codes(changed) == {"invalid_transition"}
+    else:
+        changed, added = race(HoldFirst(monkeypatch), edit, add)
+        assert changed.pk == kind.pk
+    if order == "retire first":
+        assert codes(added) == {"invalid"}
+        assert not SpecimenIdentifier.objects.exists()
+        assert fresh(specimen).revision == revision
+    else:
+        kind.refresh_from_db()
+        assert added.unique_values == kind.unique_values == (order == "edit first")
+        assert SpecimenIdentifier.objects.get().unique_values == kind.unique_values
 
 
 @pytest.mark.parametrize("kind", ["specimen", "participant"])

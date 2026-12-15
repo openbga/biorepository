@@ -1,8 +1,9 @@
 """Specimen mutations: catalogues, registration, placement, custody, quantity, thaw, holds,
 disposal and corrections.
 
-Every top-level mutation runs in `storage.operation()` (one transaction and operation scope),
-checks the actor's role before reading records, takes the StorageGate first (`lock_gate`), then
+Adding and ending identifiers lock the specimen in their own transaction without moving it.
+Other top-level mutations run in `storage.operation()` (one transaction and operation scope).
+Each checks the actor's role before reading records, takes the StorageGate first (`lock_gate`), then
 locks the specimen row, then request/ledger rows, and lets the storage helpers lock positions and
 claims. It revalidates against the locked state, writes the events, updates the specimen's
 projections (quantity, status, custodian, open check-out), increases the specimen revision once,
@@ -520,7 +521,6 @@ def normalize_code(value, field="code"):
 
 
 def _unit_code(value, field="code"):
-    import re
 
     code = value.strip() if isinstance(value, str) else ""
     if not code:
@@ -2097,8 +2097,6 @@ def release_hold(*, actor, hold_id, expected_revision, occurred_at, reason):
 
 # --- other identifiers -----------------------------------------------------------------------
 
-_CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
-
 
 def normalize_identifier(value, field="value"):
     """An identifier as printed: outer whitespace trimmed, otherwise kept exactly (case too)."""
@@ -2107,8 +2105,8 @@ def normalize_identifier(value, field="value"):
         raise _error("Enter the identifier as printed.", "required", field)
     if len(text) > IDENTIFIER_MAX_LENGTH:
         raise _error(f"Use at most {IDENTIFIER_MAX_LENGTH} characters.", "invalid", field)
-    if _CONTROL_CHARACTERS.search(text):
-        raise _error("Use printable characters only: no tabs or line breaks.", "invalid", field)
+    if not text.isprintable():
+        raise _error("Use printable characters and ordinary spaces only.", "invalid", field)
     return text
 
 
@@ -2119,6 +2117,11 @@ def _constraint(exc):
 def _add_identifier(actor, specimen, kind, value, field="value"):
     """Insert one current identifier on a locked specimen. The database decides uniqueness, so
     two concurrent saves of one value of a unique kind cannot both succeed."""
+    # The normal foreign key is deferred. Lock before copying the setting so the first
+    # identifier and a catalogue edit serialize, while concurrent adds can still share a kind.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1 FROM specimens_identifierkind WHERE id = %s FOR SHARE", [kind.pk])
+    kind = _active(IdentifierKind, kind.pk, "kind", "identifier kind")
     try:
         with transaction.atomic():
             identifier = SpecimenIdentifier.objects.create(
@@ -2136,10 +2139,14 @@ def _add_identifier(actor, specimen, kind, value, field="value"):
                 .values_list("specimen__accession", flat=True)
                 .first()
             )
+            if holder == specimen.accession:
+                raise _error(
+                    f"This specimen already carries {kind.name} {value}.", "unique", field
+                ) from exc
             where = f"specimen {holder}" if holder else "another specimen"
             raise _error(
                 f"{kind.name} {value} is already on {where}. Each value of this kind belongs "
-                "to one specimen: a manager ends it there first.",
+                "to one specimen. A manager ends it there first.",
                 "unique",
                 field,
             ) from exc
@@ -2151,13 +2158,6 @@ def _add_identifier(actor, specimen, kind, value, field="value"):
                 "kind",
             ) from exc
         raise
-    # The insert waited for any catalogue edit holding the kind's row; a kind in use keeps its
-    # setting, so one that changed meanwhile means this save was decided on the old setting.
-    if IdentifierKind.objects.filter(pk=kind.pk, unique_values=kind.unique_values).count() != 1:
-        raise _error(
-            f"Identifier kind {kind.code} changed while you saved. Reload and try again.",
-            "stale_revision",
-        )
     return identifier
 
 

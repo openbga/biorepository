@@ -236,7 +236,7 @@ def lookup_specimens(*, actor, text):
         if found:
             return found
     value = text.strip() if isinstance(text, str) else ""
-    if not value:
+    if not value or not value.isprintable():
         return []
     carriers = current_identifiers().filter(value=value).values("specimen_id")
     return list(Specimen.objects.filter(pk__in=carriers).order_by("accession")[:2])

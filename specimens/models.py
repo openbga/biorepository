@@ -172,7 +172,13 @@ class IdentifierKind(Definition):
 
     class Meta:
         ordering = ["code"]
-        constraints = [_code_check("specimens_identifierkind_code_format")]
+        constraints = [
+            _code_check("specimens_identifierkind_code_format"),
+            # Target of the composite foreign key in migration 0006.
+            models.UniqueConstraint(
+                fields=("id", "unique_values"), name="specimens_identifierkind_setting"
+            ),
+        ]
 
     def __str__(self):
         return f"{self.code} · {self.name}"

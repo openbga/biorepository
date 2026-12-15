@@ -155,7 +155,17 @@ def test_an_operating_role_adds_an_identifier_as_printed(people, world, kinds):
 
 @pytest.mark.parametrize(
     ("value", "code"),
-    [("   ", "required"), ("x" * 81, "invalid"), ("BC\t1", "invalid"), ("BC\n1", "invalid")],
+    [
+        ("   ", "required"),
+        ("x" * 81, "invalid"),
+        ("BC\t1", "invalid"),
+        ("BC\n1", "invalid"),
+        ("\u200b", "invalid"),
+        ("BC\ufeff1", "invalid"),
+        ("BC\u20601", "invalid"),
+        ("BC\u20281", "invalid"),
+        ("BC\u20291", "invalid"),
+    ],
 )
 def test_identifier_values_are_checked(people, world, kinds, value, code):
     specimen = register(people["technician"], world)
@@ -196,6 +206,8 @@ def test_a_unique_value_belongs_to_one_specimen_and_shared_kinds_may_repeat(peop
         add(t, two, kinds["barcode"], "BC-0001")
     assert codes(caught.value) == {"unique"}
     assert one.accession in caught.value.message_dict["value"][0]
+    with pytest.raises(ValidationError, match="This specimen already"):
+        add(t, one, kinds["barcode"], "BC-0001")
     add(t, two, kinds["barcode"], "bc-0001")  # compared exactly: another value
     add(t, one, kinds["sender"], "SITE-7")
     add(t, two, kinds["sender"], "SITE-7")  # values of this kind may repeat
@@ -219,8 +231,14 @@ def test_the_database_refuses_a_second_current_value_of_a_unique_kind(people, wo
         )
     with pytest.raises(IntegrityError), transaction.atomic():
         SpecimenIdentifier.objects.create(
-            specimen=two, kind=barcode, value=" BC-9", unique_values=False, recorded_by=t
+            specimen=two, kind=barcode, value=" BC-9", unique_values=True, recorded_by=t
         )  # outer whitespace is refused by the value check
+    with pytest.raises(IntegrityError), transaction.atomic():
+        SpecimenIdentifier.objects.create(
+            specimen=two, kind=barcode, value="BC-9", unique_values=False, recorded_by=t
+        )  # an incorrect copy of the kind's setting cannot bypass the partial index
+    with pytest.raises(IntegrityError), transaction.atomic():
+        IdentifierKind.objects.filter(pk=barcode.pk).update(unique_values=False)
 
 
 def test_a_manager_ends_an_identifier_with_a_reason_and_it_stays_in_history(
@@ -269,12 +287,41 @@ def test_identifier_rows_can_only_be_ended_once_and_never_deleted(people, world,
     refused(f"UPDATE {table} SET value = 'BC-0002'")
     refused(f"DELETE FROM {table}")
     refused("DELETE FROM specimens_identifierkind")
+    other = IdentifierEnd.objects.create(actor=people["manager"], reason="Other reason")
+    refused(f"UPDATE {table} SET ended_id = %s, value = 'X'", [other.pk])
     end(people["manager"], identifier)
     refused(f"UPDATE {table} SET ended_id = NULL")
+    refused(f"UPDATE {table} SET ended_id = %s", [other.pk])
+    refused(f"UPDATE {table} SET value = 'X'")
     refused("UPDATE specimens_identifierend SET reason = 'Rewritten'")
     refused("DELETE FROM specimens_identifierend")
     assert SpecimenIdentifier.objects.get().value == "BC-0001"
-    assert IdentifierEnd.objects.get().reason == "Material moved to a new tube"
+    assert SpecimenIdentifier.objects.get().ended.reason == "Material moved to a new tube"
+
+
+def test_stale_add_and_end_change_nothing(people, world, kinds):
+    t, m = people["technician"], people["manager"]
+    specimen = register(t, world)
+    revision = fresh(specimen).revision
+    identifier = add(t, specimen, kinds["barcode"], "BC-0001")
+    with pytest.raises(ValidationError) as caught:
+        services.add_identifier(
+            actor=t,
+            specimen_id=specimen.pk,
+            expected_revision=revision,
+            kind_id=kinds["sender"].pk,
+            value="SITE-1",
+        )
+    assert codes(caught.value) == {"stale_revision"}
+    with pytest.raises(ValidationError) as caught:
+        services.end_identifier(
+            actor=m, identifier_id=identifier.pk, expected_revision=revision, reason="Relabelled"
+        )
+    assert codes(caught.value) == {"stale_revision"}
+    assert SpecimenIdentifier.objects.get().ended_id is None
+    assert not IdentifierEnd.objects.exists()
+    end(m, identifier)
+    assert fresh(specimen).revision == revision + 2
 
 
 def test_an_audit_failure_leaves_no_identifier(people, world, kinds, monkeypatch):
@@ -303,6 +350,7 @@ def test_add_and_end_pages_are_authorized_on_the_server(client, people, world, k
         "expected_revision": fresh(specimen).revision,
     }
     login(client, people["viewer"])
+    assert client.get(add_url).status_code == 403
     assert client.post(add_url, data).status_code == 403
     assert not SpecimenIdentifier.objects.exists()
     login(client, t)
@@ -314,6 +362,7 @@ def test_add_and_end_pages_are_authorized_on_the_server(client, people, world, k
     end_url = reverse("specimens:identifier-end", args=[identifier.pk])
     assert end_url not in page  # a technician cannot end it
     reason = {"reason": "Relabelled", "expected_revision": fresh(specimen).revision}
+    assert client.get(end_url).status_code == 403
     assert client.post(end_url, reason).status_code == 403
     login(client, people["manager"])
     assert end_url in main(client.get(reverse("specimens:specimen-detail", args=[specimen.pk])))
@@ -350,6 +399,7 @@ def test_lookup_finds_by_identifier_with_the_specimen_id_first(client, people, w
     add(t, two, kinds["barcode"], three.accession)  # a value that is another specimen's ID
     login(client, people["viewer"])
     lookup = reverse("specimens:lookup")
+    assert client.get(lookup, {"q": "BC\x001"}, follow=True).status_code == 200
 
     response = client.get(lookup, {"q": " BC-0001 "})
     assert response.url == reverse("specimens:specimen-detail", args=[one.pk])
@@ -392,6 +442,7 @@ def test_register_search_column_and_export_cover_current_identifiers(client, peo
 
     assert found(q="bc-000") == {one.pk}  # search: part of a current value, any capitals
     assert found(identifier="SITE-7") == {one.pk}
+    assert found(identifier="SITE") == set()
     assert found(identifier="BC-0002") == set()  # ended
 
     login(client, people["viewer"])

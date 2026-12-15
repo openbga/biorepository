@@ -167,6 +167,18 @@ class Migration(migrations.Migration):
                 name="specimens_identifierkind_code_format",
             ),
         ),
+        migrations.AddConstraint(
+            model_name="identifierkind",
+            constraint=models.UniqueConstraint(
+                fields=("id", "unique_values"), name="specimens_identifierkind_setting"
+            ),
+        ),
+        migrations.RunSQL(
+            "ALTER TABLE specimens_specimenidentifier ADD CONSTRAINT specimens_identifier_setting "
+            "FOREIGN KEY (kind_id, unique_values) "
+            "REFERENCES specimens_identifierkind (id, unique_values)",
+            "ALTER TABLE specimens_specimenidentifier DROP CONSTRAINT specimens_identifier_setting",
+        ),
         migrations.AddIndex(
             model_name="specimenidentifier",
             index=models.Index(
