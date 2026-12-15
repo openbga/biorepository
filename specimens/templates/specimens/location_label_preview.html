@@ -21,7 +21,7 @@
           {% status label="Does not fit" tone="danger" plain=True %}
           <p class="small mb-0 text-break">{{ item.problem }}</p>
         {% else %}
-          <div class="bg-white overflow-auto" role="img" aria-label="Barcode for {{ item.code }}">{{ item.barcode }}</div>
+          <div class="overflow-auto" role="img" aria-label="Barcode for {{ item.code }}">{{ item.barcode }}</div>
         {% endif %}
         <p class="vr-id mb-0 text-break"><a href="{{ item.url }}">{{ item.code }}</a></p>
       </li>
