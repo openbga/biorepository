@@ -48,6 +48,7 @@ from specimens.models import (
     ImportCommit,
     Participant,
     Specimen,
+    SpecimenIdentifier,
     ThawEvent,
 )
 from storage.models import Box, MoveEvent, Position, StorageUnit
@@ -105,6 +106,27 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     # Thaw history: observed thaws, and a pilot whose history before registration is unknown.
     assert ThawEvent.objects.filter(kind="thaw").count() >= 8
     assert ThawEvent.objects.filter(kind="baseline", count__isnull=True).exists()
+    for kind, additive in (("PLASMA", "EDTA"), ("SERUM", "NONE")):
+        assert Specimen.objects.filter(
+            specimen_type__code=kind,
+            collection_method__code="VENOUS",
+            additive__code=additive,
+            processing_method__isnull=False,
+            procedure_reference=f"SYN-{kind} v1",
+            visit_label="Baseline",
+        ).exists()
+
+    # Other identifiers (9.1): a unique container barcode on each DNA extract, one ended after a
+    # tube change, and the partner site's identifiers, two tubes from one sample sharing one.
+    barcodes = SpecimenIdentifier.objects.filter(kind__code="CONTAINER-BARCODE")
+    extracts = Specimen.objects.filter(specimen_type__code="DNA-EXTRACT")
+    assert barcodes.filter(ended__isnull=True).count() == extracts.count() >= 4
+    assert barcodes.filter(ended__isnull=False).count() == 1
+    shared = Counter(
+        SpecimenIdentifier.objects.filter(kind__code="SENDER-ID").values_list("value", flat=True)
+    )
+    assert shared and set(shared.values()) == {2}
+    assert not SpecimenIdentifier.objects.exclude(value__contains="-SYN-").exists()
 
     # Storage: several tanks, freezers and a refrigerator, boxes from empty to full, one retired.
     technologies = set(StorageUnit.objects.values_list("technology", flat=True))

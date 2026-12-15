@@ -340,3 +340,49 @@ def test_distribution_export_uses_the_selected_rows_for_limit_and_audit(
     assert len(list(csv.reader(io.StringIO(empty.content.decode())))) == 1
     record = records.get(count=0)
     assert audits.get(object_id=str(record.pk)).after[count_key] == 0
+
+
+@pytest.mark.parametrize("ending", [False, True], ids=["add", "end"])
+def test_dispatch_rechecks_identifier_edits_before_releasing_the_hold(
+    people, dist, world, monkeypatch, ending
+):
+    from specimens import services as specimen_services
+    from specimens.tests.conftest import catalogue
+    from specimens.tests.test_concurrency import HoldFirst as HoldSpecimenEdit
+
+    from .test_gate import dispatch_blockers, picked_and_packed
+
+    manager = people["manager"]
+    specimen = dist.specimens[0]
+    kind = catalogue(manager, "identifier_kind", code="SITE", name="Site reference")
+
+    def add():
+        return specimen_services.add_identifier(
+            actor=manager,
+            specimen_id=specimen.pk,
+            expected_revision=fresh(specimen).revision,
+            kind_id=kind.pk,
+            value="SITE-1",
+        )
+
+    if ending:
+        identifier = add()
+    _, allocations, shipment = picked_and_packed(people, dist, world)
+
+    def edit():
+        if ending:
+            return specimen_services.end_identifier(
+                actor=manager,
+                identifier_id=identifier.pk,
+                expected_revision=fresh(specimen).revision,
+                reason="Replaced label",
+            )
+        return add()
+
+    edited, blockers = race(
+        HoldSpecimenEdit(monkeypatch), edit, lambda: dispatch_blockers(people, shipment)
+    )
+    assert edited.specimen_id == specimen.pk
+    assert blockers == {specimen.accession: ["changed_since_packing"]}
+    assert fresh(shipment).state == "packed"
+    assert Hold.objects.filter(pk=allocations[0].hold_id, release__isnull=True).exists()

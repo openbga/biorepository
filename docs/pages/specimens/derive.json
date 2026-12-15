@@ -11,6 +11,7 @@
       "title": "Make aliquots",
       "steps": [
         "Keep [[What are you making?]] on Aliquots and type the amount [[Taken from the parent]].",
+        "Leave the processing method blank. Enter a [[Procedure]] only to give the new aliquots a different procedure reference.",
         "Fill one row per new specimen; use [[Add specimen]] for more rows. The amounts must add up to the amount taken.",
         "Select [[Record split]]. The parent lists the new IDs."
       ]
@@ -18,7 +19,8 @@
     {
       "title": "Make derivatives",
       "steps": [
-        "Choose Derivatives, then set each row's type, container, unit and amount."
+        "Choose Derivatives, then set each row's type, container, unit and amount.",
+        "Check [[Processing method for derivatives]] and [[Procedure]]. Select [[Record split]] and open each new ID to check its details."
       ]
     },
     {
@@ -49,7 +51,8 @@
       "title": "What you are making",
       "paragraphs": [
         "Aliquots are portions of the same material: each keeps the parent's specimen type and unit, and their amounts must add up exactly to the amount taken from the parent. Record any loss in processing separately as consumption. Derivatives are a different material: choose any type, container and unit for each, and the amounts need not add up to anything. In both cases the amount you take from the parent is taken in the parent's unit and cannot exceed the amount on hand.",
-        "Each new specimen gets its own opaque ID and its own initial amount. It keeps the parent's participant, collection, collection time, custodian and thaw history, and is linked to the parent, which lists it under Aliquots and derivatives. All new specimens are saved together or none are."
+        "Each new specimen gets its own opaque ID and its own initial amount. It keeps the parent's participant, collection, collection time, custodian and thaw history, and is linked to the parent, which lists it under Aliquots and derivatives. All new specimens are saved together or none are.",
+        "Each child keeps the parent’s collection method, additive or preservative and visit label at the time of the split. Later corrections to these details apply only to the specimen you correct."
       ],
       "items": [
         {
@@ -62,7 +65,11 @@
         },
         {
           "label": "Procedure",
-          "description": "Optional, up to 160 characters."
+          "description": "Optional, up to 160 characters. Each child keeps this value as its procedure reference. If blank, each child keeps the parent’s reference. The split history keeps what you entered."
+        },
+        {
+          "label": "Processing method for derivatives",
+          "description": "Choose a method for all the new derivatives, or leave blank if unknown. Leave this field blank for aliquots. They keep the parent’s processing method."
         },
         {
           "label": "Made at",
@@ -89,6 +96,10 @@
           "description": "Required. Exact decimal in the row's unit; above zero."
         },
         {
+          "label": "Identifier kind, Identifier",
+          "description": "Optional. Choose a kind and enter the value on that child’s container, or leave both blank. Give at most 80 characters as printed. Keep names, record numbers and birth dates out. A child never inherits its parent’s other identifiers."
+        },
+        {
           "label": "Box, Position",
           "description": "Optional: give both to store that new specimen now in a free position, or neither. Two rows cannot use the same position; an occupied position is reported on that row. If you assign a position, Made at must be at or after the last move of its box or any rack or shelf holding it."
         }
@@ -98,7 +109,9 @@
       "title": "Saving",
       "paragraphs": [
         "Record split creates the new specimens, lowers the parent's amount and records the derivation in the history, then returns to the parent and lists the new IDs. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
-        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again."
+        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again.",
+        "For a unique kind, check that each value is different and belongs to no other specimen. If an identifier cannot be saved, the whole split is refused. The parent’s amount stays unchanged.",
+        "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }
   ],

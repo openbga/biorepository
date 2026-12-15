@@ -338,18 +338,17 @@ rule" means no source read states it; it is a design choice.
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
-| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
+| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | 9.1 built. 9.2, 9.3 and 9.4 next. |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-Technicians, managers and viewers each have a dashboard, managers have monthly indicators (6.4),
-and milestone 8 is built: work on several specimens at once (8.1), incoming shipments checked
-on arrival (8.2), random location checks (8.3) and quality control results (8.4). Milestone 9,
-next, lets staff find a specimen by an identifier it already
-carries and record how it was collected and processed, and milestone 10 covers retention reviews,
-what recipients report back and emptying a storage unit in an emergency. Other later items and
-the exploring items need a demonstrated repository need or the dependencies described below.
+The development branch includes role dashboards and monthly indicators (6) and all of milestone
+8, including bulk actions, incoming shipment checks, location checks and quality control
+results. Staff also have identifier lookup. Planned work includes collection and processing
+details, box and rack labels, participant and consent imports, retention reviews and disposal
+categories, recipient reports and end of use and emergency storage transfers. Later and
+exploring items depend on a demonstrated repository need or the dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -761,17 +760,10 @@ specimen's latest result per test beside its stock, without changing which can b
 
 ### Milestone 9: identifying and describing specimens
 
-A specimen record says where the specimen is and what happened to it, under one identifier: its
-own. A tube that arrives with a barcode already on it, or with the sending site's number, can be
-found only after someone relabels it or keeps a list beside the product. The record keeps
-collection and processing times but not how the specimen was collected, what was added to it or
-how it was processed. Boxes and racks have codes on screen and no label to scan. Participants are
-entered one code at a time and consent records one form at a time, so a delivery from a new
-cohort starts with hundreds of single forms. The order follows intake: identifiers and details
-are recorded when a specimen is registered, location labels are used at the freezer, and the
-consent file is needed before any of the material can be requested. The items do not depend on
-each other or on milestone 8. 9.1 and 9.2 both add fields to registration and columns to the
-specimen import, so one is built after the other.
+A tube can arrive with a barcode or the sending site's own number. Staff can record those
+values at registration or import and use them to find the specimen. The other items cover
+details of collection and processing, labels for storage locations and importing coded
+participants and consent decisions from files.
 
 Rules for every item in this milestone:
 
@@ -798,16 +790,17 @@ Rules for every item in this milestone:
 
 - **Who and why.** Technicians receiving tubes that already carry a barcode, or the sending
   site's own number, and anyone who has to find a specimen from the number on a sender's list.
-  Today the specimen ID is the only identifier on a record. An import keeps each row's key on the
-  import, where the top bar and the Specimens register do not look.
+  A row key still identifies a line within an import. Only a recorded specimen ID or current
+  identifier can find a specimen in the top bar.
 - **Kinds.** Administrators and managers define identifier kinds, for example a container
   barcode and a sender's identifier, and say for each kind whether two specimens may carry the
   same value.
 - **Record.** An operating role adds identifiers at registration, through new optional columns
   of the specimen import and on the specimen record: the kind and the value as printed (up to 80
-  characters, outer whitespace trimmed, compared exactly). A specimen can carry several. A
-  manager ends an identifier with a reason, for example after material moves to another tube; the
-  ended identifier stays in the record's history. Where a kind requires unique values, the
+  characters, outer whitespace trimmed, compared exactly). A specimen can carry one current
+  identifier per kind. The import uses the same `identifier_CODE` headers as the specimen export,
+  with the active kind's exact code. A manager ends an identifier with a reason, for example
+  after material moves to another tube. The ended identifier stays in the record's history. Where a kind requires unique values, the
   database refuses a second specimen with the same current value. Aliquots and derivatives do not
   inherit identifiers, because each is in a container of its own; the split form accepts one for
   each child.

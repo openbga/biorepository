@@ -5,11 +5,15 @@
     "specimens:collection-list",
     "specimens:specimen-type-list",
     "specimens:container-type-list",
-    "specimens:unit-list"
+    "specimens:unit-list",
+    "specimens:identifier-kind-list",
+    "specimens:collection-method-list",
+    "specimens:additive-list",
+    "specimens:processing-method-list"
   ],
   "title": "Specimen catalogues",
-  "purpose": "Review the lists specimens are registered with: participants, collections, specimen types, specimen containers and units of amount.",
-  "summary": "The lists specimens are registered with: participants, collections, specimen types, specimen containers and units of amount.",
+  "purpose": "Review the catalogues staff use to register specimens, describe collection and processing and record other identifiers.",
+  "summary": "Review the catalogues staff use to register specimens, describe collection and processing and record other identifiers. All staff can read and export the lists.",
   "tasks": [
     {
       "title": "Find an entry",
@@ -39,7 +43,8 @@
   "good_to_know": [
     "Participants are codes only. No names or other identifying text are stored.",
     "Entries are never deleted. Inactive entries stay on existing specimens but are not offered for new ones.",
-    "Specimen containers are vessels such as cryovials, not the box grids under Storage."
+    "Specimen containers are vessels such as cryovials, not the box grids under Storage.",
+    "Identifier kinds say what other identifiers a specimen can carry, such as a container barcode, and whether two specimens may share a value."
   ],
   "sections": [
     {
@@ -64,13 +69,29 @@
         {
           "label": "Units",
           "description": "Units of amount with their dimension (volume, mass or count) and whether fractions are allowed."
+        },
+        {
+          "label": "Identifier kinds",
+          "description": "The kinds of other identifiers a specimen can carry besides its specimen ID, for example a container barcode already on the tube or a sending site's own number, by code and name, and whether values are unique to one specimen. Values themselves are added on the specimen record."
+        },
+        {
+          "label": "Collection methods",
+          "description": "How a specimen was collected, by code and name."
+        },
+        {
+          "label": "Additives and preservatives",
+          "description": "The additive or preservative recorded for a specimen. A catalogue can include an explicit None entry."
+        },
+        {
+          "label": "Processing methods",
+          "description": "How a specimen was processed. A derivative can have its own method."
         }
       ]
     },
     {
       "title": "Who can use it",
       "paragraphs": [
-        "All roles can read the lists and export them. Only admin and manager can add or change entries: for them the code opens the edit form and New participant, New collection, New specimen type, New specimen container or New unit appears; everyone else sees the code as plain text.",
+        "All roles can read the lists and export them. Only admin and manager can add or change entries: for them the code opens the edit form and New participant, New collection, New specimen type, New specimen container, New unit or New identifier kind appears; everyone else sees the code as plain text.",
         "Admin and manager can open Change history from the edit form to review the changes recorded for the entry."
       ]
     },
@@ -100,6 +121,10 @@
           "description": "Units only: Volume, Mass or Count, and Fractional or Whole numbers."
         },
         {
+          "label": "Values",
+          "description": "Identifier kinds only: Unique to one specimen (two specimens can never carry the same current value; the database refuses a second one) or May repeat (several specimens may carry the same value, for example tubes split from one sample at the sending site)."
+        },
+        {
           "label": "Status",
           "description": "Active entries are offered when registering. Inactive entries stay on existing specimens but are not offered for new ones."
         }
@@ -122,6 +147,7 @@
     "specimens/exports.py",
     "specimens/templates/specimens/catalogue_list.html",
     "core/templatetags/navigation.py",
-    "specimens/tests/test_views_records.py"
+    "specimens/tests/test_views_records.py",
+    "specimens/models.py"
   ]
 }

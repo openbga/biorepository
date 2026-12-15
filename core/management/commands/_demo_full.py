@@ -3,7 +3,8 @@
 Everything here is invented demonstration data: about 350 specimens from 70 coded participants in
 three collections, spread over tanks, freezers and a refrigerator, with the work a repository
 does on them: aliquot families, derivatives, check-outs that were returned and ones still out
-(some for weeks), thaws, holds, disposal requests in every state, bulk imports, labels and
+(some for weeks), thaws, holds, disposal requests in every state, bulk imports, other
+identifiers (container barcodes, the partner site's identifiers), labels and
 reasoned corrections. All of it is made through the specimen and storage services the
 application itself uses, so every record carries its checks, custody events, audit events and
 history. Nothing is a real participant, result, place or policy.
@@ -26,7 +27,16 @@ from django.utils import timezone
 from accounts.models import User
 from specimens import importing, services
 from specimens.models import Collection, CustodyEvent, Specimen, ThawEvent
-from specimens.seed import COHORT_A, COHORT_B, PILOT, SHIPMENT, seed_full_catalogues
+from specimens.seed import (
+    COHORT_A,
+    COHORT_B,
+    PILOT,
+    SHIPMENT,
+    demo_details,
+    seed_detail_catalogues,
+    seed_full_catalogues,
+    seed_identifier_kinds,
+)
 from specimens.services import ChildSpec, CorrectionValues, Registration
 from storage import services as storage
 from storage.models import Box, LayoutNode, Position, StorageGate
@@ -170,6 +180,7 @@ class Story:
             collection_id=self.collections[collection].pk if collection else None,
             baseline_thaws=0 if known else None,
             position_id=position.pk if position else None,
+            **demo_details(self.details, kind),
         )
         when = collected + timedelta(hours=2, minutes=self.rng.randrange(0, 45))
         specimen = services.register_specimen(
@@ -242,6 +253,7 @@ class Story:
         (self.units, self.types, self.containers, self.participants, self.collections) = (
             seed_full_catalogues(actor=self.mgr)
         )
+        self.details = seed_detail_catalogues(actor=self.mgr)
         seed_full_storage(actor=self.mgr)
         self.schedule_draws()
         self.register_singles()
@@ -256,6 +268,7 @@ class Story:
         self.moves()
         self.unstored()
         self.imports()
+        self.identifiers()
         self.disposals()
 
     def register_singles(self):
@@ -337,6 +350,7 @@ class Story:
                 expected_revision=s.revision,
                 expected_occupancy_revision=s.occupancy.revision,
                 kind="derivative",
+                processing_method_id=self.details["SYN-B"],
                 consumed=Decimal("0.200000"),
                 children=(
                     ChildSpec(
@@ -771,6 +785,42 @@ class Story:
             render_labels(actor=self.tech, specimen_ids=tuple(self.shipment))
         except OSError:  # WeasyPrint's native libraries are missing on this machine
             pass
+
+    def identifiers(self):
+        """Container barcodes on the DNA extracts (unique to one specimen) and the partner
+        site's own identifiers on its shipment, where each two tubes split from one sample
+        share one. One extract moved to a new tube: its first barcode is ended and kept in its
+        history, and the new tube's barcode is current. Synthetic values."""
+        kinds = seed_identifier_kinds(actor=self.mgr)
+        barcode, sender = kinds["CONTAINER-BARCODE"], kinds["SENDER-ID"]
+
+        def add(specimen_id, kind, value):
+            return services.add_identifier(
+                actor=self.tech,
+                specimen_id=specimen_id,
+                expected_revision=self.revision(specimen_id),
+                kind_id=kind.pk,
+                value=value,
+            )
+
+        extracts = list(
+            Specimen.objects.filter(specimen_type=self.types["DNA-EXTRACT"])
+            .order_by("accession")
+            .values_list("pk", flat=True)
+        )
+        first = None
+        for n, pk in enumerate(extracts, 1):
+            identifier = add(pk, barcode, f"BC-SYN-{n:06d}")
+            first = first or identifier
+        for n, pk in enumerate(self.shipment):
+            add(pk, sender, f"PS2-SYN-{n // 2 + 1:04d}")
+        services.end_identifier(
+            actor=self.mgr,
+            identifier_id=first.pk,
+            expected_revision=self.revision(first.specimen_id),
+            reason="Extract moved to a new tube after its cap cracked (synthetic demo)",
+        )
+        add(first.specimen_id, barcode, f"BC-SYN-{len(extracts) + 1:06d}")
 
     # ------------------------------------------------------------------ disposal workflow
 

@@ -12,6 +12,10 @@ CATALOGUE_ROUTES = (
     ("specimen-types", "specimen-type", "specimen_type"),
     ("container-types", "container-type", "container_type"),
     ("units", "unit", "unit"),
+    ("identifier-kinds", "identifier-kind", "identifier_kind"),
+    ("collection-methods", "collection-method", "collection_method"),
+    ("additives", "additive", "additive"),
+    ("processing-methods", "processing-method", "processing_method"),
 )
 
 urlpatterns = [
@@ -64,6 +68,8 @@ urlpatterns = [
     path("<uuid:pk>/adjust/", actions.adjust, name="adjust"),
     path("<uuid:pk>/derive/", actions.derive, name="derive"),
     path("<uuid:pk>/hold/", actions.hold_add, name="hold-add"),
+    path("<uuid:pk>/identifiers/add/", actions.identifier_add, name="identifier-add"),
+    path("identifiers/<uuid:pk>/end/", actions.identifier_end, name="identifier-end"),
     path("<uuid:pk>/thaw/", actions.thaw_record, name="thaw-record"),
     path("<uuid:pk>/correct/", actions.correct, name="correct"),
     path("<uuid:pk>/disposal/", actions.disposal_request, name="disposal-request"),
