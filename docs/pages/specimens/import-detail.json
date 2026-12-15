@@ -73,6 +73,10 @@
           "description": "No errors. The commit form is shown."
         },
         {
+          "label": "Newer format",
+          "description": "A newer version validated the file. Open this import in that version to see all columns. This version hides the preview and blocks registration so no supplied fields are lost."
+        },
+        {
           "label": "Upload again",
           "description": "The original check passed, but an earlier validation may have shortened a quantity. Upload the original CSV for a new check before registering these specimens."
         },

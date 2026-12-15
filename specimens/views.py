@@ -48,6 +48,7 @@ from .models import (
     QuantityEntry,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -89,14 +90,6 @@ def _grid(request, columns, default_sort):
 
 def _page(queryset, grid):
     return Paginator(queryset, grid.per_page).get_page(grid.page_number)
-
-
-def _chips(request, form):
-    chips = active_filters(request, form)
-    for chip in chips:
-        if chip["value"] == "True":
-            chip["value"] = "Yes"
-    return chips
 
 
 def _export_action(form, page_obj, sort, route, *, args=None):
@@ -170,11 +163,11 @@ def specimen_list(request):
     form = SpecimenFilter(request.GET)
     if form.is_valid():
         queryset = queries.specimen_queryset(form.filters(), grid.sort)
-        chips = _chips(request, form)
+        chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
     page_obj = _page(queryset, grid)
-    rows = list(page_obj.object_list)
+    rows = queries.with_identifiers(list(page_obj.object_list))
     # How long each checked-out row has been out, for its clock: one query for the page.
     out_since = {
         pk: (occurred_at, kind)
@@ -218,17 +211,21 @@ def specimen_list(request):
 @staff_role_required(*READ)
 @require_GET
 def lookup(request):
+    """The top bar: the specimen ID first, then current other identifiers of every kind. One
+    match opens the record; several open the Specimens list with those specimens."""
     text = request.GET.get("q", "")
-    try:
-        specimen = queries.lookup_specimen(actor=request.user, accession=text)
-    except Specimen.DoesNotExist:
-        code = queries.normalize_accession(text)
-        url = reverse("specimens:specimen-list")
-        if not code:
-            return redirect(url)
-        messages.warning(request, f"No specimen has ID {code}.")
-        return redirect(f"{url}?{urlencode({'q': text.strip()})}")
-    return redirect("specimens:specimen-detail", pk=specimen.pk)
+    url = reverse("specimens:specimen-list")
+    found = queries.lookup_specimens(actor=request.user, text=text)
+    if len(found) == 1:
+        return redirect("specimens:specimen-detail", pk=found[0].pk)
+    value = text.strip()
+    if found:
+        messages.info(request, f"Several specimens carry the identifier {value}.")
+        return redirect(f"{url}?{urlencode({'identifier': value})}")
+    if not value:
+        return redirect(url)
+    messages.warning(request, f"No specimen has the ID or identifier {value}.")
+    return redirect(f"{url}?{urlencode({'q': value})}")
 
 
 @staff_role_required(*READ)
@@ -313,6 +310,7 @@ def _record_actions(specimen, user, state, holds=()):
         _action("Record consumption", "consume", pk, use_reason()),
         _action("Record observed thaw", "thaw-record", pk, away),
         _action("Place hold", "hold-add", pk),
+        _action("Add identifier", "identifier-add", pk),
         _action(
             "Relocate",
             "relocate",
@@ -471,6 +469,13 @@ def specimen_detail(request, pk):
     )
     for entry in ledger:
         entry.reversible = entry.reversible and not specimen.is_distributed
+    # Current identifiers first, by kind; then the ended ones, kept for the record.
+    identifiers = sorted(
+        SpecimenIdentifier.objects.filter(specimen=specimen).select_related(
+            "kind", "recorded_by", "ended__actor"
+        ),
+        key=lambda item: (item.ended_id is not None, item.kind.code, item.recorded_at),
+    )
     return render(
         request,
         "specimens/specimen_detail.html",
@@ -496,6 +501,7 @@ def specimen_detail(request, pk):
             "primary": primary,
             "more": more,
             "card_actions": {a["key"]: a for a in more if not a["reason"]} if live else {},
+            "identifiers": identifiers,
             "children": children,
             "store_children": live
             and any(
@@ -545,7 +551,7 @@ def disposal_list(request):
         return HttpResponseBadRequest(str(exc))
     page_obj = _page(rows, grid)
     page_obj.object_list = queries.with_states(page_obj.object_list)
-    chips = _chips(request, form) if form.is_valid() else []
+    chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
     inline = [form["state"], form["mine"]]
     if "awaiting_me" in form.fields:
         inline.append(form["awaiting_me"])
@@ -674,7 +680,7 @@ def import_list(request):
     now = timezone.now()
     for batch in page_obj:
         batch.state = batch.state_at(now, error_total=batch.error_total)
-    chips = _chips(request, form) if form.is_valid() else []
+    chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
     over_limit = page_obj.paginator.count > exports.MAX_ROWS
     export_url = None
     if form.is_valid() and not over_limit:
@@ -753,6 +759,18 @@ def import_template(request):
 def import_detail(request, pk):
     batch = get_object_or_404(ImportBatch.objects.select_related("actor", "commit__actor"), pk=pk)
     state = batch.state_at(timezone.now(), error_total=batch.total_errors)
+    if batch.schema_version > importing.SCHEMA_VERSION:
+        return render(
+            request,
+            "specimens/import_detail.html",
+            {
+                "page_title": batch.name,
+                "batch": batch,
+                "state": state,
+                "newer_format": importing.NEWER_FORMAT,
+                **flags(request.user),
+            },
+        )
     quantity_recheck = importing.quantity_recheck_message(batch) if state == "valid" else ""
     commit = getattr(batch, "commit", None) if state == "committed" else None
     created = []
@@ -1026,6 +1044,7 @@ CATALOGUE_TABS = {
     "specimen_type": ("specimen-type", "Specimen types", "specimen type"),
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
+    "identifier_kind": ("identifier-kind", "Identifier kinds", "identifier kind"),
 }
 
 
@@ -1044,7 +1063,7 @@ def catalogue_list(request, kind):
     form = CatalogueFilter(request.GET, kind=kind)
     if form.is_valid():
         queryset = queries.catalogue_queryset(kind, form.filters(), grid.sort)
-        chips = _chips(request, form)
+        chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = CATALOGUES[kind].objects.none(), []
     page_obj = _page(queryset, grid)
@@ -1143,7 +1162,10 @@ def catalogue_edit(request, kind, pk=None):
             messages.success(request, f"{verb} {CATALOGUE_NOUNS[kind]} {saved.code}.")
             return redirect(list_url)
     title = f"Edit {obj.code}" if obj else f"New {noun}"
-    frozen = "code, dimension and fractional" if kind == "unit" else "code"
+    frozen = {
+        "unit": "code, dimension and fractional",
+        "identifier_kind": "code and Unique values",
+    }.get(kind, "code")
     return render(
         request,
         "specimens/catalogue_form.html",

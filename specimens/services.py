@@ -1,13 +1,14 @@
 """Specimen mutations: catalogues, registration, placement, custody, quantity, thaw, holds,
 disposal and corrections.
 
-Every top-level mutation runs in `storage.operation()` (one transaction and operation scope),
-checks the actor's role before reading records, takes the StorageGate first (`lock_gate`), then
+Specimen mutations run in `storage.operation()` (one transaction and operation scope).
+Each checks the actor's role before reading records, takes the StorageGate first (`lock_gate`), then
 locks the specimen row, then request/ledger rows, and lets the storage helpers lock positions and
 claims. It revalidates against the locked state, writes the events, updates the specimen's
 projections (quantity, status, custodian, open check-out), increases the specimen revision once,
 advances the storage key's chronology watermark (`touch_occupancy` or `change_occupancy`) and
-records the attributed audit event, all in the same transaction.
+records the attributed audit event, all in the same transaction. Identifier changes take the
+same locks to protect revision checks, leaving the occupancy and its watermark unchanged.
 
 Validation failures raise django ValidationError with a contract code (stale_revision, occupied,
 inactive_location, invalid_transition, invalid_time, held, insufficient_quantity,
@@ -19,6 +20,7 @@ superuser status never satisfies it, and nobody approves a disposal they request
 """
 
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -38,6 +40,7 @@ from storage.models import Box, MoveMember, Occupancy, Position
 
 from . import arrivals
 from .models import (
+    IDENTIFIER_MAX_LENGTH,
     QUANTITY_DIGITS,
     QUANTITY_PLACES,
     Collection,
@@ -50,11 +53,14 @@ from .models import (
     DisposalRequest,
     Hold,
     HoldRelease,
+    IdentifierEnd,
+    IdentifierKind,
     Participant,
     QuantityEntry,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -488,6 +494,7 @@ CATALOGUES = {
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
+    "identifier_kind": IdentifierKind,
 }
 CATALOGUE_FIELDS = {
     "participant": ("code", "is_active"),
@@ -495,6 +502,7 @@ CATALOGUE_FIELDS = {
     "specimen_type": ("code", "name", "is_active"),
     "container_type": ("code", "name", "nominal_capacity", "capacity_unit", "is_active"),
     "unit": ("code", "name", "dimension", "fractional", "is_active"),
+    "identifier_kind": ("code", "name", "unique_values", "is_active"),
 }
 CATALOGUE_NOUNS = {
     "participant": "participant",
@@ -502,7 +510,10 @@ CATALOGUE_NOUNS = {
     "specimen_type": "specimen type",
     "container_type": "container type",
     "unit": "unit",
+    "identifier_kind": "identifier kind",
 }
+# Fields that cannot change once records use the entry (beside the code).
+CATALOGUE_FROZEN = {"unit": ("dimension", "fractional"), "identifier_kind": ("unique_values",)}
 
 
 def normalize_code(value, field="code"):
@@ -510,7 +521,6 @@ def normalize_code(value, field="code"):
 
 
 def _unit_code(value, field="code"):
-    import re
 
     code = value.strip() if isinstance(value, str) else ""
     if not code:
@@ -534,6 +544,8 @@ def catalogue_in_use(kind, obj):
             or SpecimenContainerType.objects.filter(capacity_unit=obj).exists()
             or QuantityEntry.objects.filter(unit=obj).exists()
         )
+    if kind == "identifier_kind":
+        return SpecimenIdentifier.objects.filter(kind=obj).exists()
     field_name = {
         "participant": "participant",
         "collection": "collection",
@@ -567,6 +579,8 @@ def _catalogue_values(kind, values, obj):
         fractional = data.get("fractional", getattr(obj, "fractional", True))
         if dimension == "count" and fractional:
             raise _error("Counts are whole numbers: clear Fractional.", "invalid", "fractional")
+    if kind == "identifier_kind" and "unique_values" in values:
+        data["unique_values"] = bool(values["unique_values"])
     if kind == "container_type":
         capacity = values.get("nominal_capacity", getattr(obj, "nominal_capacity", None))
         unit_id = values.get("capacity_unit", getattr(obj, "capacity_unit_id", None))
@@ -594,7 +608,7 @@ def _catalogue_values(kind, values, obj):
             name
             for name in allowed
             if name not in data
-            and name not in ("is_active", "nominal_capacity", "capacity_unit")
+            and name not in ("is_active", "nominal_capacity", "capacity_unit", "unique_values")
             and not (kind == "unit" and name == "fractional")
         ]
         if missing:
@@ -637,7 +651,7 @@ def save_specimen_catalogue(*, actor, kind, object_id, expected_revision, values
     changed = {k: v for k, v in data.items() if _comparable(getattr(obj, k)) != _comparable(v)}
     if not changed:
         raise _error("Nothing to save: no value changed.", "invalid_transition")
-    frozen = {"code"} | ({"dimension", "fractional"} if kind == "unit" else set())
+    frozen = {"code", *CATALOGUE_FROZEN.get(kind, ())}
     if frozen & set(changed) and catalogue_in_use(kind, obj):
         name = sorted(frozen & set(changed))[0]
         raise _error(
@@ -2079,6 +2093,130 @@ def release_hold(*, actor, hold_id, expected_revision, occurred_at, reason):
         reason=reason,
     )
     return release
+
+
+# --- other identifiers -----------------------------------------------------------------------
+
+
+def normalize_identifier(value, field="value"):
+    """An identifier as printed: outer whitespace trimmed, otherwise kept exactly (case too)."""
+    text = value.strip() if isinstance(value, str) else ""
+    if not text:
+        raise _error("Enter the identifier as printed.", "required", field)
+    if len(text) > IDENTIFIER_MAX_LENGTH:
+        raise _error(f"Use at most {IDENTIFIER_MAX_LENGTH} characters.", "invalid", field)
+    if not text.isprintable():
+        raise _error("Use printable characters and ordinary spaces only.", "invalid", field)
+    return text
+
+
+def _constraint(exc):
+    return getattr(getattr(exc.__cause__, "diag", None), "constraint_name", "") or ""
+
+
+def _add_identifier(actor, specimen, kind, value, field="value"):
+    """Insert one current identifier on a locked specimen. The database decides uniqueness, so
+    two concurrent saves of one value of a unique kind cannot both succeed."""
+    # The normal foreign key is deferred. Lock before copying the setting so the first
+    # identifier and a catalogue edit serialize, while concurrent adds can still share a kind.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1 FROM specimens_identifierkind WHERE id = %s FOR SHARE", [kind.pk])
+    kind = _active(IdentifierKind, kind.pk, "kind", "identifier kind")
+    try:
+        with transaction.atomic():
+            identifier = SpecimenIdentifier.objects.create(
+                specimen=specimen,
+                kind=kind,
+                value=value,
+                unique_values=kind.unique_values,
+                recorded_by=actor,
+            )
+    except IntegrityError as exc:
+        name = _constraint(exc)
+        if name == "specimens_identifier_unique_current":
+            holder = (
+                SpecimenIdentifier.objects.filter(kind=kind, value=value, ended__isnull=True)
+                .values_list("specimen__accession", flat=True)
+                .first()
+            )
+            if holder == specimen.accession:
+                raise _error(
+                    f"This specimen already carries {kind.name} {value}.", "unique", field
+                ) from exc
+            where = f"specimen {holder}" if holder else "another specimen"
+            raise _error(
+                f"{kind.name} {value} is already on {where}. Each value of this kind belongs "
+                "to one specimen. A manager ends it there first.",
+                "unique",
+                field,
+            ) from exc
+        if name == "specimens_identifier_one_current_per_kind":
+            raise _error(
+                f"This specimen already has a current {kind.name}. A manager ends it with a "
+                "reason before another one is added.",
+                "unique",
+                "kind",
+            ) from exc
+        raise
+    return identifier
+
+
+def _identifier_state(identifier):
+    return {
+        "identifier": str(identifier.pk),
+        "kind": identifier.kind.code,
+        "value": identifier.value,
+        "unique_values": identifier.unique_values,
+    }
+
+
+@storage.operation()
+def add_identifier(*, actor, specimen_id, expected_revision, kind_id, value):
+    """Add another identifier (kind and value as printed) to a specimen."""
+    require_role(actor, *OPERATE_ROLES)
+    value = normalize_identifier(value)
+    storage.lock_gate()
+    kind = _required(_active(IdentifierKind, kind_id, "kind", "identifier kind"), "kind", "kind")
+    specimen = Specimen.objects.select_for_update(of=("self",)).get(pk=specimen_id)
+    _check_revision(specimen, expected_revision)
+    _not_disposed(specimen)
+    identifier = _add_identifier(actor, specimen, kind, value)
+    _bump(specimen)
+    _audit(actor, "specimens.identifier_added", specimen, after=_identifier_state(identifier))
+    return identifier
+
+
+@storage.operation()
+def end_identifier(*, actor, identifier_id, expected_revision, reason):
+    """End a current identifier with a reason (repository managers). It stays in the history
+    and is no longer found by the lookup; its value may then be given to another specimen."""
+    require_role(actor, *MANAGE_ROLES)
+    reason = need_reason(reason)
+    storage.lock_gate()
+    specimen_id = SpecimenIdentifier.objects.values_list("specimen_id", flat=True).get(
+        pk=identifier_id
+    )
+    specimen = Specimen.objects.select_for_update(of=("self",)).get(pk=specimen_id)
+    _check_revision(specimen, expected_revision)
+    identifier = (
+        SpecimenIdentifier.objects.select_for_update(of=("self",))
+        .select_related("kind")
+        .get(pk=identifier_id)
+    )
+    if identifier.ended_id:
+        raise _error("This identifier was already ended.", "invalid_transition")
+    identifier.ended = IdentifierEnd.objects.create(actor=actor, reason=reason)
+    identifier.save(update_fields=["ended"])
+    _bump(specimen)
+    _audit(
+        actor,
+        "specimens.identifier_ended",
+        specimen,
+        before=_identifier_state(identifier),
+        after={"identifier": str(identifier.pk), "ended": True},
+        reason=reason,
+    )
+    return identifier
 
 
 # --- distribution support (internal: called by the distribution app inside its operation) ---

@@ -19,11 +19,13 @@ from storage.queries import free_positions
 
 from . import arrivals
 from .models import (
+    IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
     Collection,
     CustodyEvent,
     Derivation,
     Hold,
+    IdentifierKind,
     Participant,
     QuantityUnit,
     SpecimenContainerType,
@@ -258,7 +260,33 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-class RegisterForm(ActionForm):
+INTAKE_FORM_VERSION = 1
+
+
+class IntakeForm(ActionForm):
+    """A form opened while versions overlap must not silently lose newer fields."""
+
+    version_error = (
+        "The form version changed. Nothing was saved. Close this page, reopen the form "
+        "and check every value against the source."
+    )
+    intake_version = forms.CharField(
+        widget=forms.HiddenInput, required=False, initial=str(INTAKE_FORM_VERSION)
+    )
+
+    @staticmethod
+    def compatible(data):
+        # Versions before the first marker only send the original fields.
+        return data.get("intake_version") in (None, str(INTAKE_FORM_VERSION))
+
+    def clean(self):
+        data = super().clean()
+        if not self.compatible(self.data):
+            self.add_error(None, self.version_error)
+        return data
+
+
+class RegisterForm(IntakeForm):
     with_position = "optional"
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
     container_type = forms.ModelChoiceField(
@@ -730,6 +758,46 @@ class HoldForm(ActionForm):
     groups = (("Hold", ["scope", "occurred_at", "reason"]),)
 
 
+# --- other identifiers -----------------------------------------------------------------------
+
+IDENTIFIER_HELP = (
+    "As printed on the container or the sender's list, up to 80 characters. Spaces at either "
+    "end are dropped; everything else is kept and compared exactly, capitals included. Never a "
+    "value derived from a name, a record number or a birth date."
+)
+
+
+class IdentifierValueField(forms.CharField):
+    """Validate the trimmed scan on the server. A browser length cap silently drops its tail."""
+
+    def __init__(self, **kwargs):
+        super().__init__(
+            max_length=IDENTIFIER_MAX_LENGTH,
+            widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
+            **kwargs,
+        )
+        self.widget.attrs.pop("maxlength", None)
+
+
+class IdentifierForm(ActionForm):
+    kind = forms.ModelChoiceField(
+        label="Kind",
+        queryset=IdentifierKind.objects.none(),
+        empty_label="Choose a kind",
+        help_text="Kinds are defined under Specimen catalogues. A specimen carries at most one "
+        "current identifier of each kind.",
+    )
+    value = IdentifierValueField(label="Identifier", help_text=IDENTIFIER_HELP)
+    groups = (("Identifier", ["kind", "value"]),)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].queryset = catalogue(IdentifierKind)
+        self.fields["kind"].label_from_instance = lambda kind: (
+            f"{kind.name} {kind.code}" + ("" if kind.unique_values else " (values may repeat)")
+        )
+
+
 class ThawCorrectForm(ActionForm):
     """An observed thaw counts 0 or 1; the baseline is a whole number or unknown."""
 
@@ -826,7 +894,7 @@ CORRECT_LABELS = {
 INHERITED = ("participant", "collection", "collected_at")
 
 
-class CorrectForm(ActionForm):
+class CorrectForm(IntakeForm):
     has_times = True
     time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
@@ -934,7 +1002,7 @@ class DecideForm(ActionForm):
 # --- derivation entry grid ------------------------------------------------------------------
 
 
-class DeriveForm(ActionForm):
+class DeriveForm(IntakeForm):
     kind = forms.ChoiceField(
         label="What are you making?",
         choices=(

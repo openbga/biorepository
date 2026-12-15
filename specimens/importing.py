@@ -77,6 +77,10 @@ MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
 # v2 introduced starting file lines. v3 keeps the complete supplied quantity.
 SCHEMA_VERSION = 3
+NEWER_FORMAT = (
+    "A newer application version validated this file. Open it in that version before "
+    "registering specimens. This version cannot read all its columns."
+)
 
 
 def template_csv():
@@ -407,6 +411,9 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
     existing = ImportCommit.objects.filter(batch=batch).first()
     if existing is not None:
         return existing
+    if batch.schema_version > SCHEMA_VERSION:
+        # An older worker must never turn a richer preview into a partial registration.
+        raise _error(NEWER_FORMAT, "invalid_import")
     if expected_sha256 != batch.sha256:
         raise _error("This is not the file that was validated.", "invalid_import")
     if batch.total_errors or not batch.row_count:

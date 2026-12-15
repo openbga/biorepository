@@ -98,7 +98,8 @@
       "title": "Saving",
       "paragraphs": [
         "Record split creates the new specimens, lowers the parent's amount and records the derivation in the history, then returns to the parent and lists the new IDs. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
-        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again."
+        "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again.",
+        "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }
   ],

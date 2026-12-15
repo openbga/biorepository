@@ -80,6 +80,24 @@ def test_quantity_at_text_limit_reaches_initial_ledger_intact(people, world):
     assert (entry.supplied_text, entry.delta, entry.unit.code) == (supplied, Decimal("1"), "mL")
 
 
+def test_older_reader_cannot_drop_new_import_columns(client, people, world, monkeypatch):
+    actor = people["technician"]
+    batch = validate(actor, GOOD)
+    monkeypatch.setattr(importing, "SCHEMA_VERSION", batch.schema_version - 1)
+    client.force_login(actor)
+    page = client.get(reverse("specimens:import-detail", args=[batch.pk]))
+    assert "A newer application version" in page.text
+    assert 'id="preview-heading"' not in page.text
+    path = reverse("specimens:import-commit", args=[batch.pk])
+    assert path not in page.text
+    with pytest.raises(ValidationError, match="newer application version"):
+        commit(actor, batch)
+    response = client.post(path, {"reason": "Synthetic import", "expected_sha256": batch.sha256})
+    assert response.status_code == 302
+    assert not ImportCommit.objects.exists() and not Specimen.objects.exists()
+    assert not Occupancy.objects.exists()
+
+
 def test_old_pending_validation_at_quantity_text_limit_needs_a_new_upload(
     client, people, world, monkeypatch
 ):

@@ -10,13 +10,13 @@
     {
       "title": "Open a specimen you have in hand",
       "steps": [
-        "Scan or type its whole ID in Find specimen ID in the top bar. The record opens."
+        "Scan or type its whole ID, or a barcode or sender's number recorded on it, in Find specimen ID in the top bar. The record opens; ended identifiers are not found."
       ]
     },
     {
       "title": "Find specimens",
       "steps": [
-        "Type part of a specimen ID, participant code or collection code in [[Search]].",
+        "Type part of a specimen ID, other identifier, participant code or collection code in [[Search]].",
         "Narrow with [[Status]], [[Specimen type]] or [[On hold]], or open [[More filters]], then select [[Apply]].",
         "For a stored specimen, select its path under [[Location]] to see its well highlighted in the box grid."
       ]
@@ -64,8 +64,8 @@
     {
       "title": "Finding a specimen",
       "paragraphs": [
-        "Find specimen ID in the top bar is the quickest way to open one specimen, for example after scanning a label. It trims spaces, ignores capitals and needs the whole ID (VP-000123); a match opens that specimen's record. If no specimen has that ID, you return to this list with the message “No specimen has ID …” and the text you typed placed in Search, so a partial ID can still match. An empty entry just opens this list.",
-        "Search on this page matches part of the specimen ID, participant code or collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
+        "Find specimen ID in the top bar is the quickest way to open one specimen, for example after scanning a label or a barcode already on the tube. It first tries the specimen ID: it trims spaces, ignores capitals and needs the whole ID (VP-000123). If no specimen has that ID, it tries the current other identifiers of every kind (container barcodes, senders' identifiers and any kind defined under Specimen catalogues): the whole value with spaces at either end trimmed, compared exactly, capitals included. One match opens that specimen's record. When several specimens carry the value, this list opens with them, filtered by Other identifier, and the message “Several specimens carry the identifier …”. An identifier that equals another specimen's ID never hides that specimen: the ID wins. If nothing matches, you return to this list with the message “No specimen has the ID or identifier …” and the text you typed placed in Search, so part of an ID or identifier can still match. Ended identifiers are not found. An empty entry just opens this list.",
+        "Search on this page matches part of the specimen ID, a current other identifier, the participant code or the collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
       ]
     },
     {
@@ -116,6 +116,10 @@
           "description": "Specimens currently in one box. Checked-out and unplaced specimens are not in any box."
         },
         {
+          "label": "Other identifier",
+          "description": "Specimens that carry this whole value as a current identifier of any kind, compared exactly as the top bar compares it (spaces at either end trimmed, capitals kept). The top bar sets it when several specimens carry the value it was given. Ended identifiers do not match."
+        },
+        {
           "label": "Checked out",
           "description": "Yes lists specimens that are out of storage now; No excludes them."
         },
@@ -148,13 +152,17 @@
     {
       "title": "Columns, sorting and paging",
       "paragraphs": [
-        "Click Specimen ID, Status, Type, Amount, Collected or Registered to sort; click again to reverse. The default order is by specimen ID, and ties keep a stable order. Choose 25, 50 or 100 rows per page (default 25). Collection and Registered are hidden until you show them. The column menu shows or hides every column except Specimen ID and the selection box.",
+        "Click Specimen ID, Status, Type, Amount, Collected or Registered to sort; click again to reverse. The default order is by specimen ID, and ties keep a stable order. Choose 25, 50 or 100 rows per page (default 25). Other identifiers, Collection and Registered are hidden until you show them. The column menu shows or hides every column except Specimen ID and the selection box.",
         "Amounts are exact decimals with their unit, for example 0.5 mL, never rounded. The amount shown is the balance of the amount ledger on the specimen's record."
       ],
       "items": [
         {
           "label": "Specimen ID",
           "description": "The opaque ID; opens the specimen's record. Always shown."
+        },
+        {
+          "label": "Other identifiers",
+          "description": "Hidden until you show it. Each current identifier of the specimen: its value and kind name, one per line, or a dash. Ended identifiers are not shown here; the record keeps them."
         },
         {
           "label": "Status",
@@ -203,7 +211,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads the specimens that match the current search, filters and sort as a CSV file named specimens-date-time.csv. The columns are ID, status, type, container, amount and unit, participant and collection codes, parent ID and derivation kind, collected, processing and registered times in UTC, custodian user name (blank while distributed), checked-out and on-hold (yes or no) and location. The final column, registration_occurred_at_utc, gives the time from the registration custody event. It is blank if the event is missing. The earlier registered_at_utc column gives the system recording time. Both keep fractional seconds. Status is written as its code: available, exhausted, disposed or distributed. Cells that start with =, +, - or @ are prefixed with an apostrophe so spreadsheets do not run them. Export CSV appears when the filters are valid and at most 10,000 specimens match. For a larger selection, the list shows the limit. If the selection grows past the limit before you download, you return to the same filters with an error. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
+          "description": "Downloads the specimens that match the current search, filters and sort as a CSV file named specimens-date-time.csv. The columns are ID, status, type, container, amount and unit, participant and collection codes, parent ID and derivation kind, collected, processing and registered times in UTC, custodian user name (blank while distributed), checked-out and on-hold (yes or no) and location. The last fixed column, registration_occurred_at_utc, gives the time from the registration custody event. It is blank if the event is missing. The earlier registered_at_utc column gives the system recording time. Both times keep fractional seconds. The export then adds one column for each identifier kind in Specimen catalogues, active or not, in code order, named identifier_ followed by the kind's code (for example identifier_CONTAINER-BARCODE), holding the specimen's current value of that kind or blank. Status is written as its code: available, exhausted, disposed or distributed. Cells that start with =, +, - or @ are prefixed with an apostrophe so spreadsheets do not run them. Export CSV appears when the filters are valid and at most 10,000 specimens match. For a larger selection, the list shows the limit. If the selection grows past the limit before you download, you return to the same filters with an error. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         },
         {
           "label": "Print labels",
@@ -260,6 +268,7 @@
     "specimens/pull_list.py",
     "specimens/indicators.py",
     "specimens/tests/test_register_event_filter.py",
-    "core/register_dates.py"
+    "core/register_dates.py",
+    "specimens/tests/test_identifiers.py"
   ]
 }
