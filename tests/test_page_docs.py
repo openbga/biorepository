@@ -63,6 +63,7 @@ NON_PAGE_ROUTES = {
     "distribution:incoming-shipment-attachment": "Download evidence from the incoming shipment",
     "distribution:incoming-shipment-export": "CSV download from the incoming shipment register",
     "distribution:incoming-shipment-close": "POST action on the incoming shipment page",
+    "distribution:incoming-shipment-report": "PDF download from the incoming shipment page",
     "distribution:attachment": "File download from the shipment, consent and agreement pages",
     "distribution:export": "CSV download from the request, shipment and return lists",
     "distribution:catalogue-export": "CSV download from the distribution lists and catalogues",

@@ -322,6 +322,7 @@ STAFF_NAV = (
             "distribution:incoming-shipment-verify",
             "distribution:incoming-discrepancy-create",
             "distribution:incoming-discrepancy-resolve",
+            "distribution:incoming-receipt-correct",
         ),
     ),
     NavItem(

@@ -143,6 +143,7 @@ FORM_SURFACES = {
     "distribution:incoming-shipment-verify": "lg",
     "distribution:incoming-discrepancy-create": "lg",
     "distribution:incoming-discrepancy-resolve": "lg",
+    "distribution:incoming-receipt-correct": "lg",
     "distribution:shipment-receipt": "lg",
     "distribution:receipt-correct": "lg",
     "distribution:shipment-cancel": "lg",
