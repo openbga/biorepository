@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.models import User
@@ -150,6 +150,16 @@ class Command(BaseCommand):
                 if created
                 else "Synthetic working repository already present; nothing added."
             )
+            if created:
+                # Previous rolled-back loads can leave nonempty pages with an estimated zero
+                # rows. Autoanalyze cannot see these new rows until commit. Refresh the
+                # estimates for the excursion snapshot below and the specimen register.
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "ANALYZE storage_moveevent, storage_movemember, storage_occupancy, "
+                        "storage_position, storage_layoutnode, storage_storageunit, "
+                        "storage_box, specimens_specimen"
+                    )
             # After the specimens: an excursion captures the specimens that were in the unit.
             seed_full_equipment(
                 manager=manager,
