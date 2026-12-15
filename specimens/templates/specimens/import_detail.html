@@ -9,9 +9,12 @@ available, without a position and not checked out: Store specimens in a box open
 form (ImportCommitForm), has_shipment_field (the form offers the optional incoming shipment: specimens.arrivals).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
-{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
+{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if newer_format %}{% status label="Newer format" tone="warning" size="lg" %}{% elif quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if label_groups|length == 1 %}<a class="btn btn-outline-secondary" href="{% url 'specimens:import-label-preview' batch.pk 1 %}">{% icon name="printer" %}Print labels</a>{% endif %}{% endblock %}
 {% block content %}
+{% if newer_format %}
+{% notice tone="warning" label="Newer format" blocking=True %}{{ newer_format }}{% endnotice %}
+{% else %}
 {% for warning in batch.warnings %}
 {% notice tone="warning" label="Check" %}{{ warning }}{% endnotice %}
 {% endfor %}
@@ -96,6 +99,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
     <p class="mb-0">Only the person who validated the file or a repository manager can commit it.</p>
     {% endif %}
 {% endpanel %}
+{% endif %}
 {% endif %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}

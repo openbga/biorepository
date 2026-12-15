@@ -431,7 +431,10 @@ class ImportUploadForm(GroupedForm, forms.Form):
 
     file = forms.FileField(
         label="CSV file",
-        help_text="UTF-8 CSV with the template's header row, at most 2 MiB and 1,000 rows.",
+        help_text=(
+            "UTF-8 CSV with all standard headers. Identifier columns are optional. "
+            "Up to 2 MiB and 1,000 rows."
+        ),
         widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}),
     )
 

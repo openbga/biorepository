@@ -16,7 +16,7 @@ The same list is shown in the application under What's new.
 
   Technical notes:
 
-  > Apply specimens migration 0006. It adds the identifier kind catalogue and specimen identifiers. A partial unique index refuses a second current value of a kind with unique values, and a trigger allows an identifier row only to be ended, once. The specimen CSV export appends one `identifier_<KIND CODE>` column per identifier kind after its existing columns. The database checks the copied uniqueness setting against its kind. Reversing this migration discards the new records. Saved Specimens column layouts return to their defaults so the new column starts hidden.
+  > During an upgrade, a worker now refuses to register a specimen file validated by a newer import format. Deploy this check before enabling new columns. Apply specimens migration 0006. It adds the identifier kind catalogue and specimen identifiers. A partial unique index refuses a second current value of a kind with unique values, and a trigger allows an identifier row only to be ended, once. The specimen CSV export appends one `identifier_<KIND CODE>` column per identifier kind after its existing columns. The database checks the copied uniqueness setting against its kind. Reversing this migration discards the new records. Saved Specimens column layouts return to their defaults so the new column starts hidden.
 
 - **Added:** Find and export quality control results, and see them when allocating (2026-12-15, Quality control results, [#171](https://github.com/openbga/biorepository/pull/171))
 
@@ -40,7 +40,7 @@ The same list is shown in the application under What's new.
 
   Technical notes:
 
-  > The optional `identifier_CODE` columns follow specimen export naming. Previously validated imports can still be committed. New previews keep each supplied identifier and kind revision so a changed kind blocks the whole import. The specimen and its identifiers commit together. Before rolling back to code that does not read these columns, handle pending imports or let their 24-hour validation window expire.
+  > The optional `identifier_CODE` columns follow specimen export naming. Previously validated imports can still be committed. New previews keep each supplied identifier and kind revision so a changed kind blocks the whole import. The specimen and its identifiers commit together. Deploy the reader safeguards from #174 first. It rejects newer previews and forms during a rolling update. Before rolling back further, pause intake writes, close open intake forms and handle pending imports or let their 24-hour validation window expire.
 
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 

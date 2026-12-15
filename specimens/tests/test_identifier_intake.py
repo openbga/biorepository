@@ -216,6 +216,11 @@ def test_split_uses_only_the_child_identifiers(client, people, world, barcode, s
     for field in ("identifier_kind", "identifier_value"):
         error = client.post(url, {**data, f"children-0-{field}": ""})
         assert field in error.context["formset"].forms[0].errors
+    stale = client.post(url, {**data, "children-0-identifier_kind": f"{barcode.pk}:999"})
+    child = stale.context["formset"].forms[0]
+    assert "kind changed" in str(child.errors["identifier_kind"])
+    assert str(barcode.pk) not in str(child.errors["identifier_kind"])
+    assert child["identifier_value"].value() == " SYN-X "
     duplicate = client.post(
         url, {**data, "children-1-identifier_kind": key, "children-1-identifier_value": "SYN-X"}
     )
