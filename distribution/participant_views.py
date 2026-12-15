@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Func, IntegerField
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -61,12 +62,28 @@ class Commit(forms.Form):
     )
 
 
+def _readable_files():
+    return ParticipantImport.objects.filter(kind__in=ParticipantImport.Kind.values).select_related(
+        "actor", "commit__actor"
+    )
+
+
 def _selection(params):
     grid = GridRequest.parse(params, SORTS, "-date")
     form = FileFilter(params)
+    if set(params) - (form.fields.keys() | {"sort", "page", "per_page"}):
+        form.add_error(None, "This filter is unavailable. Clear the filters and try again.")
+    if params.get("sort", grid.sort) != grid.sort:
+        form.add_error(None, "Choose File name, Kind, Rows or Validated at to sort.")
     if not form.is_valid():
         return form, grid, ParticipantImport.objects.none()
-    rows = ParticipantImport.objects.select_related("actor", "commit__actor").defer("rows")
+    rows = (
+        _readable_files()
+        .defer("rows", "errors")
+        .annotate(
+            error_count=Func("errors", function="jsonb_array_length", output_field=IntegerField())
+        )
+    )
     if kind := form.cleaned_data["kind"]:
         rows = rows.filter(kind=kind)
     if query := form.cleaned_data["q"]:
@@ -117,7 +134,7 @@ def register(request):
 def export_files(*, actor, params):
     require_role(actor, *MANAGE_ROLES)
     form, grid, rows = _selection(params)
-    if not form.is_valid() or params.keys() - (form.fields.keys() | {"sort", "page", "per_page"}):
+    if not form.is_valid():
         raise ValidationError("Correct the file filters before exporting.", code="invalid_filters")
     now = timezone.now()
     columns = (
@@ -125,7 +142,7 @@ def export_files(*, actor, params):
         ("Kind", lambda b: b.get_kind_display()),
         ("Status", lambda b: b.state_at(now)),
         ("Rows", lambda b: b.row_count),
-        ("Errors", lambda b: len(b.errors)),
+        ("Errors", lambda b: b.error_count),
         ("Validated at (UTC)", lambda b: b.recorded_at),
         ("Validated by", lambda b: b.actor.get_username()),
         ("Committed at (UTC)", lambda b: b.commit.recorded_at if hasattr(b, "commit") else None),
@@ -202,9 +219,7 @@ def upload(request):
 @staff_role_required(*MANAGE_ROLES)
 @require_http_methods(["GET", "POST"])
 def detail(request, pk):
-    batch = get_object_or_404(
-        ParticipantImport.objects.select_related("actor", "commit__actor"), pk=pk
-    )
+    batch = get_object_or_404(_readable_files(), pk=pk)
     form = Commit(
         request.POST if request.method == "POST" else None,
         initial={"expected_sha256": batch.sha256},
@@ -216,7 +231,7 @@ def detail(request, pk):
             form.add_error(None, exc)
             batch.refresh_from_db()
         else:
-            messages.success(request, f"Committed {batch.filename}.")
+            messages.success(request, "Participant file committed.")
             return redirect(DETAIL, pk=pk)
     state = batch.state_at(timezone.now())
     errors = defaultdict(list)
@@ -240,7 +255,7 @@ def detail(request, pk):
         request,
         "distribution/participant_files/detail.html",
         {
-            "page_title": batch.filename,
+            "page_title": f"File {str(batch.pk)[:8]}",
             "batch": batch,
             "state": state,
             "commit": commit,

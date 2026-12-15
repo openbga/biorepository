@@ -161,6 +161,8 @@ def commit_file(*, actor, batch_id, expected_sha256, reason):
     reason = storage.need_reason(reason)
     storage.lock_gate()
     batch = ParticipantImport.objects.select_for_update().get(pk=batch_id)
+    if batch.kind != ParticipantImport.Kind.PARTICIPANTS:
+        raise ValidationError("This file kind is not supported.", code="invalid_import")
     if expected_sha256 != batch.sha256:
         raise ValidationError("Check which file you validated.", code="invalid_import")
     now = timezone.now()

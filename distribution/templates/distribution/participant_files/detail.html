@@ -13,6 +13,9 @@
   <a class="btn btn-outline-secondary" href="{% url 'distribution:participant-file-upload' %}">Upload file</a>
 {% endblock %}
 {% block content %}
+<dl class="vr-facts mb-3">
+  {% fact label="File name" %}<span class="text-break">{{ batch.filename }}</span>{% endfact %}
+</dl>
 {% if state == "Errors" %}
   {% notice tone="danger" label="Correct the file" blocking=True %}Nothing was created. Check the rows below and upload the corrected file.{% endnotice %}
 {% elif state == "Expired" %}

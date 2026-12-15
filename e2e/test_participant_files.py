@@ -51,10 +51,17 @@ def test_new_participants_then_specimens(page: Page, sign_in_as):
     expect(page.locator("tbody")).to_contain_text("Present")
     assert len(ParticipantImport.objects.get().errors) == 1
     assert not Participant.objects.filter(code__in=codes).exists()
-    upload(page, "Upload file", "cohort.csv", contents(codes[-1]))
+    long_name = "A" * 251 + ".csv"
+    upload(page, "Upload file", long_name, contents(codes[-1]))
+    expect(page.locator("main")).to_contain_text(long_name)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     commit(page, "Commit file", "Synthetic cohort intake")
     expect(page.locator("main")).to_contain_text("Committed")
     expect(page.locator("tbody a")).to_have_count(21)
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator("main")).to_contain_text(long_name)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 800})
     page.get_by_role("link", name="Participants", exact=True).first.click()
     page.goto(reverse("specimens:participant-list", query={"q": "SYN-COHORT"}))
     expect(page.locator("tbody tr")).to_have_count(20)

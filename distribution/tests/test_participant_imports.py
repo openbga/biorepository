@@ -222,10 +222,35 @@ def test_review_commit_and_export_filtered_file_register(people, client):
     assert row["Kind"] == "Participants" and row["Rows"] == "1"
     assert OutputRecord.objects.get().count == 1
     assert AuditEvent.objects.filter(action="distribution.exported", actor=actor).count() == 1
-    assert client.get(route("export"), {"kind": "invalid"}).status_code == 302
+    for invalid in ({"kind": "invalid"}, {"sort": "retired"}, {"unavailable": "1"}):
+        register = client.get(route("list"), invalid)
+        assert register.context["filter_form"].errors
+        assert not register.context["export_url"] and not register.context["page_obj"]
+        assert client.get(route("export"), invalid).status_code == 302
     assert OutputRecord.objects.count() == 1
 
 
 def test_diagnostics_use_the_first_line_of_each_csv_record(people):
     batch = validate(people["manager"], "SYN-01", '"invalid\ncode"', "SYN-01")
     assert [error["line"] for error in batch.errors] == [3, 5]
+
+
+def test_older_app_does_not_preview_export_or_commit_unknown_file_kind(people, client):
+    manager = people["manager"]
+    client.force_login(manager)
+    batch = ParticipantImport.objects.create(
+        kind="future",
+        actor=manager,
+        filename="later.csv",
+        sha256="0" * 64,
+        expires_at=timezone.now() + timedelta(days=1),
+        row_count=1,
+        rows=[{"line": 2}],
+        errors=[],
+    )
+    assert "later.csv" not in client.get(route("list")).text
+    assert "later.csv" not in client.get(route("export")).text
+    assert client.get(route("detail", batch.pk)).status_code == 404
+    with pytest.raises(ValidationError, match="not supported"):
+        commit(manager, batch)
+    assert not ParticipantImportCommit.objects.exists()

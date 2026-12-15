@@ -16,6 +16,7 @@ scanned consent forms.
 """
 
 import uuid
+from functools import cached_property
 
 from django.conf import settings
 from django.db import models
@@ -1363,10 +1364,15 @@ class ParticipantImport(models.Model):
     class Meta:
         ordering = ["-recorded_at", "id"]
 
+    @cached_property
+    def error_count(self):
+        # Registers annotate this count in PostgreSQL and leave diagnostics deferred.
+        return len(self.errors)
+
     def state_at(self, at):
         if hasattr(self, "commit"):
             return "Committed"
-        if self.errors:
+        if self.error_count:
             return "Errors"
         return "Expired" if at >= self.expires_at else "Ready"
 

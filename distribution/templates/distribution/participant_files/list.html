@@ -23,7 +23,7 @@
           <td>{{ batch.get_kind_display }}</td>
           <td>{% include "distribution/participant_files/_status.html" with state=batch.state plain=True only %}</td>
           <td class="text-end vr-id">{{ batch.row_count }}</td>
-          <td class="text-end vr-id">{{ batch.errors|length }}</td>
+          <td class="text-end vr-id">{{ batch.error_count }}</td>
           <td class="vr-id"><time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time></td>
           <td>{{ batch.actor.get_full_name|default:batch.actor.get_username }}</td>
           <td class="vr-id">{% if batch.commit %}<time datetime="{{ batch.commit.recorded_at|date:'c' }}">{{ batch.commit.recorded_at|date:"Y-m-d H:i" }}</time>{% else %}—{% endif %}</td>

@@ -25,7 +25,7 @@
       "title": "Find the participants",
       "steps": [
         "After commit, follow a participant code to its history or open [[Participants]] for the catalogue.",
-        "The codes can now be used in the specimen import."
+        "Active codes can now be used in the specimen import."
       ]
     }
   ],
@@ -39,6 +39,10 @@
     {
       "title": "Validation",
       "items": [
+        {
+          "label": "File name",
+          "description": "The full name of the uploaded file. Each validation has a separate record, even when the same name is used again."
+        },
         {
           "label": "Kind and Validated",
           "description": "What the file contains and who validated it, with the validation time."
