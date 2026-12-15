@@ -42,4 +42,5 @@ table.handwrite td { height: 11mm; vertical-align: bottom; border-bottom: 0.6pt 
 .verification-report h2, .verification-report h3 { break-after: avoid; }
 .verification-report h3 { margin: 3mm 0 1mm; font-size: 9pt; }
 .verification-report p { margin: 1mm 0; }
-.verification-report .foot { margin-top: 6mm; }
+.verification-report h2 { margin-top: 4mm; }
+.verification-report .foot { margin-top: 4mm; break-before: avoid; break-inside: avoid; }

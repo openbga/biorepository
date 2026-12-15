@@ -275,9 +275,9 @@ A manager's correction appends the next `IncomingReceipt` version under the same
 the one it supersedes (one-to-one, so versions form a single line), checks the version the form
 was opened on, copies the attachment links forward and repoints the shipment. A correction to a
 verified fact (sender, sender's reference, counts, files) leaves the new version unverified and
-reopens a closed shipment; any other correction copies the verification to the new version with
-`carried_from`. Every lock on the shipment selects the row alone, without joining its receipt: a
-waiter re-reads a row a correction has repointed, and a join would drop it. The verification
+reopens a closed shipment. Moving arrival past the verification does the same. Other corrections
+carry the verification forward with `carried_from`. Shipment locks select the row alone.
+A waiter re-reads a row a correction has repointed, and a join would drop it. The verification
 report takes a snapshot under the shipment lock. After PDF rendering outside the transaction,
 the output and its audit event are saved together only if the same receipt is still closed.
 Verification and discrepancy forms name the receipt version staff saw. Both recheck it under
