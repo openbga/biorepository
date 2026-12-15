@@ -24,10 +24,13 @@ from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
     NO_IDENTIFYING_TEXT,
+    Additive,
     Collection,
+    CollectionMethod,
     DisposalRequest,
     ImportBatch,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
@@ -107,6 +110,30 @@ class SpecimenFilter(ListFilter):
         required=False,
         empty_label="Any collection",
     )
+    collection_method = forms.ModelChoiceField(
+        label="Collection method",
+        queryset=CollectionMethod.objects.all(),
+        required=False,
+        empty_label="Any collection method",
+    )
+    additive = forms.ModelChoiceField(
+        label="Additive or preservative",
+        queryset=Additive.objects.all(),
+        required=False,
+        empty_label="Any additive or preservative",
+    )
+    processing_method = forms.ModelChoiceField(
+        label="Processing method",
+        queryset=ProcessingMethod.objects.all(),
+        required=False,
+        empty_label="Any processing method",
+    )
+    visit_label = forms.CharField(
+        label="Visit label",
+        max_length=40,
+        required=False,
+        help_text="Whole label, ignoring case. Omit identifying information.",
+    )
     unit = forms.ModelChoiceField(
         label="Quantity unit",
         queryset=QuantityUnit.objects.order_by("code"),
@@ -149,6 +176,10 @@ class SpecimenFilter(ListFilter):
         "container",
         "participant",
         "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
+        "visit_label",
         "unit",
         "storage_unit",
         "node",
@@ -171,6 +202,10 @@ class SpecimenFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
+        if hasattr(self.data, "getlist"):
+            for key in ("collection_method", "additive", "processing_method", "visit_label"):
+                if len(self.data.getlist(key)) > 1:
+                    self.add_error(key, "Choose a single value.")
         validate_date_range(self, "event_from", "event_to")
         return cleaned
 

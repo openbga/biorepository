@@ -403,7 +403,14 @@ def candidate_queryset(request, item, filters=None):
     """Available specimens of the line's type (and study, when the line or request names one)."""
     filters = filters or {}
     queryset = Specimen.objects.select_related(
-        "specimen_type", "container_type", "unit", "participant", "collection"
+        "specimen_type",
+        "container_type",
+        "unit",
+        "participant",
+        "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
     ).filter(specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE)
     study_ids = [item.study_id] if item.study_id else [s.pk for s in request.studies.all()]
     if study_ids:

@@ -83,6 +83,11 @@ SPECIMEN_HEADER = (
     "on_hold",
     "location",
     "registration_occurred_at_utc",
+    "collection_method",
+    "additive",
+    "processing_method",
+    "procedure_reference",
+    "visit_label",
 )
 
 
@@ -135,6 +140,11 @@ def export_specimens(*, actor, filters, sort="accession"):
                 "yes" if s.held else "no",
                 position.code_path.replace("/", " / ") if position else "",
                 s.registration_occurred_at,
+                s.collection_method.code if s.collection_method else "",
+                s.additive.code if s.additive else "",
+                s.processing_method.code if s.processing_method else "",
+                s.procedure_reference,
+                s.visit_label,
                 *(values.get(code, "") for code in kinds),
             )
         )

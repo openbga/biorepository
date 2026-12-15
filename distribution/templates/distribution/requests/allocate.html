@@ -45,7 +45,7 @@ submit_label, back_url, crumbs, facts.
           <th scope="col">Study</th>
           <th scope="col" class="text-end">Amount</th>
           <th scope="col">Location</th>
-          <th scope="col" class="text-end vr-th-wrap">Same type left (specimens)</th>
+          <th scope="col" class="text-wrap">Same type left (specimens)<span class="d-block">Collection and processing</span></th>
           <th scope="col" class="text-wrap">Latest quality control</th>
           <th scope="col">Consent restrictions</th>
           <th scope="col" class="text-wrap">Cannot be allocated</th>
@@ -59,7 +59,11 @@ submit_label, back_url, crumbs, facts.
             <td class="text-wrap">{% if c.study %}{{ c.study.title }} <span class="vr-muted vr-id">{{ c.study.code }}</span>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
             <td class="text-end vr-id">{{ c.specimen.quantity_on_hand|amount:c.specimen.unit }}{% if c.below_minimum %}<span class="d-block small">{% status label="Below the minimum" tone="warning" plain=True %}</span>{% endif %}</td>
             <td class="vr-id">{{ c.path|default:"Not in storage" }}</td>
-            <td class="text-end vr-id">{{ c.remaining }}{% if c.remaining <= 1 and c.specimen.participant %}<span class="d-block small">{% status label="Last one" tone="warning" plain=True %}</span>{% endif %}</td>
+            <td class="text-wrap">
+              <span class="vr-id">{{ c.remaining }}</span>
+              {% if c.remaining <= 1 and c.specimen.participant %}{% status label="Last one" tone="warning" plain=True %}{% endif %}
+              <div class="small text-break">{% include "specimens/_collection_details.html" with item=c.specimen only %}</div>
+            </td>
             <td class="small">{% for r in c.qc_results %}<span class="d-block text-wrap">{{ r.test_name }} <span class="vr-id {% if r.numeric %}vr-nowrap{% else %}text-wrap{% endif %}">{{ r.display }}</span> <time class="vr-muted vr-id vr-nowrap" datetime="{{ r.measured_at|date:'c' }}">{{ r.measured_at|date:"Y-m-d" }}</time></span>{% empty %}<span class="vr-muted">None recorded</span>{% endfor %}</td>
             <td class="vr-wrap small">{{ c.restrictions|default:"—" }}</td>
             <td class="text-wrap" id="why-{{ forloop.counter }}">{% for b in c.blockers %}{% blocker_status b %}<span class="d-block small">{{ b.message }}</span>{% endfor %}{% for label in c.errors %}<span class="d-block small">Refused: {{ label }}</span>{% endfor %}{% if not c.blockers and not c.errors %}<span class="vr-muted">—</span>{% endif %}</td>

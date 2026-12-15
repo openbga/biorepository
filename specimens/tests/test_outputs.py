@@ -140,7 +140,14 @@ def test_specimen_export_separates_registration_from_system_recording(people, wo
 
     data = exports.export_specimens(actor=people["viewer"], filters={})
     reader = csv.DictReader(io.StringIO(data.decode()))
-    assert reader.fieldnames[-2:] == ["location", "registration_occurred_at_utc"]
+    assert reader.fieldnames[17:19] == ["location", "registration_occurred_at_utc"]
+    assert reader.fieldnames[19:] == [
+        "collection_method",
+        "additive",
+        "processing_method",
+        "procedure_reference",
+        "visit_label",
+    ]
     rows = {row["accession"]: row for row in reader}
     assert (
         rows[specimen.accession]["registration_occurred_at_utc"]

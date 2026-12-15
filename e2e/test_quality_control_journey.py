@@ -221,6 +221,7 @@ def test_results_show_when_allocating_and_the_register_filters_and_exports(page:
     allocated as before. In the register the manager filters one numeric test by a value range
     within its unit and exports the CSV."""
     from distribution.models import Allocation, SpecimenRequest
+    from specimens.models import Specimen
 
     call_command("seed_demo", full=True, verbosity=0)
     awaiting = SpecimenRequest.objects.get(title="Cohort A reference specimens (synthetic)")
@@ -233,6 +234,10 @@ def test_results_show_when_allocating_and_the_register_filters_and_exports(page:
     expect(row).to_contain_text("None visible")
     expect(row).to_contain_text("1 mL")
     accession = row.locator("th a").inner_text()
+    reference = Specimen.objects.get(accession=accession).procedure_reference
+    assert reference
+    for detail in ("VENOUS", "EDTA", "SYN-A", reference, "Baseline"):
+        expect(row).to_contain_text(detail)
     choose = row.get_by_role("checkbox")
     expect(choose).to_be_enabled()
     choose.check()

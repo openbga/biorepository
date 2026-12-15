@@ -144,6 +144,7 @@ def _with_names(rows):
         ("specimen_type", SpecimenType),
         ("container_type", SpecimenContainerType),
         ("collection_code", Collection),
+        *importing.DETAIL_CATALOGUES.items(),
     ):
         ids = {row[column]["id"] for row in rows if isinstance(row.get(column), dict)}
         found = model.objects.filter(pk__in=ids).values_list("pk", "name") if ids else ()
@@ -817,6 +818,9 @@ def import_detail(request, pk):
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
             "has_identifiers": any(row.get("identifiers") for row in batch.normalized_rows),
+            "has_details": any(
+                row.get(key) for row in batch.normalized_rows for key in importing.DETAIL_COLUMNS
+            ),
             "rows": _with_names(
                 [
                     dict(

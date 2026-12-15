@@ -308,6 +308,13 @@ against the current catalogues and positions and registers and places all rows i
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
+The original thirteen import headers remain valid. Add any of `collection_method`,
+`additive` and `processing_method` for catalogue codes, `procedure_reference` for a reference
+up to 160 characters and `visit_label` for a label up to 40. If a code changes, is reassigned
+or becomes inactive before registration, check the file against the catalogue and upload
+it again. The Specimens register filters by method, additive and whole visit label, ignoring
+case for the visit. Its CSV includes the five details regardless of the columns shown.
+
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
 pending validation reached the 80-character cutoff, upload the original file for a fresh check.
@@ -503,8 +510,9 @@ level that allows participant codes if they are included, and the specimen uncha
 packing. Packing and dispatch also need the specimen still checked out from its pick. At dispatch
 the agreement's validity and consent expiry are judged on both the day the dispatch is recorded and
 the date entered, so an earlier dispatch time cannot pass an agreement or consent that has since
-ended. Restrictions text, remaining stock and the minimum quantity are shown, not gated. There is
-no override: a wrong record is corrected, with a reason, and the gate runs again.
+ended. Restrictions text, remaining stock, collection and processing details and the minimum
+quantity inform the choice without affecting eligibility. A manager can correct a wrong record
+with a reason. The gate runs again on the next attempt.
 
 **Allocation and picking.** A manager allocates whole specimens to a request line, up to 200 at a
 time and never beyond the line's count; an allocation reserves the specimen, not its position, and

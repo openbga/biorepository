@@ -36,7 +36,7 @@
       "items": [
         {
           "label": "Download the CSV template",
-          "description": "Downloads specimen-import-template.csv with the standard headers and an optional column for each active identifier kind."
+          "description": "Download specimen-import-template.csv with the standard headers, the five optional collection and processing columns and a column for each active identifier kind."
         },
         {
           "label": "CSV file",
@@ -94,6 +94,14 @@
           "description": "Optional. How many times the specimen was thawed before registration, from 0 to 1,000. Leave blank or write unknown if the history is not known; unknown stays unknown and is never counted as zero."
         },
         {
+          "label": "collection_method, additive, processing_method",
+          "description": "Optional. Use the active catalogue codes, including the additive or preservative code. Omit any of these columns or leave cells blank when the information is unknown."
+        },
+        {
+          "label": "procedure_reference, visit_label",
+          "description": "Optional. Enter the repository’s procedure reference and version in up to 160 characters and the visit label in up to 40. Leave identifying information out of both fields."
+        },
+        {
           "label": "identifier_CODE",
           "description": "Optional. Replace CODE with the exact active identifier kind code, such as identifier_CONTAINER-BARCODE or identifier_SENDER-ID. Each column can be omitted or left blank. Use up to 80 printable characters. Spaces at the ends are dropped. Capitals and interior spaces count. Never include identifying donor details."
         }
@@ -117,6 +125,7 @@
     "specimens/templates/specimens/import_upload.html",
     "specimens/tests/test_registration.py",
     "core/timezones.py",
-    "specimens/tests/test_import_export.py"
+    "specimens/tests/test_import_export.py",
+    "specimens/tests/test_detail_imports.py"
   ]
 }
