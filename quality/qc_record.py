@@ -52,6 +52,7 @@ def latest_rows(user, specimen_ids):
                 "test_code": result.test.code,
                 "test_name": result.test.name,
                 "display": result.current.display,
+                "numeric": result.current.value is not None,
                 "measured_at": result.current.measured_at,
             }
             for result in results

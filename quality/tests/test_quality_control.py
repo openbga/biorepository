@@ -376,6 +376,17 @@ def test_audit_states_write_one_value_form_so_a_note_correction_changes_no_value
     assert withdrawn.before["value"] == withdrawn.after["value"] == "48.200000"
 
 
+def test_a_zero_entered_with_a_sign_is_written_as_zero_in_audit_states(people, world):
+    specimen = register(people["technician"], world)
+    result = record(people, specimen, numeric(people, places=1), value="-0.0")
+    assert result.current.value_text == "-0.0"
+    recorded = AuditEvent.objects.get(action="quality.control_result_recorded")
+    assert recorded.after["value"] == "0.000000"
+    correct(people, result, note="Blank-corrected reading")
+    corrected = AuditEvent.objects.get(action="quality.control_result_corrected")
+    assert corrected.before["value"] == corrected.after["value"] == "0.000000"
+
+
 # --- corrections and withdrawal --------------------------------------------------------------
 
 
@@ -750,3 +761,19 @@ def test_the_correction_form_offers_to_keep_a_value_with_more_places(client, peo
     assert response.status_code == 302
     result.refresh_from_db()
     assert (result.revision, result.current.value_text) == (2, "48.25")
+
+
+@pytest.mark.parametrize(
+    ("places", "hint"),
+    [(0, "a whole number."), (1, "at most 1 decimal place."), (2, "at most 2 decimal places.")],
+)
+def test_the_value_hint_names_the_decimal_places_in_the_singular_for_one(
+    client, people, world, places, hint
+):
+    specimen = register(people["technician"], world)
+    test = numeric(people, places=places)
+    login(client, people, "technician")
+    url = reverse("quality:result-create", args=[specimen.pk])
+    form = client.get(url, {"test": test.pk}).content.decode()
+    assert f"As reported, kept exactly as entered; {hint}" in form
+    assert "1 decimal places" not in form

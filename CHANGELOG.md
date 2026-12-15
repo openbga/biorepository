@@ -18,6 +18,14 @@ The same list is shown in the application under What's new.
 
   > Apply specimens migration 0006. It adds the identifier kind catalogue and specimen identifiers. A partial unique index refuses a second current value of a kind with unique values, and a trigger allows an identifier row only to be ended, once. The specimen CSV export appends one `identifier_<KIND CODE>` column per identifier kind after its existing columns.
 
+- **Added:** Find and export quality control results, and see them when allocating (2026-12-15, Quality control results, [#171](https://github.com/openbga/biorepository/pull/171))
+
+  A new Quality control results register under Quality lists every result recorded on a specimen. Filter by test, specimen type, measurement date or a value range within one numeric test and unit, and export the results to CSV; every staff role can read and export. When allocating specimens to a request, each candidate now shows its latest result per test beside its amount and the specimens left; results are for information and never change which specimens can be allocated.
+
+  Technical notes:
+
+  > No migration. CSV exports are audited as `quality.control_results_exported`. On a fresh `seed_demo --full`, the approved request awaiting allocation asks for Cohort A plasma, and its first candidate that can be allocated carries a hemolysis grade; an existing demonstration gets them at its next reset.
+
 - **Added:** Link specimens to the incoming shipment they arrived in (2026-12-15, Incoming shipments, [#169](https://github.com/openbga/biorepository/pull/169))
 
   When you register a specimen or commit an import, you can name the open incoming shipment the specimens arrived in. The shipment's record lists the specimens registered from it beside the expected and received counts and has a Register specimen button, and each specimen record links back to its shipment.
@@ -279,6 +287,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Tidier quality control results on the specimen record (2026-12-15, Specimens, [#171](https://github.com/openbga/biorepository/pull/171))
+
+  In a specimen's quality control result history, a long external laboratory name and its reference now wrap, so Correct and Withdraw stay in view. The Value hint reads "at most 1 decimal place" for a test with one place, and a zero entered as -0.0 is written as 0 in the audit trail.
 
 - **Changed:** See when each request was decided, and dates in register links must be YYYY-MM-DD (2026-12-14, Requests, [#145](https://github.com/openbga/biorepository/pull/145))
 
