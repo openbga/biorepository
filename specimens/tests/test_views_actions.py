@@ -455,6 +455,27 @@ def test_derive_two_aliquots_with_positions(client, people, world):
     assert f"Made {children[0].accession}, {children[1].accession} from {parent.accession}" in text
 
 
+def test_stale_intake_forms_never_save_or_redraw_new_fields_as_blank(client, people, world):
+    tech = people["technician"]
+    parent = register(tech, world)
+    client.force_login(people["manager"])
+    split = reverse("specimens:derive", args=[parent.pk])
+    for url in (
+        reverse("specimens:specimen-create"),
+        reverse("specimens:correct", args=[parent.pk]),
+        split,
+    ):
+        page = client.get(url)
+        assert 'name="intake_version"' in page.text
+        data = {"intake_version": "999"}
+        if url == split:
+            data.update(_derive_data(page, world, [{}, {}]))
+            data["add_row"] = "1"
+        response = client.post(url, data)
+        assert "form version changed" in str(response.context["form"].non_field_errors())
+    assert Specimen.objects.count() == 1
+
+
 def test_derive_rows_are_added_and_removed_without_javascript(client, people, world):
     tech = people["technician"]
     parent = register(tech, world)

@@ -759,6 +759,18 @@ def import_template(request):
 def import_detail(request, pk):
     batch = get_object_or_404(ImportBatch.objects.select_related("actor", "commit__actor"), pk=pk)
     state = batch.state_at(timezone.now(), error_total=batch.total_errors)
+    if batch.schema_version > importing.SCHEMA_VERSION:
+        return render(
+            request,
+            "specimens/import_detail.html",
+            {
+                "page_title": batch.name,
+                "batch": batch,
+                "state": state,
+                "newer_format": importing.NEWER_FORMAT,
+                **flags(request.user),
+            },
+        )
     quantity_recheck = importing.quantity_recheck_message(batch) if state == "valid" else ""
     commit = getattr(batch, "commit", None) if state == "committed" else None
     created = []

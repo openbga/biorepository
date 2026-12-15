@@ -260,7 +260,29 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-class RegisterForm(ActionForm):
+INTAKE_FORM_VERSION = 1
+
+
+class IntakeForm(ActionForm):
+    """A form opened while versions overlap must not silently lose newer fields."""
+
+    intake_version = forms.CharField(
+        widget=forms.HiddenInput, required=False, initial=str(INTAKE_FORM_VERSION)
+    )
+
+    @staticmethod
+    def compatible(data):
+        # Versions before the first marker only send the original fields.
+        return data.get("intake_version") in (None, str(INTAKE_FORM_VERSION))
+
+    def clean(self):
+        data = super().clean()
+        if not self.compatible(self.data):
+            self.add_error(None, "The form version changed. Reopen the form and check every value.")
+        return data
+
+
+class RegisterForm(IntakeForm):
     with_position = "optional"
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
     container_type = forms.ModelChoiceField(
@@ -868,7 +890,7 @@ CORRECT_LABELS = {
 INHERITED = ("participant", "collection", "collected_at")
 
 
-class CorrectForm(ActionForm):
+class CorrectForm(IntakeForm):
     has_times = True
     time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
@@ -976,7 +998,7 @@ class DecideForm(ActionForm):
 # --- derivation entry grid ------------------------------------------------------------------
 
 
-class DeriveForm(ActionForm):
+class DeriveForm(IntakeForm):
     kind = forms.ChoiceField(
         label="What are you making?",
         choices=(

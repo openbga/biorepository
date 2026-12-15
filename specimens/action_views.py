@@ -1235,7 +1235,7 @@ def derive(request, pk):
     post = request.POST if request.method == "POST" else None
     adding = post is not None and "add_row" in post
     removing = post.get("remove_row") if post is not None else None
-    if post is not None and (adding or removing is not None):
+    if post is not None and (adding or removing is not None) and DeriveForm.compatible(post):
         # Add or remove a row without JavaScript: re-render the grid, call nothing.
         rows = _posted_rows(post)
         if adding and len(rows) < services.MAX_CHILDREN:
