@@ -17,6 +17,7 @@ from core.lookups import RemoteSelect
 from storage.models import Box, MoveEvent, Position
 from storage.queries import free_positions
 
+from . import arrivals
 from .models import (
     NO_IDENTIFYING_TEXT,
     Collection,
@@ -305,7 +306,7 @@ class RegisterForm(ActionForm):
     reason = reason_field(initial="Received for storage")
     groups = (
         ("Specimen", ["specimen_type", "container_type", ("quantity", "unit")]),
-        ("Origin", ["participant", "collection"]),
+        ("Origin", ["participant", "collection", arrivals.FIELD]),
         (
             "Times",
             [
@@ -335,6 +336,7 @@ class RegisterForm(ActionForm):
             self.fields[name].queryset = catalogue(model)
         self.fields["custodian"].queryset = staff_queryset()
         self.initial.setdefault("custodian", self.actor.pk)
+        arrivals.add_field(self, self.actor)
         self.fields["position_label"].help_text = (
             "Optional: store it now. " + self.fields["position_label"].help_text
         )

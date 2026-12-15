@@ -25,7 +25,7 @@ from storage import pathbar
 from storage import queries as storage_queries
 from storage.forms import apply_errors
 
-from . import exports, importing, labels, pull_list, queries, record_links, services
+from . import arrivals, exports, importing, labels, pull_list, queries, record_links, services
 from .action_views import refusal
 from .list_forms import (
     CatalogueFilter,
@@ -505,6 +505,7 @@ def specimen_detail(request, pk):
             "active_holds": active_holds,
             "returned": returned,
             "away_now": away_now,
+            "arrival": arrivals.shown(user, specimen),
             "distribution_links": distribution_links(specimen),
             "distribution_rows": record_links.distribution_rows(user, specimen),
             "record_sections": record_links.record_sections(user, specimen),
@@ -770,7 +771,7 @@ def import_detail(request, pk):
             for group, start in enumerate(range(0, count, labels.MAX_LABELS), start=1)
         ]
     may_commit = batch.actor_id == request.user.pk or has_role(request.user, *MANAGE)
-    form = ImportCommitForm(initial={"expected_sha256": batch.sha256})
+    form = ImportCommitForm(initial={"expected_sha256": batch.sha256}, actor=request.user)
     return render(
         request,
         "specimens/import_detail.html",
@@ -800,6 +801,7 @@ def import_detail(request, pk):
             "unplaced": unplaced,
             "may_commit": may_commit,
             "form": form,
+            "has_shipment_field": arrivals.FIELD in form.fields,
             **flags(request.user),
         },
     )
@@ -809,9 +811,12 @@ def import_detail(request, pk):
 @require_POST
 def import_commit(request, pk):
     batch = get_object_or_404(ImportBatch, pk=pk)
-    form = ImportCommitForm(request.POST)
+    form = ImportCommitForm(request.POST, actor=request.user)
     if not form.is_valid():
-        messages.error(request, "Give a reason for the registration, then commit again.")
+        if arrivals.FIELD in form.errors:
+            messages.error(request, " ".join(form.errors[arrivals.FIELD]))
+        else:
+            messages.error(request, "Give a reason for the registration, then commit again.")
         return redirect("specimens:import-detail", pk=batch.pk)
     try:
         commit = importing.commit_import(
@@ -819,6 +824,7 @@ def import_commit(request, pk):
             batch_id=batch.pk,
             expected_sha256=form.cleaned_data["expected_sha256"],
             reason=form.cleaned_data["reason"],
+            incoming_shipment_id=form.cleaned_data.get(arrivals.FIELD) or None,
         )
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))

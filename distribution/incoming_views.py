@@ -2,6 +2,7 @@
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.forms.utils import pretty_name
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
@@ -95,7 +96,15 @@ HISTORY_LABELS = {
         if name not in ("institution", "attachments")
     },
     "attachments": "Attachments",
+    "specimens_registered": "Specimens registered",
+    "specimens": "Specimens",
+    "import": "Import",
 }
+HISTORY_TITLES = {
+    "distribution.incoming_shipment_recorded": "Incoming shipment recorded",
+    "distribution.incoming_specimens_linked": "Specimens registered from it",
+}
+SPECIMENS_PER_PAGE = 100
 
 
 def history_value(key, value):
@@ -103,6 +112,10 @@ def history_value(key, value):
         return ""
     if key == "attachments":
         return ", ".join(file["name"] for file in value)
+    if key == "specimens":
+        return ", ".join(value)
+    if key in ("specimens_registered", "import"):
+        return str(value)
     if key == "received_at":
         return format_recorded_time(value)
     if key == "status":
@@ -131,6 +144,14 @@ def detail(request, pk):
     )
     receipt = shipment.receipt
     history = history_page(shipment, request.GET.get("history_page"))
+    links = shipment.specimen_links.select_related(
+        "specimen__specimen_type", "import_batch", "linked_by"
+    ).defer("import_batch__normalized_rows", "import_batch__errors", "import_batch__warnings")
+    specimens = Paginator(links, SPECIMENS_PER_PAGE).get_page(request.GET.get("specimens_page"))
+    for link in specimens:
+        link.linked_time = format_recorded_time(link.linked_at)
+    can_operate = has_role(request.user, *OPERATE_ROLES)
+    is_open = shipment.status == IncomingShipment.Status.OPEN
     return render(
         request,
         "distribution/incoming/detail.html",
@@ -143,8 +164,19 @@ def detail(request, pk):
             "files": receipt.attachment_links.select_related("attachment").defer(
                 "attachment__data"
             ),
+            "specimens": specimens,
+            "can_open_imports": can_operate,
+            "register_url": reverse(
+                "specimens:specimen-create", query={"incoming_shipment": shipment.pk}
+            )
+            if can_operate and is_open
+            else None,
             "history": history,
-            "changes": [(event, history_changes(event)) for event in reversed(history)],
+            "changes": [
+                (event, HISTORY_TITLES.get(event.action, "Incoming shipment changed"), changes)
+                for event in reversed(history)
+                for changes in [history_changes(event)]
+            ],
         },
     )
 

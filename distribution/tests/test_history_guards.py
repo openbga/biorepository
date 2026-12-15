@@ -20,6 +20,8 @@ from distribution.models import (
     RequestItem,
     SpecimenRequest,
 )
+from specimens import services as specimen_services
+from specimens.tests.conftest import registration
 
 from .helpers import (
     allocate,
@@ -42,6 +44,7 @@ HISTORY_TABLES = (
     ConsentWithdrawalEscalation._meta.db_table,
     "distribution_incomingreceipt",
     "distribution_incomingreceiptattachment",
+    "distribution_incomingshipmentspecimen",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -95,7 +98,7 @@ def history(people, dist, world):
         note="",
         upload=csv_file("amendment,1\n", "amendment.csv"),
     )
-    incoming_services.record_incoming_shipment(
+    incoming = incoming_services.record_incoming_shipment(
         actor=tech,
         institution=dist.institution,
         sender_reference="DEMO-MANIFEST",
@@ -109,6 +112,13 @@ def history(people, dist, world):
         container_condition="as_expected",
         refrigerant_on_arrival="adequate",
         attachments=[SimpleUploadedFile("synthetic-manifest.pdf", b"%PDF-1.7 synthetic")],
+    )
+    specimen_services.register_specimen(
+        actor=tech,
+        data=registration(world),
+        occurred_at=now(),
+        reason="Arrived in the incoming shipment",
+        incoming_shipment_id=incoming.pk,
     )
     request = approved_request(people, dist, world, count=3)
     rows = {a.specimen_id: a for a in allocate(people, request, dist.specimens)}
