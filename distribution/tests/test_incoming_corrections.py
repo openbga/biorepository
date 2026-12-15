@@ -135,7 +135,9 @@ def test_a_correction_to_a_verified_count_reopens_a_closed_shipment_until_verifi
     closed_shipment(people, world, shipment)
     assert documents.report_context(actor=tech, shipment_id=shipment.pk)
 
-    correct(manager, shipment, specimens_received=1, reason="One tube was counted twice")
+    corrected = correct(
+        manager, shipment, specimens_received=1, reason="One tube was counted twice"
+    )
 
     assert status(shipment) == "open"
     event = events_for(shipment).get(action="distribution.incoming_receipt_corrected")
@@ -150,8 +152,8 @@ def test_a_correction_to_a_verified_count_reopens_a_closed_shipment_until_verifi
     assert status(shipment) == "open"
 
     # A new discrepancy on the corrected version must be resolved too.
-    verify(tech, shipment)
-    later = missing(tech, shipment, reference="DEMO-REF-4")
+    verify(tech, corrected)
+    later = missing(tech, corrected, reference="DEMO-REF-4")
     with pytest.raises(ValidationError):
         close(tech, shipment)
     services.resolve_discrepancy(
@@ -212,7 +214,7 @@ def test_another_sender_or_a_new_file_leaves_the_corrected_version_unverified(
     assert services.current_verification(moved) is None
     assert moved.receipt.institution == other
 
-    verify(tech, shipment)
+    verify(tech, moved)
     manifest = SimpleUploadedFile("revised-manifest.pdf", PDF, "application/pdf")
     filed = correct(manager, shipment, attachments=[manifest], reason="Revised manifest")
     assert services.current_verification(filed) is None
@@ -406,7 +408,7 @@ def test_the_report_states_the_receipt_verification_and_discrepancies_without_pa
         "Missing",
         "DEMO-REF-3",
         "The sender confirmed it was not sent",
-        "contains no participant codes",
+        "Participant fields are omitted",
     ):
         assert expected in html, expected
     assert world.participant.code not in html
@@ -449,7 +451,7 @@ def test_the_report_is_refused_while_the_shipment_is_open(client, people, shipme
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_verification_and_a_registration_waiting_for_a_correction_use_the_new_version(
+def test_correction_blocks_pending_verification_but_allows_registration(
     people, world, institution, monkeypatch
 ):
     tech = people["technician"]
@@ -461,9 +463,11 @@ def test_a_verification_and_a_registration_waiting_for_a_correction_use_the_new_
         lambda: verify(tech, shipment),
     )
     assert isinstance(corrected, IncomingShipment), corrected
-    assert isinstance(verified, IncomingVerification), verified
+    assert isinstance(verified, ValidationError) and verified.code == "stale_revision", verified
     shipment.refresh_from_db()
-    assert verified.receipt == shipment.receipt and shipment.receipt.version == 2
+    assert shipment.receipt.version == 2
+    assert not IncomingVerification.objects.exists()
+    assert verify(tech, shipment).receipt == shipment.receipt
 
     hold = HoldFirst(monkeypatch)
     corrected, linked = race(
@@ -474,3 +478,90 @@ def test_a_verification_and_a_registration_waiting_for_a_correction_use_the_new_
     assert isinstance(corrected, IncomingShipment), corrected
     assert not isinstance(linked, Exception), linked
     assert shipment.specimen_links.count() == 1
+
+
+@pytest.mark.parametrize("verification", [True, False])
+def test_a_form_opened_before_a_correction_cannot_attest_the_new_facts(
+    client, people, shipment, verification
+):
+    client.force_login(people["technician"])
+    route = "incoming-shipment-verify" if verification else "incoming-discrepancy-create"
+    url = reverse(f"distribution:{route}", args=[shipment.pk])
+    form = client.get(url).context["form"]
+    data = {field.name: field.value() for field in form.hidden_fields()}
+    assert data["expected_version"] == 1
+    data["note"] = "Checked the first manifest"
+    if verification:
+        data["verified_at"] = timezone.now().isoformat()
+    else:
+        data.update(kind="missing", sender_reference="SYNTHETIC-X")
+    updated = correct(people["manager"], shipment, specimens_expected=4)
+    response = client.post(url, data)
+    assert response.status_code == 422
+    assert "receipt changed to version 2" in text(response)
+    assert not updated.verifications.exists() and not updated.discrepancies.exists()
+
+
+def test_previous_release_can_record_a_first_receipt(people, shipment):
+    from django.db.migrations.executor import MigrationExecutor
+
+    state = MigrationExecutor(connection).loader.project_state(
+        [("distribution", "0006_incoming_verification")]
+    )
+    previous = state.apps.get_model("distribution", "IncomingReceipt")
+    fields = {
+        field.attname: getattr(shipment.receipt, field.attname)
+        for field in previous._meta.concrete_fields
+        if not field.primary_key
+    }
+    prior = previous.objects.create(**fields)
+    receipt = IncomingReceipt.objects.get(pk=prior.pk)
+    assert (receipt.version, receipt.reason, receipt.supersedes_id) == (1, "", None)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_report_snapshot_excludes_discrepancies_of_a_concurrent_correction(
+    people, shipment, monkeypatch
+):
+    tech = people["technician"]
+    verify(tech, shipment)
+    close(tech, shipment)
+    hold = HoldFirst(monkeypatch)
+    real = services.report_blocker
+
+    def checked(shipped):
+        value = real(shipped)
+        hold.reached.set()
+        assert hold.release.wait(15)
+        return value
+
+    def change():
+        updated = correct(people["manager"], shipment, specimens_expected=4)
+        missing(tech, updated)
+        return updated
+
+    monkeypatch.setattr(services, "report_blocker", checked)
+    before, after = race(
+        hold, lambda: documents.report_context(actor=tech, shipment_id=shipment.pk), change
+    )
+    assert before["receipt"].version == 1 and before["discrepancies"] == []
+    assert after.receipt.version == 2 and after.discrepancies.count() == 1
+
+
+def test_correction_during_rendering_withholds_the_pdf_and_output_record(
+    people, shipment, monkeypatch
+):
+    tech = people["technician"]
+    verify(tech, shipment)
+    close(tech, shipment)
+
+    def concurrent_correction(html):
+        assert "No discrepancies were recorded." in html
+        correct(people["manager"], shipment, specimens_expected=4)
+        return b"%PDF"
+
+    monkeypatch.setattr(documents, "_pdf", concurrent_correction)
+    with pytest.raises(ValidationError, match="receipt changed"):
+        documents.render_verification_report(actor=tech, shipment_id=shipment.pk)
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.VERIFICATION).exists()
+    assert not events_for(shipment).filter(action="distribution.incoming_report_generated").exists()

@@ -14,6 +14,7 @@ Nothing is emailed: staff send the file through their usual channel.
 """
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -34,12 +35,13 @@ def _person(user):
     return (user.get_full_name() or user.get_username()) if user else ""
 
 
+@transaction.atomic
 def report_context(*, actor, shipment_id):
     """Everything the report shows; refused unless the shipment is closed."""
     require_role(actor, *READ_ROLES)
-    shipment = IncomingShipment.objects.select_related(
-        "receipt__institution", "receipt__recorded_by"
-    ).get(pk=shipment_id)
+    # Hold the same lock as corrections and discrepancies only while collecting the
+    # facts. A corrected version must never contribute rows to an earlier report.
+    shipment = services._lock(shipment_id)
     blocker = services.report_blocker(shipment)
     if blocker:
         raise ValidationError(
@@ -47,6 +49,7 @@ def report_context(*, actor, shipment_id):
             code="not_ready",
         )
     receipt = shipment.receipt
+    sender = receipt.institution.name
     verification = services.current_verification(shipment)
     discrepancies = list(
         shipment.discrepancies.select_related(
@@ -73,6 +76,7 @@ def report_context(*, actor, shipment_id):
         origin = origin.carried_from
     return {
         "shipment": shipment,
+        "sender": sender,
         "receipt": receipt,
         "received_at": format_recorded_time(receipt.received_at),
         "verification": verification,
@@ -107,10 +111,22 @@ def render_verification_report(*, actor, shipment_id):
     context, html = report_html(actor=actor, shipment_id=shipment_id)
     pdf = _pdf(html)
     shipment, receipt = context["shipment"], context["receipt"]
+    _record_current(actor, shipment, receipt, len(context["discrepancies"]))
+    return shipment, pdf
+
+
+@transaction.atomic
+def _record_current(actor, shipment, receipt, count):
+    current = services._lock(shipment.pk)
+    if current.receipt_id != receipt.pk or current.status != IncomingShipment.Status.CLOSED:
+        raise ValidationError(
+            "The receipt changed during printing. Check the current version and try again.",
+            code="stale_revision",
+        )
     _record(
         actor,
         OutputRecord.Kind.VERIFICATION,
-        len(context["discrepancies"]),
+        count,
         {
             "incoming_shipment": shipment.number,
             "receipt_version": receipt.version,
@@ -120,4 +136,3 @@ def render_verification_report(*, actor, shipment_id):
         "distribution.incoming_report_generated",
         "Verification report generated (sending it is not recorded)",
     )
-    return shipment, pdf

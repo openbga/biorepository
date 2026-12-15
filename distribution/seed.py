@@ -806,10 +806,12 @@ def _incoming_closed(technician, institution, seeded):
     record_verification(
         actor=technician,
         shipment_id=shipment.pk,
+        expected_version=shipment.receipt.version,
         verified_at=received + timedelta(hours=1, minutes=50),
         note="Container and three labels checked against the manifest (synthetic)",
     )
     discrepancy = record_discrepancy(
+        expected_version=shipment.receipt.version,
         actor=technician,
         shipment_id=shipment.pk,
         kind="mismatch",
@@ -885,6 +887,7 @@ def _incoming_in_verification(technician, institution, seeded):
         )
     with recorded_at(received + timedelta(hours=1)):
         record_discrepancy(
+            expected_version=shipment.receipt.version,
             actor=technician,
             shipment_id=shipment.pk,
             kind="damaged",

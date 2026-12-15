@@ -17,6 +17,8 @@ class Migration(migrations.Migration):
             name="reason",
             field=models.TextField(
                 blank=True,
+                default="",
+                db_default="",
                 help_text="Empty for the first version.",
                 verbose_name="Reason for the correction",
             ),
@@ -36,7 +38,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="incomingreceipt",
             name="version",
-            field=models.PositiveIntegerField(default=1),
+            field=models.PositiveIntegerField(default=1, db_default=1),
         ),
         migrations.AddField(
             model_name="incomingverification",

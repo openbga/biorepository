@@ -305,7 +305,9 @@ def verify(request, pk):
         blocked = f"The verification of {shipment.number} is already recorded."
     return _action(
         request,
-        IncomingVerificationForm(_post(request)),
+        IncomingVerificationForm(
+            _post(request), initial={"expected_version": shipment.receipt.version}
+        ),
         title=title,
         submit="Record verification",
         back_url=back,
@@ -316,7 +318,18 @@ def verify(request, pk):
         success=f"Recorded the verification of {shipment.number}.",
         done_url=back,
         blocked=blocked,
-        facts=_shipment_facts(shipment),
+        facts=[
+            *_shipment_facts(shipment),
+            ("Receipt version", str(shipment.receipt.version)),
+            (
+                "Packages expected / received",
+                f"{shipment.receipt.packages_expected} / {shipment.receipt.packages_received}",
+            ),
+            (
+                "Specimens expected / received",
+                f"{shipment.receipt.specimens_expected} / {shipment.receipt.specimens_received}",
+            ),
+        ],
         notes=[
             "Record this once you have checked the containers and specimen labels against the "
             "sender's manifest. Record each difference found as a discrepancy."
@@ -332,7 +345,11 @@ def discrepancy_create(request, pk):
     title = "Record discrepancy"
     return _action(
         request,
-        IncomingDiscrepancyForm(_post(request), shipment=shipment),
+        IncomingDiscrepancyForm(
+            _post(request),
+            shipment=shipment,
+            initial={"expected_version": shipment.receipt.version},
+        ),
         title=title,
         submit="Record discrepancy",
         back_url=back,
@@ -343,7 +360,7 @@ def discrepancy_create(request, pk):
         success=lambda discrepancy: f"Recorded {discrepancy.label.lower()} on {shipment.number}.",
         done_url=back,
         blocked=_not_open(shipment),
-        facts=_shipment_facts(shipment),
+        facts=[*_shipment_facts(shipment), ("Receipt version", str(shipment.receipt.version))],
         notes=[
             "Name the specimen by the sender's reference, the registered specimen, or both. "
             "Recording a discrepancy changes no specimen; to hold an affected specimen, place a "

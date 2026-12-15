@@ -184,6 +184,7 @@ def _repository_time_help():
 
 
 class IncomingVerificationForm(GroupedForm):
+    expected_version = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     verified_at = RepositoryDateTimeField(label="Verified at")
     note = text_field(
         "Note",
@@ -203,6 +204,7 @@ class IncomingVerificationForm(GroupedForm):
 
 
 class IncomingDiscrepancyForm(GroupedForm):
+    expected_version = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     kind = forms.ChoiceField(
         label="Kind", choices=[("", "Select…"), *IncomingDiscrepancy.Kind.choices]
     )

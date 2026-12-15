@@ -14,12 +14,12 @@ recorded_by, reason), specimens_registered, repository_name, generated_at, gener
   <meta charset="utf-8">
   <title>Verification report {{ shipment.number }}</title>
 </head>
-<body>
+<body class="verification-report">
 <h1>Shipment verification report {{ shipment.number }}</h1>
 <p class="sub">{{ repository_name }}{% if repository_name %} · {% endif %}Incoming shipment {{ shipment.number }} · Receipt version {{ receipt.version }}</p>
 <h2>Delivery</h2>
 <dl class="facts">
-  <dt>Sent by</dt><dd>{{ receipt.institution.name }}</dd>
+  <dt>Sent by</dt><dd>{{ sender }}</dd>
   <dt>Sender's reference</dt><dd class="mono">{{ receipt.sender_reference }}</dd>
   <dt>Received at</dt><dd class="mono">{{ received_at }}</dd>
   <dt>Received by</dt><dd>{{ receipt.received_by_name }}</dd>
@@ -51,35 +51,23 @@ recorded_by, reason), specimens_registered, repository_name, generated_at, gener
   {% if verified_version != receipt.version %}<dt>Receipt version verified</dt><dd>{{ verified_version }}; later corrections changed nothing that was verified</dd>{% endif %}
 </dl>
 <h2>Discrepancies and resolutions ({{ discrepancies|length }})</h2>
-{% if discrepancies %}
-<table>
-  <thead><tr><th>No.</th><th>Kind</th><th>Specimen</th><th>Found</th><th>Resolution</th></tr></thead>
-  <tbody>
-  {% for d in discrepancies %}
-  <tr>
-    <td class="num">{{ forloop.counter }}</td>
-    <td>{{ d.kind }}</td>
-    <td class="id">{{ d.subject }}</td>
-    <td>{{ d.note }}<br><span class="small">{{ d.recorded }} · {{ d.recorded_by }}</span></td>
-    <td>{{ d.reason }}<br><span class="small">{{ d.resolved }} · {{ d.resolved_by }}</span></td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p>No discrepancies were found between the delivery and the sender's manifest.</p>
-{% endif %}
+{% for d in discrepancies %}
+<h3>{{ d.label }} · {{ d.kind }}</h3>
+<p class="id">{{ d.subject }}</p>
+<p><strong>Found</strong> · {{ d.note }}</p>
+<p class="small">{{ d.recorded }} · {{ d.recorded_by }}</p>
+<p><strong>Resolution</strong> · {{ d.reason }}</p>
+<p class="small">{{ d.resolved }} · {{ d.resolved_by }}</p>
+{% empty %}
+<p>No discrepancies were recorded.</p>
+{% endfor %}
 {% if corrections %}
 <h2>Corrections to the receipt</h2>
-<table>
-  <thead><tr><th class="num">Version</th><th>Corrected</th><th>Reason</th></tr></thead>
-  <tbody>
-  {% for c in corrections %}
-  <tr><td class="num">{{ c.version }}</td><td><span class="mono">{{ c.recorded }}</span><br><span class="small">{{ c.recorded_by }}</span></td><td>{{ c.reason }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+{% for c in corrections %}
+<h3>Version {{ c.version }} · {{ c.recorded }} · {{ c.recorded_by }}</h3>
+<p>{{ c.reason }}</p>
+{% endfor %}
 {% endif %}
-<p class="foot">Generated {{ generated_at }} by {{ generated_by }} from the repository's record of {{ shipment.number }}. Specimens are named by the sender's reference or the repository's specimen ID; the report contains no participant codes. Times are repository time with their UTC offset.</p>
+<p class="foot">Generated {{ generated_at }} by {{ generated_by }} from the repository's record of {{ shipment.number }}. Specimens are named by the sender's reference or the repository's specimen ID. Participant fields are omitted. Times are repository time with their UTC offset.</p>
 </body>
 </html>

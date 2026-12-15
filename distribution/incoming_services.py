@@ -474,12 +474,22 @@ def report_blocker(shipment):
     return f"Close {shipment.number} first. The report covers a verified, closed receipt."
 
 
+def _check_receipt_version(shipment, expected_version):
+    if expected_version != shipment.receipt.version:
+        raise ValidationError(
+            f"The receipt changed to version {shipment.receipt.version}. Reopen the shipment "
+            "and check the corrected receipt and manifest before saving.",
+            code="stale_revision",
+        )
+
+
 @transaction.atomic
-def record_verification(*, actor, shipment_id, verified_at, note=""):
+def record_verification(*, actor, shipment_id, expected_version, verified_at, note=""):
     """Record that staff checked the containers and labels against the sender's manifest."""
     require_role(actor, *OPERATE_ROLES)
     shipment = _lock(shipment_id)
     _require_open(shipment, "record its verification")
+    _check_receipt_version(shipment, expected_version)
     if current_verification(shipment) is not None:
         raise ValidationError(
             f"The verification of {shipment.number} is already recorded.",
@@ -501,6 +511,7 @@ def record_verification(*, actor, shipment_id, verified_at, note=""):
         obj=shipment,
         after={
             "verified_at": verification.verified_at.isoformat(),
+            "receipt_version": shipment.receipt.version,
             **({"verification_note": verification.note} if verification.note else {}),
         },
     )
@@ -508,11 +519,14 @@ def record_verification(*, actor, shipment_id, verified_at, note=""):
 
 
 @transaction.atomic
-def record_discrepancy(*, actor, shipment_id, kind, note, sender_reference="", specimen=None):
+def record_discrepancy(
+    *, actor, shipment_id, expected_version, kind, note, sender_reference="", specimen=None
+):
     """Record one difference from the sender's manifest. It changes no specimen or hold."""
     require_role(actor, *OPERATE_ROLES)
     shipment = _lock(shipment_id)
     _require_open(shipment, "record a discrepancy")
+    _check_receipt_version(shipment, expected_version)
     if kind not in IncomingDiscrepancy.Kind.values:
         raise ValidationError({"kind": "Choose the kind of discrepancy."})
     reference = _text(sender_reference, "sender_reference", 160)

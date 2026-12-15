@@ -68,7 +68,7 @@ def test_receive_link_verify_resolve_close_print_and_correct_a_delivery(
     page.get_by_role("link", name="New incoming shipment", exact=True).first.click()
     form = dialog(page)
     pick(field(form, "Sending institution"), str(Institution.objects.get(code="PSITE").pk))
-    field(form, "Sender's reference").fill("PSITE-SHIP-0002 journey (synthetic)")
+    field(form, "Sender's reference").fill("journey" + "A" * 145 + "REFEND99")
     field(form, "Received by").fill("Demo technician")
     field(form, "Tracking number").fill("EXAMPLE-TRACK-0042")
     for name, value in (
@@ -115,7 +115,7 @@ def test_receive_link_verify_resolve_close_print_and_correct_a_delivery(
     page.get_by_role("link", name="Record discrepancy").first.click()
     form = dialog(page)
     pick(field(form, "Kind"), label="Missing")
-    field(form, "Sender's specimen reference").fill("SITE2-B-007")
+    field(form, "Sender's specimen reference").fill("SITE2-B-007" + "X" * 141 + "SUBEND99")
     field(form, "Note").fill("Listed on the manifest, not in the box (synthetic)")
     form.get_by_role("button", name="Record discrepancy", exact=True).click()
     expect(form).to_be_hidden()
@@ -129,7 +129,11 @@ def test_receive_link_verify_resolve_close_print_and_correct_a_delivery(
     page.get_by_role("button", name="Close shipment").click()
     expect(page.locator("main")).to_contain_text(f"Closed {shipment.number}.")
     text = report_text(page, tmp_path, "journey.pdf")
-    assert "SITE2-B-007" in text and "The sender confirmed it was not sent" in text
+    # The PDF may wrap the printed references at a hyphen or between characters.
+    compact = "".join(text.split())
+    assert "SITE2-B-007" + "X" * 141 + "SUBEND99" in compact
+    assert "journey" + "A" * 145 + "REFEND99" in compact
+    assert "The sender confirmed it was not sent" in " ".join(text.split())
     assert "EXAMPLE-TRACK-0042" in text and "Receipt version 1" in text
     assert not any(code in text for code in SHIPMENT)
     sign_out(page)

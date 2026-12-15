@@ -45,7 +45,7 @@ class IncomingReceipt(models.Model):
     )
     recorded_by = _actor()
     recorded_at = models.DateTimeField(default=timezone.now)
-    version = models.PositiveIntegerField(default=1)
+    version = models.PositiveIntegerField(default=1, db_default=1)
     supersedes = models.OneToOneField(
         "self",
         on_delete=models.PROTECT,
@@ -55,7 +55,11 @@ class IncomingReceipt(models.Model):
         help_text="The version this correction replaced; empty for the first version.",
     )
     reason = models.TextField(
-        "Reason for the correction", blank=True, help_text="Empty for the first version."
+        "Reason for the correction",
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Empty for the first version.",
     )
 
     class Meta:

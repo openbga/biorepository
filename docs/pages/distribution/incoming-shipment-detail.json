@@ -134,9 +134,9 @@
       "title": "Verification report",
       "items": [
         {"label": "What it contains", "description": "A PDF for the sender, built from the record when you select Print report: the sending institution and sender's reference, received date and time with its UTC offset, who received it, courier and tracking number, the packages and specimens on the manifest and received, the number of specimens registered, package and container condition, refrigerant and temperature note, the verification with who made it and when, every discrepancy with its resolution, and the corrections to the receipt with their reasons."},
-        {"label": "No participant codes", "description": "Specimens are named only by the sender's reference and the repository's specimen ID. Participant codes never appear in the report."},
+        {"label": "No participant codes", "description": "Specimens are named only by the sender's reference and the repository's specimen ID. The report omits participant fields. Check free text, including notes and reasons, before sharing it."},
         {"label": "When it is available", "description": "Only for a closed shipment, which means its current receipt version is verified and every discrepancy is resolved. After a correction reopens the shipment, it is refused until the corrected version is verified, any new discrepancy is resolved and the shipment is closed again."},
-        {"label": "Recorded", "description": "Each report generated is recorded with who generated it, when, the receipt version and the template version, and Verification report generated is added to the history. The file itself is not kept, and nothing is emailed."}
+        {"label": "Recorded", "description": "If the receipt changes during generation, no report is issued. Review the current version and try again. Each report generated is recorded with who generated it, when, the receipt version and the template version, and Verification report generated is added to the history. The file itself is not kept, and nothing is emailed."}
       ]
     },
     {

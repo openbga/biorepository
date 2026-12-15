@@ -278,8 +278,10 @@ verified fact (sender, sender's reference, counts, files) leaves the new version
 reopens a closed shipment; any other correction copies the verification to the new version with
 `carried_from`. Every lock on the shipment selects the row alone, without joining its receipt: a
 waiter re-reads a row a correction has repointed, and a join would drop it. The verification
-report PDF (`incoming_documents`) is built only for a closed shipment, outside any transaction,
-and recorded as an `OutputRecord` with its audit event, like the manifest.
+report takes a snapshot under the shipment lock. After PDF rendering outside the transaction,
+the output and its audit event are saved together only if the same receipt is still closed.
+Verification and discrepancy forms name the receipt version staff saw. Both recheck it under
+the shipment lock. Database defaults let an earlier application instance add a first version.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;

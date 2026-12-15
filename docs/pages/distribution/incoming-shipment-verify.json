@@ -35,7 +35,8 @@
     {
       "title": "Record",
       "items": [
-        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment being verified, read-only."}
+        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment being verified, read-only."},
+        {"label": "Receipt version, Packages expected / received and Specimens expected / received", "description": "Check this version and its counts against the manifest. If a correction is saved while the form is open, the earlier form cannot verify the changed receipt. Reopen the shipment and check the corrected facts first."}
       ]
     },
     {

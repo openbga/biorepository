@@ -33,3 +33,13 @@ tr { break-inside: avoid; }
 /* Sign-off and receipt blocks are filled in by hand: rows tall enough to write in. */
 table.handwrite th { width: 44mm; vertical-align: bottom; font-size: 8.5pt; border-bottom: 0.6pt solid #000; }
 table.handwrite td { height: 11mm; vertical-align: bottom; border-bottom: 0.6pt solid #000; }
+
+/* Sender references can be 160 uninterrupted characters. Let long observations and
+   resolutions flow over page boundaries without a table row tying them together. */
+.verification-report { overflow-wrap: anywhere; }
+.verification-report dl.facts { grid-template-columns: 44mm minmax(0, 1fr); }
+.verification-report dd { min-width: 0; }
+.verification-report h2, .verification-report h3 { break-after: avoid; }
+.verification-report h3 { margin: 3mm 0 1mm; font-size: 9pt; }
+.verification-report p { margin: 1mm 0; }
+.verification-report .foot { margin-top: 6mm; }

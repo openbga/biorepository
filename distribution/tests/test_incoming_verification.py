@@ -75,6 +75,7 @@ def verify(actor, shipment, **kwargs):
     return services.record_verification(
         actor=actor,
         shipment_id=shipment.pk,
+        expected_version=shipment.receipt.version,
         verified_at=kwargs.pop("verified_at", timezone.now() - timedelta(minutes=30)),
         **kwargs,
     )
@@ -82,6 +83,7 @@ def verify(actor, shipment, **kwargs):
 
 def missing(actor, shipment, reference="DEMO-REF-3"):
     return services.record_discrepancy(
+        expected_version=shipment.receipt.version,
         actor=actor,
         shipment_id=shipment.pk,
         kind="missing",
@@ -124,7 +126,12 @@ def test_verify_record_a_missing_specimen_resolve_it_and_close_through_the_pages
 
     stamp = (timezone.localtime() - timedelta(minutes=20)).replace(microsecond=0)
     response = client.post(
-        verify_url, {"verified_at": stamp.isoformat(), "note": "Labels checked against manifest"}
+        verify_url,
+        {
+            "expected_version": 1,
+            "verified_at": stamp.isoformat(),
+            "note": "Labels checked against manifest",
+        },
     )
     assert response.status_code == 302, response.context["form"].errors
     verification = IncomingVerification.objects.get()
@@ -137,7 +144,12 @@ def test_verify_record_a_missing_specimen_resolve_it_and_close_through_the_pages
 
     response = client.post(
         new_discrepancy,
-        {"kind": "missing", "sender_reference": "DEMO-REF-3", "note": "Not in the box"},
+        {
+            "expected_version": 1,
+            "kind": "missing",
+            "sender_reference": "DEMO-REF-3",
+            "note": "Not in the box",
+        },
     )
     assert response.status_code == 302, response.context["form"].errors
     discrepancy = IncomingDiscrepancy.objects.get()
@@ -284,6 +296,7 @@ def test_closing_is_refused_while_any_discrepancy_is_unresolved(people, world, s
     specimen = register(tech, world, shipment.pk)
     first = missing(tech, shipment)
     second = services.record_discrepancy(
+        expected_version=shipment.receipt.version,
         actor=tech,
         shipment_id=shipment.pk,
         kind="mismatch",
@@ -391,7 +404,10 @@ def test_a_discrepancy_needs_a_kind_and_a_sender_reference_or_registered_specime
 
     def record(**kwargs):
         return services.record_discrepancy(
-            actor=tech, shipment_id=shipment.pk, **{"note": "Differs", **kwargs}
+            expected_version=shipment.receipt.version,
+            actor=tech,
+            shipment_id=shipment.pk,
+            **{"note": "Differs", **kwargs},
         )
 
     with pytest.raises(ValidationError) as exc:
@@ -440,16 +456,22 @@ def test_the_discrepancy_form_offers_only_this_shipments_specimens(
     url = reverse("distribution:incoming-discrepancy-create", args=[shipment.pk])
     form = client.get(url).context["form"]
     assert list(form.fields["specimen"].queryset) == [ours]
-    response = client.post(url, {"kind": "not_on_manifest", "specimen": theirs.pk, "note": "x"})
+    response = client.post(
+        url, {"expected_version": 1, "kind": "not_on_manifest", "specimen": theirs.pk, "note": "x"}
+    )
     assert response.status_code == 422
     assert "specimen" in response.context["form"].errors
-    response = client.post(url, {"kind": "missing", "note": "Not in the box"})
+    response = client.post(
+        url, {"expected_version": 1, "kind": "missing", "note": "Not in the box"}
+    )
     assert response.status_code == 422
     assert (
         "Enter the sender's specimen reference or choose the registered specimen."
         in response.context["form"].non_field_errors()
     )
-    response = client.post(url, {"kind": "damaged", "specimen": ours.pk, "note": "Cracked cap"})
+    response = client.post(
+        url, {"expected_version": 1, "kind": "damaged", "specimen": ours.pk, "note": "Cracked cap"}
+    )
     assert response.status_code == 302
     assert IncomingDiscrepancy.objects.get().specimen == ours
 
@@ -464,7 +486,12 @@ def test_recording_a_discrepancy_changes_no_specimen_status_or_hold(people, worl
     )
     for kind in ("damaged", "thawed", "mismatch", "other"):
         services.record_discrepancy(
-            actor=tech, shipment_id=shipment.pk, kind=kind, specimen=specimen, note="Seen"
+            expected_version=shipment.receipt.version,
+            actor=tech,
+            shipment_id=shipment.pk,
+            kind=kind,
+            specimen=specimen,
+            note="Seen",
         )
     discrepancy = IncomingDiscrepancy.objects.first()
     services.resolve_discrepancy(
