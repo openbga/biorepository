@@ -40,7 +40,7 @@ The same list is shown in the application under What's new.
 
   Technical notes:
 
-  > Apply distribution migration 0008 for immutable end-of-use versions. Reversing it drops those records. An end-of-use report leaves the original dispatch, specimen status and custody unchanged.
+  > Apply distribution migrations 0008 and 0009 for immutable end-of-use versions and the agreement at dispatch. Missing or ambiguous historical links stop the migration for review. Reversing these migrations drops those records. An end-of-use report leaves the original dispatch, specimen status and custody unchanged.
 
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 

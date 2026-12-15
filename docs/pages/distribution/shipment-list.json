@@ -79,7 +79,7 @@
         },
         {
           "label": "Agreement",
-          "description": "Under More filters, choose an agreement to see its shipments."
+          "description": "Under More filters, choose the agreement in force at dispatch. For shipments still being prepared the filter uses the request’s current agreement."
         },
         {
           "label": "End of use",

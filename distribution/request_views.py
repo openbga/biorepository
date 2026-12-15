@@ -279,7 +279,8 @@ def grid_response(request, key, template, *, export_kind, extra=None):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
-    data["q"] = grid.query
+    if len(data.getlist("q")) <= 1:
+        data["q"] = grid.query
     form, queryset = request_lists.filtered(spec, data, request.user)
     page_obj = Paginator(request_lists.ordered(spec, queryset, grid.sort), grid.per_page).get_page(
         grid.page_number
@@ -369,7 +370,7 @@ def export(request, kind):
     if kind not in EXPORT_KINDS:
         raise Http404
     params = request.GET.copy()
-    sort = params.pop("sort", [""])[-1]
+    sort = params.get("sort", "")
     try:
         content = exports.export_list(actor=request.user, kind=kind, filters=params, sort=sort)
     except ValidationError as exc:
@@ -1624,6 +1625,7 @@ def _shipment(pk):
             "request__investigator",
             "request__institution",
             "request__agreement",
+            "dispatched_under",
             "packed_by",
             "checked_by",
             "dispatched_by",

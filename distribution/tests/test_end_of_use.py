@@ -1,17 +1,19 @@
 """Recipient reports of end of use. All fixtures and attachments are synthetic."""
 
+import importlib
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, connection, transaction
 from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Attachment, AuditEvent
 from distribution import dashboard, queries, services
-from distribution.models import EndOfUse, Shipment
+from distribution.models import EndOfUse, Shipment, ShipmentEvent
 from distribution.record_rows import specimen_rows
 from specimens.models import Specimen
 from specimens.tests.test_concurrency import race
@@ -25,6 +27,8 @@ from .helpers import (
     fast_password_hashing,  # noqa: F401
     fresh,
     govern,
+    link,
+    make_agreement,
     make_form,
     make_specimen,
     make_study,
@@ -159,7 +163,7 @@ def test_recorded_return_counts_and_blocks_the_whole_batch(people, dist, world):
 def test_destruction_counts_only_for_withdrawn_study_in_mixed_shipment(people, dist, world):
     study = make_study(people, "SYN-OTHER")
     other = collection(people, "SYN-SECOND")
-    govern(people, study, other)
+    original = govern(people, study, other)
     form = make_form(people, study, [dist.categories["GENERAL"]])
     consent_for(people, study, form, world.participant, answers={"GENERAL": "permitted"})
     dist.specimens[1] = make_specimen(people, world, "A1", collection=other)
@@ -185,6 +189,17 @@ def test_destruction_counts_only_for_withdrawn_study_in_mixed_shipment(people, d
     rows = {i.pk: i for i in queries.with_end_of_use(shipment.items)}
     assert rows[first.pk].destruction_id == confirmed.pk
     assert rows[second.pk].destruction_id is None
+    assert queries.awaiting_end_of_use(Shipment.objects.all()).get() == shipment
+    # Linking another collection later cannot extend what the recipient confirmed.
+    services.end_collection_link(
+        actor=people["manager"],
+        link_id=original.pk,
+        expected_revision=fresh(study).revision,
+        reason="Synthetic transfer",
+    )
+    later = govern(people, dist.study, other)
+    assert later.linked_at > confirmed.recorded_at
+    assert queries.with_end_of_use(shipment.items).get(pk=second.pk).destruction_id is None
     assert queries.awaiting_end_of_use(Shipment.objects.all()).get() == shipment
     with pytest.raises(ValidationError, match=first.accession):
         report(people, shipment, [second, first])
@@ -298,3 +313,77 @@ def test_expiry_is_inclusive_and_future_termination_waits_for_date(people, dist,
     assert not queries.awaiting_end_of_use(all_shipments).exists()
     tomorrow = timezone.localdate() + timedelta(days=1)
     assert queries.awaiting_end_of_use(all_shipments, today=tomorrow).get() == shipment
+
+
+def test_relink_does_not_reassign_a_sent_shipment(people, dist, world, client):
+    request, _, shipment = dispatched(people, dist, world)
+    actor = people["manager"]
+    end_agreement(people, dist)
+    link(people, request, None)
+    assert queries.awaiting_end_of_use(Shipment.objects.all()).get() == shipment
+    active = make_agreement(people, dist)
+    link(people, request, active)
+    assert fresh(shipment).dispatched_under == dist.agreement
+    client.force_login(actor)
+    queue = {row["key"]: row for row in dashboard.manager_followups(actor)}
+    entry = queue[f"shipment_end_use_{dist.agreement.pk}"]
+    assert entry["count"] == 1
+    page = client.get(entry["url"])
+    assert list(page.context["page_obj"]) == [shipment]
+    assert shipment.number in client.get(page.context["export_url"]).content.decode()
+    wrong = client.get(reverse("distribution:shipment-list"), {"agreement": active.pk})
+    assert not list(wrong.context["page_obj"])
+    detail = client.get(reverse("distribution:shipment-detail", args=[shipment.pk]))
+    assert reverse("distribution:agreement-detail", args=[dist.agreement.pk]) in detail.text
+    consent = client.get(reverse("distribution:consent-detail", args=[dist.consent.pk]))
+    assert dist.agreement.number in consent.text
+    with pytest.raises(IntegrityError, match="permanent"), transaction.atomic():
+        Shipment.objects.filter(pk=shipment.pk).update(dispatched_under=active)
+
+
+def test_dispatch_agreement_replay_and_rolling_upgrade(people, dist, world):
+    request, _, shipment = shipment_for(people, dist, world)
+    # Previous builds save the state without knowing about the new column.
+    Shipment.objects.filter(pk=shipment.pk).update(
+        state="dispatched", dispatched_at=timezone.now(), dispatched_by=people["technician"]
+    )
+    shipment.refresh_from_db()
+    assert shipment.dispatched_under == dist.agreement
+    # A historical row from before the column existed. Record a later link change, then
+    # replay the migration. The entered event time may predate the link.
+    shipment.pk = None
+    shipment.dispatched_under = None
+    shipment.save(force_insert=True)
+    ShipmentEvent.objects.create(
+        shipment=shipment,
+        kind="dispatched",
+        actor=people["manager"],
+        occurred_at=timezone.now() - timedelta(days=1),
+    )
+    link(people, request, make_agreement(people, dist))
+    migration = importlib.import_module("distribution.migrations.0009_dispatch_agreement")
+    with connection.cursor() as cursor:
+        cursor.execute(migration.BACKFILL)
+    assert fresh(shipment).dispatched_under == dist.agreement
+
+
+def test_malformed_shipment_filters_never_broaden_page_or_download(people, dist, world, client):
+    dispatched(people, dist, world)
+    client.force_login(people["manager"])
+    register = reverse("distribution:shipment-list")
+    download = reverse("distribution:export", args=["shipments"])
+    for params in (
+        "end_use=pending&end_use=",
+        "agreement=1&agreement=",
+        "q=SYN-NONE&q=",
+        "end_use_typo=pending",
+    ):
+        page = client.get(register + "?" + params)
+        assert page.context["filter_form"].errors
+        assert not list(page.context["page_obj"])
+        assert not page.context.get("export_url")
+        response = client.get(download + "?" + params)
+        if params.startswith("end_use_typo"):
+            assert response.status_code == 400
+        else:
+            assert response.status_code == 302 and response.url == register + "?" + params

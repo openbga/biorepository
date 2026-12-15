@@ -26,7 +26,7 @@
   "good_to_know": [
     "Administrators, managers and technicians can record end of use. Viewers can read the shipment and its history.",
     "End of use leaves custody, status and the quantity on hand unchanged. Record an actual return through Record return.",
-    "A withdrawal follow-up counts as destruction only for that participant’s items in the shipment from collections governed by the withdrawn study."
+    "A withdrawal follow-up counts as destruction only for that participant’s items in the shipment from collections the study governed by the time staff recorded the confirmation."
   ],
   "sections": [
     {

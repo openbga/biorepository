@@ -98,11 +98,11 @@
         },
         {
           "label": "Distributed material",
-          "description": "Dispatched shipments that carried the participant's material in the study: recipient, specimens, the agreement and what it says about the end of use and onward transfer, and the follow-ups recorded. The software sends nothing and recalls nothing."
+          "description": "Dispatched shipments that carried the participant's material in the study: recipient, specimens, the agreement at dispatch and what it says about the end of use and onward transfer, and the follow-ups recorded. The software sends nothing and recalls nothing."
         },
         {
           "label": "Record follow-up",
-          "description": "Admin and manager, while a withdrawal that stops use is in effect: records what was done about that shipment's material. Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study, including former links. Material returned counts only when staff record the return."
+          "description": "Admin and manager, while a withdrawal that stops use is in effect: records what was done about that shipment's material. Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study by the time staff recorded the confirmation, including former links. Material returned counts only when staff record the return."
         }
       ]
     },

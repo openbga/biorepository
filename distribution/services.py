@@ -2328,6 +2328,7 @@ SHIPMENT_STATE = (
     "checked_by",
     "dispatched_by",
     "dispatched_at",
+    "dispatched_under",
 )
 SHIPMENT_LIMITS = {
     "ship_to_name": (160, "the recipient"),
@@ -2808,6 +2809,7 @@ def dispatch_shipment(
     shipment.state = Shipment.State.DISPATCHED
     shipment.dispatched_by = actor
     shipment.dispatched_at = occurred_at
+    shipment.dispatched_under_id = request.agreement_id
     _bump(shipment)
     _shipment_event(shipment, actor, ShipmentEvent.Kind.DISPATCHED, occurred_at, note=reason)
     _bump(request)

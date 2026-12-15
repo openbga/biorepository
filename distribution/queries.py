@@ -558,7 +558,7 @@ def consent_impact(*, actor, consent_id):
                 study_id=consent.study_id
             ).values("collection_id"),
         )
-        .select_related("shipment", "shipment__request", "shipment__request__agreement")
+        .select_related("shipment", "shipment__request", "shipment__dispatched_under")
         .order_by("shipment_id", "line")
     )
     return Impact(
@@ -577,10 +577,11 @@ def agreement_horizon(today=None, days=60):
 
 def _destruction():
     """Match the participant and all collections governed by the withdrawn study,
-    including former links, just as for the original withdrawal follow-up.
+    including former links but never links first made after the confirmation.
     """
     return WithdrawalFollowUp.objects.filter(
         action=WithdrawalFollowUp.Action.DESTRUCTION_CONFIRMED,
+        withdrawal__consent__study__collection_links__linked_at__lte=F("recorded_at"),
         shipment_id=OuterRef("shipment_id"),
         withdrawal__consent__participant_id=OuterRef("specimen__participant_id"),
         withdrawal__consent__study__collection_links__collection_id=OuterRef(
@@ -616,9 +617,8 @@ def awaiting_end_of_use(shipments, *, today=None):
         shipment_id=OuterRef("pk"), specimen_return__isnull=True, end_of_use__isnull=True
     ).exclude(Exists(_destruction()))
     return shipments.filter(
-        Q(request__agreement__expires_on__lt=today)
-        | Q(request__agreement__terminated_on__lte=today),
+        Q(dispatched_under__expires_on__lt=today) | Q(dispatched_under__terminated_on__lte=today),
         Exists(pending),
-        request__agreement__status__in=(Agreement.Status.EXECUTED, Agreement.Status.TERMINATED),
+        dispatched_under__status__in=(Agreement.Status.EXECUTED, Agreement.Status.TERMINATED),
         state__in=(Shipment.State.DISPATCHED, Shipment.State.RECEIVED),
     )

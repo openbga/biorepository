@@ -162,12 +162,12 @@ def status_waiting(user):
 def _ended_agreements():
     shipments = queries.awaiting_end_of_use(Shipment.objects.all())
     groups = (
-        shipments.values("request__agreement_id")
+        shipments.values("dispatched_under_id")
         .annotate(count=Count("pk"))
-        .order_by("request__agreement_id")
+        .order_by("dispatched_under_id")
     )
     for group in groups:
-        agreement = group["request__agreement_id"]
+        agreement = group["dispatched_under_id"]
         yield {
             "key": f"shipment_end_use_{agreement}",
             "label": f"AG-{agreement:06d} · Shipments missing end of use",

@@ -1047,14 +1047,15 @@ Rules for every item in this milestone:
 - **What already counts.** Nothing is entered twice. A recorded return counts as the end of use
   for that item. A withdrawal follow-up "Destruction confirmed by recipient" counts as destroyed
   by the recipient for the withdrawn participant's items in that shipment from the collections
-  linked to the withdrawn consent's study: those items show the
-  follow-up as their end of use, with a link to it, and the End of use form lists them as
+  linked to the withdrawn consent's study by the time the confirmation was recorded, including
+  former links. Those items link to the follow-up as their end of use. The form lists them as
   already recorded rather than offering them. A follow-up "Material returned" ends use only once
   the return itself is recorded, and the other follow-up actions end nothing. Follow-ups stay
   where they are recorded today and are not copied.
 - **Follow-up.** The manager dashboard lists agreements that have expired or been terminated
-  with shipped specimens that have no end of use recorded, and links to those shipments. A
-  register of reports filters by kind, agreement and date received and exports its columns, so
+  with shipped specimens that have no end of use recorded, and links to those shipments. Each
+  shipment stays with the agreement in force at dispatch even if staff subsequently link the
+  request to another agreement. A register of reports filters by kind, agreement and date received and exports its columns, so
   publications can be counted.
 - **Basis.** ISBER Best Practices, 5th ed., K2.3, p. 169 (repositories may require reports on
   use and set a date for returned data, and should have a mechanism to follow up when the

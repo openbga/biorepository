@@ -35,6 +35,7 @@ for a packed shipment), actions, events, toc, history, can_manage, can_operate.
     {% fact label="Tracking number" class="vr-id" %}{{ shipment.tracking|default:"Not recorded" }}{% endfact %}
     {% if shipment.handed_to %}{% fact label="Handed to" %}{{ shipment.handed_to }}{% endfact %}{% endif %}
     {% if shipment.packed_at %}{% fact label="Packed" %}<time datetime="{{ shipment.packed_at|date:'c' }}">{{ shipment.packed_at|date:"Y-m-d H:i" }}</time> by {{ shipment.packed_by|person }}{% if shipment.checked_by %}; checked by {{ shipment.checked_by|person }}{% else %}; no second check recorded{% endif %}{% endfact %}{% endif %}
+    {% if shipment.dispatched_under_id %}{% fact label="Agreement at dispatch" %}<a class="vr-id" href="{% url 'distribution:agreement-detail' shipment.dispatched_under_id %}">{{ shipment.dispatched_under.number }}</a>{% endfact %}{% endif %}
     {% if shipment.dispatched_at %}{% fact label="Dispatched" %}<time datetime="{{ shipment.dispatched_at|date:'c' }}">{{ shipment.dispatched_at|date:"Y-m-d H:i" }}</time> by {{ shipment.dispatched_by|person }}{% endfact %}{% endif %}
     {% fact label="Created" %}<time datetime="{{ shipment.created_at|date:'c' }}">{{ shipment.created_at|date:"Y-m-d H:i" }}</time> by {{ shipment.created_by|person }}{% endfact %}
   </dl>

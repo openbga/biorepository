@@ -804,6 +804,14 @@ class Shipment(models.Model):
         OTHER = "other", "Other"
 
     request = models.ForeignKey(SpecimenRequest, on_delete=models.PROTECT, related_name="shipments")
+    dispatched_under = models.ForeignKey(
+        "Agreement",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="dispatches",
+    )
     state = models.CharField(max_length=10, choices=State.choices, default=State.DRAFT)
     ship_to_name = models.CharField("Recipient", max_length=160)
     ship_to_institution = models.CharField("Institution", max_length=160)

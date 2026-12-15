@@ -97,12 +97,16 @@
       "title": "End of use",
       "items": [
         {
+          "label": "Agreement at dispatch",
+          "description": "Open the agreement in force when staff sent this shipment. A later change to the request’s agreement leaves this link and its follow-up queue unchanged."
+        },
+        {
           "label": "Record end of use",
           "description": "After dispatch, administrators, managers and technicians can select up to 200 specimens with the same recipient answer, date, reference and evidence. The specimen stays distributed."
         },
         {
           "label": "Source and evidence",
-          "description": "Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study, including former links. Material returned counts only when staff record the return."
+          "description": "Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study by the time staff recorded the confirmation, including former links. Material returned counts only when staff record the return."
         },
         {
           "label": "Correct end of use",

@@ -187,6 +187,11 @@ class ShipmentFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
+        for key in self.data:
+            if key not in self.fields and key != "page":
+                raise forms.ValidationError("Unknown shipment filter. Clear the filters and retry.")
+            if hasattr(self.data, "getlist") and len(self.data.getlist(key)) > 1:
+                raise forms.ValidationError("Choose only one value for each shipment filter.")
         validate_date_range(self, "dispatched_from", "dispatched_to")
         return cleaned
 
@@ -335,7 +340,10 @@ def shipment_rows(cleaned, user):
             )
         )
     if cleaned.get("agreement"):
-        queryset = queryset.filter(request__agreement=cleaned["agreement"])
+        queryset = queryset.filter(
+            Q(dispatched_under=cleaned["agreement"])
+            | Q(dispatched_at__isnull=True, request__agreement=cleaned["agreement"])
+        )
     if cleaned.get("end_use") == "pending":
         queryset = queries.awaiting_end_of_use(queryset)
     dispatched = [
