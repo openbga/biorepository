@@ -1,24 +1,27 @@
-"""Quality control pages: the test catalogue (list, create, edit, history) and the result forms
-opened from a specimen record (record, correct, withdraw). The specimen record shows the results
-through specimens.record_links (quality.qc_record)."""
+"""Quality control pages: the test catalogue (list, create, edit, history), the results register
+and its CSV, and the result forms opened from a specimen record (record, correct, withdraw). The
+specimen record shows the results through specimens.record_links (quality.qc_record)."""
 
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import has_role, staff_role_required
 from core.audit import history_page
-from core.grids import GridRequest, active_filters
+from core.grids import GridRequest, active_filters, export_error_response
 from specimens.models import Specimen
 
+from . import qc_exports
 from . import qc_services as services
 from .models import QualityResult, QualityTest
 from .qc_forms import QualityResultForm, QualityTestForm, WithdrawResultForm, apply_errors
+from .qc_lists import COLUMNS as RESULT_COLUMNS
+from .qc_lists import result_selection, selection_params
 
 LIST_TITLE = "Quality control tests"
 COLUMNS = {"code": "code", "name": "name", "kind": "kind", "results": "result_count"}
@@ -147,6 +150,60 @@ def test_edit(request, pk=None):
             "blocked": blocked,
         },
     )
+
+
+# --- the results register --------------------------------------------------------------------
+
+RESULTS_TITLE = "Quality control results"
+
+
+@staff_role_required(*services.READ_ROLES)
+@require_GET
+def result_list(request):
+    try:
+        grid, form, rows = result_selection(actor=request.user, params=request.GET)
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    page = grid.page(rows, RESULT_COLUMNS)
+    over_limit = page.paginator.count > qc_exports.EXPORT_CAP
+    export_url = None
+    if form.is_valid() and not over_limit:
+        selection = {**selection_params(grid, form), "sort": grid.sort}
+        export_url = reverse("quality:result-export", query=selection)
+    chips = active_filters(request, form) if form.is_valid() else []
+    more = [form[name] for name in form.MORE]
+    return render(
+        request,
+        "quality/qc_result_list.html",
+        {
+            "page_title": RESULTS_TITLE,
+            "page_obj": page,
+            "export_url": export_url,
+            "exceeded_export_limit": f"{qc_exports.EXPORT_CAP:,}" if over_limit else "",
+            "filter_form": form,
+            "inline": [form[name] for name in form.INLINE],
+            "more": more,
+            "more_open": any(field.value() for field in more),
+            "q": grid.query,
+            "sort": grid.sort,
+            "active_filters": chips,
+            "filtered": bool(grid.query or chips),
+            "noun": "results",
+        },
+    )
+
+
+@staff_role_required(*services.READ_ROLES)
+@require_GET
+def result_export(request):
+    try:
+        content = qc_exports.export_results(actor=request.user, params=request.GET)
+    except ValidationError as exc:
+        return export_error_response(request, exc, list_route="quality:result-list")
+    response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="quality-control-results.csv"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 # --- results ---------------------------------------------------------------------------------

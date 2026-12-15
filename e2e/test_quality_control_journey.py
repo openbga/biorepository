@@ -1,10 +1,14 @@
-"""8.4 part 1 on the full demonstration: the manager defines a quality control test, a technician
+"""8.4 on the full demonstration: the manager defines a quality control test, a technician
 records a result on a plasma specimen, the manager corrects it with a reason (the record shows the
 new value with the earlier version in its history) and then withdraws it. A viewer reads the
 results and is refused the forms. The record reads at 390 px in the dark theme too, and its
 quality control tables fit their card at desktop widths."""
 
+import csv
+import io
 import re
+from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from conftest import NARROW
@@ -142,12 +146,39 @@ def qc_fit(page: Page):
 
 def test_the_records_quality_control_tables_fit_their_card(page: Page, sign_in_as):
     """The seeded DNA extracts with the widest rows: an earlier measurement with its own actions,
-    and an external laboratory with its reference. At 1440 and 1280 neither table scrolls and
-    every action shows, for a manager and a viewer; at 390 the Test cell wraps so the result and
-    its unit stay on the first screen."""
+    and an external laboratory with its reference. A later measurement makes the external
+    laboratory's result an earlier measurement with actions, beside another earlier one from a
+    laboratory with a long name, so its "by" line must wrap (#167). At 1440 and 1280 neither
+    table scrolls and every action shows, for a manager and a viewer; at 390 the Test cell wraps
+    so the result and its unit stay on the first screen."""
+    from accounts.models import User
+    from quality import qc_services
     from quality.models import QualityResult, QualityResultVersion
 
     call_command("seed_demo", full=True, verbosity=0)
+    seeded = QualityResultVersion.objects.exclude(external_lab="").order_by("pk").first()
+    technician = User.objects.get(username="demo_technician")
+    for when, lab, value in (
+        (seeded.measured_at + timedelta(hours=2), "", "37.1"),
+        (
+            seeded.measured_at - timedelta(hours=1),
+            "Example Regional Nucleic Acid Quality Reference Laboratory (synthetic) North",
+            "35.9",
+        ),
+    ):
+        qc_services.record_result(
+            actor=technician,
+            specimen_id=seeded.result.specimen_id,
+            test_id=seeded.result.test_id,
+            values={
+                "value": value,
+                "measured_at": when,
+                "performed_by": None if lab else technician,
+                "external_lab": lab,
+                "external_reference": "EXT-SYN-0099" if lab else "",
+                "method": "Fluorometric assay",
+            },
+        )
     remeasured = (
         QualityResult.objects.values("specimen_id", "test_id")
         .annotate(n=Count("id"))
@@ -181,4 +212,52 @@ def test_the_records_quality_control_tables_fit_their_card(page: Page, sign_in_a
             )
             assert result_right <= NARROW["width"], f"{role} @390: result ends at {result_right}"
         sign_out(page)
+    assert page.console_errors == []
+
+
+def test_results_show_when_allocating_and_the_register_filters_and_exports(page: Page, sign_in_as):
+    """8.4 part 2 (#136): on the full demonstration the manager opens the approved request
+    awaiting allocation; its plasma candidate shows its recorded result beside the stock and is
+    allocated as before. In the register the manager filters one numeric test by a value range
+    within its unit and exports the CSV."""
+    from distribution.models import Allocation, SpecimenRequest
+
+    call_command("seed_demo", full=True, verbosity=0)
+    awaiting = SpecimenRequest.objects.get(title="Cohort A reference specimens (synthetic)")
+    sign_in_as("manager")
+    page.goto(f"/distribution/requests/{awaiting.pk}/")
+    page.get_by_role("link", name="Allocate", exact=True).first.click()
+    form = dialog(page)
+    expect(form).to_contain_text("Latest quality control")
+    row = form.locator("#candidates-grid tbody tr", has_text="Hemolysis grade").first
+    expect(row).to_contain_text("None visible")
+    expect(row).to_contain_text("1 mL")
+    accession = row.locator("th a").inner_text()
+    choose = row.get_by_role("checkbox")
+    expect(choose).to_be_enabled()
+    choose.check()
+    field(form, "Reason").fill("Allocated for the reference request (synthetic)")
+    form.get_by_role("button", name="Allocate", exact=True).click()
+    expect(page.locator("main")).to_contain_text("Allocated 1 specimen")
+    allocated = Allocation.objects.get(item__request=awaiting)
+    assert allocated.specimen.accession == accession
+
+    nav(page, "Quality control results")
+    expect(page.locator("main")).to_contain_text("Hemolysis grade")
+    pick(field(page, "Test"), label="DNA concentration DNA-CONC")
+    page.get_by_role("button", name="More filters").click()
+    pick(field(page, "Unit"), label="ng/µL")
+    field(page, "Value from").fill("40")
+    field(page, "Value to").fill("100")
+    page.get_by_role("button", name="Apply", exact=True).click()
+    table = page.locator("table[data-vr-grid='quality.qc_results'] tbody")
+    expect(table.locator("tr")).to_have_count(3)  # 48.2, 74.9 and 95.6 ng/µL
+    expect(table).not_to_contain_text("112.0")
+    expect(table).not_to_contain_text("A260")
+    with page.expect_download() as info:
+        page.get_by_role("link", name="Export CSV").click()
+    text = Path(info.value.path()).read_text(encoding="utf-8")
+    rows = list(csv.DictReader(io.StringIO(text)))
+    assert sorted(row["Result"] for row in rows) == ["48.2", "74.9", "95.6"]
+    assert {row["Unit"] for row in rows} == {"ng/µL"}
     assert page.console_errors == []

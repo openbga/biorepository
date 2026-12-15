@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load ui %}
+{% comment %}
+The quality control results register: one row per result as currently recorded (its latest
+version), for every staff role. A result has no page of its own: the specimen ID opens the
+specimen record, where results are recorded, corrected and withdrawn. Context (qc_views.result_list):
+page_obj (QualityResult with current, specimen, test), export_url,
+exceeded_export_limit, filter_form, inline, more, more_open, q, sort, active_filters, filtered.
+{% endcomment %}
+{% block page_actions %}
+  {% if export_url %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Every quality control result recorded on a specimen, as currently recorded. Results are records: there are no acceptance limits or pass or fail flags.</p>{% endblock %}
+{% block content %}
+{% panel title="Quality control results" heading_id="qc-results-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter quality control results" q=q placeholder="Specimen ID, test code or laboratory" inline=inline more=more more_open=more_open grid="quality.qc_results" %}
+  {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
+  {% list_results items=page_obj noun="results" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No quality control results yet" empty_body="Results are recorded on a specimen's record, under Quality control results." no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above. No results are shown until every filter is valid." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="quality.qc_results" data-vr-grid-version="1" aria-labelledby="qc-results-heading">
+      <thead><tr>
+        {% sort_header label="Specimen" asc="specimen" desc="-specimen" col="specimen" locked=True %}
+        <th scope="col" data-vr-col="type" data-vr-col-label="Specimen type">Specimen type</th>
+        {% sort_header label="Test" asc="test" desc="-test" col="test" %}
+        {% sort_header label="Result" asc="value" desc="-value" col="value" class="text-end" first="desc" %}
+        {% sort_header label="Measured" asc="measured" desc="-measured" col="measured" first="desc" %}
+        <th scope="col" data-vr-col="performer" data-vr-col-label="Performed by">Performed by</th>
+        <th scope="col" data-vr-col="method" data-vr-col-label="Method or instrument" data-vr-col-priority="low">Method or instrument</th>
+        <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+        {% sort_header label="Recorded" asc="recorded" desc="-recorded" col="recorded" first="desc" priority="low" %}
+      </tr></thead>
+      <tbody>
+        {% for result in page_obj %}{% with v=result.current %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' result.specimen.pk %}">{{ result.specimen.accession }}</a></th>
+          <td>{{ result.specimen.specimen_type.name }}</td>
+          <td class="vr-wrap">{{ result.test.name }} <span class="vr-muted vr-id">{{ result.test.code }}</span></td>
+          <td class="text-end vr-id vr-nowrap">{% if v.value is not None %}<data value="{{ v.value }}">{{ v.display }}</data>{% else %}<span>{{ v.display }}</span>{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ v.measured_at|date:'c' }}">{{ v.measured_at|date:"Y-m-d H:i" }}</time></td>
+          <td>{{ v.performer }}{% if v.external_reference %}<span class="d-block vr-muted small">Reference <span class="vr-id">{{ v.external_reference }}</span></span>{% endif %}</td>
+          <td class="vr-wrap">{{ v.method|default:"—" }}</td>
+          <td class="vr-nowrap">{% if v.action == "withdrawn" %}{% status label="Withdrawn" tone="warning" plain=True %}{% elif v.action == "corrected" %}{% status label="Corrected" tone="neutral" plain=True %}{% else %}{% status label="Recorded" tone="info" plain=True %}{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i" }}</time></td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

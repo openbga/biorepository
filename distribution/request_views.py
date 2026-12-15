@@ -32,6 +32,7 @@ from core.grids import GridRequest, export_error_response
 from core.models import Attachment
 from specimens.forms import box_choices, suggestion_text
 from specimens.models import Specimen
+from specimens.record_links import latest_qc_results
 from storage import queries as storage_queries
 from storage.models import Occupancy
 
@@ -1217,6 +1218,8 @@ def allocate(request, pk, item):
         limit=per_page,
     )
     gov = queries.governance([c.specimen for c in rows])
+    # Shown beside the stock, never a gate: the service's eligibility checks do not read them.
+    qc_results = latest_qc_results(request.user, [c.specimen.pk for c in rows])
     form = AllocateForm(_post(request), initial={"expected_revision": obj.revision})
     chosen = set(request.POST.getlist("specimen")) if request.method == "POST" else set()
     row_blockers = {}
@@ -1262,6 +1265,7 @@ def allocate(request, pk, item):
                 "blockers": candidate.blockers,
                 "path": candidate.path,
                 "remaining": candidate.same_type_remaining,
+                "qc_results": qc_results.get(specimen.pk, ()),
                 "restrictions": consent.current_record.restrictions
                 if consent and consent.current_record
                 else "",

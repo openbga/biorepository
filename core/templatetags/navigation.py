@@ -97,6 +97,7 @@ STAFF_NAV = (
             "quality:location-check-cancel",
         ),
     ),
+    NavItem("quality-results", "Quality control results", "quality:result-list", "patch-check"),
     NavItem(
         "quality-training",
         "Training records",

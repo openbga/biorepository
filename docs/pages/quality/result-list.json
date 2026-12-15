@@ -1,0 +1,152 @@
+{
+  "id": "quality-result-list",
+  "routes": [
+    "quality:result-list"
+  ],
+  "title": "Quality control results",
+  "purpose": "Find quality control results recorded on specimens, compare values of one test within a range and download them.",
+  "summary": "Every quality control result recorded on a specimen, as currently recorded. Filter by test, specimen type, measurement date or a value range, and export to CSV.",
+  "tasks": [
+    {
+      "title": "Find results in a value range",
+      "steps": [
+        "Choose a numeric [[Test]].",
+        "Open [[More filters]], choose the [[Unit]] and enter [[Value from]], [[Value to]] or both.",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find the results of a specimen type or a period",
+      "steps": [
+        "Choose [[Specimen type]], or open [[More filters]] and set [[Measured from]] and [[Measured to]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Download the register",
+      "steps": [
+        "Apply your filters and sort, then select [[Export CSV]]."
+      ]
+    },
+    {
+      "title": "Record, correct or withdraw a result",
+      "steps": [
+        "Open the specimen ID. Results are recorded, corrected and withdrawn on the specimen record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A value range needs one numeric test and one unit, so values in different units are never compared.",
+    "A result keeps the unit it was recorded in. After a test's unit is corrected, its older results are under the old unit.",
+    "Withdrawn results stay listed as Withdrawn. Choose In effect under Status to leave them out.",
+    "Results are records. There are no acceptance limits or pass or fail flags.",
+    "Each export is recorded in the audit trail."
+  ],
+  "sections": [
+    {
+      "title": "Access and meaning",
+      "paragraphs": [
+        "Administrators, repository managers, technicians and viewers read and export the register. Inactive accounts and accounts without an application role, including bare superusers, have no access. The register has no actions: results are recorded on a specimen record by administrators, managers and technicians, and corrected or withdrawn there by administrators and managers.",
+        "Each row is one result as currently recorded: its latest version, after any correction. A specimen measured twice for one test has two rows. Results belong to the specimen measured; aliquots and derivatives do not inherit them. No acceptance criteria, pass or fail flags or limits are applied, and nothing here changes a specimen, its storage or whether it can be allocated."
+      ],
+      "items": []
+    },
+    {
+      "title": "Search and filters",
+      "paragraphs": [
+        "Search matches part of the specimen ID, the test code, the external laboratory or its reference, ignoring case. Apply runs the search and filters, each chip removes one filter and Clear all resets them. Changing a filter returns to the first page. Invalid filters show These filters cannot be applied, with the error beside the filter, instead of rows."
+      ],
+      "items": [
+        {
+          "label": "Test",
+          "description": "One test from the catalogue, active or not. Any test by default."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The type of the specimen the result was recorded on. Any type by default."
+        },
+        {
+          "label": "Status",
+          "description": "Any status by default. In effect lists results that are recorded or corrected; Withdrawn lists withdrawn results only."
+        },
+        {
+          "label": "Unit",
+          "description": "Under More filters. The units recorded on numeric results, and No unit for a ratio or index. Lists numeric results recorded in that unit; a listed-value result has no unit and is left out. A value range needs a unit."
+        },
+        {
+          "label": "Value from, Value to",
+          "description": "Under More filters. Lists numeric results whose value is at least Value from and at most Value to; both ends are included and either may be left blank. Compared as exact decimals, never rounded. A range needs one numeric Test and one Unit: without them, with a test of listed values, or with Value to below Value from, the filter is refused with the reason. Enter a plain number with a point for decimals, such as 12.5 or -0.75, at most 12 digits before the point and 6 after it."
+        },
+        {
+          "label": "Measured from, Measured to",
+          "description": "Under More filters. The local date the result was measured on, as currently recorded, in the repository time zone; both dates are included. Use YYYY-MM-DD. If the end date is before the start date, correct it to see results."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "paragraphs": [
+        "Sort by Specimen, Test, Result, Measured or Recorded; the default is the latest measurement first. Sorting by Result orders numeric values as numbers, which is useful within one test. Rows per page is 25 by default, with 50 and 100 available. Columns changes which columns show and their order on your screen; Method or instrument and Recorded are hidden by default on narrower screens."
+      ],
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The specimen ID. It opens the specimen record, with its latest result per test and the full history of each result."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name and code."
+        },
+        {
+          "label": "Result",
+          "description": "The value exactly as entered, with the unit it was recorded in, or the listed value chosen."
+        },
+        {
+          "label": "Measured",
+          "description": "When it was measured, in repository local time."
+        },
+        {
+          "label": "Performed by",
+          "description": "The staff member who performed it, or the external laboratory with its reference."
+        },
+        {
+          "label": "Method or instrument",
+          "description": "As recorded, or a dash."
+        },
+        {
+          "label": "Status",
+          "description": "Recorded, Corrected (a later version replaced the first) or Withdrawn."
+        },
+        {
+          "label": "Recorded",
+          "description": "When the result was first recorded."
+        }
+      ]
+    },
+    {
+      "title": "Export CSV",
+      "paragraphs": [
+        "Every staff role can export. Apply the search and filters and choose a sort order, then select Export CSV. The file holds every matching result, not only the page shown, in the register's order. If more than 10,000 rows match, Export CSV is replaced by a message: narrow the filters first. Each export records your account, the applied search and filters, the sort order and the number of rows in the audit trail.",
+        "Columns: Specimen, Specimen type, Test code, Test, Result (the value exactly as entered, or the listed value), Unit (No unit for a numeric result without one, blank for a listed value), Measured (with its time zone offset), Method or instrument, Performed by (a staff member), External laboratory, Laboratory reference, Note, Status (Recorded, Corrected or Withdrawn), Version (the current version's number), Recorded (with its time zone offset) and Recorded by. The file is UTF-8, and text that starts with a spreadsheet formula character is prefixed with an apostrophe."
+      ],
+      "items": []
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_lists.py",
+    "quality/qc_exports.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/templates/quality/qc_result_list.html",
+    "quality/tests/test_quality_control_register.py",
+    "core/grids.py",
+    "core/register_dates.py",
+    "core/templatetags/navigation.py"
+  ]
+}

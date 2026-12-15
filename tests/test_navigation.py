@@ -76,6 +76,7 @@ NON_PAGE_ROUTES = {
     "quality:location-check-export",
     "quality:location-check-pdf",
     "quality:deviation-export",
+    "quality:result-export",
     "quality:training-export",
     "equipment:export",
     "distribution:pick-list-pdf",

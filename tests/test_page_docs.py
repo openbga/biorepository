@@ -56,6 +56,7 @@ NON_PAGE_ROUTES = {
     "quality:location-check-pdf": "PDF download of a location check's list",
     "quality:deviation-export": "CSV download from the deviation register",
     "quality:training-export": "CSV download from the training register",
+    "quality:result-export": "CSV download from the quality control results register",
     "equipment:export": "CSV download from the equipment lists",
     "distribution:pick-list-pdf": "PDF download from the pick list preview",
     "distribution:manifest-pdf": "PDF download from the manifest preview",
