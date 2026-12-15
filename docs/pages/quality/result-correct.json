@@ -1,0 +1,77 @@
+{
+  "id": "quality-result-correct",
+  "routes": [
+    "quality:result-correct"
+  ],
+  "title": "Correct result",
+  "purpose": "Correct a recorded quality control result by adding a version with a reason, keeping the earlier version.",
+  "summary": "Correct a quality control result with a reason. The earlier version stays in the history. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "Correct the value or details",
+      "steps": [
+        "Change the [[Value]] or [[Listed value]], the time or the other details.",
+        "Give the [[Reason for the correction]] and select [[Correct result]]."
+      ]
+    },
+    {
+      "title": "Change the test instead",
+      "steps": [
+        "Withdraw this result from the specimen record, then select Record result with the right test."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The test, the specimen and the unit stay as recorded. A value no longer in the test's list can be kept.",
+    "A correction that changes nothing is refused.",
+    "If someone changed the result after you opened it, saving is blocked: reload the specimen and start again.",
+    "A withdrawn result cannot be corrected."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admin and manager only; the server refuses technicians, viewers and accounts without a staff role. Opened from Correct beside a result on the specimen record."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Test, Recorded value, Version",
+          "description": "Read-only facts: the result's test, its current value with the unit as recorded, and its current version."
+        },
+        {
+          "label": "Value or Listed value",
+          "description": "Prefilled with the current value. A numeric value follows the test's current decimal places and keeps the unit recorded with the result; a listed value may be any value the test lists now or the one recorded."
+        },
+        {
+          "label": "Measured at, Method or instrument, Performed by, External laboratory, Laboratory reference, Note",
+          "description": "Prefilled, with the same rules as Record result. The staff member recorded before stays selectable even if the account was later deactivated."
+        },
+        {
+          "label": "Reason for the correction",
+          "description": "Required, up to 4,000 characters; kept with the new version. Do not enter identifying information."
+        }
+      ]
+    },
+    {
+      "title": "Saving and history",
+      "paragraphs": [
+        "Saving adds a new version marked Corrected with your reason and makes it the current one; the earlier version is kept unchanged in Quality control result history and the change is audited in the same transaction. Versions are never edited or deleted. Cancel returns to the specimen record."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_forms.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/tests/test_quality_control.py",
+    "accounts/roles.py",
+    "quality/qc_record.py",
+    "templates/quality/form.html",
+    "quality/templates/quality/_specimen_results.html"
+  ]
+}

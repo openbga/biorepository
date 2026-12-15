@@ -1,0 +1,118 @@
+{
+  "id": "quality-qc-test-list",
+  "routes": [
+    "quality:qc-test-list"
+  ],
+  "title": "Quality control tests",
+  "purpose": "Review the catalogue of quality control tests staff record on specimens and how each result is entered.",
+  "summary": "The catalogue of quality control tests, such as a DNA concentration or a hemolysis grade, and how each result is entered. Every staff role reads it; admin and manager define and edit tests.",
+  "tasks": [
+    {
+      "title": "Define a new test",
+      "steps": [
+        "Select [[New quality control test]].",
+        "Enter the code and name and choose the [[Result type]]: a number with its unit, or a choice from values you list."
+      ]
+    },
+    {
+      "title": "Correct or retire a test",
+      "steps": [
+        "Select the test's code to open its edit form.",
+        "Change the fields, or clear [[Active]] to stop offering it for new results, and give the reason."
+      ]
+    },
+    {
+      "title": "Find a test",
+      "steps": [
+        "Type part of a code or name in [[Search]], or set [[Status]] or [[Result type]], and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Record a result",
+      "steps": [
+        "Open the specimen and select Record result in its Quality control results section."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Results keep the unit or listed value they were recorded with. Correcting a test here never changes them.",
+    "Once results use a test, its code and result type are fixed. Define a new test instead.",
+    "Tests are never deleted. An inactive test keeps its results but is not offered for new ones.",
+    "There are no acceptance limits or pass or fail flags: a result is a record, not a judgment."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admin, manager, technician and viewer read the catalogue. Only admin and manager see New quality control test and open a test's edit form from its code; for everyone else the code is plain text. The server refuses the create, edit and history pages to other roles. Accounts without a staff role are refused."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The test's code, in capitals. Admin and manager open the edit form from it. Sortable."
+        },
+        {
+          "label": "Name",
+          "description": "What is measured, as staff know it. Sortable."
+        },
+        {
+          "label": "Result type",
+          "description": "Numeric value (a number in a unit, or with no unit for a ratio or index) or Choice from a list. Sortable."
+        },
+        {
+          "label": "Entered as",
+          "description": "For a numeric test, its unit (or No unit) and the most decimal places staff enter (whole numbers for 0). For a choice test, the listed values in the order offered."
+        },
+        {
+          "label": "Results",
+          "description": "How many results use the test on any specimen, including withdrawn ones. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active tests are offered when recording a result; Inactive ones are not, and their results stay."
+        }
+      ]
+    },
+    {
+      "title": "Search, filters and paging",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the code or the name, ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "Any status, Active or Inactive."
+        },
+        {
+          "label": "Result type",
+          "description": "Any result type, Numeric value or Choice from a list."
+        },
+        {
+          "label": "Sorting and paging",
+          "description": "Sorted by code by default. Rows per page and the sort you choose are remembered for your account; Columns shows, hides and reorders columns."
+        }
+      ]
+    },
+    {
+      "title": "Rules to know",
+      "paragraphs": [
+        "Tests are working defaults the repository defines; the product ships none. Every change is kept in the test's change history with the reason. Results belong to the specimen measured: aliquots and derivatives do not inherit them."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_forms.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/tests/test_quality_control.py",
+    "accounts/roles.py",
+    "quality/templates/quality/qc_test_list.html",
+    "core/templatetags/navigation.py"
+  ]
+}

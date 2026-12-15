@@ -184,6 +184,10 @@ STAFF_NAV = (
             "specimens:custody-correct",
             "specimens:correct",
             "specimens:disposal-request",
+            # Quality control results are recorded and corrected from the specimen record.
+            "quality:result-create",
+            "quality:result-correct",
+            "quality:result-withdraw",
         ),
     ),
     NavItem(
@@ -426,6 +430,13 @@ STAFF_NAV = (
             "distribution:investigator-create",
             "distribution:investigator-edit",
         ),
+    ),
+    NavItem(
+        "quality-tests",
+        "Quality control tests",
+        "quality:qc-test-list",
+        "sliders",
+        ("quality:qc-test-create", "quality:qc-test-edit", "quality:qc-test-history"),
     ),
     # Django admin renders its own chrome, so no shell page marks this item.
     NavItem("accounts-roles", "Accounts & roles", "admin:index", "people", superuser=True),

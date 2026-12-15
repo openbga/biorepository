@@ -1,0 +1,98 @@
+{
+  "id": "quality-result-create",
+  "routes": [
+    "quality:result-create"
+  ],
+  "title": "Record result",
+  "purpose": "Record one quality control result on one specimen: the value as reported, when it was measured, how and by whom.",
+  "summary": "Record a quality control result on this specimen, with the value as reported, when it was measured, the method and who performed it. Admin, manager and technician.",
+  "tasks": [
+    {
+      "title": "Record a measured value",
+      "steps": [
+        "Choose the [[Test]].",
+        "Enter the [[Value]] as reported for a numeric test, or choose the listed [[Listed value]].",
+        "Set [[Measured at]], the method or instrument and who performed it, then select [[Record result]]."
+      ]
+    },
+    {
+      "title": "Record a result from another laboratory",
+      "steps": [
+        "Clear [[Performed by]], enter the [[External laboratory]] and its [[Laboratory reference]], and select [[Record result]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The value is kept exactly as you type it. A value with more decimal places than the test allows is refused, never rounded.",
+    "The result belongs to this specimen only. Its aliquots and derivatives do not inherit it.",
+    "The unit or listed value is stored with the result, so later catalogue corrections do not change it.",
+    "To fix a mistake later, a manager corrects or withdraws the result with a reason; the earlier version stays."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admin, manager and technician; the server refuses viewers and accounts without a staff role. Opened from Record result on the specimen record."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Test",
+          "description": "Required: an active test from Quality control tests. A numeric test shows its unit (or no unit) in the list."
+        },
+        {
+          "label": "Value",
+          "description": "Numeric tests: required, a plain number such as 52.4 or -0.75 with a point for decimals, no thousands separator or exponent, and no more decimal places than the test declares. Stored as an exact decimal with the text as entered (including leading or trailing zeros) and the test's unit. When the test is known the unit shows on the field and the choice list is not shown."
+        },
+        {
+          "label": "Listed value",
+          "description": "Tests with listed values: required, one of the test's listed values. Without a chosen test the values are grouped by test; choosing one that does not belong to the selected test is refused."
+        },
+        {
+          "label": "Measured at",
+          "description": "Required, in repository local time; not in the future and not before the specimen was collected. Separate from when the result is recorded."
+        },
+        {
+          "label": "Method or instrument",
+          "description": "Optional, up to 160 characters, for example the instrument or kit."
+        },
+        {
+          "label": "Performed by",
+          "description": "The staff member who measured it, defaulting to you; any active staff account. Leave it empty only for an external laboratory."
+        },
+        {
+          "label": "External laboratory",
+          "description": "Up to 160 characters, when another laboratory measured it. Give either Performed by or the external laboratory, not both."
+        },
+        {
+          "label": "Laboratory reference",
+          "description": "Optional, up to 120 characters: the laboratory's report or sample reference. Needs the external laboratory."
+        },
+        {
+          "label": "Note",
+          "description": "Optional, up to 4,000 characters. Do not enter identifying information."
+        }
+      ]
+    },
+    {
+      "title": "Rules to know",
+      "paragraphs": [
+        "Results are recorded while the specimen is in the repository: for a disposed or distributed specimen the form is blocked and saves nothing. If no active test exists the form is blocked; a manager defines tests first. The result, its first version and the audit event are saved together. No acceptance criteria, pass or fail flag or hold is applied. Cancel returns to the specimen record."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_forms.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/tests/test_quality_control.py",
+    "accounts/roles.py",
+    "quality/qc_record.py",
+    "templates/quality/form.html",
+    "quality/templates/quality/_specimen_results.html"
+  ]
+}

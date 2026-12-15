@@ -1,0 +1,46 @@
+{% load ui %}{% comment %}
+Quality control results on a specimen record (specimens.record_links SECTION_SOURCES, filled by
+quality.qc_record.specimen_section). Context: section = {latest (the latest effective result per
+test, by measurement time; withdrawn results never), versions ([{result, version, is_current,
+is_latest, count}], every version of every result of this specimen, newest recorded first),
+count, record_url ("" for a role that cannot record), record_reason (why recording is
+unavailable now, or ""), can_record, can_manage (correct and withdraw), tests_url}.
+Only this specimen's own results: aliquots and derivatives do not inherit a parent's.
+{% endcomment %}
+{% panel title="Quality control results" heading_id="qc-heading" table=True class="mb-3" %}{% fill count %}{{ section.latest|length }}{% endfill %}{% fill actions %}{% if section.record_url %}{% if section.record_reason %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled aria-describedby="qc-record-why">{% icon name="plus-lg" %}Record result</button><span class="vr-action-note" id="qc-record-why">{{ section.record_reason }}</span>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{{ section.record_url }}">{% icon name="plus-lg" %}Record result</a>{% endif %}{% endif %}{% endfill %}
+{% if section.latest %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="qc-heading">
+    <thead><tr><th scope="col">Test</th><th scope="col" class="text-end">Result</th><th scope="col">Measured</th><th scope="col">Method or instrument</th><th scope="col">Performed by</th><th scope="col">Note</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for result in section.latest %}{% with v=result.current %}
+      <tr>
+        <th scope="row">{{ result.test.name }} <span class="vr-muted vr-id">{{ result.test.code }}</span>{% if result.revision > 1 %}<div class="fw-normal">{% status label="Corrected" tone="neutral" plain=True %}</div>{% endif %}</th>
+        <td class="text-end vr-id vr-nowrap">{% if v.value is not None %}<data value="{{ v.value }}">{{ v.display }}</data>{% else %}<span>{{ v.display }}</span>{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ v.measured_at|date:'c' }}">{{ v.measured_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-wrap">{{ v.method|default:"—" }}</td>
+        <td class="vr-wrap">{{ v.performer }}{% if v.external_reference %}<span class="d-block vr-muted small">Reference <span class="vr-id">{{ v.external_reference }}</span></span>{% endif %}</td>
+        <td class="vr-wrap">{{ v.note|default:"—" }}</td>
+        <td class="text-end vr-nowrap">{% if section.can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'quality:result-correct' result.pk %}">Correct<span class="visually-hidden"> {{ result.test.name }} result</span></a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'quality:result-withdraw' result.pk %}">Withdraw<span class="visually-hidden"> {{ result.test.name }} result</span></a>{% endif %}</td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody></table></div>
+{% elif section.count %}{% empty_state title="No current results" body="Every result recorded on this specimen was withdrawn. Their versions are listed in the history below." %}
+{% else %}{% empty_state title="No quality control results" body="Results recorded on this specimen are listed here, the latest per test. Results of the specimen it came from are not carried over." %}{% endif %}
+{% endpanel %}
+{% if section.versions %}
+{% panel title="Quality control result history" heading_id="qc-history-heading" table=True collapsible=True class="mb-3" %}{% fill count %}{{ section.versions|length }}{% endfill %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="qc-history-heading">
+    <thead><tr><th scope="col">Recorded</th><th scope="col">Test</th><th scope="col">Change</th><th scope="col" class="text-end">Result</th><th scope="col">Measured</th><th scope="col">Performed by</th><th scope="col">Recorded by</th><th scope="col">Reason</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for row in section.versions %}{% with v=row.version result=row.result %}
+      <tr>
+        <th scope="row" class="fw-normal vr-nowrap"><time datetime="{{ v.recorded_at|date:'c' }}">{{ v.recorded_at|date:"Y-m-d H:i" }}</time></th>
+        <td>{{ result.test.name }} <span class="vr-muted vr-id">{{ result.test.code }}</span></td>
+        <td class="vr-nowrap">{% if v.action == "withdrawn" %}{% status label="Withdrawn" tone="warning" plain=True %}{% elif v.action == "corrected" %}{% status label="Corrected" tone="neutral" plain=True %}{% else %}{% status label="Recorded" tone="info" plain=True %}{% endif %}<span class="d-block vr-muted small">Version {{ v.version }} of {{ row.count }}{% if row.is_current and not row.is_latest and v.action != "withdrawn" %} · earlier measurement{% endif %}</span></td>
+        <td class="text-end vr-id vr-nowrap">{% if v.value is not None %}<data value="{{ v.value }}">{{ v.display }}</data>{% else %}<span>{{ v.display }}</span>{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ v.measured_at|date:'c' }}">{{ v.measured_at|date:"Y-m-d H:i" }}</time></td>
+        <td class="vr-wrap">{{ v.performer }}{% if v.external_reference %}<span class="d-block vr-muted small">Reference <span class="vr-id">{{ v.external_reference }}</span></span>{% endif %}</td>
+        <td>{{ v.actor.get_full_name|default:v.actor.get_username }}</td>
+        <td class="vr-wrap">{{ v.reason|default:"—" }}</td>
+        <td class="text-end vr-nowrap">{% if section.can_manage and row.is_current and not row.is_latest and v.action != "withdrawn" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'quality:result-correct' result.pk %}">Correct<span class="visually-hidden"> earlier {{ result.test.name }} result</span></a> <a class="btn btn-sm btn-outline-secondary" href="{% url 'quality:result-withdraw' result.pk %}">Withdraw<span class="visually-hidden"> earlier {{ result.test.name }} result</span></a>{% endif %}</td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody></table></div>
+{% endpanel %}
+{% endif %}

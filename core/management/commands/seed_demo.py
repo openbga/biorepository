@@ -53,7 +53,8 @@ class Command(BaseCommand):
             "reasoned corrections, the equipment records for every storage unit (service "
             "events, LN2 level log, temperature readings, excursions) and distribution: "
             "studies, consent records, a withdrawal, agreements and shipments, plus inventory "
-            "audits, deviations and training records in several states.",
+            "audits, deviations and training records in several states, and quality control "
+            "tests with results on the DNA extracts and plasma.",
         )
         parser.add_argument(
             "--announce-accounts",
@@ -162,7 +163,8 @@ class Command(BaseCommand):
                 technician=technician,
                 admin=User.objects.get(username="demo_admin"),
             )
-            # Inventory audits (on boxes holding specimens), deviations and training records.
+            # Inventory audits (on boxes holding specimens), deviations, training records, and
+            # quality control tests with results on the DNA extracts and plasma.
             seed_full_quality(
                 manager=manager,
                 technician=technician,

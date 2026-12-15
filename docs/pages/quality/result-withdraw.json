@@ -1,0 +1,65 @@
+{
+  "id": "quality-result-withdraw",
+  "routes": [
+    "quality:result-withdraw"
+  ],
+  "title": "Withdraw result",
+  "purpose": "Withdraw a quality control result recorded in error, with a reason, keeping its versions.",
+  "summary": "Withdraw a quality control result recorded in error, with a reason. Its versions stay in the history. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "Withdraw a result",
+      "steps": [
+        "Give the [[Reason for withdrawal]] and select [[Withdraw result]]."
+      ]
+    },
+    {
+      "title": "Record the right result",
+      "steps": [
+        "Back on the specimen record, select Record result."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A withdrawn result no longer shows as the latest for its test; an earlier result of the same test may show instead.",
+    "It cannot be restored or corrected: record a new result.",
+    "Its versions and the reason stay in the history."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admin and manager only; the server refuses other roles. Opened from Withdraw beside a result on the specimen record."
+      ]
+    },
+    {
+      "title": "Fields and rules",
+      "items": [
+        {
+          "label": "Test, Recorded value, Version",
+          "description": "Read-only facts identifying the result being withdrawn."
+        },
+        {
+          "label": "Reason for withdrawal",
+          "description": "Required, up to 4,000 characters; kept with the withdrawal. Do not enter identifying information."
+        },
+        {
+          "label": "Saving",
+          "description": "Adds a version marked Withdrawn that repeats the withdrawn values, with your reason, audited in the same transaction. An already withdrawn result, or one changed since you opened the form, is refused. Cancel returns to the specimen record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_forms.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/tests/test_quality_control.py",
+    "accounts/roles.py",
+    "quality/qc_record.py",
+    "templates/quality/form.html",
+    "quality/templates/quality/_specimen_results.html"
+  ]
+}

@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Define quality control tests and record their results on specimens (2026-12-14, Quality control tests, [#165](https://github.com/openbga/biorepository/pull/165))
+
+  Admins and managers define quality control tests under Setup, Quality control tests: a number with its unit (or no unit, for a ratio or index) and decimal places, or a choice from values you list. Staff record results from a specimen's new Quality control results section, with the value exactly as reported, when it was measured, the method and who performed it; the record shows the latest result per test with the full history. Managers correct or withdraw a result with a reason, keeping the earlier version, and results keep the unit or listed value they were recorded with.
+
+  Technical notes:
+
+  > Migration `quality` 0006 adds the test catalogue, results and their append-only versions (protected by the history trigger; tests and results refuse DELETE). `seed_demo --full` adds four synthetic tests with results on the DNA extracts and plasma, also on an existing full demonstration that lacks them.
+
 - **Added:** Print a pull list and check out several confirmed specimens at once (2026-12-14, Specimens, [#147](https://github.com/openbga/biorepository/pull/147))
 
   Tick up to 200 stored specimens on the Specimens register and choose Print pull list to see them in walking order, with the reason any of them cannot be checked out, and download the list as a PDF before going to the freezer. After the pull, choose Record check-out, tick each specimen you took and record one check-out for them: each specimen gets its own check-out in its history. If a specimen is not ticked or is refused, nothing is saved and the form names it.
