@@ -7,6 +7,7 @@ import pytest
 from django.apps import apps
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
+from django.db import connection
 from django.utils import timezone
 
 from accounts.models import User
@@ -105,6 +106,17 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     # Thaw history: observed thaws, and a pilot whose history before registration is unknown.
     assert ThawEvent.objects.filter(kind="thaw").count() >= 8
     assert ThawEvent.objects.filter(kind="baseline", count__isnull=True).exists()
+
+    # The planner needs populated estimates for the excursion and location joins even
+    # inside this uncommitted load. Avoid depending on a particular plan or duration.
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT min(reltuples) FROM pg_class WHERE oid IN ("
+            "'storage_moveevent'::regclass, 'storage_movemember'::regclass, "
+            "'storage_occupancy'::regclass, 'storage_position'::regclass, "
+            "'specimens_specimen'::regclass)"
+        )
+        assert cursor.fetchone()[0] > 0
 
     # Storage: several tanks, freezers and a refrigerator, boxes from empty to full, one retired.
     technologies = set(StorageUnit.objects.values_list("technology", flat=True))

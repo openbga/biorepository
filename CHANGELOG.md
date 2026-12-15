@@ -288,6 +288,14 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
+- **Fixed:** Avoid long pauses while loading the full demonstration (2026-12-15, Demonstration, [#188](https://github.com/openbga/biorepository/pull/188))
+
+  A new full demonstration refreshes the database’s estimates of the number of storage records. This avoids long pauses when older estimates describe empty tables.
+
+  Technical notes:
+
+  > After creating the synthetic specimens, `seed_demo --full` runs PostgreSQL `ANALYZE` on the movement, location and specimen tables before building the excursion history. Plain seeding and a repeat run against an existing full demonstration skip this step. No new setting or migration is needed.
+
 - **Fixed:** Read long listed results beside the test and laboratory (2026-12-15, Quality control results, [#187](https://github.com/openbga/biorepository/pull/187))
 
   In Quality control results, long listed values and the laboratory name and reference share space with the test name. The register keeps all nine columns in view on a 1366 px desktop with the demonstration records. The CSV export keeps signed decimal results as numbers and checks the exact text before allowing that exception to spreadsheet escaping.
