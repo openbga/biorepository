@@ -27,6 +27,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
+from django.db.models import Prefetch
 from django.utils import timezone as tz
 
 from accounts.models import User
@@ -686,10 +687,23 @@ RECORD_FIELDS = (
 )
 
 
+def _locked_consent_forms(forms):
+    # Catalogue edits do not take the storage gate. Lock forms and then categories
+    # in the same order for single entry, correction and files, through the audit.
+    categories = ConsentScopeCategory.objects.order_by("pk").select_for_update(of=("self",))
+    return (
+        forms.order_by("pk")
+        .select_for_update(of=("self",))
+        .prefetch_related(Prefetch("categories", queryset=categories))
+    )
+
+
 def _record_values(consent_study, values):
     form_value = values.get("form")
     form_id = getattr(form_value, "pk", form_value)
-    form = ConsentForm.objects.select_for_update().filter(pk=form_id).first() if form_id else None
+    form = (
+        _locked_consent_forms(ConsentForm.objects.filter(pk=form_id)).first() if form_id else None
+    )
     if form is None:
         raise _error("Choose the consent form.", "required", "form")
     if form.study_id != consent_study.pk:

@@ -329,13 +329,13 @@ def test_concurrent_single_entry_and_file_never_overwrite_each_other(
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("file_first", [True, False])
-def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_first):
+@pytest.mark.parametrize("winner", ["file", "single", "catalogue"])
+def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, winner):
     actor = people["manager"]
     scope = category(people, "SYN-UNUSED")
     study = make_study(people, "SYN-STUDY")
     form = make_form(people, study, [scope])
-    participant(people, "SYN-A")
+    person = participant(people, "SYN-A")
     row = {k: v for k, v in decision().items() if not k.startswith("scope_")}
     row.update(study_code=study.code, form_code=form.code)
     row["scope_SYN-UNUSED"] = "permitted"
@@ -348,14 +348,17 @@ def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_f
             kind="category",
             object_id=scope.pk,
             expected_revision=scope.revision,
-            values={"code": "SYN-OTHER"} if file_first else {"gates_use": False},
+            values={"code": "SYN-OTHER"} if winner != "catalogue" else {"gates_use": False},
             reason="Synthetic catalogue change",
         )
 
     def bulk():
         return commit(actor, batch)
 
-    if file_first:
+    def single():
+        return consent_for(people, study, form, person, answers={scope.code: "permitted"})
+
+    if winner != "catalogue":
         # Pause after validating the categories, before the first answer could
         # lock them by its foreign key.
         hold = SimpleNamespace(reached=Event(), release=Event())
@@ -367,10 +370,14 @@ def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_f
             return save(*args, **kwargs)
 
         monkeypatch.setattr(services, "_record_first_consents", pause)
-        first, second = race(hold, bulk, change)
-        assert isinstance(first, ParticipantImportCommit) and isinstance(second, ValidationError)
-        answer = ImportedConsent.objects.get().record.answers.get()
+        first, second = race(hold, single if winner == "single" else bulk, change)
+        assert isinstance(second, ValidationError)
+        record = first if winner == "single" else ImportedConsent.objects.get().record
+        assert isinstance(record, ConsentRecord)
+        answer = record.answers.get()
         assert {answer.category.code: answer.answer} == batch.rows[0]["scope"]
+        event = AuditEvent.objects.get(action="distribution.consent_recorded")
+        assert event.after["record"] == services._record_snapshot(record)
     else:
         first, second = race(HoldFirst(monkeypatch), change, bulk)
         assert first.gates_use is False

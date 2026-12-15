@@ -3,7 +3,6 @@
 from datetime import date
 
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch
 
 from accounts.roles import require_role
 from specimens.models import Participant
@@ -97,20 +96,13 @@ def _catalogues(rows, *, committing=False):
     participants = Participant.objects.in_bulk({r["code"] for r in rows}, field_name="code")
     studies = Study.objects.in_bulk({r["study_code"] for r in rows}, field_name="code")
     versions = ConsentForm.objects.filter(study__in=studies.values())
-    categories = ConsentScopeCategory.objects.all()
     if committing:
-        # Both catalogues can change outside the storage gate. Lock the forms
-        # first, then their categories, before comparing or recording any answers.
-        categories = categories.order_by("pk").select_for_update(of=("self",))
-        versions = (
+        versions = services._locked_consent_forms(
             versions.filter(pk__in={row["form_id"] for row in rows})
-            .order_by("pk")
-            .select_for_update(of=("self",))
         )
-    forms = {
-        (form.study_id, form.code, form.version): form
-        for form in versions.prefetch_related(Prefetch("categories", queryset=categories))
-    }
+    else:
+        versions = versions.prefetch_related("categories")
+    forms = {(form.study_id, form.code, form.version): form for form in versions}
     return participants, studies, forms
 
 
