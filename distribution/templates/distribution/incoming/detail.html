@@ -1,11 +1,18 @@
 {% extends "base.html" %}
-{% load history ui %}
+{% load history specimens ui %}
+{% comment %}
+One incoming shipment: its receipt, the specimens registered from it, attachments and field-level
+history. Context: shipment, receipt, received_at, recorded_at, files, specimens (a page of
+IncomingShipmentSpecimen links with linked_time), can_open_imports (the import link is shown to
+operating roles only), register_url (Register specimen with this shipment named; None unless an
+operating role and the shipment is open), history, changes ((event, title, fields), oldest first).
+{% endcomment %}
 {% block page_kind %}record{% endblock %}
 {% block breadcrumbs %}{% url 'distribution:incoming-shipment-list' as list_url %}{% breadcrumbs section="Incoming shipments" section_url=list_url current=shipment.number %}{% endblock %}
 {% block page_heading %}<span class="vr-id">{{ shipment.number }}</span>{% endblock %}
 {% block page_meta %}
   {% page_meta %}
-    {% meta_item %}{% status label=shipment.get_status_display tone="progress" %}{% endmeta_item %}
+    {% meta_item %}{% status label=shipment.get_status_display tone=shipment.status_tone %}{% endmeta_item %}
     {% meta_item label="Sending institution" value=receipt.institution %}
     {% meta_item label="Received at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ receipt.received_at.isoformat }}">{{ received_at }}</time>{% endmeta_item %}
   {% endpage_meta %}
@@ -23,6 +30,7 @@
         {% fact label="Packages received" value=receipt.packages_received|stringformat:"d" class="vr-id" %}
         {% fact label="Specimens expected" value=receipt.specimens_expected|stringformat:"d" class="vr-id" %}
         {% fact label="Specimens received" value=receipt.specimens_received|stringformat:"d" class="vr-id" %}
+        {% fact label="Specimens registered" value=specimens.paginator.count|stringformat:"d" class="vr-id" %}
         {% fact label="Package condition" value=receipt.get_package_condition_display %}
         {% fact label="Container condition" value=receipt.get_container_condition_display %}
         {% fact label="Refrigerant on arrival" value=receipt.get_refrigerant_on_arrival_display %}
@@ -32,6 +40,27 @@
       </dl>
     {% endpanel %}
   {% endfill %}
+  {% panel title="Specimens" heading_id="specimens-heading" table=True class="mb-3" %}{% fill count %}{{ specimens.paginator.count }}{% endfill %}{% fill actions %}{% if register_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ register_url }}">{% icon name="plus-lg" %}Register specimen</a>{% endif %}{% endfill %}
+    {% panel_section %}<p class="mb-0"><span class="vr-id">{{ specimens.paginator.count }}</span> registered from this shipment · <span class="vr-id">{{ receipt.specimens_expected }}</span> expected · <span class="vr-id">{{ receipt.specimens_received }}</span> received</p>{% endpanel_section %}
+    {% if specimens.paginator.count %}
+    <div class="vr-table-wrap"><table class="table vr-table">
+      <thead><tr><th scope="col">Specimen ID</th><th scope="col">Type</th><th scope="col">Registered from</th><th scope="col">Registered</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for link in specimens %}{% with s=link.specimen %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' s.pk %}">{{ s.accession }}</a></th>
+          <td>{{ s.specimen_type.name }} <span class="vr-muted vr-id">{{ s.specimen_type.code }}</span></td>
+          <td class="text-break">{% if link.import_batch %}Import {% if can_open_imports %}<a href="{% url 'specimens:import-detail' link.import_batch_id %}">{{ link.import_batch.name }}</a>{% else %}{{ link.import_batch.name }}{% endif %}{% else %}Registration{% endif %}</td>
+          <td><time class="vr-id text-wrap" datetime="{{ link.linked_at.isoformat }}">{{ link.linked_time }}</time> <span class="vr-muted">by {{ link.linked_by|person }}</span></td>
+          <td>{% specimen_status s plain=True %}</td>
+        </tr>
+      {% endwith %}{% endfor %}</tbody></table></div>
+    {% if specimens.has_other_pages %}{% pagination page_obj=specimens noun="specimens" page_parameter="specimens_page" fixed_per_page=True anchor="specimens-heading" %}{% endif %}
+    {% elif register_url %}
+    {% empty_state title="No specimens registered from it yet" body="Name this shipment when you register a specimen or commit an import." action_url=register_url action_label="Register specimen" %}
+    {% else %}
+    {% empty_state title="No specimens registered from it" %}
+    {% endif %}
+  {% endpanel %}
   {% panel title="Attachments" class="mb-3" %}
     {% if files %}
       <ul class="list-unstyled mb-0">
@@ -44,7 +73,7 @@
     {% endif %}
   {% endpanel %}
   {% history_panel events=history newest_first=True collapsible=True %}
-    {% for event, fields in changes %}{% history_item title="Incoming shipment recorded" at=event.occurred_at actor=event.actor reason=event.reason changes=fields %}{% endfor %}
+    {% for event, title, fields in changes %}{% history_item title=title at=event.occurred_at actor=event.actor reason=event.reason changes=fields %}{% endfor %}
     {% fill footer %}{% if history.has_other_pages %}{% pagination page_obj=history noun="changes" page_parameter="history_page" fixed_per_page=True anchor="history-heading" %}{% endif %}{% endfill %}
   {% endhistory_panel %}
 {% endrecord_layout %}

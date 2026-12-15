@@ -645,6 +645,17 @@ def seed_full_distribution(*, manager, technician, admin):
             "second.investigator@example.invalid",
             "+1 555 0101",
         )
+        # The partner collection site that sends the demonstration's imports, for recording
+        # their incoming shipments.
+        _catalogue(
+            manager,
+            "institution",
+            Institution,
+            "PSITE",
+            name="Example Partner Site",
+            address="200 Example Partner Site Road, Example City (synthetic)",
+            country="US",
+        )
     today = timezone.localdate(seeded)
     with recorded_at(seeded - timedelta(days=AGREEMENT_DAYS)):
         agreement = _agreement(

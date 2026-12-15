@@ -65,16 +65,21 @@ class IncomingShipment(models.Model):
 
     class Status(models.TextChoices):
         OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
 
     receipt = models.OneToOneField(IncomingReceipt, on_delete=models.PROTECT)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
 
     class Meta:
-        constraints = [_choices("status", ["open"], "dist_incoming_shipment_status")]
+        constraints = [_choices("status", ["open", "closed"], "dist_incoming_shipment_status")]
 
     @property
     def number(self):
         return f"IN-{self.pk:06d}"
+
+    @property
+    def status_tone(self):
+        return "progress" if self.status == self.Status.OPEN else "neutral"
 
 
 class IncomingReceiptAttachment(models.Model):
@@ -90,3 +95,31 @@ class IncomingReceiptAttachment(models.Model):
                 fields=["receipt", "attachment"], name="dist_incoming_receipt_attachment_once"
             )
         ]
+
+
+class IncomingShipmentSpecimen(models.Model):
+    """A specimen registered from an incoming shipment, by hand or by an import commit.
+
+    Written in the registration's transaction (specimens.arrivals) and never changed. A specimen
+    arrives in at most one shipment.
+    """
+
+    shipment = models.ForeignKey(
+        IncomingShipment, on_delete=models.PROTECT, related_name="specimen_links"
+    )
+    specimen = models.OneToOneField(
+        "specimens.Specimen", on_delete=models.PROTECT, related_name="+"
+    )
+    import_batch = models.ForeignKey(
+        "specimens.ImportBatch",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        help_text="The import whose commit registered it; empty for a registration by hand.",
+    )
+    linked_by = _actor()
+    linked_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["linked_at", "id"]

@@ -6,7 +6,7 @@ either the commit form (valid, unexpired, not committed) or the specimens it reg
 Context: batch (errors keeps the first importing.MAX_ERRORS; total_errors, errors_truncated),
 state, file_errors, row_errors, rows, commit, created (specimen, source row), label_groups (number, first, last), unplaced (committed specimens
 available, without a position and not checked out: Store specimens in a box opens for them), may_commit,
-form (ImportCommitForm).
+form (ImportCommitForm), has_shipment_field (the form offers the optional incoming shipment: specimens.arrivals).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
 {% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
@@ -87,7 +87,7 @@ form (ImportCommitForm).
     {% with n=batch.row_count|stringformat:"s" s=batch.row_count|pluralize %}{% with label="Register "|add:n|add:" specimen"|add:s %}
     {% form_page form=form action=commit_url local=True submit_label=label title="Register these specimens" %}
       {% fill note %}All {{ batch.row_count }} rows are registered together, or none if anything changed since validation. Each specimen gets its own ID. The validation expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
-      <fieldset class="vr-form-section">{{ form.reason.as_field_group }}</fieldset>
+      <fieldset class="vr-form-section">{% if has_shipment_field %}{{ form.incoming_shipment.as_field_group }}{% endif %}{{ form.reason.as_field_group }}</fieldset>
       {{ form.expected_sha256 }}
     {% endform_page %}
     {% endwith %}{% endwith %}

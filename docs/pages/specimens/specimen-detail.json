@@ -151,6 +151,10 @@
           "description": "When registration took place and who registered the specimen. The time includes seconds, any fractional seconds and the UTC offset. If the system recorded the registration at a different instant, Recorded shows that time underneath."
         },
         {
+          "label": "Incoming shipment",
+          "description": "Shown when the specimen was registered naming an incoming shipment, by hand or by an import commit: the shipment number, linking to its record, and its status. Staff with read access to distribution, viewers included, see it. The link is saved with the registration and is never changed; aliquots and derivatives made later do not carry it."
+        },
+        {
           "label": "Custodian",
           "description": "The person currently responsible for it; Outside the repository while it is distributed."
         },
@@ -216,6 +220,8 @@
     "specimens/tests/test_movement_corrections.py",
     "specimens/tests/test_views_actions.py",
     "equipment/services.py",
-    "specimens/action_views.py"
+    "specimens/action_views.py",
+    "specimens/arrivals.py",
+    "distribution/record_rows.py"
   ]
 }

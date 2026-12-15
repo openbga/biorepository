@@ -17,6 +17,7 @@ from storage.forms import GroupedForm
 from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
 
+from . import arrivals
 from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
@@ -395,6 +396,10 @@ class ImportCommitForm(forms.Form):
         + NO_IDENTIFYING_TEXT,
     )
     expected_sha256 = forms.CharField(widget=forms.HiddenInput, max_length=64)
+
+    def __init__(self, *args, actor, **kwargs):
+        super().__init__(*args, **kwargs)
+        arrivals.add_field(self, actor)
 
 
 # --- labels ---------------------------------------------------------------------------------

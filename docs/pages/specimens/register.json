@@ -22,6 +22,12 @@
       ]
     },
     {
+      "title": "Record which delivery it arrived in",
+      "steps": [
+        "Choose the open delivery in [[Incoming shipment]]. Opening this form from the shipment's [[Register specimen]] names it for you."
+      ]
+    },
+    {
       "title": "Register many specimens",
       "steps": [
         "Use Imports to validate a CSV file and register all its rows in one step."
@@ -31,9 +37,9 @@
   "good_to_know": [
     "The system assigns the specimen ID. You cannot choose it.",
     "Participant is a code only. Never enter names, record numbers or other identifying text in any field.",
-    "Amounts are kept exactly as typed, never rounded.",
+    "Amounts are kept exactly as typed, never rounded. Times cannot be in the future.",
     "For a local time that occurred twice when clocks went back, enter the UTC offset from the source record.",
-    "Times cannot be in the future. Leave Box and Position blank to place the specimen later."
+    "Only open incoming shipments are listed. If the shipment closes before you save, nothing is registered."
   ],
   "sections": [
     {
@@ -64,6 +70,10 @@
         {
           "label": "Collection",
           "description": "Optional grouping of specimens."
+        },
+        {
+          "label": "Incoming shipment",
+          "description": "Optional. The open incoming shipment the specimen arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Only admins, managers and technicians see the choices. The link is saved with the registration in one step and cannot be changed later; the specimen record then links to the shipment and the shipment lists the specimen. The server rechecks that the shipment is still open when you save and refuses one that is not, keeping your input; a refused or failed registration leaves no link. Leave it at None when the specimen did not arrive in a recorded delivery."
         },
         {
           "label": "Collected",
@@ -118,6 +128,9 @@
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",
     "specimens/tests/test_views_actions.py",
-    "specimens/templates/specimens/specimen_list.html"
+    "specimens/templates/specimens/specimen_list.html",
+    "specimens/arrivals.py",
+    "distribution/incoming_services.py",
+    "distribution/tests/test_incoming_specimen_links.py"
   ]
 }

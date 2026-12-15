@@ -154,7 +154,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
   (equipment registers the units with an open excursion for the path bar census) and
   `specimens.record_links.DISTRIBUTION_SOURCES` (distribution registers
   `record_rows.specimen_rows(user, specimen)`, which returns nothing unless the user may read
-  distribution). The box map's held wells come through the existing `{% attach_specimens %}` seam.
+  distribution) and `specimens.arrivals.ARRIVALS` (distribution registers the open incoming
+  shipments, the link written with a registration and the specimen record's shipment link). The box map's held wells come through the existing `{% attach_specimens %}` seam.
 - `core/grids.py` exposes the sorted queryset before pagination so the training register
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.
@@ -235,9 +236,12 @@ Incoming shipments belong to `distribution`, which owns the Institutions catalog
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row
 is undeletable but not frozen: its status changes, and a correction appends a receipt version and
-points the shipment at it. Future specimen links can live in `distribution` and refer to the
-stable shipment and specimen; registration and import reach them through a hook that
-`distribution` registers in `AppConfig.ready`, as `specimens/record_links.py` does.
+points the shipment at it. Specimen links (`IncomingShipmentSpecimen`, append-only, one
+shipment per specimen) live in `distribution` and refer to the stable shipment, the specimen and
+any import batch. Registration and import commit reach them through `specimens.arrivals`, the
+hook `distribution` registers in `AppConfig.ready`: the link runs inside the registration's
+storage operation, after the storage gate, locks the shipment row, refuses one that is not open
+and records its audit event, so the registration and its links commit together or not at all.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;
