@@ -22,6 +22,7 @@ from django.db.models import (
 from django.db.models.functions import Concat
 
 from core.lookups import RemoteSelect, box_location_label
+from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
 
 from .models import (
     Box,
@@ -33,6 +34,7 @@ from .models import (
     StorageClass,
     StorageTemplate,
     StorageUnit,
+    Transfer,
 )
 from .queries import FREE_ORDER, within_node
 
@@ -143,6 +145,12 @@ class StorageFilter(forms.Form):
     sort = forms.CharField(required=False, widget=forms.HiddenInput())
 
 
+def transfers():
+    return Transfer.objects.select_related("source", "destination", "actor").annotate(
+        moved_count=Count("items"), returned_count=Count("items__returned")
+    )
+
+
 def _site():
     return forms.ModelChoiceField(
         label="Site", queryset=Site.objects.order_by("code"), required=False, empty_label="Any site"
@@ -165,6 +173,31 @@ def storage_unit_filter():
         required=False,
         empty_label="Any unit",
     )
+
+
+class TransferFilter(StorageFilter):
+    unit = storage_unit_filter()
+    returned = forms.ChoiceField(
+        label="All returned",
+        required=False,
+        choices=(("", "Any status"), ("yes", "Yes"), ("no", "No")),
+    )
+    date_from = RegisterDateField("Moved from")
+    date_to = RegisterDateField("Moved through")
+
+    def clean(self):
+        super().clean()
+        validate_date_range(self, "date_from", "date_to")
+
+
+def refine_transfers(rows, cleaned):
+    if unit := cleaned["unit"]:
+        rows = rows.filter(Q(source=unit) | Q(destination=unit))
+    if cleaned["returned"] == "yes":
+        rows = rows.filter(returned_count=F("moved_count"))
+    elif cleaned["returned"] == "no":
+        rows = rows.filter(returned_count__lt=F("moved_count"))
+    return on_local_dates(rows, "occurred_at", cleaned["date_from"], cleaned["date_to"])
 
 
 class RackOrShelfFilter(forms.ModelChoiceField):
@@ -423,6 +456,37 @@ class ListSpec:
 
 
 SPECS = {
+    "transfer": ListSpec(
+        key="transfer",
+        title="Storage transfers",
+        noun="transfers",
+        queryset=transfers,
+        columns={
+            "number": "pk",
+            "from": "source__code",
+            "to": "destination__code",
+            "time": "occurred_at",
+            "moved": "moved_count",
+            "returned": "returned_count",
+        },
+        default_sort="-time",
+        form_class=TransferFilter,
+        search_fields=("source__code", "destination__code"),
+        refine=refine_transfers,
+        inline=("unit", "returned"),
+        more=("date_from", "date_to"),
+        export_columns=(
+            ("Transfer", lambda o: o.number),
+            ("Status", lambda o: o.return_status),
+            ("From", lambda o: o.source.code),
+            ("To", lambda o: o.destination.code),
+            ("Moved at (UTC)", lambda o: o.occurred_at.isoformat()),
+            ("Moved", lambda o: o.moved_count),
+            ("Returned", lambda o: o.returned_count),
+            ("By", lambda o: o.actor.get_username()),
+            ("Reason", lambda o: o.reason),
+        ),
+    ),
     "unit": ListSpec(
         key="unit",
         title="Storage units",
@@ -665,6 +729,10 @@ def filtered(spec, data):
     cleaned = form.cleaned_data
     if cleaned.get("q"):
         condition = Q()
+        if spec.key == "transfer":
+            number = cleaned["q"].upper().removeprefix("TR-")
+            if number.isascii() and number.isdecimal() and len(number) <= 18:
+                condition |= Q(pk=int(number))
         for name in spec.search_fields:
             condition |= Q(**{f"{name}__icontains": cleaned["q"]})
         queryset = queryset.filter(condition)

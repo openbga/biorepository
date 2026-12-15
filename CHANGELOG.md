@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
 
+- **Added:** Transfer a storage unit’s contents and bring them back (2026-12-15, Storage, [#176](https://github.com/openbga/biorepository/pull/176))
+
+  Select Transfer contents on a storage unit to move up to 200 racks or shelves together. Check the destination, its storage conditions and the proposed slots before saving. The transfer records every move with its contents. Open it under Storage transfers to return all or part of the group and see which original slots are free.
+
+  Technical notes:
+
+  > Apply storage migration 0003 before serving the new version. It adds the transfer record and append-only links to existing container move events. Reversing the migration drops the grouping and return history. The underlying moves remain.
+
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
   On an incoming shipment, record that you checked the containers and specimen labels against the sender's manifest, record each discrepancy by the sender's reference or the registered specimen, and resolve each with a reason. Close shipment is refused, naming what is still open, until the verification is recorded and every discrepancy is resolved. Nothing places a hold or changes a specimen by itself, and choosing a shipment that is no longer listed when registering now asks you to choose one of the open shipments listed.

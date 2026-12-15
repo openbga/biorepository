@@ -66,6 +66,8 @@ FORM_SURFACES = {
     "storage:template-edit": "xl",
     "storage:template-apply": "lg",
     "storage:container-move": "lg",
+    "storage:transfer-create": "xl",
+    "storage:transfer-return": "xl",
     "storage:position-block": "lg",
     "storage:retire": "lg",
     "specimens:specimen-create": "lg",

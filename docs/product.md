@@ -339,7 +339,7 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1, 8.3 and 8.4 built. 8.2 next. |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next, after milestone 8 |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.3 built. 10.1 and 10.2 next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -957,13 +957,11 @@ Rules for every item in this milestone:
 
 ### Milestone 10: retention, use after shipment and emergencies
 
-Three kinds of work are recorded one piece at a time or not at all. Nothing records that a
+Storage transfers are built. Two parts remain. Nothing records that a
 collection was reviewed for continued retention or shows that a review is due, and a disposal
 request's reason is free text that cannot be counted. An agreement holds one reporting date and
 a term for what the recipient does with surplus material, but nothing records that a report
-arrived or what became of the specimens sent. When a freezer fails, every rack is a move form of
-its own, and so is its way back. The items do not depend on each other or on milestones 8 and 9,
-so they can be built in parallel.
+arrived or what became of the specimens sent.
 
 Rules for every item in this milestone:
 
@@ -1087,10 +1085,9 @@ Rules for every item in this milestone:
 
 #### 10.3 Moving a storage unit's contents in an emergency
 
-- **Who and why.** Technicians and managers when a freezer or tank fails, or has to be emptied
-  for a defrost or a repair: everything goes to another unit, and usually comes back. Today a
-  rack or shelf moves with its boxes and specimens in one recorded event, but each rack is a form
-  of its own, and bringing them back means finding each move in the history.
+**Built.** When a freezer or tank fails, or has to be emptied for a defrost or a repair, staff
+can move its contents together and bring them back from the same transfer record.
+
 - **Transfer.** From a storage unit record, an operating role starts a transfer: the unit's
   top-level racks and shelves are listed, all selected, up to 200; staff choose the destination
   unit, the time and one reason. The form proposes a top-level slot number in the destination

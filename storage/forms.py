@@ -530,3 +530,108 @@ class TemplateApplyForm(GroupedForm, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["room"].label_from_instance = lambda r: f"{r.site.code} / {r.code} ({r.name})"
+
+
+class TransferDestinationForm(forms.Form):
+    destination = forms.ChoiceField(
+        label="Destination unit",
+        help_text="Check space and storage conditions. Capacity is not configured.",
+    )
+    nodes = forms.MultipleChoiceField(
+        label="Racks and shelves",
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Choose up to 200. Each moves with everything inside it.",
+    )
+    expected_gate_revision = forms.IntegerField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, source, nodes, gate, **kwargs):
+        super().__init__(*args, **kwargs)
+        destinations = (
+            StorageUnit.objects.filter(is_active=True)
+            .exclude(pk=source.pk)
+            .select_related("storage_class")
+            .annotate(
+                used=Count("nodes", filter=Q(nodes__parent__isnull=True, nodes__is_active=True))
+            )
+        )
+        choices = [
+            (
+                str(unit.pk),
+                f"{unit.code} · {unit.storage_class.name} · {unit.nominal_temperature} "
+                f"{unit.temperature_unit} · {unit.used} occupied slots",
+            )
+            for unit in destinations
+        ]
+        self.no_destinations = not choices
+        self.fields["destination"].choices = [
+            ("", "Choose…" if choices else "No other active units"),
+            *choices,
+        ]
+        self.fields["nodes"].choices = [
+            (str(n.pk), f"{n.code} · {n.get_kind_display()} · slot {n.slot}") for n in nodes
+        ]
+        self.initial["nodes"] = [str(n.pk) for n in nodes]
+        self.initial["expected_gate_revision"] = gate
+
+
+class TransferForm(forms.Form):
+    destination_id = forms.UUIDField(widget=forms.HiddenInput)
+    expected_gate_revision = forms.IntegerField(widget=forms.HiddenInput)
+    occurred_at = RepositoryDateTimeField(label="Moved at")
+    reason = reason_field("Reason for the move", "One reason for every selected rack or shelf.")
+
+    def __init__(self, *args, destination, nodes, gate, originals=None, **kwargs):
+        from .transfers import proposed_slots, top_level
+
+        super().__init__(*args, **kwargs)
+        self.initial.update(
+            destination_id=destination.pk, expected_gate_revision=gate, occurred_at=timezone.now()
+        )
+        self.fields["occurred_at"].help_text = (
+            f"Use {timezone.get_default_timezone_name()} time or include a UTC offset. "
+            "Use a time at or after the last movement of every container and its contents."
+        )
+        occupied = dict(top_level(destination).values_list("slot", "code"))
+        proposals = proposed_slots(nodes, occupied, originals)
+        self.rows = []
+        if self.is_bound:
+            self.data = self.data.copy()
+        for node in nodes:
+            selected, slot, revision = f"take_{node.pk}", f"slot_{node.pk}", f"rev_{node.pk}"
+            if self.is_bound and selected not in self.data:
+                self.data.pop(slot, None)
+            self.fields[selected] = forms.BooleanField(
+                label=node.code,
+                required=False,
+                initial=True,
+            )
+            self.fields[revision] = revision_field(node.revision)
+            self.fields[slot] = forms.IntegerField(
+                label=f"Slot for {node.code}",
+                min_value=1,
+                max_value=MAX_TOP_LEVEL_SLOT,
+                required=False,
+                initial=proposals[node.pk],
+            )
+            original = originals.get(node.pk) if originals else None
+            self.rows.append(
+                (node, self[selected], self[slot], self[revision], original, occupied.get(original))
+            )
+
+    def clean(self):
+        from .transfers import Placement
+
+        data = super().clean()
+        self.placements = []
+        for node, selected, slot, revision, *_ in self.rows:
+            if not data.get(selected.name):
+                continue
+            if slot.name in data and data[slot.name] is None:
+                self.add_error(slot.name, f"Choose a free slot for {node.code}.")
+            elif slot.name in data and revision.name in data:
+                self.placements.append(Placement(node.pk, data[revision.name], data[slot.name]))
+        if any(key.startswith("take_") and key not in self.fields for key in self.data):
+            raise forms.ValidationError("The selected contents changed. Reopen the transfer.")
+        if not self.errors and not self.placements:
+            raise forms.ValidationError("Select at least one rack or shelf.")
+        return data

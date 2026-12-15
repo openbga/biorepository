@@ -143,6 +143,13 @@ STAFF_NAV = (
     ),
     NavItem("storage-free", "Free positions", "storage:free-position-list", "inbox"),
     NavItem(
+        "storage-transfers",
+        "Storage transfers",
+        "storage:transfer-list",
+        "arrow-left-right",
+        ("storage:transfer-create", "storage:transfer-detail", "storage:transfer-return"),
+    ),
+    NavItem(
         "storage-sites",
         "Sites",
         "storage:site-list",

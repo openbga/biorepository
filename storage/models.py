@@ -522,3 +522,48 @@ class MoveMember(models.Model):
         indexes = [
             models.Index(fields=["occupancy", "event"], name="storage_movemember_item"),
         ]
+
+
+class Transfer(models.Model):
+    """A numbered, immutable group of outbound moves. Returns add records to its items."""
+
+    source = models.ForeignKey(StorageUnit, on_delete=models.PROTECT, related_name="transfers_out")
+    destination = models.ForeignKey(
+        StorageUnit, on_delete=models.PROTECT, related_name="transfers_in"
+    )
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    occurred_at = models.DateTimeField(db_index=True)
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(source=F("destination")), name="storage_transfer_units"
+            ),
+            models.CheckConstraint(condition=~Q(reason=""), name="storage_transfer_reason"),
+            models.CheckConstraint(
+                condition=Q(occurred_at__lte=F("recorded_at")), name="storage_transfer_not_future"
+            ),
+        ]
+
+    @property
+    def number(self):
+        return f"TR-{self.pk:06d}"
+
+    @property
+    def return_status(self):
+        """Display the two counts annotated by storage.lists.transfers."""
+        if self.returned_count == self.moved_count:
+            return "All returned"
+        return "Partly returned" if self.returned_count else "Transferred"
+
+
+class TransferItem(models.Model):
+    transfer = models.ForeignKey(Transfer, on_delete=models.PROTECT, related_name="items")
+    move = models.OneToOneField(MoveEvent, on_delete=models.PROTECT, related_name="outward")
+
+
+class TransferReturn(models.Model):
+    item = models.OneToOneField(TransferItem, on_delete=models.PROTECT, related_name="returned")
+    move = models.OneToOneField(MoveEvent, on_delete=models.PROTECT, related_name="inward")

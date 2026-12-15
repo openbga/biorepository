@@ -11,6 +11,10 @@
 <a class="btn btn-outline-secondary" href="{% url 'storage:unit-edit' unit.pk %}">Edit</a>
 {% if retire_blocked %}<span class="vr-action-note" id="retire-why">{{ retire_blocked }}</span>{% endif %}
 {% endif %}
+{% if can_operate and unit.is_active %}
+  {% if has_contents %}<a class="btn btn-primary" href="{% url 'storage:transfer-create' unit.pk %}">Transfer contents</a>
+  {% else %}<button type="button" class="btn btn-primary" disabled aria-describedby="transfer-why">Transfer contents</button><span id="transfer-why" class="vr-action-note">No active racks or shelves to move.</span>{% endif %}
+{% endif %}
 {% endblock %}
 {% block content %}
 {% if not unit.is_active %}{% notice tone="neutral" label="Retired" %}Retired <time datetime="{{ unit.retired_at|date:'c' }}">{{ unit.retired_at|date:"Y-m-d H:i" }}</time> by {{ unit.retired_by.get_full_name|default:unit.retired_by.get_username }}: {{ unit.retirement_reason }}{% endnotice %}{% endif %}
@@ -66,6 +70,21 @@
       </tr>{% endfor %}
     </tbody></table></div>
   {% else %}{% empty_state title="No active boxes in this unit" %}{% endif %}
+{% endpanel %}
+{% panel title="Storage transfers" heading_id="unit-transfers" table=True class="mb-3" %}
+{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:transfer-list' %}?unit={{ unit.pk }}">All transfers for {{ unit.code }}</a>{% endfill %}
+{% if transfers %}
+<div class="vr-table-wrap"><table class="table vr-table">
+  <caption class="visually-hidden">Ten most recent transfers from or to {{ unit.code }}</caption>
+  <thead><tr><th scope="col">Transfer</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Moved at</th><th scope="col" class="text-end">Returned</th></tr></thead>
+  <tbody>{% for row in transfers %}<tr>
+    <th scope="row"><a class="vr-id vr-row-link" href="{% url 'storage:transfer-detail' row.pk %}">{{ row.number }}</a></th>
+    <td class="vr-id">{{ row.source.code }}</td><td class="vr-id">{{ row.destination.code }}</td>
+    <td class="vr-id"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i" }}</time></td>
+    <td class="text-end">{{ row.returned_count }} of {{ row.moved_count }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}{% empty_state title="No transfers for this unit" body="Transfers into and out of this unit appear here." %}{% endif %}
 {% endpanel %}
 {% include "core/_record_history.html" with history_class="mt-3" %}
 {% endblock %}

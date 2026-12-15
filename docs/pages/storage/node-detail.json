@@ -112,7 +112,8 @@
       "title": "Moves",
       "paragraphs": [
         "All moves recorded directly for this node, newest first. Each row shows when the move happened, its original and destination locations, how many items it carried, who moved it and why. Moved at shows repository time with seconds, any fractional seconds and the UTC offset. A row marked Correction also shows the exact time of the move it corrects.",
-        "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest."
+        "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest.",
+        "Transfer and Return for link the move to the numbered transfer. Open that record to see the original slots, other racks and any recorded returns."
       ],
       "items": [
         {
@@ -167,6 +168,8 @@
     "storage/tests/test_views.py",
     "specimens/list_forms.py",
     "specimens/queries.py",
-    "specimens/tests/test_views_records.py"
+    "specimens/tests/test_views_records.py",
+    "storage/transfers.py",
+    "storage/tests/test_transfers.py"
   ]
 }

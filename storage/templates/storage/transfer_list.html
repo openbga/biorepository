@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load ui %}
+{% block page_actions %}{% include "storage/_list_actions.html" %}{% endblock %}
+{% block content %}
+{% panel title="Storage transfers" heading_id="transfers-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter storage transfers" q=q placeholder="Transfer number or unit code" inline=inline more=more more_open=more_open grid="storage.transfers" %}
+  {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No storage transfers yet" empty_body="Open a storage unit to transfer its contents." no_results_title="No matching transfers" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="storage.transfers" data-vr-grid-version="1" aria-labelledby="transfers-heading">
+      <thead><tr>
+        {% sort_header label="Transfer" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="state" data-vr-col-label="Status">Status</th>
+        {% sort_header label="From" asc="from" desc="-from" col="from" %}
+        {% sort_header label="To" asc="to" desc="-to" col="to" %}
+        {% sort_header label="Moved at" asc="time" desc="-time" col="time" %}
+        {% sort_header label="Moved" asc="moved" desc="-moved" col="moved" class="text-end" %}
+        {% sort_header label="Returned" asc="returned" desc="-returned" col="returned" class="text-end" %}
+        <th scope="col" data-vr-col="actor" data-vr-col-label="By" data-vr-col-priority="low">By</th>
+        <th scope="col" data-vr-col="reason" data-vr-col-label="Reason" data-vr-col-hidden>Reason</th>
+      </tr></thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:transfer-detail' row.pk %}">{{ row.number }}</a></th>
+          <td>{% include "storage/_transfer_status.html" with transfer=row plain=True only %}</td>
+          <td><a class="vr-id" href="{% url 'storage:unit-detail' row.source_id %}">{{ row.source.code }}</a></td>
+          <td><a class="vr-id" href="{% url 'storage:unit-detail' row.destination_id %}">{{ row.destination.code }}</a></td>
+          <td class="vr-id vr-nowrap"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="text-end vr-id">{{ row.moved_count }}</td><td class="text-end vr-id">{{ row.returned_count }}</td>
+          <td>{{ row.actor.get_username }}</td><td class="vr-wrap">{{ row.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

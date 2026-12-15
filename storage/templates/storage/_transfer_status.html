@@ -1,0 +1,4 @@
+{% load ui %}
+{% if transfer.moved_count == transfer.returned_count %}{% status label=transfer.return_status tone="success" plain=plain %}
+{% elif transfer.returned_count %}{% status label=transfer.return_status tone="progress" plain=plain %}
+{% else %}{% status label=transfer.return_status tone="neutral" plain=plain %}{% endif %}

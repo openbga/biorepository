@@ -154,6 +154,12 @@
       ]
     },
     {
+      "title": "Storage transfers",
+      "paragraphs": [
+        "The ten most recent transfers in either direction appear here. Select the number to check the moves or return the contents. All transfers for this unit opens the filtered register."
+      ]
+    },
+    {
       "title": "Actions",
       "paragraphs": [
         "Actions are shown to admin and manager roles, and only while the unit is active."
@@ -170,6 +176,10 @@
         {
           "label": "Retire storage unit",
           "description": "Opens the retirement form. Disabled, with the reason beside it, while the unit still has active racks, towers or shelves. Retirement is permanent."
+        },
+        {
+          "label": "Transfer contents",
+          "description": "Admin, manager and technician can move up to 200 top-level racks or shelves together from an active unit. At least one active rack or shelf and another active unit are needed."
         }
       ]
     },
@@ -202,6 +212,8 @@
     "e2e/test_storage_journey.py",
     "specimens/list_forms.py",
     "specimens/queries.py",
-    "specimens/views.py"
+    "specimens/views.py",
+    "storage/transfers.py",
+    "storage/tests/test_transfers.py"
   ]
 }

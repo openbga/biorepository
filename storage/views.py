@@ -23,7 +23,7 @@ from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
 from core.timezones import format_recorded_time
 
-from . import exports, lists, pathbar, queries, recipes, services
+from . import exports, lists, pathbar, queries, recipes, services, transfers
 from .forms import (
     BlockForm,
     BoxForm,
@@ -36,6 +36,8 @@ from .forms import (
     SiteForm,
     TemplateApplyForm,
     TemplateForm,
+    TransferDestinationForm,
+    TransferForm,
     UnitForm,
     apply_errors,
 )
@@ -72,7 +74,7 @@ def _move_page(request, container):
     page_ids = page.object_list.values("pk")
     page.object_list = (
         moves.filter(pk__in=page_ids)
-        .select_related("actor", "corrects")
+        .select_related("actor", "corrects", "outward__transfer", "inward__item__transfer")
         .annotate(item_count=Count("members"))
     )
     return page
@@ -246,9 +248,7 @@ def export(request, kind):
     params = request.GET.copy()
     sort = params.pop("sort", [""])[-1]
     try:
-        content = exports.export_storage(
-            actor=request.user, kind=kind, filters=params, sort=sort or "code"
-        )
+        content = exports.export_storage(actor=request.user, kind=kind, filters=params, sort=sort)
     except ValidationError as exc:
         prefix = "free-position" if kind == "position" else kind
         return export_error_response(request, exc, list_route=f"storage:{prefix}-list")
@@ -541,6 +541,7 @@ def unit_detail(request, pk):
     nodes = lists.nodes().filter(pk__in=node_ids).order_by("path")
     boxes = lists.boxes().filter(node__unit=unit, is_active=True).order_by("node__path", "slot")
     label, tone = _status(unit)
+    related_transfers = lists.transfers().filter(Q(source=unit) | Q(destination=unit))
     return render(
         request,
         "storage/unit_detail.html",
@@ -550,6 +551,8 @@ def unit_detail(request, pk):
             "unit": unit,
             "nodes": nodes,
             "node_count": node_counts["total"],
+            "transfers": related_transfers.order_by("-occurred_at", "-pk")[:10],
+            "has_contents": transfers.top_level(unit).exists(),
             "boxes": boxes[:preview_limit],
             "box_count": boxes.count(),
             "status_label": label,
@@ -1383,4 +1386,158 @@ def retire(request, kind, pk):
         ],
         destructive=True,
         status=_invalid(request, form),
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def transfer_list(request):
+    return grid_response(
+        request,
+        lists.SPECS["transfer"],
+        "storage/transfer_list.html",
+        list_url=reverse("storage:transfer-list"),
+        export_url=reverse("storage:export", args=["transfer"]),
+    )
+
+
+def _available_returns(transfer):
+    return [
+        item
+        for item in transfers.pending_items(transfer)
+        if item.move.node.is_active
+        and item.move.node.parent_id is None
+        and item.move.node.unit_id == transfer.destination_id
+    ]
+
+
+@staff_role_required(*READ)
+@require_GET
+def transfer_detail(request, pk):
+    transfer = get_object_or_404(lists.transfers(), pk=pk)
+    items = transfer.items.select_related("move__node__unit", "returned__move__actor").order_by(
+        "move__node__code"
+    )
+    return render(
+        request,
+        "storage/transfer_detail.html",
+        {
+            "page_title": transfer.number,
+            "transfer": transfer,
+            "items": items,
+            "can_return": transfer.source.is_active and bool(_available_returns(transfer)),
+            "history": history_page(transfer, request.GET.get("history_page")),
+            **flags(request.user),
+        },
+    )
+
+
+@staff_role_required(*OPERATE)
+@require_http_methods(["GET", "POST"])
+def transfer_create(request, pk):
+    source = get_object_or_404(StorageUnit, pk=pk)
+    return _transfer_form(request, source)
+
+
+@staff_role_required(*OPERATE)
+@require_http_methods(["GET", "POST"])
+def transfer_return(request, pk):
+    transfer = get_object_or_404(lists.transfers(), pk=pk)
+    return _transfer_form(request, transfer.destination, transfer)
+
+
+def _transfer_form(request, source, transfer=None):
+    gate = StorageGate.objects.filter(pk=1).values_list("revision", flat=True).first() or 1
+    submit = request.method == "POST"
+    title = "Return contents" if transfer else "Transfer contents"
+    back = (
+        reverse("storage:transfer-detail", args=[transfer.pk])
+        if transfer
+        else reverse("storage:unit-detail", args=[source.pk])
+    )
+    originals = None
+    batch = None
+    if transfer:
+        items = _available_returns(transfer)
+        nodes = [item.move.node for item in items]
+        originals = {item.move.node_id: item.move.from_path["slot"] for item in items}
+        destination = transfer.source
+    else:
+        batch = Paginator(transfers.top_level(source), transfers.MAX_TRANSFER).get_page(
+            request.GET.get("batch")
+        )
+        nodes = list(batch.object_list)
+        destination = None
+    if not nodes or not source.is_active or (destination and not destination.is_active):
+        messages.error(
+            request, "There are no contents available for this move between active units."
+        )
+        return redirect(back)
+    status = 200
+    if not transfer and "destination_id" not in request.POST:
+        form = TransferDestinationForm(
+            request.POST if submit else None, source=source, nodes=nodes, gate=gate
+        )
+        if submit and form.is_valid():
+            data = form.cleaned_data
+            if data["expected_gate_revision"] != gate:
+                form.add_error(None, "Storage changed. Reopen the transfer and check the contents.")
+            else:
+                destination = get_object_or_404(StorageUnit, pk=data["destination"])
+                selected = set(data["nodes"])
+                nodes = [node for node in nodes if str(node.pk) in selected]
+                submit = False
+        if form.errors:
+            status = 422
+    elif not transfer:
+        destination_id = request.POST.get("destination_id")
+        if not _uuid(destination_id):
+            return HttpResponseBadRequest("Choose a destination unit.")
+        destination = get_object_or_404(StorageUnit, pk=destination_id)
+        nodes = [node for node in nodes if f"rev_{node.pk}" in request.POST]
+    if destination:
+        form = TransferForm(
+            request.POST if submit else None,
+            destination=destination,
+            nodes=nodes,
+            gate=gate,
+            originals=originals,
+        )
+        if submit and form.is_valid():
+            data = form.cleaned_data
+            try:
+                result = transfers.transfer_contents(
+                    actor=request.user,
+                    source_id=source.pk,
+                    destination_id=data["destination_id"],
+                    placements=form.placements,
+                    expected_gate_revision=data["expected_gate_revision"],
+                    occurred_at=data["occurred_at"],
+                    reason=data["reason"],
+                    return_of=transfer.pk if transfer else None,
+                )
+            except ValidationError as exc:
+                apply_errors(form, exc)
+            else:
+                messages.success(
+                    request, f"{result.number} · Recorded {len(form.placements)} moves."
+                )
+                return redirect("storage:transfer-detail", pk=result.pk)
+        if form.errors:
+            status = 422
+    return render(
+        request,
+        "storage/transfer_form.html",
+        {
+            "page_title": title,
+            "source": source,
+            "destination": destination,
+            "submit_label": title if destination else "Review slots",
+            "batch": batch,
+            "transfer": transfer,
+            "form": form,
+            "back": back,
+            "storage_path": pathbar.for_record(actor=request.user, unit=source),
+        },
+        status=status,
     )

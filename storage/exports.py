@@ -80,11 +80,14 @@ def _export(*, actor, spec, filters, sort, label):
     return buffer.getvalue().encode("utf-8")
 
 
-def export_storage(*, actor, kind, filters, sort="code"):
-    """CSV of units, nodes, boxes, free positions ("position"), sites or rooms."""
+def export_storage(*, actor, kind, filters, sort=None):
+    """CSV of a storage register, including container transfers."""
     if kind not in SPECS:
-        raise ValidationError("Choose unit, node, box, position, site or room.", code="invalid")
-    return _export(actor=actor, spec=SPECS[kind], filters=filters, sort=sort, label=kind)
+        raise ValidationError("Choose a storage register.", code="invalid")
+    spec = SPECS[kind]
+    return _export(
+        actor=actor, spec=spec, filters=filters, sort=sort or spec.default_sort, label=kind
+    )
 
 
 def export_catalogue(*, actor, kind, filters, sort="code"):
