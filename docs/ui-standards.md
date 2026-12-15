@@ -119,7 +119,7 @@ hides and reorders columns. One list is one `section.card.vr-table-card`.
    never a link that posts.
 5. Selection. One mechanism, `includes/select_all.html`: a header checkbox bounded to the page,
    a count, and a bulk action bar. Ineligible rows are disabled with a visible reason.
-6. Footer. `includes/pagination.html`: count, rows per page (25, 50, 100), pager. Shown even
+6. Footer. `includes/pagination.html`: count, rows per page (25, 50, 100, also 200 for a full batch of location labels), pager. Shown even
    when everything fits on one page; replaced by the empty state when there are no rows.
 7. States. `includes/empty_state.html` in place of the table: `empty` with the create action for
    users who may create, `no-results` with `Clear filters`, `error` when a filter is invalid. No

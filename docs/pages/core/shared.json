@@ -31,12 +31,8 @@
       "title": "Navigation and appearance",
       "items": [
         {
-          "label": "Scan ID or code",
-          "description": "Enter a complete specimen ID or location code in the top bar. A specimen ID takes priority. A box opens at its grid. If more than one kind of location has the code, choose from Matching locations."
-        },
-        {
-          "label": "OpenBGA Biorepository / Find specimen ID",
-          "description": "The brand (the mark and OpenBGA Biorepository) returns to the workspace home. On staff pages, Find specimen ID opens the specimen with the ID you enter; when no specimen has that ID, the specimen list opens searched for it, with a warning. Press Enter to search. The field is hidden on very narrow screens. On wide screens the repository name beside the brand identifies this deployment."
+          "label": "OpenBGA Biorepository / Scan ID or code",
+          "description": "Select the brand to return home. On wide screens the repository name identifies this deployment. Enter a full specimen ID or location code and press Enter. A specimen ID takes priority. A box opens at its grid. For a shared code, choose a location. If nothing matches, the Specimens list opens with your search. The field is hidden on very narrow screens."
         },
         {
           "label": "Menus and section tabs",

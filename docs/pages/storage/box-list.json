@@ -47,7 +47,7 @@
       "paragraphs": [
         "Search matches part of the box code or name, ignoring capitals.",
         "Without a status filter only active boxes are listed.",
-        "Click a sortable column heading to sort by it; click again to reverse. Ties keep a stable order. Choose 25, 50 or 100 rows per page; the default is 25."
+        "Click a sortable column heading to sort by it; click again to reverse. Ties keep a stable order. Choose 25, 50, 100 or 200 rows per page; the default is 25."
       ],
       "items": [
         {

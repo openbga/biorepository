@@ -132,11 +132,17 @@ def location_barcode(code, stock):
     text_mm = Decimal("0.65") * 9 * Decimal("25.4") / 72 * len(code)
     bars_mm = (_modules(code) + 2 * QUIET_MODULES) * MODULE_MM
     width = (max(text_mm, bars_mm) + 2 * MARGIN_MM).quantize(Decimal("0.01"), rounding=ROUND_UP)
-    if len(code) > 32 or width > stock.width_mm:
+    # The SVG has 1 mm above and below its bars. The text uses a 0.8 mm gap and
+    # one 9 pt line at 1.1 line height. At the smallest fitting height the bars
+    # already reach their 10 mm cap.
+    height = (2 * MARGIN_MM + Decimal("12.8") + 9 * Decimal("1.1") * Decimal("25.4") / 72).quantize(
+        Decimal("0.01"), rounding=ROUND_UP
+    )
+    if len(code) > 32 or width > stock.width_mm or height > stock.height_mm:
         limit = " Shorten the code to at most 32 characters." if len(code) > 32 else ""
         raise ValidationError(
-            f"{code} needs {width} mm of stock width including margins. "
-            f"Selected stock is {stock.width_mm} mm wide.{limit}"
+            f"{code} needs {width} mm of stock width and {height} mm of height including margins. "
+            f"Selected stock is {stock.width_mm} × {stock.height_mm} mm.{limit}"
         )
     return barcode_svg(code, stock)
 

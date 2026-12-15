@@ -17,8 +17,8 @@
     {
       "title": "Resolve a fit problem",
       "steps": [
-        "Read the width shown for a code marked [[Does not fit]]. Return to the list and select locations that fit.",
-        "Check the configured stock with your administrator. Codes longer than 32 characters cannot be printed on any stock."
+        "Read the width and height shown for a code marked [[Does not fit]]. Return to the list and select locations that fit.",
+        "Check the stock size with your administrator. Codes longer than 32 characters cannot be printed on any stock."
       ]
     }
   ],

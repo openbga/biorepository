@@ -14,6 +14,14 @@ from django.urls import reverse
 from .register_dates import moment_text
 
 PAGE_SIZES = (25, 50, 100)
+LOCATION_PAGE_SIZES = (*PAGE_SIZES, 200)
+
+
+def page_sizes_for(view_name):
+    """Location registers support selecting a full 200-label batch on one page."""
+    if view_name in {"storage:box-list", "storage:node-list"}:
+        return LOCATION_PAGE_SIZES
+    return PAGE_SIZES
 
 
 class PageSizeForm(forms.Form):
@@ -39,13 +47,15 @@ class GridRequest:
     query: str
 
     @classmethod
-    def parse(cls, params, columns, default_sort):
+    def parse(cls, params, columns, default_sort, *, view_name=""):
+        sizes = page_sizes_for(view_name)
+        options = ", ".join(map(str, sizes[:-1])) + f" or {sizes[-1]}"
         try:
             per_page = int(params.get("per_page", 25))
         except (TypeError, ValueError) as exc:
-            raise ValueError("Invalid page size. Choose 25, 50 or 100.") from exc
-        if per_page not in PAGE_SIZES:
-            raise ValueError("Invalid page size. Choose 25, 50 or 100.")
+            raise ValueError(f"Invalid page size. Choose {options}.") from exc
+        if per_page not in sizes:
+            raise ValueError(f"Invalid page size. Choose {options}.")
         sort = params.get("sort", default_sort)
         if sort.removeprefix("-") not in columns:
             sort = default_sort

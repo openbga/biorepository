@@ -3,7 +3,7 @@
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
-from helpers import pdf_pages, pdf_text, sign_out
+from helpers import pdf_pages, pdf_text, pick, sign_out
 from playwright.sync_api import Page, expect
 
 from storage.models import Box, LayoutNode
@@ -17,7 +17,10 @@ def test_location_labels_and_box_lookup(page: Page, sign_in_as, tmp_path):
     codes = list(Box.objects.filter(node=rack).order_by("code").values_list("code", flat=True))
     assert codes
     sign_in_as("technician")
-    page.goto(reverse("storage:box-list", query={"node": rack.pk, "per_page": 100}))
+    page.goto(reverse("storage:box-list", query={"node": rack.pk}))
+    pick(page.locator('select[name="per_page"]'), "200")
+    page.get_by_role("button", name="Show", exact=True).click()
+    expect(page.locator('select[name="per_page"]')).to_have_value("200")
     page.get_by_role("checkbox", name="Select all boxes on this page").check()
     page.get_by_role("button", name="Print labels", exact=True).click()
 

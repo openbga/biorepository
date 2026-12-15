@@ -10,6 +10,7 @@ from core.models import AuditEvent
 from specimens import labels, queries
 from specimens.models import OutputRecord
 from storage import services as storage
+from storage.models import Box, LayoutNode
 
 from .conftest import register
 from .test_outputs import weasyprint_or_skip
@@ -128,8 +129,6 @@ def test_limits_and_authorization(people, world, client):
     assert not OutputRecord.objects.filter(kind="labels").exists()
     with pytest.raises(ValidationError, match="200"):
         labels.render_location_labels(actor=people["admin"], kind="box", ids=[world.box.pk] * 201)
-    page = client.get(urls("box", *([world.box.pk] * 200))[0])
-    assert len(page.context["items"]) == 200 and page.context["pdf_url"]
 
 
 def test_lookup_respects_specimen_precedence_and_lists_location_collisions(people, world, client):
@@ -152,3 +151,59 @@ def test_lookup_respects_specimen_precedence_and_lists_location_collisions(peopl
     assert reverse("storage:node-detail", args=[rack.pk]) in matches.text
     assert reverse("storage:box-detail", args=[world.box.pk], fragment="box-grid") in matches.text
     assert len(matches.context["matches"]) == 2
+
+
+def test_registers_offer_the_full_batch_and_preserve_the_selection_order(people, world, client):
+    actor = people["manager"]
+    client.force_login(people["viewer"])
+    nodes = LayoutNode.objects.bulk_create(
+        [
+            LayoutNode(
+                code=f"DEMO-{i:03}",
+                name="Synthetic rack",
+                kind="rack",
+                unit=world.unit,
+                created_by=actor,
+                slot=i + 2,
+                box_slots=1,
+                path=f"DEMO-{i:03}",
+            )
+            for i in range(200)
+        ]
+    )
+    Box.objects.bulk_create(
+        [
+            Box(
+                code=f"DEMO-{i:03}",
+                name="Synthetic box",
+                node=node,
+                slot=1,
+                container_type=world.box.container_type,
+                created_by=actor,
+            )
+            for i, node in enumerate(nodes)
+        ]
+    )
+    for kind in ("node", "box"):
+        endpoint = reverse(f"storage:{kind}-list")
+        assert 'value="200"' in client.get(endpoint).text
+        rows = client.get(endpoint, {"q": "DEMO-", "per_page": 200, "sort": "-code"})
+        selected = list(rows.context["page_obj"])
+        assert len(selected) == 200 and len({row.pk for row in selected}) == 200
+        assert client.get(endpoint).context["page_obj"].paginator.per_page == 200
+        preview = client.get(urls(kind, *(row.pk for row in selected))[0])
+        assert [row["code"] for row in preview.context["items"]] == [row.code for row in selected]
+        assert preview.context["pdf_url"]
+    assert client.get(reverse("storage:unit-list"), {"per_page": 200}).status_code == 400
+
+
+def test_short_stock_identifies_the_code_and_both_dimensions_before_download(
+    settings, people, world, client
+):
+    settings.SPECIMEN_LABEL_STOCK = {"width_mm": "50.8", "height_mm": "12.7"}
+    client.force_login(people["technician"])
+    preview, pdf = urls("box", world.box.pk)
+    for page in (client.get(preview), client.get(pdf, follow=True)):
+        assert not page.context["pdf_url"]
+        assert f"{world.box.code} needs" in page.text and "20.30 mm of height" in page.text
+    assert not OutputRecord.objects.exists()
