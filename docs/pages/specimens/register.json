@@ -73,7 +73,7 @@
         },
         {
           "label": "Incoming shipment",
-          "description": "Optional. The open incoming shipment the specimen arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Only admins, managers and technicians see the choices. The link is saved with the registration in one step and cannot be changed later; the specimen record then links to the shipment and the shipment lists the specimen. The server rechecks that the shipment is still open when you save and refuses one that is not, keeping your input; a refused or failed registration leaves no link. Leave it at None when the specimen did not arrive in a recorded delivery."
+          "description": "Optional. The open incoming shipment the specimen arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Only admins, managers and technicians see the choices. The link is saved with the registration in one step and cannot be changed later; the specimen record then links to the shipment and the shipment lists the specimen. The server rechecks that the shipment is still open when you save and refuses one that is not, keeping your input. A shipment no longer among those listed (closed since the form opened, or older than the 200 listed) is refused with “Choose one of the open incoming shipments listed.” Either way your input is kept; a refused or failed registration leaves no link. Leave it at None when the specimen did not arrive in a recorded delivery."
         },
         {
           "label": "Collected",

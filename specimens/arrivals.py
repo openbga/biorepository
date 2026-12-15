@@ -77,6 +77,8 @@ def add_field(form, actor):
         choices=[("", "None"), *open_choices(actor)],
         help_text="Optional. The open incoming shipment the specimens arrived in.",
         error_messages={
-            "invalid_choice": "Choose an open incoming shipment. That one is not open now."
+            # Neutral: the choices are capped (newest first), so an older open shipment is
+            # refused here as well as one closed since the form opened.
+            "invalid_choice": "Choose one of the open incoming shipments listed."
         },
     )

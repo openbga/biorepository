@@ -9,10 +9,12 @@ from django.utils import timezone
 from core.attachments import HELP, AttachmentField
 from core.form_fields import RepositoryDateTimeField
 from core.register_dates import RegisterDateField, validate_date_range
+from specimens.models import Specimen
 
-from .incoming_models import ARRIVAL_CONDITIONS, IncomingShipment
+from .incoming_models import ARRIVAL_CONDITIONS, IncomingDiscrepancy, IncomingShipment
+from .incoming_services import registered_specimens
 from .models import UPLOAD_TEXT, Institution, ShipmentReceipt
-from .request_forms import GroupedForm, line_field
+from .request_forms import GroupedForm, line_field, text_field
 
 # Room left in the request body for the other fields and the multipart boundaries.
 FORM_OVERHEAD_BYTES = 512 * 1024
@@ -102,10 +104,7 @@ class IncomingReceiptForm(GroupedForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.setdefault("received_at", timezone.localtime().replace(microsecond=0))
-        self.fields["received_at"].help_text = (
-            f"{timezone.get_default_timezone_name()} time, to the second or finer. Include the "
-            "UTC offset only for a repeated hour, for example 2026-11-01T01:30:00-04:00."
-        )
+        self.fields["received_at"].help_text = _repository_time_help()
         limit = combined_upload_limit()
         attachments = self.fields["attachments"]
         attachments.widget.attrs["data-vr-max-total"] = str(limit)
@@ -134,3 +133,81 @@ class IncomingRegisterFilter(forms.Form):
         cleaned = super().clean()
         validate_date_range(self, "received_from", "received_to")
         return cleaned
+
+
+def _repository_time_help():
+    return (
+        f"{timezone.get_default_timezone_name()} time, to the second or finer. Include the "
+        "UTC offset only for a repeated hour, for example 2026-11-01T01:30:00-04:00."
+    )
+
+
+class IncomingVerificationForm(GroupedForm):
+    verified_at = RepositoryDateTimeField(label="Verified at")
+    note = text_field(
+        "Note",
+        max_length=500,
+        help_text="Optional. What you checked, for example containers and labels against the "
+        "manifest.",
+    )
+
+    groups = (("Verification", ["verified_at", "note"]),)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.setdefault("verified_at", timezone.localtime().replace(microsecond=0))
+        self.fields[
+            "verified_at"
+        ].help_text = f"When the check was made. {_repository_time_help()} Not before the receipt."
+
+
+class IncomingDiscrepancyForm(GroupedForm):
+    kind = forms.ChoiceField(
+        label="Kind", choices=[("", "Select…"), *IncomingDiscrepancy.Kind.choices]
+    )
+    sender_reference = line_field(
+        "Sender's specimen reference",
+        help_text="The sender's own reference for the specimen, as on the manifest or label.",
+    )
+    specimen = forms.ModelChoiceField(
+        label="Registered specimen",
+        queryset=Specimen.objects.none(),
+        required=False,
+        empty_label="None",
+        help_text="A specimen registered from this shipment, when the difference concerns one.",
+    )
+    note = text_field(
+        "Note", required=True, max_length=500, help_text="Describe the difference found."
+    )
+
+    groups = (("Discrepancy", ["kind", ("sender_reference", "specimen"), "note"]),)
+
+    def __init__(self, *args, shipment, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["specimen"].queryset = registered_specimens(shipment)
+        self.fields["specimen"].label_from_instance = lambda specimen: specimen.accession
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            not self.has_error("sender_reference")
+            and not self.has_error("specimen")
+            and not cleaned.get("sender_reference")
+            and not cleaned.get("specimen")
+        ):
+            raise forms.ValidationError(
+                "Enter the sender's specimen reference or choose the registered specimen.",
+                code="no_subject",
+            )
+        return cleaned
+
+
+class IncomingResolutionForm(GroupedForm):
+    reason = text_field(
+        "Reason",
+        required=True,
+        help_text="How the discrepancy was resolved, for example confirmed with the sender. "
+        "Kept in the history.",
+    )
+
+    groups = (("Resolution", ["reason"]),)

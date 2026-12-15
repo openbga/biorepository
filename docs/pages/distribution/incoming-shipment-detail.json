@@ -2,46 +2,62 @@
   "id": "distribution-incoming-shipment-detail",
   "routes": ["distribution:incoming-shipment-detail"],
   "title": "Incoming shipment",
-  "purpose": "Review the recorded arrival, counts, condition, the specimens registered from it, attachments and history of an incoming shipment.",
-  "summary": "Review a delivery's recorded arrival and condition, see the specimens registered from it beside the counts, open its supporting files and check who recorded it.",
+  "purpose": "Review an incoming shipment's recorded arrival, verification, discrepancies, registered specimens, attachments and history, and close it once it is verified and every discrepancy is resolved.",
+  "summary": "Review a delivery's arrival and condition, record that it was checked against the sender's manifest, record and resolve each discrepancy, and close the shipment.",
   "tasks": [
     {
-      "title": "Check what arrived",
+      "title": "Verify the delivery against the manifest",
       "steps": [
-        "Review the sending institution and arrival time at the top.",
-        "In [[Receipt]], compare the expected and received counts and read the recorded condition."
+        "Check the containers and specimen labels against the sender's manifest.",
+        "Select [[Record verification]] and enter when you checked.",
+        "For each difference, select [[Record discrepancy]], choose its kind and name the sender's reference or the registered specimen."
+      ]
+    },
+    {
+      "title": "Resolve discrepancies and close the shipment",
+      "steps": [
+        "In [[Discrepancies]], select [[Resolve]] on an unresolved row and enter the reason.",
+        "When the notice says Ready to close, select [[Close shipment]]."
       ]
     },
     {
       "title": "Register the specimens that arrived",
       "steps": [
         "To register one by hand, select [[Register specimen]] in [[Specimens]]. The form opens with this shipment named.",
-        "To register a validated import, open the import and choose this shipment in [[Incoming shipment]] before you commit it.",
-        "Compare the registered count with the expected and received counts in [[Specimens]]."
+        "To register a validated import, open the import and choose this shipment in [[Incoming shipment]] before you commit it."
       ]
     },
     {
       "title": "Read supporting evidence",
       "steps": [
         "In [[Attachments]], select a filename to download it.",
-        "Open [[History]] to see the fields recorded and who saved them."
+        "Open [[History]] to see each change and who made it."
       ]
     }
   ],
   "good_to_know": [
-    "Only an open shipment can be named when registering a specimen or committing an import. A specimen arrives in one shipment only.",
-    "A specimen is linked when it is registered, never afterwards. The link and the registration are saved together.",
-    "The receipt displays arrival time in the repository's time zone, with its UTC offset and any fractional seconds.",
-    "The person who received the shipment and the staff account that recorded the receipt can differ.",
-    "Viewers can read shipment facts, the specimen list and history, and download attachments."
+    "Close is refused until the verification is recorded and every discrepancy is resolved. The message names what is still open.",
+    "Recording a discrepancy changes no specimen. To hold an affected specimen, place a hold from its record.",
+    "Nothing is judged automatically: counts and the registered specimens are shown side by side, not compared.",
+    "Verifications, discrepancies and resolutions are permanent. A closed shipment takes no new entries and no new specimens.",
+    "Viewers can read everything here and download attachments, but cannot record or close."
   ],
   "sections": [
     {
       "title": "Shipment identity",
       "items": [
         {"label": "Incoming shipments", "description": "The breadcrumb returns to the register."},
-        {"label": "Shipment number and status", "description": "The repository's identifier and the receipt's status. A newly recorded shipment is Open. Only an Open shipment can be named when registering specimens."},
-        {"label": "Sending institution and Received at", "description": "The selected Institutions catalogue entry and the exact arrival time displayed in the repository's time zone."}
+        {"label": "Shipment number and status", "description": "The repository's identifier and the shipment's status: Open from the receipt until staff close it, then Closed. Only an Open shipment can be named when registering specimens, verified, given discrepancies or closed."},
+        {"label": "Sending institution and Received at", "description": "The selected Institutions catalogue entry and the exact arrival time displayed in the repository's time zone."},
+        {"label": "Open notice", "description": "While the shipment is open, a notice lists what is needed before it can close: Record the verification first, and Resolve N discrepancies first with each unresolved one named (the first five, then a count). When nothing is left it says Ready to close. Everyone who can read the page sees it."}
+      ]
+    },
+    {
+      "title": "Header actions",
+      "items": [
+        {"label": "Record discrepancy", "description": "Opens the Record discrepancy form. Admins, managers and technicians, while the shipment is open."},
+        {"label": "Record verification", "description": "Opens the Record verification form. Admins, managers and technicians, while the shipment is open and until the verification of its current receipt is recorded."},
+        {"label": "Close shipment", "description": "Closes the shipment in one step, without a form. The server takes the shipment's lock and checks again that it is open, that the verification is recorded and that no discrepancy is unresolved; otherwise it refuses with a message naming what is missing, and nothing changes. A registration naming the shipment that is saving at the same moment either finishes first and is counted, or waits and is then refused because the shipment is closed. Closing records the number of specimens registered and discrepancies resolved in the history. A closed shipment cannot be reopened from this page. Admins, managers and technicians, while the shipment is open; viewers never see it."}
       ]
     },
     {
@@ -59,6 +75,28 @@
       ]
     },
     {
+      "title": "Verification",
+      "items": [
+        {"label": "Verification", "description": "The record that staff checked the containers and specimen labels against the sender's manifest, for the current receipt. Until it is recorded the panel says Not verified yet, with Record verification for operating roles, or Not verified for viewers and closed shipments."},
+        {"label": "Verified at", "description": "When the check was made, as entered, shown in the repository's time zone with its UTC offset."},
+        {"label": "Verified by", "description": "The staff account that recorded the verification."},
+        {"label": "Note", "description": "Optional text entered with the verification, such as what was checked."}
+      ]
+    },
+    {
+      "title": "Discrepancies",
+      "items": [
+        {"label": "Discrepancies", "description": "Every difference recorded between the delivery and the sender's manifest, in the order recorded. The heading count shows how many are unresolved out of the total. When there are none, the panel says No discrepancies recorded, with Record discrepancy for operating roles while the shipment is open."},
+        {"label": "No.", "description": "The discrepancy's number on this shipment, starting at 1. Messages and history call it Discrepancy 1, Discrepancy 2 and so on."},
+        {"label": "Kind", "description": "Missing; Not on the manifest, for a specimen the manifest does not list; Does not match the manifest, for any other mismatch including a label; Damaged; Arrived thawed; or Other."},
+        {"label": "Specimen", "description": "The sender's specimen reference, the registered specimen (a link to its record), or both."},
+        {"label": "Note", "description": "The description of the difference entered with it."},
+        {"label": "Recorded", "description": "When it was recorded, in the repository's time zone, and by which staff account."},
+        {"label": "Resolution", "description": "Unresolved, or Resolved with the reason, when and by whom. Operating roles see Resolve on an unresolved row while the shipment is open."},
+        {"label": "Holds", "description": "A discrepancy never changes a specimen, places a hold or rejects material. To hold an affected specimen, open its record and place a hold there."}
+      ]
+    },
+    {
       "title": "Specimens",
       "items": [
         {"label": "Specimens", "description": "The specimens registered from this shipment, oldest first, 100 per page. A line under the heading shows how many were registered beside the expected and received counts. Nothing is compared or flagged automatically."},
@@ -67,7 +105,7 @@
         {"label": "Registered from", "description": "Registration for a specimen registered by hand, or Import with the file name for an import commit. Operating roles can open the import; viewers see its name only."},
         {"label": "Registered", "description": "When the link was saved with the registration, in the repository's time zone, and the staff account that registered it."},
         {"label": "Status", "description": "The specimen's current status."},
-        {"label": "Register specimen", "description": "Opens Register specimen with this shipment already named. Shown to admins, managers and technicians while the shipment is open; viewers never see it."},
+        {"label": "Register specimen", "description": "Opens Register specimen with this shipment already named. Shown to admins, managers and technicians while the shipment is open; it is gone once the shipment is closed, and viewers never see it."},
         {"label": "Naming the shipment", "description": "Register specimen and an import's Register these specimens offer the open shipments in Incoming shipment (optional). The server checks again that the shipment is open when it saves, and refuses one that is not: nothing is registered then. A failed registration or import leaves no link. Links cannot be changed or removed."}
       ]
     },
@@ -75,7 +113,7 @@
       "title": "Evidence and history",
       "items": [
         {"label": "Attachments", "description": "Select a filename to download the original file. If the shipment has no files, this section says so."},
-        {"label": "History", "description": "Shows the recorded fields, who saved them and when, and each registration that named this shipment (Specimens registered from it) with the specimen IDs and any import. Each entry and its audit record are saved together as permanent records."}
+        {"label": "History", "description": "Shows the recorded receipt, each registration that named this shipment (Specimens registered from it) with the specimen IDs and any import, Verification recorded, each Discrepancy recorded and Discrepancy resolved with its reason, and Incoming shipment closed, with who did each and when. Each entry and its audit record are saved together as permanent records."}
       ]
     }
   ],
@@ -88,6 +126,8 @@
     "core/audit.py",
     "specimens/arrivals.py",
     "distribution/tests/test_incoming_specimen_links.py",
-    "distribution/record_rows.py"
+    "distribution/record_rows.py",
+    "distribution/incoming_forms.py",
+    "distribution/tests/test_incoming_verification.py"
   ]
 }

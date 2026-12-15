@@ -1,0 +1,65 @@
+{
+  "id": "distribution-incoming-discrepancy-create",
+  "routes": ["distribution:incoming-discrepancy-create"],
+  "title": "Record discrepancy",
+  "purpose": "Record one difference between an incoming delivery and the sender's manifest: its kind, the specimen it concerns and a note.",
+  "summary": "Record one difference between the delivery and the sender's manifest, naming the sender's reference, the registered specimen or both. Admin, manager and technician only.",
+  "tasks": [
+    {
+      "title": "Record a missing specimen",
+      "steps": [
+        "Set [[Kind]] to Missing.",
+        "Enter the [[Sender's specimen reference]] from the manifest and a [[Note]].",
+        "Select [[Record discrepancy]]."
+      ]
+    },
+    {
+      "title": "Record a problem with a registered specimen",
+      "steps": [
+        "Choose the [[Kind]], pick the [[Registered specimen]] and describe it in [[Note]].",
+        "Select [[Record discrepancy]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Recording a discrepancy changes no specimen and places no hold. Place a hold from the specimen's record if needed.",
+    "Each discrepancy must be resolved with a reason before the shipment can close.",
+    "A discrepancy cannot be edited or removed once recorded."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admins, managers and technicians, while the shipment is open. Viewers are refused. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving. On a closed shipment the form shows why it is not available and cannot be submitted."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment the discrepancy is recorded on, read-only."}
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Kind", "description": "Required. Missing; Not on the manifest, for a specimen the manifest does not list; Does not match the manifest, for any other mismatch including a label; Damaged; Arrived thawed; or Other."},
+        {"label": "Sender's specimen reference", "description": "The sender's own reference for the specimen, as on the manifest or label, up to 160 characters. Enter it, choose a registered specimen, or both. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."},
+        {"label": "Registered specimen", "description": "Optional. A specimen registered from this shipment, by its specimen ID. Only specimens linked to this shipment are offered, and the server refuses any other."},
+        {"label": "Note", "description": "Required, up to 500 characters. Describe the difference found. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."}
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "The server takes the shipment's lock, checks again that it is open, and gives the discrepancy the next number on this shipment (Discrepancy 1, 2 and so on). Discrepancy recorded is added to the shipment's history in the same step, with your account. Nothing about the specimen changes: no status, hold or custody record is written."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_forms.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/tests/test_incoming_verification.py"
+  ]
+}

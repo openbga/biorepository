@@ -1,0 +1,61 @@
+{
+  "id": "distribution-incoming-discrepancy-resolve",
+  "routes": ["distribution:incoming-discrepancy-resolve"],
+  "title": "Resolve discrepancy",
+  "purpose": "Record how a discrepancy on an incoming shipment was resolved, with the reason.",
+  "summary": "Record how a discrepancy on an incoming shipment was resolved, with the reason. Admin, manager and technician only.",
+  "tasks": [
+    {
+      "title": "Resolve a discrepancy",
+      "steps": [
+        "Check the discrepancy shown at the top.",
+        "Enter the [[Reason]], for example what the sender confirmed.",
+        "Select [[Resolve discrepancy]]."
+      ]
+    },
+    {
+      "title": "Close the shipment afterwards",
+      "steps": [
+        "Back on the shipment, select Close shipment once nothing is left to resolve."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A resolution is permanent and cannot be edited. Each discrepancy is resolved once.",
+    "Resolving records your decision only. It does not change, hold or release a specimen.",
+    "Viewers cannot resolve discrepancies."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admins, managers and technicians, while the shipment is open and the discrepancy is unresolved. Viewers are refused. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving. For a closed shipment or a discrepancy already resolved, the form shows why it is not available and cannot be submitted."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {"label": "Incoming shipment, Discrepancy, Kind, Specimen, Note and Recorded", "description": "The discrepancy being resolved, read-only: its number, kind, the sender's reference and/or registered specimen, the note and who recorded it when."}
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Reason", "description": "Required, up to 4,000 characters. How the discrepancy was resolved. Kept in the history. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."}
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "The server takes the shipment's lock and checks again that the shipment is open and the discrepancy unresolved. The resolution is saved with your account and time, and Discrepancy resolved is added to the shipment's history with the reason, in the same step."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_forms.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/tests/test_incoming_verification.py"
+  ]
+}

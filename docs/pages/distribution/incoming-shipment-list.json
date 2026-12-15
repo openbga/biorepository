@@ -34,7 +34,7 @@
     {
       "title": "Filters and sorting",
       "items": [
-        {"label": "Status", "description": "Choose Open or Closed to show receipts in that status. Any status includes all receipts. A receipt starts Open; no step closes one yet, so Closed matches nothing for now."},
+        {"label": "Status", "description": "Choose Open or Closed to show receipts in that status. Any status includes all receipts. A receipt starts Open and becomes Closed when staff close it from its page."},
         {"label": "Sending institution", "description": "Filter by an Institutions catalogue entry. Inactive institutions remain available for finding past receipts."},
         {"label": "Received from and Received to", "description": "Enter either or both dates under More filters. The range includes the first and last days, based on arrival time in the repository's time zone. The end must be on or after the start."},
         {"label": "Apply and Clear all", "description": "Apply runs the filters. Remove a single filter with its chip or clear the whole selection. An invalid filter highlights the field and suppresses results and export."},
