@@ -10,7 +10,7 @@
     {
       "title": "Open a specimen you have in hand",
       "steps": [
-        "Scan or type its whole ID in Find specimen ID in the top bar. The record opens."
+        "Scan or type its whole ID in Scan ID or code in the top bar. The record opens."
       ]
     },
     {
@@ -64,7 +64,7 @@
     {
       "title": "Finding a specimen",
       "paragraphs": [
-        "Find specimen ID in the top bar is the quickest way to open one specimen, for example after scanning a label. It trims spaces, ignores capitals and needs the whole ID (VP-000123); a match opens that specimen's record. If no specimen has that ID, you return to this list with the message “No specimen has ID …” and the text you typed placed in Search, so a partial ID can still match. An empty entry just opens this list.",
+        "Use Scan ID or code in the top bar to enter a complete specimen ID or location code. Upper and lower case match and spaces around the code are ignored. A specimen ID takes priority. A location code opens the record or lists the matches. If nothing matches, this list opens with your text in Search. An empty entry opens this list.",
         "Search on this page matches part of the specimen ID, participant code or collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
       ]
     },

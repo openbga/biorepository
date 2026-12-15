@@ -205,7 +205,7 @@ spread it across UI handlers.
 | `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history; the quality control test catalogue and quality control results on specimens with their versions |
 | `distribution` | Studies and their collections, consent records and withdrawals, institutions, investigators, requests and decisions, allocations and pick lists, shipments and manifests, receipts, returns, agreements |
 
-Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, location checks, deviations, staff training records and quality control tests and results, and renders its own location check list PDF.
+Specimen and location labels share the PDF renderer, stock and print audit in `specimens`. It reads storage codes. Storage templates offer the label links only when `specimens` is installed, so `storage` has no dependency on it. Pick lists and manifests live in `distribution`. The `quality` app holds inventory audits, location checks, deviations, staff training records and quality control tests and results, and renders its own location check list PDF.
 
 Integrity rules: append-only event tables protected by database triggers; one occupant per
 position by a unique constraint, allocation under row lock; state change, checks and audit event

@@ -226,7 +226,13 @@ def lookup(request):
         url = reverse("specimens:specimen-list")
         if not code:
             return redirect(url)
-        messages.warning(request, f"No specimen has ID {code}.")
+        matches = queries.lookup_locations(actor=request.user, text=text)
+        if len(matches) == 1:
+            kind, item = matches[0]
+            return redirect(_location_url(kind, item.pk))
+        if matches:
+            return redirect("specimens:location-matches", code=code)
+        messages.warning(request, f"No specimen has ID {code}. No location has this code.")
         return redirect(f"{url}?{urlencode({'q': text.strip()})}")
     return redirect("specimens:specimen-detail", pk=specimen.pk)
 
@@ -879,6 +885,99 @@ def import_label_pdf(request, pk, group):
     )
 
 
+LOCATION_LABELS = {"box": "Box", "unit": "Storage unit"}
+LOCATION_LISTS = {"box": "Boxes", "node": "Racks and shelves", "unit": "Storage units"}
+
+
+def _location_url(kind, pk):
+    return reverse(
+        f"storage:{kind}-detail", args=[pk], fragment="box-grid" if kind == "box" else None
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_matches(request, code):
+    matches = queries.lookup_locations(actor=request.user, text=code)
+    if not matches:
+        raise Http404
+    return render(
+        request,
+        "specimens/location_matches.html",
+        {
+            "page_title": "Matching locations",
+            "code": matches[0][1].code,
+            "matches": [
+                {
+                    "item": item,
+                    "label": item.get_kind_display() if kind == "node" else LOCATION_LABELS[kind],
+                    "url": _location_url(kind, item.pk),
+                }
+                for kind, item in matches
+            ],
+        },
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_label_preview(request, kind):
+    if kind not in LOCATION_LISTS:
+        raise Http404
+    stock = labels.default_stock()
+    rows, error, pdf_url = [], "", ""
+    try:
+        ids = label_ids(request.GET.getlist("id"), noun="location")
+        rows = labels.location_rows(actor=request.user, kind=kind, ids=ids, stock=stock)
+    except ValidationError as exc:
+        error = " ".join(exc.messages)
+    else:
+        for row in rows:
+            row["url"] = _location_url(kind, row["pk"])
+        if not any("problem" in row for row in rows):
+            pdf_url = reverse(
+                "specimens:location-label-pdf", args=[kind], query=[("id", pk) for pk in ids]
+            )
+    return render(
+        request,
+        "specimens/location_label_preview.html",
+        {
+            "page_title": "Location labels",
+            "stock": stock,
+            "items": rows,
+            "error": error,
+            "pdf_url": pdf_url,
+            "list_url": reverse(f"storage:{kind}-list"),
+            "list_title": LOCATION_LISTS[kind],
+        },
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_label_pdf(request, kind):
+    if kind not in LOCATION_LISTS:
+        raise Http404
+    values = request.GET.getlist("id")
+    try:
+        ids = label_ids(values, noun="location")
+        pdf = labels.render_location_labels(actor=request.user, kind=kind, ids=ids)
+    except (ValidationError, OSError) as exc:
+        # The preview names each problem code in place, including very large selections.
+        if isinstance(exc, OSError):
+            messages.error(request, "The label PDF cannot be produced on this server right now.")
+        elif len(exc.messages) == 1:
+            messages.error(request, exc.messages[0])
+        return redirect(
+            reverse(
+                "specimens:location-label-preview",
+                args=[kind],
+                query=[("id", value) for value in values],
+            )
+        )
+    return _labels_response(pdf, "location-labels")
+
+
 @staff_role_required(*READ)
 @require_GET
 def label_preview(request):
@@ -950,8 +1049,12 @@ def _label_pdf_response(request, ids, *, back):
     except OSError:
         messages.error(request, "The label PDF cannot be produced on this server right now.")
         return redirect(back)
+    return _labels_response(pdf, "labels")
+
+
+def _labels_response(pdf, prefix):
     response = HttpResponse(pdf, content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="labels-{_stamp()}.pdf"'
+    response["Content-Disposition"] = f'inline; filename="{prefix}-{_stamp()}.pdf"'
     response["Cache-Control"] = "no-store"
     return response
 

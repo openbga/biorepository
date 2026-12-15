@@ -18,8 +18,13 @@ urlpatterns = [
     # Lists, records, documents and downloads (views)
     path("", views.specimen_list, name="specimen-list"),
     path("lookup/", views.lookup, name="lookup"),
+    path("locations/<str:code>/", views.location_matches, name="location-matches"),
     path("export/", views.export, name="export"),
     path("labels/", views.label_preview, name="label-preview"),
+    path(
+        "location-labels/<str:kind>/", views.location_label_preview, name="location-label-preview"
+    ),
+    path("location-labels/<str:kind>/pdf/", views.location_label_pdf, name="location-label-pdf"),
     path("labels/pdf/", views.label_pdf, name="label-pdf"),
     path("pull-list/", views.pull_list_page, name="pull-list"),
     path("pull-list/pdf/", views.pull_list_pdf, name="pull-list-pdf"),

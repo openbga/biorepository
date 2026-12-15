@@ -1,0 +1,64 @@
+{
+  "id": "specimens-location-label-preview",
+  "routes": [
+    "specimens:location-label-preview"
+  ],
+  "title": "Location labels",
+  "purpose": "Check the selected codes and the label stock before downloading a PDF with one location per page.",
+  "summary": "Check the selected codes and the label stock before downloading a PDF with one location per page.",
+  "tasks": [
+    {
+      "title": "Print the labels",
+      "steps": [
+        "Check the count, the stock and the code on each label. Follow a code to check its location.",
+        "Select [[Download PDF]]. Print at actual size on the stock shown."
+      ]
+    },
+    {
+      "title": "Resolve a fit problem",
+      "steps": [
+        "Read the width shown for a code marked [[Does not fit]]. Return to the list and select locations that fit.",
+        "Check the configured stock with your administrator. Codes longer than 32 characters cannot be printed on any stock."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "All staff can print. A download records the codes, count, stock and template version. It does not record that a label was attached.",
+    "A PDF contains up to 200 labels. Each shows the location code as printed text and a Code 128 barcode.",
+    "A box code opens its position grid from the top bar. If several kinds of location share the same code, choose from the matches."
+  ],
+  "sections": [
+    {
+      "title": "Preview",
+      "items": [
+        {
+          "label": "Labels",
+          "description": "The number of pages in the PDF, one for each selection, in the order shown."
+        },
+        {
+          "label": "Stock",
+          "description": "The configured name, version and size in millimetres. Location and specimen labels use the same stock."
+        },
+        {
+          "label": "Does not fit",
+          "description": "The code must have 1 to 32 printable ASCII characters. Its text and barcode must fit at the configured size. A single failure blocks the download for the entire selection."
+        },
+        {
+          "label": "Download PDF",
+          "description": "Available when every code fits. The repository records each download, including reprints. If generation fails, check the message and try again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/queries.py",
+    "specimens/views.py",
+    "storage/models.py",
+    "specimens/tests/test_location_labels.py",
+    "specimens/labels.py",
+    "specimens/templates/specimens/location_label_preview.html",
+    "specimens/templates/specimens/pdf/labels.html",
+    "e2e/test_location_labels.py"
+  ]
+}

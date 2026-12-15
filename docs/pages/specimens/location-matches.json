@@ -1,0 +1,54 @@
+{
+  "id": "specimens-location-matches",
+  "routes": [
+    "specimens:location-matches"
+  ],
+  "title": "Matching locations",
+  "purpose": "Choose the right record when several kinds of location have the same code.",
+  "summary": "Choose the right record when several kinds of location have the same code.",
+  "tasks": [
+    {
+      "title": "Open a location",
+      "steps": [
+        "Compare [[Kind]], [[Name]] and [[Status]]. Select the kind of location you are looking for.",
+        "Check the storage path on the record. A box opens at its grid."
+      ]
+    },
+    {
+      "title": "Look up another code",
+      "steps": [
+        "Enter the complete specimen ID or location code in the top bar.",
+        "Press Enter. A unique match opens its record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "All staff can look up locations.",
+    "A specimen ID has priority over a location code.",
+    "Location codes ignore capitalisation and spaces at the beginning or end."
+  ],
+  "sections": [
+    {
+      "title": "Matches",
+      "items": [
+        {
+          "label": "Kind and Code",
+          "description": "A storage unit, rack, shelf, tower, canister or box can share a code with a different kind of location. Follow the link in Kind."
+        },
+        {
+          "label": "Name and Status",
+          "description": "Use the recorded name to distinguish locations. Retired locations are shown so an old label can still lead to its record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/queries.py",
+    "specimens/views.py",
+    "storage/models.py",
+    "specimens/tests/test_location_labels.py",
+    "specimens/templates/specimens/location_matches.html",
+    "templates/includes/specimen_lookup.html"
+  ]
+}

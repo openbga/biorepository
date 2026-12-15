@@ -113,7 +113,13 @@ STAFF_NAV = (
         ),
     ),
     # Storage
-    NavItem("storage-overview", "Storage overview", "storage:overview", "layers"),
+    NavItem(
+        "storage-overview",
+        "Storage overview",
+        "storage:overview",
+        "layers",
+        ("specimens:location-matches", "specimens:location-label-preview"),
+    ),
     NavItem(
         "storage-units",
         "Storage units",

@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
 
+- **Added:** Print location labels and open a box grid by its code (2026-12-15, Storage, [#179](https://github.com/openbga/biorepository/pull/179))
+
+  All staff can preview and print location codes from a storage unit, rack, shelf or box. Select several rows in Boxes or Racks and shelves to print up to 200 labels in one PDF. Enter a code in the top bar to open the record or choose among matching locations. A specimen ID takes priority.
+
+  Technical notes:
+
+  > No migration or new dependency. Location labels use the configured specimen label stock and Code 128 renderer. A code over 32 characters or too wide for the stock blocks the whole download. Each successful PDF records its codes, count, stock and template version in the print history. Physical scanning has not been tested.
+
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
   On an incoming shipment, record that you checked the containers and specimen labels against the sender's manifest, record each discrepancy by the sender's reference or the registered specimen, and resolve each with a reason. Close shipment is refused, naming what is still open, until the verification is recorded and every discrepancy is resolved. Nothing places a hold or changes a specimen by itself, and choosing a shipment that is no longer listed when registering now asks you to choose one of the open shipments listed.

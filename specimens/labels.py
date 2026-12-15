@@ -1,6 +1,6 @@
-"""Specimen label PDFs: the accession in text and as a Code 128 barcode, one label per page.
+"""Label PDFs with a specimen ID or a location code in text and Code 128, one label per page.
 
-Nothing else is printed (no participant, no location). The label stock (size) is owner
+Each label shows only that code. The label stock (size) is owner
 configuration: settings.SPECIMEN_LABEL_STOCK = {"code", "version", "width_mm", "height_mm"}; the
 default below is a working assumption, not a recommendation for cold-storage labels. Rendering
 uses only the application's template and stylesheet with escaped data; external and file fetches
@@ -9,7 +9,7 @@ accessions, count, stock and template version, and claims nothing about a label 
 """
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 from pathlib import Path
 
 from barcode import Code128
@@ -24,6 +24,7 @@ from accounts.roles import require_role
 from core.audit import record_event
 
 from .models import OutputRecord, Specimen
+from .queries import LOCATION_MODELS
 from .services import READ_ROLES
 
 MAX_LABELS = 200
@@ -119,8 +120,62 @@ def render_labels(*, actor, specimen_ids, stock=None):
     stock = stock or default_stock()
     specimens = label_specimens(specimen_ids)
     accessions = [s.accession for s in specimens]  # immutable snapshot
-    rows = [{"accession": a, "barcode": barcode_svg(a, stock)} for a in accessions]
-    html = render_to_string("specimens/pdf/labels.html", {"rows": rows})
+    rows = [{"code": a, "barcode": barcode_svg(a, stock)} for a in accessions]
+    return _render(actor, rows, stock, {"accessions": accessions}, "specimens.labels_printed")
+
+
+def location_barcode(code, stock):
+    if not code or not all(32 <= ord(c) <= 126 for c in code):
+        raise ValidationError(f"{code} must use printable ASCII characters.")
+    # Allow for the 9 pt monospace line in label.css including its letter spacing.
+    # For long all-numeric codes that line can be wider than the compressed Code 128 bars.
+    text_mm = Decimal("0.65") * 9 * Decimal("25.4") / 72 * len(code)
+    bars_mm = (_modules(code) + 2 * QUIET_MODULES) * MODULE_MM
+    width = (max(text_mm, bars_mm) + 2 * MARGIN_MM).quantize(Decimal("0.01"), rounding=ROUND_UP)
+    if len(code) > 32 or width > stock.width_mm:
+        limit = " Shorten the code to at most 32 characters." if len(code) > 32 else ""
+        raise ValidationError(
+            f"{code} needs {width} mm of stock width including margins. "
+            f"Selected stock is {stock.width_mm} mm wide.{limit}"
+        )
+    return barcode_svg(code, stock)
+
+
+def location_rows(*, actor, kind, ids, stock):
+    require_role(actor, *READ_ROLES)
+    if kind not in LOCATION_MODELS:
+        raise ValidationError("Unknown kind of location.")
+    if not 1 <= len(ids) <= MAX_LABELS:
+        raise ValidationError(f"Print from 1 to {MAX_LABELS} labels at a time.")
+    found = LOCATION_MODELS[kind].objects.only("code").in_bulk(ids)
+    rows = []
+    for key in ids:
+        if key not in found:
+            raise ValidationError("A label request names a location that does not exist.")
+        code = found[key].code
+        try:
+            barcode = location_barcode(code, stock)
+        except ValidationError as exc:
+            rows.append({"pk": key, "code": code, "problem": " ".join(exc.messages)})
+        else:
+            rows.append({"pk": key, "code": code, "barcode": barcode})
+    return rows
+
+
+def render_location_labels(*, actor, kind, ids, stock=None):
+    stock = stock or default_stock()
+    rows = location_rows(actor=actor, kind=kind, ids=ids, stock=stock)
+    problems = [row["problem"] for row in rows if "problem" in row]
+    if problems:
+        raise ValidationError(problems)
+    details = {"location_kind": kind, "codes": [row["code"] for row in rows]}
+    return _render(actor, rows, stock, details, "specimens.location_labels_printed")
+
+
+def _render(actor, rows, stock, details, action):
+    html = render_to_string(
+        "specimens/pdf/labels.html", {"rows": rows, "locations": "codes" in details}
+    )
 
     from weasyprint import CSS, HTML
     from weasyprint.urls import URLFetcher
@@ -144,7 +199,7 @@ def render_labels(*, actor, specimen_ids, stock=None):
             actor=actor,
             count=len(rows),
             details={
-                "accessions": accessions,
+                **details,
                 "stock": stock.code,
                 "stock_version": stock.version,
                 "width_mm": str(stock.width_mm),
@@ -154,9 +209,9 @@ def render_labels(*, actor, specimen_ids, stock=None):
         )
         record_event(
             actor=actor,
-            action="specimens.labels_printed",
+            action=action,
             obj=record,
-            after={"count": len(rows), "accessions": accessions, "stock": stock.code},
+            after={"count": len(rows), **record.details},
             reason="Labels generated (printing and affixing are not recorded)",
         )
     return pdf

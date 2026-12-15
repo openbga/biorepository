@@ -57,6 +57,7 @@ NON_PAGE_ROUTES = {
     "storage:export",
     "storage:catalogue-export",
     "specimens:lookup",
+    "specimens:location-label-pdf",
     "specimens:export",
     "specimens:disposal-export",
     "specimens:label-pdf",

@@ -435,10 +435,10 @@ class ImportCommitForm(forms.Form):
 # --- labels ---------------------------------------------------------------------------------
 
 
-def label_ids(values):
-    """Validated specimen ids from repeated `id` parameters, in order (repeats are reprints)."""
+def label_ids(values, *, noun="specimen"):
+    """Validated ids from repeated `id` parameters, in order (repeats are reprints)."""
     if not values:
-        raise ValidationError("Choose at least one specimen to print a label for.")
+        raise ValidationError(f"Choose at least one {noun} to print a label for.")
     if len(values) > MAX_LABELS:
         raise ValidationError(f"Print at most {MAX_LABELS} labels at a time.")
     ids = []
@@ -446,5 +446,5 @@ def label_ids(values):
         try:
             ids.append(uuid.UUID(str(value)))
         except ValueError:
-            raise ValidationError("A label request names a specimen that does not exist.") from None
+            raise ValidationError(f"A label request names a {noun} that does not exist.") from None
     return ids
