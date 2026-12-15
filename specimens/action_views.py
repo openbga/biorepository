@@ -23,7 +23,7 @@ from storage.models import Box, Occupancy, Position
 from storage.queries import fill_proposal, locations
 from storage.services import position_path
 
-from . import pull_list, services
+from . import arrivals, pull_list, services
 from .forms import (
     CHILD_FIELDS,
     DECISION_LABELS,
@@ -299,6 +299,11 @@ def _first(*reasons):
 def register(request):
     title = "Register specimen"
     form = RegisterForm(request.POST if request.method == "POST" else None, actor=request.user)
+    # The incoming shipment's record opens this form with the shipment already named.
+    if request.method == "GET" and arrivals.FIELD in form.fields:
+        named = request.GET.get(arrivals.FIELD, "")
+        if named in dict(form.fields[arrivals.FIELD].choices):
+            form.initial[arrivals.FIELD] = named
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         registration = services.Registration(
@@ -322,6 +327,7 @@ def register(request):
                 data=registration,
                 occurred_at=data["occurred_at"],
                 reason=data["reason"],
+                incoming_shipment_id=data.get(arrivals.FIELD) or None,
             )
         except ValidationError as exc:
             apply_errors(form, exc)

@@ -32,6 +32,7 @@ from core.timezones import (
 from storage import services as storage
 from storage.models import Position
 
+from . import arrivals
 from .models import (
     Collection,
     ImportBatch,
@@ -391,8 +392,12 @@ def quantity_recheck_message(batch):
 
 
 @storage.operation()
-def commit_import(*, actor, batch_id, expected_sha256, reason):
-    """Register every row of a valid, unexpired batch, or nothing. Idempotent per batch."""
+def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment_id=None):
+    """Register every row of a valid, unexpired batch, or nothing. Idempotent per batch.
+
+    `incoming_shipment_id` names the open incoming shipment the specimens arrived in; the links
+    commit with the rows (specimens.arrivals). A repeated commit returns the first one unchanged.
+    """
     require_role(actor, *OPERATE_ROLES)
     reason = need_reason(reason)
     storage.lock_gate()
@@ -440,6 +445,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason):
                 )
             ]
         )
+    shipment = arrivals.link(actor, incoming_shipment_id, created, import_batch_id=batch.pk)
     commit = ImportCommit.objects.create(
         batch=batch,
         actor=actor,
@@ -455,6 +461,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason):
             "rows": len(created),
             "accessions": [s.accession for s in created],
             "commit": str(commit.pk),
+            **({"incoming_shipment": shipment} if shipment else {}),
         },
         reason=reason,
     )

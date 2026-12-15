@@ -12,10 +12,12 @@ from django.utils import timezone
 from accounts.models import User
 from core.models import AuditEvent
 from distribution import services as distribution_services
+from distribution.incoming_models import IncomingShipmentSpecimen
 from distribution.models import (
     Agreement,
     Allocation,
     Consent,
+    Institution,
     Shipment,
     SpecimenRequest,
     Study,
@@ -143,6 +145,12 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     committed = set(ImportCommit.objects.values_list("batch_id", flat=True))
     assert any(b.is_valid and b.pk not in committed for b in batches)
     assert any(b.errors for b in batches)
+    # The live incoming shipment journey: the waiting partner-site batch and its sender.
+    partner = batches.get(filename="partner-site-shipment-2.csv")
+    assert partner.is_valid and partner.pk not in committed and partner.row_count == 6
+    assert partner.actor.username == "demo_technician"
+    assert Institution.objects.filter(code="PSITE", is_active=True).exists()
+    assert not IncomingShipmentSpecimen.objects.exists()
 
     # Reasoned corrections beside the records they correct, and every step audited.
     assert Correction.objects.count() >= 3

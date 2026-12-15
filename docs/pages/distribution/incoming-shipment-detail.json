@@ -2,14 +2,22 @@
   "id": "distribution-incoming-shipment-detail",
   "routes": ["distribution:incoming-shipment-detail"],
   "title": "Incoming shipment",
-  "purpose": "Review the recorded arrival, counts, condition, attachments and history of an incoming shipment.",
-  "summary": "Review a delivery's recorded arrival and condition, open its supporting files and check who recorded it.",
+  "purpose": "Review the recorded arrival, counts, condition, the specimens registered from it, attachments and history of an incoming shipment.",
+  "summary": "Review a delivery's recorded arrival and condition, see the specimens registered from it beside the counts, open its supporting files and check who recorded it.",
   "tasks": [
     {
       "title": "Check what arrived",
       "steps": [
         "Review the sending institution and arrival time at the top.",
         "In [[Receipt]], compare the expected and received counts and read the recorded condition."
+      ]
+    },
+    {
+      "title": "Register the specimens that arrived",
+      "steps": [
+        "To register one by hand, select [[Register specimen]] in [[Specimens]]. The form opens with this shipment named.",
+        "To register a validated import, open the import and choose this shipment in [[Incoming shipment]] before you commit it.",
+        "Compare the registered count with the expected and received counts in [[Specimens]]."
       ]
     },
     {
@@ -21,16 +29,18 @@
     }
   ],
   "good_to_know": [
+    "Only an open shipment can be named when registering a specimen or committing an import. A specimen arrives in one shipment only.",
+    "A specimen is linked when it is registered, never afterwards. The link and the registration are saved together.",
     "The receipt displays arrival time in the repository's time zone, with its UTC offset and any fractional seconds.",
     "The person who received the shipment and the staff account that recorded the receipt can differ.",
-    "Viewers can read shipment facts and history and download attachments."
+    "Viewers can read shipment facts, the specimen list and history, and download attachments."
   ],
   "sections": [
     {
       "title": "Shipment identity",
       "items": [
         {"label": "Incoming shipments", "description": "The breadcrumb returns to the register."},
-        {"label": "Shipment number and status", "description": "The repository's identifier and the receipt's status. A newly recorded shipment is Open."},
+        {"label": "Shipment number and status", "description": "The repository's identifier and the receipt's status. A newly recorded shipment is Open. Only an Open shipment can be named when registering specimens."},
         {"label": "Sending institution and Received at", "description": "The selected Institutions catalogue entry and the exact arrival time displayed in the repository's time zone."}
       ]
     },
@@ -42,16 +52,30 @@
         {"label": "Courier and Tracking number", "description": "The courier and its tracking reference, when recorded."},
         {"label": "Packages expected and Packages received", "description": "Package counts from the sender's manifest and at arrival."},
         {"label": "Specimens expected and Specimens received", "description": "Specimen counts from the sender's manifest and at arrival."},
+        {"label": "Specimens registered", "description": "How many specimens have been registered naming this shipment, by hand or by an import commit. It is counted from the links, separately from the counts staff recorded on arrival."},
         {"label": "Package condition and Container condition", "description": "The separately recorded conditions of the packages and of the containers."},
         {"label": "Refrigerant on arrival and Temperature or logger note", "description": "The recorded refrigerant condition and any temperature or logger observation."},
         {"label": "Recorded by and Recorded at", "description": "The staff account that saved the receipt and the time of that action."}
       ]
     },
     {
+      "title": "Specimens",
+      "items": [
+        {"label": "Specimens", "description": "The specimens registered from this shipment, oldest first, 100 per page. A line under the heading shows how many were registered beside the expected and received counts. Nothing is compared or flagged automatically."},
+        {"label": "Specimen ID", "description": "Opens the specimen record, which links back to this shipment."},
+        {"label": "Type", "description": "The specimen type and its code."},
+        {"label": "Registered from", "description": "Registration for a specimen registered by hand, or Import with the file name for an import commit. Operating roles can open the import; viewers see its name only."},
+        {"label": "Registered", "description": "When the link was saved with the registration, in the repository's time zone, and the staff account that registered it."},
+        {"label": "Status", "description": "The specimen's current status."},
+        {"label": "Register specimen", "description": "Opens Register specimen with this shipment already named. Shown to admins, managers and technicians while the shipment is open; viewers never see it."},
+        {"label": "Naming the shipment", "description": "Register specimen and an import's Register these specimens offer the open shipments in Incoming shipment (optional). The server checks again that the shipment is open when it saves, and refuses one that is not: nothing is registered then. A failed registration or import leaves no link. Links cannot be changed or removed."}
+      ]
+    },
+    {
       "title": "Evidence and history",
       "items": [
         {"label": "Attachments", "description": "Select a filename to download the original file. If the shipment has no files, this section says so."},
-        {"label": "History", "description": "Shows the recorded fields, who saved them and when. The receipt and its audit entry are saved together as permanent records."}
+        {"label": "History", "description": "Shows the recorded fields, who saved them and when, and each registration that named this shipment (Specimens registered from it) with the specimen IDs and any import. Each entry and its audit record are saved together as permanent records."}
       ]
     }
   ],
@@ -61,6 +85,9 @@
     "distribution/incoming_views.py",
     "distribution/templates/distribution/incoming/detail.html",
     "distribution/tests/test_incoming_shipments.py",
-    "core/audit.py"
+    "core/audit.py",
+    "specimens/arrivals.py",
+    "distribution/tests/test_incoming_specimen_links.py",
+    "distribution/record_rows.py"
   ]
 }

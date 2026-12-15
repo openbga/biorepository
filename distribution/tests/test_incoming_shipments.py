@@ -350,7 +350,7 @@ def test_filters_sort_paging_and_csv_share_the_selection(
     [
         {"received_from": "2026-11-02", "received_to": "2026-11-01"},
         {"received_to": "2026-02-30"},
-        {"status": "closed"},
+        {"status": "cancelled"},
     ],
 )
 def test_invalid_filters_show_errors_and_refuse_export(client, people, params):

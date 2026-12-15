@@ -2,12 +2,14 @@
 
 The requests that allocated the specimen and the participant's consents, each with its status,
 for a user with distribution read access; nothing for anyone else. Two queries per record.
+`specimen_arrival` is the incoming shipment the specimen arrived in (specimens.arrivals).
 """
 
 from django.urls import reverse
 
 from accounts.roles import has_role
 
+from .incoming_models import IncomingShipmentSpecimen
 from .models import Allocation, Consent
 from .services import READ_ROLES
 from .templatetags.distribution import MODELS, TONES
@@ -51,3 +53,22 @@ def specimen_rows(user, specimen):
                 }
             )
     return rows
+
+
+def specimen_arrival(user, specimen):
+    if not has_role(user, *READ_ROLES):
+        return None
+    link = (
+        IncomingShipmentSpecimen.objects.filter(specimen_id=specimen.pk)
+        .select_related("shipment")
+        .first()
+    )
+    if link is None:
+        return None
+    shipment = link.shipment
+    return {
+        "label": shipment.number,
+        "url": reverse("distribution:incoming-shipment-detail", args=[shipment.pk]),
+        "status_label": shipment.get_status_display(),
+        "status_tone": shipment.status_tone,
+    }

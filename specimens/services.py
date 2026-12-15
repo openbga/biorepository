@@ -36,6 +36,7 @@ from core.timezones import as_utc_instant, format_recorded_time
 from storage import services as storage
 from storage.models import Box, MoveMember, Occupancy, Position
 
+from . import arrivals
 from .models import (
     QUANTITY_DIGITS,
     QUANTITY_PLACES,
@@ -924,11 +925,16 @@ def register_in_operation(*, actor, data, occurred_at, reason):
 
 
 @storage.operation()
-def register_specimen(*, actor, data, occurred_at, reason):
-    """Register one primary specimen: opaque accession, initial amount, custody, thaw baseline."""
+def register_specimen(*, actor, data, occurred_at, reason, incoming_shipment_id=None):
+    """Register one primary specimen: opaque accession, initial amount, custody, thaw baseline.
+
+    `incoming_shipment_id` names the open incoming shipment it arrived in; the link commits in
+    this transaction (specimens.arrivals), so a refused shipment registers nothing.
+    """
     require_role(actor, *OPERATE_ROLES)
     storage.lock_gate()
     specimen = register_in_operation(actor=actor, data=data, occurred_at=occurred_at, reason=reason)
+    arrivals.link(actor, incoming_shipment_id, [specimen])
     specimen.refresh_from_db()
     return specimen
 
@@ -2843,7 +2849,13 @@ def validate_import(*, actor, csv_bytes, filename=""):
     return run(actor=actor, csv_bytes=csv_bytes, filename=filename)
 
 
-def commit_import(*, actor, batch_id, expected_sha256, reason):
+def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment_id=None):
     from .importing import commit_import as run
 
-    return run(actor=actor, batch_id=batch_id, expected_sha256=expected_sha256, reason=reason)
+    return run(
+        actor=actor,
+        batch_id=batch_id,
+        expected_sha256=expected_sha256,
+        reason=reason,
+        incoming_shipment_id=incoming_shipment_id,
+    )

@@ -11,6 +11,7 @@
       "title": "Register the specimens",
       "steps": [
         "When the state is [[Ready to commit]], check each row’s quantity, position, collection time and processing times under [[Rows as read]].",
+        "If the specimens arrived in a recorded delivery, choose it in [[Incoming shipment]].",
         "Give the reason and select the Register button, which shows the number of specimens."
       ]
     },
@@ -45,7 +46,8 @@
     "All rows are registered or none. If anything changed since validation, nothing is registered and the problems are listed.",
     "An import is never edited. Upload a corrected file instead.",
     "If the [[Check]] notice says specimens were registered from this file, register again only if these are separate specimens.",
-    "Only the person who validated the file, or an admin or manager, can commit it."
+    "Only the person who validated the file, or an admin or manager, can commit it.",
+    "Only an open incoming shipment can be named. If it is no longer open when you commit, nothing is registered and the page says so."
   ],
   "sections": [
     {
@@ -92,6 +94,10 @@
       ],
       "items": [
         {
+          "label": "Incoming shipment",
+          "description": "Optional, above Reason. The open incoming shipment the specimens arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Every specimen of the commit is linked to it in the same transaction as their registration, and the import's history records the shipment number. The server rechecks under lock that the shipment is still open; if it is not, nothing is registered and the message names the problem. The links cannot be changed later. A commit that was already made is not changed by choosing a shipment again."
+        },
+        {
           "label": "Print labels",
           "description": "Administrators, managers and technicians can print labels from a committed import. Up to 200 specimens share one preview. For larger imports, Registered specimens has a link for each consecutive range in file order. Each link opens a separate preview and PDF."
         },
@@ -118,6 +124,8 @@
     "specimens/tests/test_views_records.py",
     "core/timezones.py",
     "specimens/tests/test_import_export.py",
-    "specimens/action_views.py"
+    "specimens/action_views.py",
+    "specimens/arrivals.py",
+    "distribution/tests/test_incoming_specimen_links.py"
   ]
 }

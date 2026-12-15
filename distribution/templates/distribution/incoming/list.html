@@ -24,7 +24,7 @@
         {% for shipment in page_obj %}{% with receipt=shipment.receipt %}
         <tr>
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'distribution:incoming-shipment-detail' shipment.pk %}">{{ shipment.number }}</a></th>
-          <td>{% status label=shipment.get_status_display tone="progress" plain=True %}</td>
+          <td>{% status label=shipment.get_status_display tone=shipment.status_tone plain=True %}</td>
           <td>{{ receipt.institution }}</td>
           <td class="vr-id text-break">{{ receipt.sender_reference }}</td>
           <td class="vr-id vr-nowrap"><time datetime="{{ receipt.received_at.isoformat }}">{{ shipment.arrival_time }}</time></td>
