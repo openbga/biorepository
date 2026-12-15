@@ -271,6 +271,15 @@ made against. Recording them and closing the shipment lock only the shipment row
 the link takes after the storage gate, so the lock order stays storage gate, then shipment. Close
 counts the shipment's links under that lock and refuses until the current receipt is verified
 and every discrepancy is resolved. None of these touch a specimen, hold or custody record.
+A manager's correction appends the next `IncomingReceipt` version under the same lock, linked to
+the one it supersedes (one-to-one, so versions form a single line), checks the version the form
+was opened on, copies the attachment links forward and repoints the shipment. A correction to a
+verified fact (sender, sender's reference, counts, files) leaves the new version unverified and
+reopens a closed shipment; any other correction copies the verification to the new version with
+`carried_from`. Every lock on the shipment selects the row alone, without joining its receipt: a
+waiter re-reads a row a correction has repointed, and a join would drop it. The verification
+report PDF (`incoming_documents`) is built only for a closed shipment, outside any transaction,
+and recorded as an `OutputRecord` with its audit event, like the manifest.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;

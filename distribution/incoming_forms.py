@@ -14,7 +14,7 @@ from specimens.models import Specimen
 from .incoming_models import ARRIVAL_CONDITIONS, IncomingDiscrepancy, IncomingShipment
 from .incoming_services import registered_specimens
 from .models import UPLOAD_TEXT, Institution, ShipmentReceipt
-from .request_forms import GroupedForm, line_field, text_field
+from .request_forms import GroupedForm, _keep, line_field, reason_field, text_field
 
 # Room left in the request body for the other fields and the multipart boundaries.
 FORM_OVERHEAD_BYTES = 512 * 1024
@@ -113,6 +113,47 @@ class IncomingReceiptForm(GroupedForm):
             f"saved together must stay under {mebibytes(limit)}; "
             f"add more files in a later save. {UPLOAD_TEXT} "
             "Use filenames free of donor identifiers."
+        )
+
+
+class IncomingCorrectionForm(IncomingReceiptForm):
+    """The receipt's facts as they stand, to correct with a reason; saved as a new version."""
+
+    reason = reason_field(
+        "Reason for the correction",
+        help_text="Why the receipt was wrong, for example the sender sent a corrected manifest. "
+        "Kept in the history; the earlier version stays.",
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+
+    groups = (
+        *IncomingReceiptForm.groups,
+        (
+            "Correction",
+            ["reason"],
+            "Changing the sender, the sender's reference, a count or the files leaves the "
+            "corrected version unverified and reopens a closed shipment.",
+        ),
+    )
+
+    def __init__(self, *args, receipt, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["institution"].queryset = _keep(
+            Institution.objects.filter(is_active=True), Institution, [receipt.institution_id]
+        )
+        for name in self.fields:
+            if name not in ("attachments", "reason", "expected_revision"):
+                self.initial[name] = getattr(receipt, name)
+        self.initial["institution"] = receipt.institution_id
+        self.initial["received_at"] = timezone.localtime(receipt.received_at)
+        self.initial["expected_revision"] = receipt.version
+        attachments = self.fields["attachments"]
+        attachments.label = "Add attachments"
+        attachments.help_text = (
+            "Optional. Files already attached stay attached to the corrected version. "
+            + attachments.help_text.removeprefix(
+                "Select the sender's manifest, photographs or other receipt files. "
+            )
         )
 
 

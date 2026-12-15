@@ -21,7 +21,7 @@
     }
   ],
   "good_to_know": [
-    "A shipment's receipt is verified once. The verification cannot be edited or removed.",
+    "Each receipt version is verified once. After a correction to something verified, the corrected version is verified again; earlier verifications stay.",
     "The verification does not resolve discrepancies; record and resolve each one on the shipment.",
     "The shipment can close only after the verification is recorded."
   ],
@@ -29,7 +29,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Admins, managers and technicians, while the shipment is open and its current receipt is not yet verified. Viewers are refused. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving. On a closed or already verified shipment the form shows why it is not available and cannot be submitted."
+        "Admins, managers and technicians, while the shipment is open and its current receipt version is not yet verified (a manager's correction to something verified adds a version to verify; one that changes nothing verified carries the verification to it). Viewers are refused. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving. On a closed or already verified shipment the form shows why it is not available and cannot be submitted."
       ]
     },
     {
@@ -48,7 +48,7 @@
     {
       "title": "Saving",
       "paragraphs": [
-        "The server takes the shipment's lock and checks again that it is open and not yet verified. The verification is saved with your account as Verified by, and Verification recorded is added to the shipment's history in the same step. It is permanent."
+        "The server takes the shipment's lock and checks again that it is open and not yet verified. The verification is saved for the current receipt version with your account as Verified by, and Verification recorded is added to the shipment's history in the same step. It is permanent."
       ]
     }
   ],
@@ -57,6 +57,7 @@
     "distribution/incoming_services.py",
     "distribution/incoming_views.py",
     "distribution/templates/distribution/requests/form.html",
-    "distribution/tests/test_incoming_verification.py"
+    "distribution/tests/test_incoming_verification.py",
+    "distribution/tests/test_incoming_corrections.py"
   ]
 }

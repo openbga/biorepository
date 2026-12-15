@@ -115,8 +115,11 @@ def test_verify_record_a_missing_specimen_resolve_it_and_close_through_the_pages
     page = client.get(detail)
     body = text(page)
     assert "Before IN-" in body and "Record the verification first." in body
-    for url in (verify_url, new_discrepancy, close_url):
+    for url in (verify_url, new_discrepancy):
         assert url in page.text
+    # Close shipment is disabled with the reason beside it (ui-standards § 10), not posted.
+    assert close_url not in page.text
+    assert "Close shipment: Record the verification first." in body
     assert "Not verified yet" in body and "No discrepancies recorded" in body
 
     stamp = (timezone.localtime() - timedelta(minutes=20)).replace(microsecond=0)
@@ -140,7 +143,10 @@ def test_verify_record_a_missing_specimen_resolve_it_and_close_through_the_pages
     discrepancy = IncomingDiscrepancy.objects.get()
     assert (discrepancy.sequence, discrepancy.kind, discrepancy.specimen) == (1, "missing", None)
 
-    # Close is refused, naming the unresolved discrepancy, and the shipment stays open.
+    # The page says why Close shipment is unavailable; posting anyway is refused, naming the
+    # unresolved discrepancy, and the shipment stays open.
+    assert "Close shipment: Resolve 1 discrepancy first." in text(client.get(detail))
+    assert close_url not in client.get(detail).text
     refused = client.post(close_url, follow=True)
     assert "Resolve 1 discrepancy first: Discrepancy 1 (Missing · DEMO-REF-3)." in text(refused)
     assert status(shipment) == "open"
@@ -157,7 +163,9 @@ def test_verify_record_a_missing_specimen_resolve_it_and_close_through_the_pages
     assert client.post(resolve_url, {"reason": ""}).status_code == 422
     response = client.post(resolve_url, {"reason": "The sender confirmed it was not sent"})
     assert response.status_code == 302, response.context["form"].errors
-    assert "Ready to close" in text(client.get(detail))
+    ready = client.get(detail)
+    assert "Ready to close" in text(ready) and close_url in ready.text
+    assert "Close shipment:" not in text(ready)
 
     closed = client.post(close_url, follow=True)
     assert f"Closed {shipment.number}." in text(closed)
@@ -223,6 +231,34 @@ def test_a_closed_shipment_refuses_the_action_pages(client, people, world, shipm
         reverse("distribution:incoming-shipment-close", args=[shipment.pk]), follow=True
     )
     assert "is closed. You can close it only while it is open." in text(refused)
+
+
+def test_the_action_pages_say_when_the_verification_or_resolution_is_already_recorded(
+    client, people, shipment
+):
+    """Review of #172 (M22, M23): the dialogs are blocked, not just refused by the service."""
+    tech = people["technician"]
+    verify(tech, shipment)
+    discrepancy = missing(tech, shipment)
+    services.resolve_discrepancy(
+        actor=tech, shipment_id=shipment.pk, discrepancy_id=discrepancy.pk, reason="Not sent"
+    )
+    client.force_login(tech)
+    verify_url = reverse("distribution:incoming-shipment-verify", args=[shipment.pk])
+    resolve_url = reverse(
+        "distribution:incoming-discrepancy-resolve", args=[shipment.pk, discrepancy.pk]
+    )
+    for url, message in (
+        (verify_url, f"The verification of {shipment.number} is already recorded."),
+        (resolve_url, "Discrepancy 1 is already resolved."),
+    ):
+        page = client.get(url)
+        assert message in text(page)
+        assert all(field.disabled for field in page.context["form"].fields.values())
+        posted = client.post(url, {"verified_at": timezone.now().isoformat(), "reason": "Again"})
+        assert posted.status_code == 409 and message in text(posted)
+    assert IncomingVerification.objects.count() == 1
+    assert IncomingDiscrepancyResolution.objects.count() == 1
 
 
 # --- close ----------------------------------------------------------------------------------
@@ -518,6 +554,11 @@ def test_viewers_are_refused_server_side(client, people, world, shipment):
     body = text(page)
     assert "Unresolved" in body and "Not verified" in body
     assert page.context["verify_url"] is page.context["close_url"] is None
+    # The Open notice is for everyone who reads the page (review of #172, M31), while the
+    # disabled Close shipment and its reason are not shown to a role that can never close.
+    assert f"Before {shipment.number} can close:" in body
+    assert "Record the verification first." in body
+    assert "Close shipment:" not in body and 'id="close-why"' not in page.text
 
 
 # --- review notes from #169 -----------------------------------------------------------------
