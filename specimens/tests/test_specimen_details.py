@@ -265,9 +265,11 @@ def test_entry_revision_checked_on_submit_and_under_lock(client, people, world, 
         values={"code": "SYN-C"},
         reason="Synthetic rename",
     )
-    response = client.post(url, data)
-    assert response.status_code == 422
-    assert "changed" in str(response.context["form"].errors["processing_method"])
+    for action in ({}, {"add_row": "1"}, {"remove_row": "0"}):
+        response = client.post(url, {**data, **action})
+        assert response.status_code == 409
+        assert "choice changed" in response.text
+        assert 'name="processing_method"' not in response.text
     with pytest.raises(ValidationError, match="changed"):
         register(
             tech,

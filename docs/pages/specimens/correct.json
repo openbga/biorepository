@@ -99,7 +99,7 @@
       "title": "Rules",
       "paragraphs": [
         "Amount, location, custody and status are not corrected here; use Adjust amount, Relocate and the other actions. An aliquot or derivative takes participant, collection and collection time from its parent, so those fields are locked and the parent is corrected instead. Once aliquots or derivatives exist, the parent's type, participant, collection and times can no longer be corrected here and the owner must review the lineage. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
-        "If a method or additive changed while the form was open, check the current catalogue and choose again before saving.",
+        "If a selected method or additive changes, nothing is saved. Reopen the form and check the current catalogue against your source.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }
