@@ -12,7 +12,12 @@ from django.utils import timezone
 from accounts.models import User
 from core.models import AuditEvent
 from distribution import services as distribution_services
-from distribution.incoming_models import IncomingShipmentSpecimen
+from distribution.incoming_models import (
+    IncomingDiscrepancy,
+    IncomingShipment,
+    IncomingShipmentSpecimen,
+    IncomingVerification,
+)
 from distribution.models import (
     Agreement,
     Allocation,
@@ -163,6 +168,14 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     assert partner.actor.username == "demo_technician"
     assert Institution.objects.filter(code="PSITE", is_active=True).exists()
     assert not IncomingShipmentSpecimen.objects.exists()
+    # One open incoming shipment part way through its check (so its Record verification, Record
+    # discrepancy and Resolve forms are on screen); the live journey records its own receipt.
+    shipment = IncomingShipment.objects.get()
+    assert shipment.status == "open" and shipment.receipt.institution.code == "EXV"
+    assert not IncomingVerification.objects.exists()
+    discrepancy = IncomingDiscrepancy.objects.get()
+    assert discrepancy.shipment == shipment and not hasattr(discrepancy, "resolution")
+    assert discrepancy.recorded_at > shipment.receipt.received_at
 
     # Reasoned corrections beside the records they correct, and every step audited.
     assert Correction.objects.count() >= 3

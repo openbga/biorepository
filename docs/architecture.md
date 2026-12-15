@@ -274,6 +274,13 @@ any import batch. Registration and import commit reach them through `specimens.a
 hook `distribution` registers in `AppConfig.ready`: the link runs inside the registration's
 storage operation, after the storage gate, locks the shipment row, refuses one that is not open
 and records its audit event, so the registration and its links commit together or not at all.
+Verification (`IncomingVerification`, one per receipt version), discrepancies
+(`IncomingDiscrepancy`) and their resolutions (`IncomingDiscrepancyResolution`) are append-only
+rows on the shipment; a verification and a discrepancy also record the receipt version they were
+made against. Recording them and closing the shipment lock only the shipment row, the same lock
+the link takes after the storage gate, so the lock order stays storage gate, then shipment. Close
+counts the shipment's links under that lock and refuses until the current receipt is verified
+and every discrepancy is resolved. None of these touch a specimen, hold or custody record.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;

@@ -10,6 +10,7 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.roles import can_decide_requests
 from core.models import AuditEvent
+from distribution.incoming_models import IncomingShipment
 from distribution.models import (
     Agreement,
     Allocation,
@@ -145,6 +146,11 @@ def _references(event):
     if isinstance(obj, Deviation):
         links = (obj.excursion, obj.inventory_audit, obj.location_check)
         used = [r for r in links if r is not None]
+        return found + [(str(r), _created(r)) for r in used]
+    if isinstance(obj, IncomingShipment):
+        used = [obj.receipt.institution]
+        if event.action == "distribution.incoming_discrepancy_recorded":
+            used.append(obj)  # recorded on the shipment after its receipt
         return found + [(str(r), _created(r)) for r in used]
     raise AssertionError(f"Backdated {event.action} on {event.object_type}: say what it uses.")
 

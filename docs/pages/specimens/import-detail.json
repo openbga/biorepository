@@ -95,7 +95,7 @@
       "items": [
         {
           "label": "Incoming shipment",
-          "description": "Optional, above Reason. The open incoming shipment the specimens arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Every specimen of the commit is linked to it in the same transaction as their registration, and the import's history records the shipment number. The server rechecks under lock that the shipment is still open; if it is not, nothing is registered and the message names the problem. The links cannot be changed later. A commit that was already made is not changed by choosing a shipment again."
+          "description": "Optional, above Reason. The open incoming shipment the specimens arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Every specimen of the commit is linked to it in the same transaction as their registration, and the import's history records the shipment number. The server rechecks under lock that the shipment is still open; if it is not, nothing is registered and the message names the problem. A shipment no longer among those listed (closed since the form opened, or older than the 200 listed) is refused with “Choose one of the open incoming shipments listed.” The links cannot be changed later. A commit that was already made is not changed by choosing a shipment again."
         },
         {
           "label": "Print labels",

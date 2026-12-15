@@ -82,6 +82,7 @@ NON_PAGE_ROUTES = {
     "distribution:manifest-pdf",
     "distribution:incoming-shipment-attachment",
     "distribution:incoming-shipment-export",
+    "distribution:incoming-shipment-close",
     "distribution:attachment",
     "distribution:export",
     "distribution:catalogue-export",

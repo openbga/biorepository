@@ -5,7 +5,11 @@ One incoming shipment: its receipt, the specimens registered from it, attachment
 history. Context: shipment, receipt, received_at, recorded_at, files, specimens (a page of
 IncomingShipmentSpecimen links with linked_time), can_open_imports (the import link is shown to
 operating roles only), register_url (Register specimen with this shipment named; None unless an
-operating role and the shipment is open), history, changes ((event, title, fields), oldest first).
+operating role and the shipment is open), verification (of the current receipt, or None) and
+verified_at, discrepancies (each with recorded_time, resolution_record, resolved_time and
+resolve_url), unresolved (count), blockers (why an open shipment cannot close yet), verify_url,
+discrepancy_url and close_url (operating roles while open; verify_url only until verified),
+history, changes ((event, title, fields), oldest first).
 {% endcomment %}
 {% block page_kind %}record{% endblock %}
 {% block breadcrumbs %}{% url 'distribution:incoming-shipment-list' as list_url %}{% breadcrumbs section="Incoming shipments" section_url=list_url current=shipment.number %}{% endblock %}
@@ -17,7 +21,9 @@ operating role and the shipment is open), history, changes ((event, title, field
     {% meta_item label="Received at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ receipt.received_at.isoformat }}">{{ received_at }}</time>{% endmeta_item %}
   {% endpage_meta %}
 {% endblock %}
+{% block page_actions %}{% if discrepancy_url %}<a class="btn btn-outline-secondary" href="{{ discrepancy_url }}">Record discrepancy</a>{% endif %}{% if verify_url %}<a class="btn btn-outline-secondary" href="{{ verify_url }}">Record verification</a>{% endif %}{% if close_url %}{% post_button action=close_url label="Close shipment" variant="primary" %}{% endif %}{% endblock %}
 {% block content %}
+{% if shipment.status == "open" %}{% if blockers %}{% notice tone="info" label="Open" %}<p class="mb-1">Before {{ shipment.number }} can close:</p><ul class="mb-0 ps-3">{% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}</ul>{% endnotice %}{% else %}{% notice tone="success" label="Ready to close" %}The verification is recorded and every discrepancy is resolved.{% endnotice %}{% endif %}{% endif %}
 {% record_layout %}
   {% fill lead %}
     {% panel title="Receipt" %}
@@ -40,7 +46,40 @@ operating role and the shipment is open), history, changes ((event, title, field
       </dl>
     {% endpanel %}
   {% endfill %}
-  {% panel title="Specimens" heading_id="specimens-heading" table=True class="mb-3" %}{% fill count %}{{ specimens.paginator.count }}{% endfill %}{% fill actions %}{% if register_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ register_url }}">{% icon name="plus-lg" %}Register specimen</a>{% endif %}{% endfill %}
+  {% panel title="Verification" class="mb-3" %}
+    {% if verification %}
+    <dl class="vr-facts">
+      {% fact label="Verified at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ verification.verified_at.isoformat }}">{{ verified_at }}</time>{% endfact %}
+      {% fact label="Verified by" value=verification.verified_by|person %}
+      {% fact label="Note" value=verification.note wide=True %}
+    </dl>
+    {% elif verify_url %}
+    {% empty_state title="Not verified yet" body="Check the containers and specimen labels against the sender's manifest, then record the verification." action_url=verify_url action_label="Record verification" %}
+    {% else %}
+    {% empty_state title="Not verified" %}
+    {% endif %}
+  {% endpanel %}
+  {% panel title="Discrepancies" heading_id="discrepancies-heading" table=True class="mb-3" %}{% fill count %}{% if unresolved %}{{ unresolved }} unresolved of {{ discrepancies|length }}{% else %}{{ discrepancies|length }}{% endif %}{% endfill %}
+    {% if discrepancies %}
+    <div class="vr-table-wrap"><table class="table vr-table">
+      <thead><tr><th scope="col">No.</th><th scope="col">Kind</th><th scope="col">Specimen</th><th scope="col">Note</th><th scope="col">Recorded</th><th scope="col">Resolution</th></tr></thead>
+      <tbody>{% for d in discrepancies %}
+        <tr>
+          <th scope="row" class="vr-id">{{ d.sequence }}</th>
+          <td>{{ d.get_kind_display }}</td>
+          <td>{% if d.sender_reference %}<span class="vr-id">{{ d.sender_reference }}</span> <span class="vr-muted">sender's reference</span>{% endif %}{% if d.sender_reference and d.specimen_id %}<br>{% endif %}{% if d.specimen_id %}<a class="vr-id" href="{% url 'specimens:specimen-detail' d.specimen_id %}">{{ d.specimen.accession }}</a>{% endif %}</td>
+          <td class="vr-wrap">{{ d.note }}</td>
+          <td><time class="vr-id text-wrap" datetime="{{ d.recorded_at.isoformat }}">{{ d.recorded_time }}</time> <span class="vr-muted">by {{ d.recorded_by|person }}</span></td>
+          <td class="vr-wrap">{% if d.resolution_record %}{% status label="Resolved" tone="success" %} {{ d.resolution_record.reason }} <span class="d-block vr-muted"><time class="vr-id" datetime="{{ d.resolution_record.resolved_at.isoformat }}">{{ d.resolved_time }}</time> by {{ d.resolution_record.resolved_by|person }}</span>{% else %}{% status label="Unresolved" tone="warning" %}{% if d.resolve_url %} <a class="btn btn-sm btn-outline-secondary" href="{{ d.resolve_url }}">Resolve</a>{% endif %}{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody></table></div>
+    {% elif discrepancy_url %}
+    {% empty_state title="No discrepancies recorded" body="Record each difference between the delivery and the sender's manifest." action_url=discrepancy_url action_label="Record discrepancy" %}
+    {% else %}
+    {% empty_state title="No discrepancies recorded" %}
+    {% endif %}
+  {% endpanel %}
+  {% panel title="Specimens" heading_id="specimens-heading" table=True class="mb-3" %}{% fill actions %}{% if register_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ register_url }}">{% icon name="plus-lg" %}Register specimen</a>{% endif %}{% endfill %}
     {% panel_section %}<p class="mb-0"><span class="vr-id">{{ specimens.paginator.count }}</span> registered from this shipment · <span class="vr-id">{{ receipt.specimens_expected }}</span> expected · <span class="vr-id">{{ receipt.specimens_received }}</span> received</p>{% endpanel_section %}
     {% if specimens.paginator.count %}
     <div class="vr-table-wrap"><table class="table vr-table">
