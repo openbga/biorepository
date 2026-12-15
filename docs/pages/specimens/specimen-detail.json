@@ -5,7 +5,7 @@
   ],
   "title": "Specimen record",
   "purpose": "See everything recorded about one specimen: what it is, how much is left, where it is (or that it was distributed outside the repository), who has it, its holds, disposal requests, custody and thaw records, and the full history. Start actions on it from here.",
-  "summary": "Everything recorded about one specimen: what it is, how much is left, where it is, who has it, its holds, disposal requests, custody and thaw records, and its history.",
+  "summary": "Everything recorded about one specimen: what it is, how much is left, where it is, who has it, its quality control results, holds, disposal requests, custody and thaw records, and its history.",
   "tasks": [
     {
       "title": "Take it out of storage and put it back",
@@ -168,6 +168,14 @@
       "title": "Sections",
       "items": [
         {
+          "label": "Quality control results",
+          "description": "Shown right after the facts. The latest result per test, chosen by when it was measured (a withdrawn result never counts): the test name and code, the result with its unit as recorded (a ratio or index shows no unit; a choice test shows the listed value recorded), when it was measured, the method or instrument, who performed it (a staff member, or the external laboratory with its reference) and the note. Corrected marks a result with more than one version. Only this specimen's own results are listed: results recorded on the specimen it was split or derived from are not carried over. Admin, manager and technician see Record result, disabled with the reason when the specimen is disposed of or distributed or no active test exists. Admin and manager see Correct and Withdraw on each result. Results are records; there are no acceptance limits, pass or fail flags or gates."
+        },
+        {
+          "label": "Quality control result history",
+          "description": "Collapsed by default, with the number of versions. Every version of every result on this specimen, newest recorded first: when it was recorded with who recorded the version beneath, the test, the change (Recorded, Corrected or Withdrawn, with its version number), the result, the measurement time with who performed it beneath, and the reason for a correction or withdrawal. An earlier measurement of a test that is not the latest also shows Correct and Withdraw for admin and manager. Versions are never edited or deleted."
+        },
+        {
           "label": "Aliquots and derivatives",
           "description": "Specimens made from this one, each with its own ID, kind, type, amount and status; open one from its ID. While some of them are available, have no storage position and are not checked out, admin, manager and technician see Store specimens in a box, which opens the store form for those specimens to put them in one box with one save."
         },
@@ -222,6 +230,10 @@
     "equipment/services.py",
     "specimens/action_views.py",
     "specimens/arrivals.py",
-    "distribution/record_rows.py"
+    "distribution/record_rows.py",
+    "quality/qc_record.py",
+    "quality/qc_services.py",
+    "quality/templates/quality/_specimen_results.html",
+    "specimens/record_links.py"
   ]
 }

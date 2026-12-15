@@ -1,0 +1,104 @@
+{
+  "id": "quality-qc-test-form",
+  "routes": [
+    "quality:qc-test-create",
+    "quality:qc-test-edit"
+  ],
+  "title": "New quality control test",
+  "purpose": "Define a quality control test, or correct or retire an existing one, with a reason kept in its history.",
+  "summary": "Define a quality control test and how its result is entered, or correct or retire one. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "Define a numeric test",
+      "steps": [
+        "Enter [[Code]] and [[Name]] and set [[Result type]] to Numeric value.",
+        "Enter the [[Unit]], or tick [[No unit]] for a ratio or index, and the [[Decimal places]] staff enter.",
+        "Select [[Create test]]."
+      ]
+    },
+    {
+      "title": "Define a test with listed values",
+      "steps": [
+        "Set [[Result type]] to Choice from a list and type each value on its own line in [[Listed values]].",
+        "Select [[Create test]]."
+      ]
+    },
+    {
+      "title": "Correct or retire a test",
+      "steps": [
+        "Change the fields, or clear [[Active]] to stop offering it, give the [[Reason for the change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Results keep the unit or listed value they were recorded with, so correcting the unit or the list here leaves them unchanged.",
+    "Once results use the test, its code and result type are fixed.",
+    "Values are never rounded: a value with more decimal places than the test allows is refused.",
+    "Change history opens every recorded change of an existing test."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admin and manager only; the server refuses other roles. New quality control test on the catalogue opens the form to create a test; selecting a code opens its edit form, titled Edit and the code."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Code",
+          "description": "Required, up to 40 letters, digits, '.', '_' or '-', starting with a letter or digit; stored in capitals and unique. Fixed once results use the test."
+        },
+        {
+          "label": "Name",
+          "description": "Required, up to 160 characters: what is measured."
+        },
+        {
+          "label": "Result type",
+          "description": "Required. Numeric value: a number in a unit, or with no unit. Choice from a list: one of the values you list. Fixed once results use the test."
+        },
+        {
+          "label": "Unit",
+          "description": "Numeric tests: required unless No unit is ticked, up to 24 characters, for example ng/µL. Must be empty for a choice test."
+        },
+        {
+          "label": "No unit",
+          "description": "Numeric tests: tick it for a ratio or index such as A260/A280; the Unit must then be empty."
+        },
+        {
+          "label": "Decimal places",
+          "description": "Numeric tests: required, a whole number from 0 to 6, the most decimal places staff enter. A value with more places is refused rather than rounded; fewer places are kept as entered. Must be empty for a choice test."
+        },
+        {
+          "label": "Listed values",
+          "description": "Choice tests: required, one value per line in the order offered, at most 30, each up to 80 characters, no value listed twice (ignoring case). Must be empty for a numeric test. Removing a value does not change results that recorded it."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear it to stop offering the test for new results; its results, corrections and withdrawals continue."
+        },
+        {
+          "label": "Reason for the change",
+          "description": "Edit only, required: why the test changed. Kept in the change history. Do not enter identifying information."
+        }
+      ]
+    },
+    {
+      "title": "Saving and history",
+      "paragraphs": [
+        "Creating records the test with the reason Initial definition. Every save writes the test and its audited change together. An edit that changes nothing is refused. If someone else saved the test after you opened it, saving is blocked and your input stays: reopen the test and start again. Tests are never deleted. Change history (edit only) opens the test's history page. Cancel returns to the catalogue."
+      ]
+    }
+  ],
+  "sources": [
+    "quality/urls.py",
+    "quality/qc_views.py",
+    "quality/qc_forms.py",
+    "quality/qc_services.py",
+    "quality/models.py",
+    "quality/tests/test_quality_control.py",
+    "accounts/roles.py",
+    "templates/quality/form.html"
+  ]
+}

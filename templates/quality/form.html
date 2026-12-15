@@ -3,10 +3,11 @@
 The quality action and record forms (audits, deviations, training). Context: form (rows grouped
 as (legend, rows, note); a row of several fields shares a line), crumbs, tabs, blocked (the
 reason the action is not available now), facts [(label, value)], notes, back_url, submit_label,
-destructive.
+destructive, history_url (an optional "Change history" link above the form).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+{% if history_url %}<p class="vr-form-note"><a href="{{ history_url }}">Change history</a></p>{% endif %}
 {% if tabs %}{% include "includes/section_tabs.html" with tabs=tabs label="Kind of entry" %}{% endif %}
 {% form_page form=form multipart=form.is_multipart times=form.has_times no_required_note=blocked cancel_url=back_url submit_label=submit_label destructive=destructive no_submit=blocked %}
   {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}

@@ -223,6 +223,18 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     assert all(r["explanation"] for r in done.finalization.results if r["result"] != "found")
     linked = done.deviations.get()
     assert linked.created_by.username == "demo_manager"
+    # 8.4: quality control tests with results on the DNA extracts and plasma, one corrected and
+    # one withdrawn, each a version with its reason.
+    from quality.models import QualityResult, QualityTest
+
+    assert {"DNA-CONC", "A260-A280", "HEMOLYSIS"} <= set(
+        QualityTest.objects.values_list("code", flat=True)
+    )
+    results = QualityResult.objects.select_related("specimen__specimen_type", "current")
+    assert {"DNA-EXTRACT", "PLASMA"} == {r.specimen.specimen_type.code for r in results}
+    assert results.filter(specimen__specimen_type__code="DNA-EXTRACT").count() >= 12
+    assert {"corrected", "withdrawn"} <= {r.current.action for r in results}
+    assert all(r.current.reason for r in results if r.current.action != "recorded")
 
     # The sign-in page lists the shared accounts by role and never the administrator's.
     page = client.get("/accounts/login/").content.decode()

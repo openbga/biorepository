@@ -2,10 +2,11 @@
   "id": "core-catalogue-history",
   "routes": [
     "specimens:catalogue-history",
-    "distribution:catalogue-history"
+    "distribution:catalogue-history",
+    "quality:qc-test-history"
   ],
   "title": "Catalogue entry history",
-  "purpose": "Review the recorded changes to one specimen or distribution catalogue entry.",
+  "purpose": "Review the recorded changes to one specimen or distribution catalogue entry or quality control test.",
   "summary": "Review who changed this catalogue entry, when and why. Admin and manager only.",
   "tasks": [
     {
@@ -69,7 +70,7 @@
         },
         {
           "label": "Catalogue tab",
-          "description": "The linked tab in the breadcrumb opens the entry’s catalogue register."
+          "description": "The linked tab in the breadcrumb opens the entry’s catalogue register. For a quality control test the breadcrumb opens Quality control tests."
         }
       ],
       "paragraphs": [
@@ -96,6 +97,10 @@
     "templates/includes/breadcrumbs.html",
     "templates/includes/history_item.html",
     "templates/includes/history_panel.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "quality/qc_views.py",
+    "quality/qc_services.py",
+    "quality/urls.py",
+    "templates/quality/form.html"
   ]
 }
