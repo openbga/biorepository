@@ -12,6 +12,7 @@ from specimens.models import ImportCommit, Specimen
 from specimens.seed import seed_detail_catalogues
 
 from .test_identifier_intake import commit, validate
+from .test_views_actions import correction_data
 
 pytestmark = pytest.mark.django_db
 COLUMNS = (
@@ -37,6 +38,41 @@ def edit(people, entries, **values):
         values=values,
         reason="Synthetic catalogue change",
     )
+
+
+def test_details_round_trip_through_single_line_correction_controls(client, people, world, entries):
+    tech = people["technician"]
+    invalid = validate(
+        tech,
+        ("VENOUS", "EDTA", "SYN-A", "SYN-PROC\r\nV2", "Month\n6"),
+        ("VENOUS", "EDTA", "SYN-B", "REF\r2", "Visit 2"),
+        columns=COLUMNS,
+    )
+    assert [(e["line"], e["row_key"], e["column"]) for e in invalid.errors] == [
+        (2, "SYN-1", "procedure_reference"),
+        (2, "SYN-1", "visit_label"),
+        (5, "SYN-2", "procedure_reference"),
+    ]
+    assert all("one line" in e["message"] for e in invalid.errors)
+    with pytest.raises(ValidationError):
+        commit(tech, invalid)
+    assert not Specimen.objects.exists()
+
+    details = ("VENOUS", "EDTA", "SYN-A", "SYN-PROC, V2", "Month  6")
+    result = commit(tech, validate(tech, details, columns=COLUMNS))
+    specimen = Specimen.objects.get(pk=result.specimen_ids[0])
+    client.force_login(people["manager"])
+    url = reverse("specimens:correct", args=[specimen.pk])
+    page = client.get(url)
+    data = correction_data(page)
+    form = page.context["form"]
+    for field in COLUMNS:
+        data[field] = form[field].value()
+    data.update(additive=f"{entries['CITRATE']}:1", reason="Synthetic additive correction")
+    assert client.post(url, data).status_code == 302
+    specimen.refresh_from_db()
+    assert (specimen.procedure_reference, specimen.visit_label) == details[-2:]
+    assert specimen.corrections.get().after == {"additive": "CITRATE"}
 
 
 def test_unknown_inactive_and_long_values_identify_the_row_and_column(people, world, entries):

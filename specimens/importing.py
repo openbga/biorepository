@@ -44,7 +44,6 @@ from .models import (
     Participant,
     ProcessingMethod,
     QuantityUnit,
-    Specimen,
     SpecimenContainerType,
     SpecimenIdentifier,
     SpecimenType,
@@ -57,6 +56,7 @@ from .services import (
     IdentifierInput,
     Registration,
     _error,
+    detail_text,
     need_reason,
     normalize_identifier,
     parse_quantity,
@@ -244,11 +244,10 @@ def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks
                 out[column] = {"id": str(entry.pk), "code": entry.code}
     for column in DETAIL_TEXT:
         if value := row.get(column):
-            limit = Specimen._meta.get_field(column).max_length
-            if len(value) > limit:
-                fail(column, f"Use at most {limit} characters.")
-            else:
-                out[column] = value
+            try:
+                out[column] = detail_text(value, column)
+            except ValidationError as exc:
+                fail(column, exc.messages[0])
     for column, model in (
         ("specimen_type", SpecimenType),
         ("container_type", SpecimenContainerType),
@@ -555,12 +554,14 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
     # The gate also serializes catalogue edits. An unused code can have changed hands
     # since validation. Refuse the entire file before creating any specimens in that case.
     problems = []
+    details = {}
     for column, model in DETAIL_CATALOGUES.items():
         references = [row for row in batch.normalized_rows if row.get(column)]
         if not references:
             continue
         codes = {row[column]["code"] for row in references}
         current = model.objects.filter(is_active=True).in_bulk(codes, field_name="code")
+        details.update({(model, str(entry.pk)): entry for entry in current.values()})
         for row in references:
             ref = row[column]
             entry = current.get(ref["code"])
@@ -586,6 +587,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                 specimen = register_in_operation(
                     actor=actor,
                     data=_registration(row, actor),
+                    detail_entries=details,
                     occurred_at=now,
                     reason=f"{reason} (import row {row['row_key']})",
                 )

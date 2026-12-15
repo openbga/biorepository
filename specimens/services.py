@@ -215,6 +215,15 @@ def _text(value, field, limit, *, required=True, label="a value"):
     return text
 
 
+def detail_text(value, field):
+    """Single-line controls must be able to round-trip the recorded text unchanged."""
+    name = "procedure_reference" if field == "procedure" else field
+    text = _text(value, field, Specimen._meta.get_field(name).max_length, required=False)
+    if "\r" in text or "\n" in text:
+        raise _error("Use one line of text.", "invalid", field)
+    return text
+
+
 def parse_quantity(value, unit, field="quantity", *, allow_negative=False, allow_zero=False):
     """Exact Decimal amount in `unit`: no floats, NaN, infinity, excess scale or rounding."""
     if isinstance(value, (float, bool)) or value is None:
@@ -284,12 +293,15 @@ def _audit(actor, action, obj, *, before=None, after=None, reason=""):
     )
 
 
-def _active(model, pk, field, noun, expected_revision=None):
+def _active(model, pk, field, noun, expected_revision=None, *, prefetched=None):
     if pk in (None, ""):
         return None
     try:
-        obj = model.objects.get(pk=pk)
-    except model.DoesNotExist, ValidationError, ValueError:
+        if prefetched is None:
+            obj = model.objects.get(pk=pk)
+        else:
+            obj = prefetched[model, str(pk)]
+    except model.DoesNotExist, ValidationError, ValueError, KeyError:
         raise _error(f"Choose an existing {noun}.", "invalid", field) from None
     if expected_revision is not None and obj.revision != expected_revision:
         raise _error(
@@ -957,8 +969,8 @@ def _place_new(actor, specimen, occupancy, position_id, occurred_at, reason):
     return move
 
 
-def register_in_operation(*, actor, data, occurred_at, reason):
-    """Registration body for callers already inside an operation holding the gate (import)."""
+def register_in_operation(*, actor, data, occurred_at, reason, detail_entries=None):
+    """Register under the gate. Imports may reuse entries loaded under this same gate."""
     now = tz.now()
     reason = need_reason(reason)
     specimen_type = _required(
@@ -1007,6 +1019,7 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "collection_method",
             "collection method",
             data.detail_revisions.get("collection_method"),
+            prefetched=detail_entries,
         ),
         additive=_active(
             Additive,
@@ -1014,6 +1027,7 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "additive",
             "additive or preservative",
             data.detail_revisions.get("additive"),
+            prefetched=detail_entries,
         ),
         processing_method=_active(
             ProcessingMethod,
@@ -1021,11 +1035,10 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "processing_method",
             "processing method",
             data.detail_revisions.get("processing_method"),
+            prefetched=detail_entries,
         ),
-        procedure_reference=_text(
-            data.procedure_reference, "procedure_reference", 160, required=False
-        ),
-        visit_label=_text(data.visit_label, "visit_label", 40, required=False),
+        procedure_reference=detail_text(data.procedure_reference, "procedure_reference"),
+        visit_label=detail_text(data.visit_label, "visit_label"),
         participant=participant,
         collection=collection,
         baseline_count=baseline,
@@ -1750,7 +1763,7 @@ def derive_specimens(
     """
     require_role(actor, *OPERATE_ROLES)
     reason = need_reason(reason)
-    procedure = _text(procedure, "procedure", 160, required=False)
+    procedure = detail_text(procedure, "procedure")
     if kind not in Derivation.Kind.values:
         raise _error("Choose aliquots or derivatives.", "invalid", "kind")
     children = tuple(children or ())
@@ -2885,12 +2898,7 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
             if name in ("specimen_type", "container_type"):
                 _required(value, name, noun)
         elif name in ("procedure_reference", "visit_label"):
-            value = _text(
-                getattr(values, name),
-                name,
-                Specimen._meta.get_field(name).max_length,
-                required=False,
-            )
+            value = detail_text(getattr(values, name), name)
         else:
             value = getattr(values, name)
         proposed[name] = value

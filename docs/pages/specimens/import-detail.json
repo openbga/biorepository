@@ -60,7 +60,7 @@
         "A quantity longer than 80 characters after trimming surrounding whitespace blocks the file. Check the amount against the source and upload a corrected CSV. If an earlier validation asks you to upload the original CSV, its saved quantity text reached the old cutoff and may be incomplete.",
         "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check.",
         "When the file includes other identifiers, Rows as read shows their exact values with the kind codes from validation. Each error names the file line and column. A value of a unique kind must be available both at validation and when you register the file.",
-        "When provided, Collection and processing shows the catalogue codes, procedure reference and visit label as validated. If any code is unknown or inactive, use the file line and column in the error to correct it before reuploading."
+        "When provided, Collection and processing shows the catalogue codes, procedure reference and visit label as validated. Use the file line and column to correct unknown or inactive codes and remove line breaks from procedure references and visit labels before uploading again."
       ]
     },
     {

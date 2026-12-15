@@ -99,7 +99,7 @@
         },
         {
           "label": "procedure_reference, visit_label",
-          "description": "Optional. Enter the repository’s procedure reference and version in up to 160 characters and the visit label in up to 40. Leave identifying information out of both fields."
+          "description": "Optional. Use one line per field. Enter up to 160 characters for the procedure reference and version, and up to 40 for the visit label. Leave identifying information out of both fields."
         },
         {
           "label": "identifier_CODE",
