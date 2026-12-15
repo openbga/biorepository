@@ -469,15 +469,28 @@ def fill_and_submit(page: Page, item: dict, notes: dict) -> None:
         }""",
         [TEXT_FIELDS + ", #vr-form-content form input.vr-date-text", today],
     )
+    # A settled validation response is a completed attempt. Waiting for the
+    # dialog to disappear after every refusal costs eight seconds per form.
+    errors = page.locator(
+        "#vr-form-content[aria-busy=false] "
+        ":is([aria-invalid=true], .vr-error-summary, .invalid-feedback, "
+        ".alert-danger[role=alert]):visible"
+    )
+    # A warning already on the form says nothing about this submission.
+    pending = dialog if errors.count() else dialog.filter(has_not=errors)
     dialog.locator(".vr-form-actions button[type=submit]").last.click()
     try:
-        expect(dialog).to_be_hidden(timeout=8000)
-        notes["submit"] = "saved"
+        expect(pending).to_be_hidden(timeout=8000)
     except AssertionError:
-        messages = dialog.locator(".invalid-feedback:visible, .alert:visible > :not(.vr-status)")
-        texts = [t.strip() for t in messages.all_inner_texts() if t.strip()]
-        notes["submit"] = "refused: " + (" | ".join(texts)[:200] or "?")
-        close(page)
+        # As before, report a still-open form even if it has no field errors.
+        pass
+    if not dialog.is_visible():
+        notes["submit"] = "saved"
+        return
+    messages = dialog.locator(".invalid-feedback:visible, .alert:visible > :not(.vr-status)")
+    texts = [t.strip() for t in messages.all_inner_texts() if t.strip()]
+    notes["submit"] = "refused: " + (" | ".join(texts)[:200] or "?")
+    close(page)
 
 
 def test_every_form_opens_and_works_by_mouse_and_keyboard(page: Page, full_demo, live_server):
