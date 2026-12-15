@@ -257,7 +257,7 @@ def walking_order(path):
     """Sort key for a recorded path (from `locations`) in walking order: site, room, unit, node
     slots, box slot and code, then the position's fill order; no path (not in storage) last.
 
-    The same order as the request pick list (distribution.queries `_sort_key`).
+    The request pick list (distribution.queries.pick_list) and the pull list both sort by it.
     """
     if path is None:
         return (1,)

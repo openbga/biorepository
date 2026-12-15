@@ -338,6 +338,21 @@ def _specimens():
         openers["specimens:check-out-specimens"] = reverse(
             "specimens:pull-list", query=[("id", pullable.pk)]
         )
+        # The same pull list links Relocate specimens to a box for its stored specimens.
+        openers["specimens:relocate-specimens"] = reverse(
+            "specimens:pull-list", query=[("id", pullable.pk)]
+        )
+    # A plain check-out: its pull list links Check in specimens to a box.
+    returning = (
+        Specimen.objects.filter(open_checkout__kind="check_out")
+        .exclude(status__in=("disposed", "distributed"))
+        .order_by("accession")
+        .first()
+    )
+    if returning:
+        openers["specimens:check-in-specimens"] = reverse(
+            "specimens:pull-list", query=[("id", returning.pk)]
+        )
     return openers
 
 

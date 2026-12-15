@@ -5,17 +5,19 @@ Pull list (Document page): the specimens selected on the Specimens register in w
 (site, room, unit, rack slots, box, position; not in storage last), each with type, amount,
 location and why Record check-out would refuse it now. It is a printout, not a record: viewing it
 records nothing, Download PDF records who generated it, and Record check-out opens the batch
-check-out form (specimens:check-out-specimens) for the same selection.
+check-out form (specimens:check-out-specimens) for the same selection. Check in specimens to a box
+(specimens:check-in-specimens) opens for the selected specimens that are out, and Relocate
+specimens to a box (specimens:relocate-specimens) for the ones in storage.
 Below md the number, Type, Amount and Location columns are hidden and type, amount and location
 stack under the ID, so the Check-out column stays in view at 390 px.
 Context (views.pull_list_page, pull_list.pull_list_context): rows (pull_list.PullRow: specimen,
 path, refusal, checkout), blocked_count (not available, other than checked out), out_count,
 available, repository_name, generated_at, error, pdf_url,
-checkout_url.
+checkout_url, checkin_url, relocate_url.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:specimen-list' as list_url %}{% breadcrumbs section="Specimens" section_url=list_url current="Pull list" %}{% endblock %}
 {% block page_meta %}{% if rows %}{% page_meta %}{% meta_item label="Specimens" value=rows|length class="vr-id" %}{% meta_item label="Can be checked out" value=available class="vr-id" %}{% if out_count %}{% meta_item label="Checked out" value=out_count class="vr-id" %}{% endif %}{% if blocked_count %}{% meta_item %}{% status label=blocked_count|stringformat:"s"|add:" cannot be checked out now" tone="warning" %}{% endmeta_item %}{% endif %}{% endpage_meta %}{% endif %}{% endblock %}
-{% block page_actions %}{% if checkout_url %}<a class="btn btn-outline-secondary" href="{{ checkout_url }}">{% icon name="box-arrow-right" %}Record check-out</a>{% endif %}{% if pdf_url %}<a class="btn btn-primary" href="{{ pdf_url }}">{% icon name="download" %}Download PDF</a>{% endif %}{% endblock %}
+{% block page_actions %}{% if relocate_url %}<a class="btn btn-outline-secondary" href="{{ relocate_url }}">{% icon name="arrow-left-right" %}Relocate specimens to a box</a>{% endif %}{% if checkin_url %}<a class="btn btn-outline-secondary" href="{{ checkin_url }}">{% icon name="arrow-return-left" %}Check in specimens to a box</a>{% endif %}{% if checkout_url %}<a class="btn btn-outline-secondary" href="{{ checkout_url }}">{% icon name="box-arrow-right" %}Record check-out</a>{% endif %}{% if pdf_url %}<a class="btn btn-primary" href="{{ pdf_url }}">{% icon name="download" %}Download PDF</a>{% endif %}{% endblock %}
 {% block content %}
 {% if error %}
 {% panel title="Pull list" heading_id="pull-heading" %}

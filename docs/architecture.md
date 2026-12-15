@@ -126,6 +126,10 @@ Intentional divergences from Environmental LIMS (keep this list current):
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
   The form dialog also closes the Bootstrap dropdown that launched it so its toggle can regain
   focus when staff dismiss the dialog.
+- Entry grids (2026-12-14): in `static/css/app.css`, Tom Select's clipped original select in a
+  table has no minimum width, and a field's errors in a table cell wrap, so a refused row's
+  error stays in view at 390 px. `config/settings.py` sets `DATA_UPLOAD_MAX_NUMBER_FIELDS` to
+  2000 so a batch form of 200 rows (`specimens.services.MAX_BATCH`) can be posted.
 - Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
   `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
   `history_panel` loads `history` instead of `laboratory_extras`; component wording says

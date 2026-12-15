@@ -51,7 +51,7 @@
         },
         {
           "label": "Specimens taken",
-          "description": "One row per selected specimen in walking order, as on the pull list: number, specimen ID (a link to the record), type, amount on hand and location. On a narrow screen the number, type, amount and location show under the ID. A row that Record check-out would refuse shows Not available with the reason (a use or all-use hold, already checked out, in hand after a return, not in storage, disposed or distributed) and is left out. The note above the rows says how many can be checked out."
+          "description": "One row per selected specimen in walking order, as on the pull list: number, specimen ID (a link to the record), type, amount on hand and location. On a narrow screen the number is left out and the type, amount and location show under the ID. A row that Record check-out would refuse shows Not available with the reason (a use or all-use hold, already checked out, in hand after a return, not in storage, disposed or distributed) and is left out. The note above the rows says how many can be checked out. A specimen that could not be checked out when the form opened but can be now (for example its hold was released) says Not in this check-out: open Record check-out again from the pull list to include it."
         },
         {
           "label": "Taken",
@@ -75,7 +75,7 @@
       "title": "Saving and rules",
       "paragraphs": [
         "Record check-out records an ordinary check-out for each ticked specimen: its own check-out custody event and storage movement, with the batch's one time, person, taker, destination and reason, exactly as Record check-out on one specimen would. Each specimen passes the same checks, again under the storage lock when you save.",
-        "The check-out commits whole or not at all. If a row is not ticked, the message above the form says Not confirmed as taken and names those specimens; if a specimen was refused, it says These specimens stopped it and names them, and each row shows its own error. Typical causes are a hold placed or a check-out recorded by someone else since the form opened (the specimen's hidden revision no longer matches), or a time earlier than a specimen's latest event. Nothing is saved and your entries are kept.",
+        "The check-out commits whole or not at all. If a row is not ticked, the message above the form says Not confirmed as taken and names those specimens; if a specimen was refused, it says These specimens stopped it and names them, and each row shows its own error. Typical causes are a hold placed or a check-out recorded by someone else since the form opened (the specimen's hidden revision no longer matches), or a time earlier than a specimen's latest event. Nothing is saved and your entries are kept. Every specimen of the pull list that can be checked out and was not removed must be in the check-out: if one is missing, for example because it became available after the form opened, the message says Not in this check-out and names it; open Record check-out again from the pull list.",
         "After a successful save you return to the whole pull list, with a message saying how many were checked out and to whom. It shows the checked-out specimens as Checked out, and a specimen that was left out as Can be checked out, so it can be followed up."
       ]
     }

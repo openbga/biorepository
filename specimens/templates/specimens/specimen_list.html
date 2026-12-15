@@ -5,8 +5,10 @@ Specimens list: server search, filters, sort and pagination over specimens.queri
 Context: page_obj (rows include current occupancy paths and .held), filter_form, q, sort,
 inline, more, more_open, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
 Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
-opens Store specimens in a box for them (specimens:store, which disables rows it cannot store) or
-their pull list (specimens:pull-list, in walking order, from which Record check-out starts).
+opens Store specimens in a box for them (specimens:store, which disables rows it cannot store),
+their pull list (specimens:pull-list, in walking order, from which Record check-out starts),
+Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens to a box
+(specimens:relocate-specimens), which disable the rows they cannot take.
 {% endcomment %}
 {% block page_actions %}
 {% if export_url %}<a class="btn btn-outline-secondary" href="{{ export_url }}">{% icon name="download" %}Export CSV</a>{% endif %}
@@ -23,7 +25,9 @@ their pull list (specimens:pull-list, in walking order, from which Record check-
     <div class="vr-bulkbar">
       <button class="btn btn-sm btn-outline-secondary" type="submit">{% icon name="printer" %}Print labels</button>
       {% if can_operate %}<button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:store' %}">{% icon name="box-arrow-in-down" %}Store specimens in a box</button>
-      <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:pull-list' %}">{% icon name="list-check" %}Print pull list</button>{% endif %}
+      <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:pull-list' %}">{% icon name="list-check" %}Print pull list</button>
+      <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:check-in-specimens' %}">{% icon name="arrow-return-left" %}Check in specimens to a box</button>
+      <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:relocate-specimens' %}">{% icon name="arrow-left-right" %}Relocate specimens to a box</button>{% endif %}
       <span class="vr-count" data-vr-select-count="id" aria-live="polite"></span>
       <span class="vr-muted small">Select up to {{ max_labels }} specimens on this page.</span>
     </div>

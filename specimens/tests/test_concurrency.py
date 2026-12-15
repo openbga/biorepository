@@ -161,6 +161,81 @@ def test_two_batches_claiming_the_same_position_cannot_both_succeed(people, worl
         assert fresh(specimen).custody.filter(kind="place").count() == 0
 
 
+def _checked_out(actor, world, label):
+    specimen = stored(actor, world, label)
+    specimen.refresh_from_db()
+    services.check_out(
+        actor=actor,
+        specimen_id=specimen.pk,
+        expected_revision=specimen.revision,
+        expected_occupancy_revision=occ_rev(specimen),
+        recipient_id=actor.pk,
+        destination="Processing bench 2",
+        occurred_at=ago(200),
+        reason="Aliquoting",
+    )
+    return fresh(specimen)
+
+
+def _box_batch(kind, actor, world, rows, seen):
+    """A batch check-in or relocation of (specimen, BOX-002 label) rows with the revisions seen."""
+
+    def call():
+        common = {"actor": actor, "box_id": world.box2.pk, "occurred_at": ago(100)}
+        if kind == "check_in":
+            return services.check_in_specimens(
+                **common,
+                rows=[
+                    services.CheckInRow(
+                        s.pk, *seen[s.pk], world.position(label, world.box2).pk, False
+                    )
+                    for s, label in rows
+                ],
+                recipient_id=actor.pk,
+                reason="Returned after aliquoting",
+            )
+        return services.relocate_specimens(
+            **common,
+            rows=[
+                services.StoreRow(s.pk, *seen[s.pk], world.position(label, world.box2).pk)
+                for s, label in rows
+            ],
+            reason="Consolidating part-empty boxes",
+        )
+
+    return call
+
+
+@pytest.mark.parametrize(
+    "kinds",
+    [("check_in", "check_in"), ("relocate", "relocate"), ("relocate", "check_in")],
+    ids=["two-check-ins", "two-relocations", "relocation-then-check-in"],
+)
+def test_two_check_in_or_relocation_batches_cannot_claim_the_same_position(
+    people, world, monkeypatch, kinds
+):
+    t, m = people["technician"], people["manager"]
+    make = {"check_in": _checked_out, "relocate": stored}
+    one, two = (make[kinds[0]](t, world, label) for label in ("A1", "A2"))
+    three, four = (make[kinds[1]](m, world, label) for label in ("B1", "B2"))
+    seen = {s.pk: (s.revision, occ_rev(s)) for s in (one, two, three, four)}
+    before = {s.pk: fresh(s).occupancy.position_id for s in (three, four)}
+    shared = world.position("B2", world.box2)
+    first, second = race(
+        HoldFirst(monkeypatch),
+        _box_batch(kinds[0], t, world, [(one, "B1"), (two, "B2")], seen),
+        _box_batch(kinds[1], m, world, [(three, "B2"), (four, "B3")], seen),
+    )
+    assert [s.pk for s in first] == [one.pk, two.pk]
+    # The second batch waited for the storage lock, then found B2 taken: nothing of it is saved.
+    assert codes(second) == {"occupied"}
+    assert set(second.error_dict) == {f"{three.pk}:position"}
+    assert Occupancy.objects.get(position=shared).pk == two.occupancy_id
+    for specimen in (three, four):
+        assert fresh(specimen).occupancy.position_id == before[specimen.pk]
+        assert not fresh(specimen).custody.filter(kind__in=("check_in", "relocate")).exists()
+
+
 @pytest.mark.parametrize("single_first", [True, False], ids=["single-first", "batch-first"])
 def test_a_single_placement_and_a_batch_cannot_share_a_position(
     people, world, monkeypatch, single_first

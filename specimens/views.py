@@ -963,6 +963,9 @@ def pull_list_page(request):
         error = " ".join(exc.messages)
     query = [("id", row.specimen.pk) for row in context["rows"]]
     available = sum(1 for row in context["rows"] if not row.refusal)
+    # The next steps for the same selection: check in the ones out, relocate the ones stored.
+    out = [("id", row.specimen.pk) for row in context["rows"] if row.specimen.open_checkout_id]
+    stored = [("id", row.specimen.pk) for row in context["rows"] if row.path]
     return render(
         request,
         "specimens/pull_list.html",
@@ -975,6 +978,8 @@ def pull_list_page(request):
             "checkout_url": reverse("specimens:check-out-specimens", query=query)
             if available
             else "",
+            "checkin_url": reverse("specimens:check-in-specimens", query=out) if out else "",
+            "relocate_url": reverse("specimens:relocate-specimens", query=stored) if stored else "",
         },
     )
 
