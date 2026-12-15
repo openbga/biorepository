@@ -10,10 +10,11 @@ partial, rendered on the specimen record with the dict as `section`) and its con
 for a user who may not read it. The quality app registers its quality control results section.
 
 QC_RESULT_SOURCES holds callables (user, specimen ids) -> {specimen id: [{"test_code",
-"test_name", "display", "measured_at"}]}: the latest effective quality control result per test
-for many specimens in a constant number of queries, {} for a user who may not read them. Other
-apps (distribution's allocation view) read quality control results through
-`latest_qc_results` without importing quality.
+"test_name", "display", "numeric", "measured_at"}]} ("numeric" is true for a number, false for a
+listed value): the latest effective quality control result per test for many specimens in a
+constant number of queries, {} for a user who may not read them. Other apps (distribution's
+allocation view) read quality control results through `latest_qc_results` without importing
+quality.
 """
 
 DISTRIBUTION_SOURCES = []

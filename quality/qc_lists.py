@@ -10,7 +10,8 @@ import re
 from decimal import Decimal
 
 from django import forms
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db.models import F, Q
 
 from core.grids import GridRequest
 from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
@@ -80,7 +81,9 @@ class BoundField(forms.CharField):
             label=label,
             required=False,
             max_length=BOUND_LENGTH,
-            widget=forms.TextInput(attrs={"inputmode": "decimal", "spellcheck": "false"}),
+            # The house NumberInput: a text field (the exact string is submitted) that shows the
+            # selected unit as an addon.
+            widget=forms.NumberInput(attrs={"inputmode": "decimal"}),
         )
 
     def clean(self, value):
@@ -192,6 +195,21 @@ def result_selection(*, actor, params):
             | Q(current__external_reference__icontains=query)
         )
     return grid, form, rows
+
+
+def ordered(grid, rows):
+    """Rows in the register's sort order. A listed value has no number: sorted by Result, those
+    rows come after the numbers in both directions."""
+    if grid.sort.removeprefix("-") != "value":
+        return grid.ordered(rows, COLUMNS)
+    value = F(COLUMNS["value"])
+    if grid.sort.startswith("-"):
+        return rows.order_by(value.desc(nulls_last=True), "-pk")
+    return rows.order_by(value.asc(nulls_last=True), "pk")
+
+
+def page(grid, rows):
+    return Paginator(ordered(grid, rows), grid.per_page).get_page(grid.page_number)
 
 
 def selection_params(grid, form):

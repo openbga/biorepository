@@ -261,3 +261,109 @@ def test_results_show_when_allocating_and_the_register_filters_and_exports(page:
     assert sorted(row["Result"] for row in rows) == ["48.2", "74.9", "95.6"]
     assert {row["Unit"] for row in rows} == {"ng/µL"}
     assert page.console_errors == []
+
+
+TABLE_FIT = (Path(__file__).parent / "table_fit.js").read_text()
+# How much of the "Cannot be allocated" column the candidates grid shows inside its card.
+REASON_SHOWN = """() => {
+  const wrap = document.querySelector('#candidates-grid').closest('.vr-table-wrap');
+  const box = wrap.getBoundingClientRect();
+  const th = [...wrap.querySelectorAll('thead th')]
+    .find(h => h.textContent.trim() === 'Cannot be allocated');
+  const r = th.getBoundingClientRect();
+  return {
+    scroll: wrap.scrollWidth - wrap.clientWidth,
+    shown: Math.min(r.right, box.right) - Math.max(r.left, box.left),
+    width: r.width,
+  };
+}"""
+
+
+def register_fits(page: Page, path: str, widths, text: str):
+    page.set_viewport_size({"width": widths[0], "height": 900})
+    page.goto(path)
+    expect(page.locator("main")).to_contain_text(text)
+    for width in widths:
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(100)
+        for table in page.evaluate(TABLE_FIT):
+            assert table["scroll"] <= 1 and table["lines"] <= 2, f"{path} @{width}: {table}"
+
+
+def test_long_test_names_and_listed_values_wrap_in_the_register_and_when_allocating(
+    page: Page, sign_in_as
+):
+    """#171 review: a listed value wraps in the register, where a number keeps its unit on one
+    line, so the register stays within the list rule (no sideways scroll, at most two lines a row)
+    at 1440 and 1280 beside the seeded rows. At 1440 every column shows and the seeded external
+    laboratory's name already holds its width, so the 66-character name is checked there on the
+    candidate's rows. When allocating, a long test name and listed value (66 and 41 characters)
+    wrap in their cell, so the reason a candidate cannot be allocated stays in view: at least the
+    134 px it showed before the column was added at the dialog's default size, and the whole grid
+    without scrolling maximized."""
+    from django.utils import timezone
+
+    from accounts.models import User
+    from distribution import queries as distribution_queries
+    from distribution.models import SpecimenRequest
+    from quality import qc_services
+
+    call_command("seed_demo", full=True, verbosity=0)
+    manager = User.objects.get(username="demo_manager")
+    technician = User.objects.get(username="demo_technician")
+    awaiting = SpecimenRequest.objects.get(title="Cohort A reference specimens (synthetic)")
+    item = awaiting.items.order_by("line").first()
+    candidates, _ = distribution_queries.candidates(
+        actor=manager, request_id=awaiting.pk, item_id=item.pk, limit=50
+    )
+    candidate = next(c.specimen for c in candidates if not c.blockers)
+    for code, name, value in (
+        ("TUBE-INSP", "Tube and cap seal inspection", "Seal intact, label faded"),
+        (
+            "TUBE-LONG",
+            "Visual inspection of tube integrity, label and cap seal (example)",
+            "Cap seal intact, label legible (example)",
+        ),
+    ):
+        test = qc_services.save_test(
+            actor=manager,
+            values={"code": code, "name": name, "kind": "choice", "choices": value},
+        )
+        qc_services.record_result(
+            actor=technician,
+            specimen_id=candidate.pk,
+            test_id=test.pk,
+            values={
+                "choice": value,
+                "measured_at": timezone.now() - timedelta(hours=1),
+                "performed_by": technician,
+            },
+        )
+        if code == "TUBE-INSP":
+            # The register beside every seeded row, before the 66-character name joins it.
+            sign_in_as("manager")
+            register_fits(page, "/quality/results/", (1440, 1280), "Seal intact, label faded")
+    # With the 66-character name and 41-character value: every row at 1280, and the candidate's
+    # rows at both widths.
+    register_fits(page, "/quality/results/", (1280,), "Cap seal intact, label legible")
+    filtered = f"/quality/results/?q={candidate.accession}"
+    register_fits(page, filtered, (1440, 1280), "Cap seal intact, label legible")
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"/distribution/requests/{awaiting.pk}/")
+    page.get_by_role("link", name="Allocate", exact=True).first.click()
+    form = dialog(page)
+    expect(form.locator("#candidates-grid")).to_contain_text("Cap seal intact, label legible")
+    for width in (1440, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(150)
+        reason = page.evaluate(REASON_SHOWN)
+        assert reason["shown"] >= 134, f"default @{width}: {reason}"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    form.locator("[data-vr-form-maximize]").click()
+    for width in (1440, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(150)
+        reason = page.evaluate(REASON_SHOWN)
+        assert reason["scroll"] <= 1, f"maximized @{width}: {reason}"
+    assert page.console_errors == []

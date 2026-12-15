@@ -75,7 +75,7 @@
         },
         {
           "label": "Value from, Value to",
-          "description": "Under More filters. Lists numeric results whose value is at least Value from and at most Value to; both ends are included and either may be left blank. Compared as exact decimals, never rounded. A range needs one numeric Test and one Unit: without them, with a test of listed values, or with Value to below Value from, the filter is refused with the reason. Enter a plain number with a point for decimals, such as 12.5 or -0.75, at most 12 digits before the point and 6 after it."
+          "description": "Under More filters. Lists numeric results whose value is at least Value from and at most Value to; both ends are included and either may be left blank. Compared as exact decimals, never rounded. A range needs one numeric Test and one Unit: without them, with a test of listed values, or with Value to below Value from, the filter is refused with the reason. Enter a plain number with a point for decimals, such as 12.5 or -0.75, at most 12 digits before the point and 6 after it. The selected unit shows beside both fields."
         },
         {
           "label": "Measured from, Measured to",
@@ -86,7 +86,7 @@
     {
       "title": "Columns",
       "paragraphs": [
-        "Sort by Specimen, Test, Result, Measured or Recorded; the default is the latest measurement first. Sorting by Result orders numeric values as numbers, which is useful within one test. Rows per page is 25 by default, with 50 and 100 available. Columns changes which columns show and their order on your screen; Method or instrument and Recorded are hidden by default on narrower screens."
+        "Sort by Specimen, Test, Result, Measured or Recorded; the default is the latest measurement first. Sorting by Result orders numeric values as numbers, which is useful within one test; listed values have no number and come after the numbers in both directions. Rows per page is 25 by default, with 50 and 100 available. Columns changes which columns show and their order on your screen; Method or instrument and Recorded are hidden by default on narrower screens."
       ],
       "items": [
         {
@@ -131,7 +131,7 @@
       "title": "Export CSV",
       "paragraphs": [
         "Every staff role can export. Apply the search and filters and choose a sort order, then select Export CSV. The file holds every matching result, not only the page shown, in the register's order. If more than 10,000 rows match, Export CSV is replaced by a message: narrow the filters first. Each export records your account, the applied search and filters, the sort order and the number of rows in the audit trail.",
-        "Columns: Specimen, Specimen type, Test code, Test, Result (the value exactly as entered, or the listed value), Unit (No unit for a numeric result without one, blank for a listed value), Measured (with its time zone offset), Method or instrument, Performed by (a staff member), External laboratory, Laboratory reference, Note, Status (Recorded, Corrected or Withdrawn), Version (the current version's number), Recorded (with its time zone offset) and Recorded by. The file is UTF-8, and text that starts with a spreadsheet formula character is prefixed with an apostrophe."
+        "Columns: Specimen, Specimen type, Test code, Test, Result (the value exactly as entered, or the listed value), Unit (No unit for a numeric result without one, blank for a listed value), Measured (with its time zone offset), Method or instrument, Performed by (a staff member), External laboratory, Laboratory reference, Note, Status (Recorded, Corrected or Withdrawn), Version (the current version's number), Recorded (with its time zone offset) and Recorded by. The file is UTF-8. A numeric result is written as entered, sign included (-0.75 stays a number); any other text that starts with a spreadsheet formula character (such as =, +, - or @), including a listed value, is prefixed with an apostrophe."
       ],
       "items": []
     }

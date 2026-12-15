@@ -127,6 +127,9 @@ def test_candidates_show_their_latest_results_and_nothing_else_changes(client, p
     shown = rows(html)
     assert "None visible" in shown[eligible.accession]
     assert "61.5 mg/mL" in shown[eligible.accession]
+    # A number stays on one line with its unit; a listed value is words and may wrap.
+    assert '<span class="vr-id vr-nowrap">61.5 mg/mL</span>' in shown[eligible.accession]
+    assert '<span class="vr-id text-wrap">None visible</span>' in shown[eligible.accession]
     assert "Slight" not in shown[eligible.accession]  # an earlier measurement, not the latest
     assert "Slight" in shown[held.accession]
     assert "70.0" not in shown[held.accession]  # withdrawn

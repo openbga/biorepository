@@ -9,7 +9,7 @@ from django.utils import timezone
 from core.models import AuditEvent
 from storage.exports import EXPORT_CAP, safe_cell
 
-from .qc_lists import COLUMNS, result_selection, selection_params
+from .qc_lists import ordered, result_selection, selection_params
 
 HEADINGS = (
     "Specimen",
@@ -29,6 +29,7 @@ HEADINGS = (
     "Recorded",
     "Recorded by",
 )
+RESULT = HEADINGS.index("Result")
 
 
 def _person(user):
@@ -36,26 +37,36 @@ def _person(user):
 
 
 def _row(result):
+    """The CSV cells of one result, each made safe for a spreadsheet. A numeric result's text
+    passed the strict number pattern when it was entered (`parse_value`), so it is written as
+    entered: the formula guard would turn a signed number such as -0.75 into text. A listed
+    value is free text from the catalogue and keeps the guard, as every other text cell."""
     version = result.current
     numeric = result.test.kind == "numeric"
-    return (
-        result.specimen.accession,
-        result.specimen.specimen_type.name,
-        result.test.code,
-        result.test.name,
-        version.value_text,
-        (version.unit or "No unit") if numeric else "",
-        timezone.localtime(version.measured_at).isoformat(),
-        version.method,
-        _person(version.performed_by) if version.performed_by_id else "",
-        version.external_lab,
-        version.external_reference,
-        version.note,
-        version.get_action_display(),
-        version.version,
-        timezone.localtime(result.recorded_at).isoformat(),
-        _person(result.recorded_by),
-    )
+    cells = [
+        safe_cell(cell)
+        for cell in (
+            result.specimen.accession,
+            result.specimen.specimen_type.name,
+            result.test.code,
+            result.test.name,
+            version.value_text,
+            (version.unit or "No unit") if numeric else "",
+            timezone.localtime(version.measured_at).isoformat(),
+            version.method,
+            _person(version.performed_by) if version.performed_by_id else "",
+            version.external_lab,
+            version.external_reference,
+            version.note,
+            version.get_action_display(),
+            version.version,
+            timezone.localtime(result.recorded_at).isoformat(),
+            _person(result.recorded_by),
+        )
+    ]
+    if version.value is not None:
+        cells[RESULT] = version.value_text
+    return cells
 
 
 def export_results(*, actor, params):
@@ -77,12 +88,12 @@ def export_results(*, actor, params):
     writer = csv.writer(buffer)
     writer.writerow(HEADINGS)
     count = 0
-    for result in grid.ordered(rows, COLUMNS)[: EXPORT_CAP + 1].iterator(chunk_size=500):
+    for result in ordered(grid, rows)[: EXPORT_CAP + 1].iterator(chunk_size=500):
         if count == EXPORT_CAP:
             raise ValidationError(
                 f"Narrow the filters to {EXPORT_CAP:,} results or fewer.", code="export_limit"
             )
-        writer.writerow(safe_cell(value) for value in _row(result))
+        writer.writerow(_row(result))
         count += 1
     AuditEvent.objects.create(
         actor=actor,

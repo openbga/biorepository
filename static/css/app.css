@@ -4458,6 +4458,21 @@ a.vr-boxmap-cell:focus-visible {
   min-width: 11rem;
 }
 
+/* A listed quality control value is words, not a number with its unit: a short one keeps its own
+   width on one line; a long one wraps within 11rem instead of widening the table, and gives way to
+   8.5rem when the columns are tight (calc-size; a browser without it lets the value wrap freely). */
+.vr-table > tbody > tr > * > .vr-value-words {
+  display: inline-block;
+  max-width: 11rem;
+  min-width: calc-size(max-content, min(size, 8.5rem));
+  white-space: normal;
+}
+
+/* A long one (vr-value-long, more than 16 characters) asks for room for two lines first. */
+.vr-table > tbody > tr > :has(> .vr-value-words.vr-value-long) {
+  width: 12.5rem;
+}
+
 /* Related-table empty states on a record page are one compact line: title, guidance, action. */
 .vr-main:has(> .vr-record-foot) .vr-table-card > .vr-empty,
 .vr-main:has(> .vr-record-foot) .card-body > .vr-empty {

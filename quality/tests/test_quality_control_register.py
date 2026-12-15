@@ -5,7 +5,8 @@ exports, nobody else. All data is synthetic."""
 
 import csv
 import io
-from datetime import datetime, timedelta
+import re
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 from django.urls import reverse
@@ -207,6 +208,9 @@ def test_the_csv_has_the_register_columns_for_the_filtered_results_and_is_audite
     assert row["Status"] == "Recorded" and row["Version"] == "1"
     assert row["Performed by"] and not row["External laboratory"]
     assert datetime.fromisoformat(row["Measured"]) == mid.current.measured_at
+    # Written in repository time, with its offset.
+    assert row["Measured"] == timezone.localtime(mid.current.measured_at).isoformat()
+    assert row["Recorded"] == timezone.localtime(mid.recorded_at).isoformat()
     event = AuditEvent.objects.get(action="quality.control_results_exported")
     assert event.actor == people["viewer"] and event.after["rows"] == 2
     assert event.after["filters"]["unit"] == "u:ng/µL" and event.after["sort"] == "specimen"
@@ -261,3 +265,113 @@ def test_viewers_are_refused_every_result_change_on_the_server(client, people, w
         assert client.post(address, {"reason": "Viewer attempt", "revision": 1}).status_code == 403
     result.refresh_from_db()
     assert result.revision == 1
+
+
+def export(client, **params):
+    response = client.get(reverse(EXPORT), params)
+    assert response.status_code == 200
+    return list(csv.DictReader(io.StringIO(response.content.decode("utf-8"))))
+
+
+def test_the_csv_writes_signed_numbers_as_numbers_and_guards_text(client, people, world):
+    """A numeric result's text passed the number pattern when entered, so a sign is written as
+    entered; a listed value and every free-text cell keep the spreadsheet formula guard."""
+    signed = numeric(people, code="DELTA-CT", unit="", no_unit=True, places=2)
+    marks = services.save_test(
+        actor=people["manager"],
+        values={
+            "code": "MARKS",
+            "name": "Label marks",
+            "kind": "choice",
+            "choices": "=SUM(A1)\n+2 grade\n-1 grade\n@grade",
+        },
+    )
+    tubes = [register(people["technician"], world) for _ in range(6)]
+    record(people, tubes[0], signed, value="-0.75", note="=HYPERLINK(1)")
+    record(people, tubes[1], signed, value="+1.5")
+    for tube, value in zip(tubes[2:], ("=SUM(A1)", "+2 grade", "-1 grade", "@grade"), strict=True):
+        record(people, tube, marks, choice=value)
+    login(client, people, "viewer")
+    by_test = {}
+    for row in export(client, sort="specimen"):
+        by_test.setdefault(row["Test code"], []).append(row)
+    assert [row["Result"] for row in by_test["DELTA-CT"]] == ["-0.75", "+1.5"]
+    assert by_test["DELTA-CT"][0]["Note"] == "'=HYPERLINK(1)"
+    assert [row["Result"] for row in by_test["MARKS"]] == [
+        "'=SUM(A1)",
+        "'+2 grade",
+        "'-1 grade",
+        "'@grade",
+    ]
+
+
+def test_sorting_by_result_puts_listed_values_last_in_both_directions(client, people, results):
+    login(client, people, "viewer")
+    grade = results["grade"].pk
+    upward = [r.pk for r in listed(client, sort="value").context["page_obj"]]
+    downward = [r.pk for r in listed(client, sort="-value").context["page_obj"]]
+    assert upward[0] == results["low"].pk and upward[-1] == grade
+    assert downward[0] == results["high"].pk and downward[-1] == grade
+    assert export(client, sort="-value")[-1]["Test code"] == "HEMOLYSIS"
+
+
+def test_the_csv_follows_the_register_sort_order(client, people, results):
+    login(client, people, "viewer")
+    conc = results["low"].test
+    rows = export(client, test=conc.pk, unit="u:ng/µL", sort="-specimen")
+    accessions = [results[name].specimen.accession for name in ("low", "mid", "high")]
+    assert [row["Specimen"] for row in rows] == sorted(accessions, reverse=True)
+
+
+def test_the_value_range_shows_the_selected_unit_beside_its_fields(client, people, results):
+    login(client, people, "viewer")
+    conc = results["low"].test
+    html = listed(client, test=conc.pk, unit="u:ng/µL").content.decode()
+    for name in ("value_min", "value_max"):
+        assert re.search(rf'class="input-group-text" id="[^"]*{name}_unit">ng/µL</span>', html)
+    assert 'unit="ng/µL"' not in html
+
+
+def test_measured_dates_are_repository_dates(client, people, world, results):
+    """A measurement at 23:30 repository time is on that date, though it is the next day in UTC."""
+    day = timezone.localdate() - timedelta(days=2)
+    late = timezone.make_aware(datetime.combine(day, time(23, 30)))
+    assert late.astimezone(UTC).date() != day
+    tube = register(
+        people["technician"],
+        world,
+        collected_at=late - timedelta(days=1),
+        processing_started_at=late - timedelta(hours=20),
+        processing_completed_at=late - timedelta(hours=19),
+    )
+    result = record(people, tube, results["low"].test, value="12.0", measured_at=late)
+    login(client, people, "viewer")
+    on_day = {"measured_from": day.isoformat(), "measured_to": day.isoformat()}
+    assert result.pk in shown(listed(client, **on_day))
+    next_day = (day + timedelta(days=1)).isoformat()
+    assert result.pk not in shown(listed(client, measured_from=next_day, measured_to=next_day))
+
+
+def test_search_finds_the_external_laboratory_and_its_reference(client, people, world, results):
+    tube = register(people["technician"], world)
+    sent = record(
+        people,
+        tube,
+        results["low"].test,
+        value="20.0",
+        performed_by=None,
+        external_lab="Example Assay Laboratory (synthetic)",
+        external_reference="EXT-SYN-0007",
+    )
+    login(client, people, "viewer")
+    assert shown(listed(client, q="assay lab")) == {sent.pk}
+    assert shown(listed(client, q="syn-0007")) == {sent.pk}
+
+
+def test_the_unit_choices_come_from_numeric_results_only(people, world):
+    """A listed value has no unit: it does not add No unit to the choices."""
+    conc = numeric(people, places=1)
+    grade = choice(people)
+    record(people, register(people["technician"], world), conc, value="10.0")
+    record(people, register(people["technician"], world), grade, choice="Slight")
+    assert dict(ResultFilterForm().fields["unit"].choices) == {"": "Any unit", "u:ng/µL": "ng/µL"}

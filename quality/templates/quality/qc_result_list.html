@@ -34,7 +34,7 @@ exceeded_export_limit, filter_form, inline, more, more_open, q, sort, active_fil
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' result.specimen.pk %}">{{ result.specimen.accession }}</a></th>
           <td>{{ result.specimen.specimen_type.name }}</td>
           <td class="vr-wrap">{{ result.test.name }} <span class="vr-muted vr-id">{{ result.test.code }}</span></td>
-          <td class="text-end vr-id vr-nowrap">{% if v.value is not None %}<data value="{{ v.value }}">{{ v.display }}</data>{% else %}<span>{{ v.display }}</span>{% endif %}</td>
+          {% if v.value is not None %}<td class="text-end vr-id vr-nowrap"><data value="{{ v.value }}">{{ v.display }}</data></td>{% else %}<td class="text-end vr-id"><span class="vr-value-words{% if v.value_text|length > 16 %} vr-value-long{% endif %}">{{ v.display }}</span></td>{% endif %}
           <td class="vr-nowrap"><time datetime="{{ v.measured_at|date:'c' }}">{{ v.measured_at|date:"Y-m-d H:i" }}</time></td>
           <td>{{ v.performer }}{% if v.external_reference %}<span class="d-block vr-muted small">Reference <span class="vr-id">{{ v.external_reference }}</span></span>{% endif %}</td>
           <td class="vr-wrap">{{ v.method|default:"—" }}</td>

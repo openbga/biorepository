@@ -20,7 +20,7 @@ from . import qc_exports
 from . import qc_services as services
 from .models import QualityResult, QualityTest
 from .qc_forms import QualityResultForm, QualityTestForm, WithdrawResultForm, apply_errors
-from .qc_lists import COLUMNS as RESULT_COLUMNS
+from .qc_lists import page as result_page
 from .qc_lists import result_selection, selection_params
 
 LIST_TITLE = "Quality control tests"
@@ -164,7 +164,7 @@ def result_list(request):
         grid, form, rows = result_selection(actor=request.user, params=request.GET)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
-    page = grid.page(rows, RESULT_COLUMNS)
+    page = result_page(grid, rows)
     over_limit = page.paginator.count > qc_exports.EXPORT_CAP
     export_url = None
     if form.is_valid() and not over_limit:
