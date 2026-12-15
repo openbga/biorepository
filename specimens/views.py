@@ -1051,9 +1051,7 @@ def _catalogue_filter(kind, params):
             "",
             "on",
             "true",
-            "1",
             "false",
-            "0",
         }:
             form.add_error(None, "Clear the filters and select Review due again.")
     return form

@@ -66,6 +66,10 @@ def test_due_register_export_and_dashboard_match_without_changing_stock(people, 
         return rows
 
     check([earlier.code])
+    for value, count in (("true", 1), ("false", 2), ("", 2)):
+        page = client.get(reverse("specimens:collection-list"), {"review_due": value})
+        assert page.context["page_obj"].paginator.count == count
+        assert len(csv_rows(client.get(page.context["export_url"]))) == count
     first = review(actor, collection, next_review_on=day(60))
     rows = check(sorted([collection.code, earlier.code]))
     current = next(row for row in rows if row["code"] == collection.code)
@@ -252,6 +256,8 @@ def test_invalid_catalogue_selection_cannot_download_a_broader_csv(client, peopl
     for kind, params in (
         ("collection", {"review_due_typo": "on"}),
         ("collection", {"review_due": "invalid"}),
+        ("collection", {"review_due": "0"}),
+        ("collection", {"review_due": "1"}),
         ("collection", {"review_due": ["on", ""]}),
         ("collection", {"sort": "retired"}),
         ("disposal_category", {"review_due": "on"}),
