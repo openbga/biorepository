@@ -48,6 +48,7 @@ from .models import (
     QuantityEntry,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -174,7 +175,7 @@ def specimen_list(request):
     else:
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
     page_obj = _page(queryset, grid)
-    rows = list(page_obj.object_list)
+    rows = queries.with_identifiers(list(page_obj.object_list))
     # How long each checked-out row has been out, for its clock: one query for the page.
     out_since = {
         pk: (occurred_at, kind)
@@ -218,17 +219,21 @@ def specimen_list(request):
 @staff_role_required(*READ)
 @require_GET
 def lookup(request):
+    """The top bar: the specimen ID first, then current other identifiers of every kind. One
+    match opens the record; several open the Specimens list with those specimens."""
     text = request.GET.get("q", "")
-    try:
-        specimen = queries.lookup_specimen(actor=request.user, accession=text)
-    except Specimen.DoesNotExist:
-        code = queries.normalize_accession(text)
-        url = reverse("specimens:specimen-list")
-        if not code:
-            return redirect(url)
-        messages.warning(request, f"No specimen has ID {code}.")
-        return redirect(f"{url}?{urlencode({'q': text.strip()})}")
-    return redirect("specimens:specimen-detail", pk=specimen.pk)
+    url = reverse("specimens:specimen-list")
+    found = queries.lookup_specimens(actor=request.user, text=text)
+    if len(found) == 1:
+        return redirect("specimens:specimen-detail", pk=found[0].pk)
+    value = text.strip()
+    if found:
+        messages.info(request, f"Several specimens carry the identifier {value}.")
+        return redirect(f"{url}?{urlencode({'identifier': value})}")
+    if not value:
+        return redirect(url)
+    messages.warning(request, f"No specimen has the ID or identifier {value}.")
+    return redirect(f"{url}?{urlencode({'q': value})}")
 
 
 @staff_role_required(*READ)
@@ -313,6 +318,7 @@ def _record_actions(specimen, user, state, holds=()):
         _action("Record consumption", "consume", pk, use_reason()),
         _action("Record observed thaw", "thaw-record", pk, away),
         _action("Place hold", "hold-add", pk),
+        _action("Add identifier", "identifier-add", pk),
         _action(
             "Relocate",
             "relocate",
@@ -471,6 +477,13 @@ def specimen_detail(request, pk):
     )
     for entry in ledger:
         entry.reversible = entry.reversible and not specimen.is_distributed
+    # Current identifiers first, by kind; then the ended ones, kept for the record.
+    identifiers = sorted(
+        SpecimenIdentifier.objects.filter(specimen=specimen).select_related(
+            "kind", "recorded_by", "ended__actor"
+        ),
+        key=lambda item: (item.ended_id is not None, item.kind.code, item.recorded_at),
+    )
     return render(
         request,
         "specimens/specimen_detail.html",
@@ -496,6 +509,7 @@ def specimen_detail(request, pk):
             "primary": primary,
             "more": more,
             "card_actions": {a["key"]: a for a in more if not a["reason"]} if live else {},
+            "identifiers": identifiers,
             "children": children,
             "store_children": live
             and any(
@@ -1026,6 +1040,7 @@ CATALOGUE_TABS = {
     "specimen_type": ("specimen-type", "Specimen types", "specimen type"),
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
+    "identifier_kind": ("identifier-kind", "Identifier kinds", "identifier kind"),
 }
 
 
@@ -1143,7 +1158,10 @@ def catalogue_edit(request, kind, pk=None):
             messages.success(request, f"{verb} {CATALOGUE_NOUNS[kind]} {saved.code}.")
             return redirect(list_url)
     title = f"Edit {obj.code}" if obj else f"New {noun}"
-    frozen = "code, dimension and fractional" if kind == "unit" else "code"
+    frozen = {
+        "unit": "code, dimension and fractional",
+        "identifier_kind": "code and Unique values",
+    }.get(kind, "code")
     return render(
         request,
         "specimens/catalogue_form.html",

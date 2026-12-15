@@ -19,11 +19,13 @@ from storage.queries import free_positions
 
 from . import arrivals
 from .models import (
+    IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
     Collection,
     CustodyEvent,
     Derivation,
     Hold,
+    IdentifierKind,
     Participant,
     QuantityUnit,
     SpecimenContainerType,
@@ -728,6 +730,39 @@ class HoldForm(ActionForm):
     occurred_at = RepositoryDateTimeField(label="Placed at")
     reason = reason_field()
     groups = (("Hold", ["scope", "occurred_at", "reason"]),)
+
+
+# --- other identifiers -----------------------------------------------------------------------
+
+IDENTIFIER_HELP = (
+    "As printed on the container or the sender's list, up to 80 characters. Spaces at either "
+    "end are dropped; everything else is kept and compared exactly, capitals included. Never a "
+    "value derived from a name, a record number or a birth date."
+)
+
+
+class IdentifierForm(ActionForm):
+    kind = forms.ModelChoiceField(
+        label="Kind",
+        queryset=IdentifierKind.objects.none(),
+        empty_label="Choose a kind",
+        help_text="Kinds are defined under Specimen catalogues. A specimen carries at most one "
+        "current identifier of each kind.",
+    )
+    value = forms.CharField(
+        label="Identifier",
+        max_length=IDENTIFIER_MAX_LENGTH,
+        help_text=IDENTIFIER_HELP,
+        widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
+    )
+    groups = (("Identifier", ["kind", "value"]),)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["kind"].queryset = catalogue(IdentifierKind)
+        self.fields["kind"].label_from_instance = lambda kind: (
+            f"{kind.name} {kind.code}" + ("" if kind.unique_values else " (values may repeat)")
+        )
 
 
 class ThawCorrectForm(ActionForm):

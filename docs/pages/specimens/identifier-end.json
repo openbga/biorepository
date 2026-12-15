@@ -1,0 +1,70 @@
+{
+  "id": "specimens-identifier-end",
+  "routes": [
+    "specimens:identifier-end"
+  ],
+  "title": "End identifier",
+  "purpose": "Stop an identifier being current on a specimen, for example after the material moved to another tube, keeping it in the record's history.",
+  "summary": "Stop an identifier being current on a specimen, for example after the material moved to another tube. It stays in the history. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "End the identifier",
+      "steps": [
+        "Check the kind and value shown at the top.",
+        "Enter the [[Reason]], then select [[End identifier]]."
+      ]
+    },
+    {
+      "title": "Give the specimen a new one",
+      "steps": [
+        "Back on the record, select Add identifier under Other identifiers."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Nothing is deleted or overwritten. The identifier stays on the record as Ended, with who ended it, when and why.",
+    "The top bar and Specimens search no longer find the specimen by an ended identifier.",
+    "An ended value can then be given to another specimen, even for a kind with unique values.",
+    "An identifier can be ended once. It cannot be made current again; add it again instead."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Only admin and manager can use this form; a technician or viewer is refused, and the End button on the record is shown to admin and manager only.",
+        "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
+        "The top of the form repeats the specimen ID (a link back to the record), status including any active holds, amount on hand and location, so you can confirm you are acting on the right specimen.",
+        "The form shows the identifier: its kind (name and code), its value and when and by whom it was added. An identifier that was already ended cannot be ended again: the form opens with a Not available notice saying so. Identifiers can be ended on any specimen, including a disposed or distributed one."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters, for example “Material moved to a new tube after its cap cracked”. Kept in the history with the change. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "End identifier marks the identifier Ended in the Other identifiers section, with when, by whom and the reason, and adds Identifier ended to the History; the audit trail records it in the same save. The value, its kind and when it was added are never changed, and the database refuses any other change to the identifier or its removal.",
+        "From then on the top bar, the Specimens search, the Other identifier filter, the Other identifiers column and the CSV export use only the specimen's current identifiers.",
+        "Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again.” Nothing is saved; reopen the form from the specimen record."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "specimens/queries.py",
+    "specimens/models.py",
+    "specimens/migrations/0006_identifiers.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/form.html",
+    "specimens/tests/test_identifiers.py"
+  ]
+}

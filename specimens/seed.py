@@ -12,7 +12,8 @@ sequence returns; nothing here assumes a number. Nothing is created twice: once 
 collection has specimens, the journey is left as it is.
 
 `seed_full_catalogues` adds the vocabulary of the larger demonstration (`seed_demo --full`):
-more specimen and container types, three collections and about seventy coded participants. The
+more specimen and container types, three collections and about seventy coded participants;
+`seed_identifier_kinds` adds its two identifier kinds. The
 specimens themselves are created by `core/management/commands/_demo_full.py`.
 """
 
@@ -27,6 +28,7 @@ from storage.seed import move_demo_box
 from . import importing, services
 from .models import (
     Collection,
+    IdentifierKind,
     Participant,
     QuantityUnit,
     Specimen,
@@ -325,6 +327,11 @@ COHORT_A = tuple(f"P-{n:06d}" for n in range(201, 217))
 COHORT_B = tuple(f"P-{n:06d}" for n in range(217, 241))
 PILOT = tuple(f"P-{n:06d}" for n in range(241, 249))
 SHIPMENT = tuple(f"P-{n:06d}" for n in range(301, 321))
+# code, name, unique values. Values on specimens are synthetic (_demo_full.Story.identifiers).
+IDENTIFIER_KINDS = (
+    ("CONTAINER-BARCODE", "Container barcode", True),
+    ("SENDER-ID", "Sender's identifier", False),
+)
 
 
 def seed_full_catalogues(*, actor):
@@ -354,3 +361,13 @@ def seed_full_catalogues(*, actor):
     for code in (*COHORT_A, *COHORT_B, *PILOT, *SHIPMENT):
         participants[code] = _get_or_create(actor, "participant", Participant, code)
     return units, types, containers, participants, collections
+
+
+def seed_identifier_kinds(*, actor):
+    """The full demonstration's identifier kinds, created when missing; by code."""
+    return {
+        code: _get_or_create(
+            actor, "identifier_kind", IdentifierKind, code, name=name, unique_values=unique
+        )
+        for code, name, unique in IDENTIFIER_KINDS
+    }

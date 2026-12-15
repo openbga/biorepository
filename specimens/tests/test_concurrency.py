@@ -18,7 +18,13 @@ from django.utils import timezone
 
 from core.models import AuditEvent
 from specimens import services
-from specimens.models import DisposalDecision, OutputRecord, Participant, Specimen
+from specimens.models import (
+    DisposalDecision,
+    OutputRecord,
+    Participant,
+    Specimen,
+    SpecimenIdentifier,
+)
 from storage import services as storage
 from storage.models import MoveEvent, Occupancy
 
@@ -391,6 +397,31 @@ def test_a_failed_concurrent_transaction_leaves_nothing_behind(people, world, mo
     )
     assert isinstance(first, Specimen) and codes(second) == {"occupied"}
     assert Specimen.objects.count() == 1  # the loser registered nothing at all
+
+
+def test_two_saves_of_one_unique_identifier_value_leave_one(people, world, monkeypatch):
+    """Two specimens, no shared lock: the second insert waits on the unique index the first
+    holds, then the database refuses it."""
+    t, m = people["technician"], people["manager"]
+    barcode = catalogue(m, "identifier_kind", code="BARCODE", name="Container barcode")
+    one, two = register(t, world), register(m, world)
+    revisions = {s.pk: fresh(s).revision for s in (one, two)}
+
+    def claim(actor, specimen):
+        return lambda: services.add_identifier(
+            actor=actor,
+            specimen_id=specimen.pk,
+            expected_revision=revisions[specimen.pk],
+            kind_id=barcode.pk,
+            value="BC-0001",
+        )
+
+    first, second = race(HoldFirst(monkeypatch), claim(t, one), claim(m, two))
+    assert isinstance(first, SpecimenIdentifier)
+    assert codes(second) == {"unique"}
+    assert one.accession in " ".join(second.messages)
+    assert list(SpecimenIdentifier.objects.values_list("specimen_id", flat=True)) == [one.pk]
+    assert fresh(two).revision == revisions[two.pk]  # the loser changed nothing
 
 
 @pytest.mark.parametrize("kind", ["specimen", "participant"])

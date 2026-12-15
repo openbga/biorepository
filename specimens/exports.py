@@ -18,8 +18,8 @@ from accounts.roles import require_role
 from core.audit import record_event
 
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
-from .models import CustodyEvent, OutputRecord
-from .queries import catalogue_queryset, specimen_queryset
+from .models import CustodyEvent, IdentifierKind, OutputRecord
+from .queries import catalogue_queryset, specimen_queryset, with_identifiers
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
@@ -85,7 +85,10 @@ SPECIMEN_HEADER = (
 
 
 def export_specimens(*, actor, filters, sort="accession"):
+    """The fixed columns, then one `identifier_<KIND CODE>` column per identifier kind in the
+    catalogue (code order, inactive kinds too) with the specimen's current value or blank."""
     require_role(actor, *READ_ROLES)
+    kinds = list(IdentifierKind.objects.order_by("code").values_list("pk", "code"))
     registration = CustodyEvent.objects.filter(
         specimen=OuterRef("pk"), kind=CustodyEvent.Kind.REGISTER
     )
@@ -94,10 +97,11 @@ def export_specimens(*, actor, filters, sort="accession"):
         .select_related("parent")
         .annotate(registration_occurred_at=Subquery(registration.values("occurred_at")[:1]))
     )
-    specimens = _bounded_rows(queryset)
+    specimens = with_identifiers(_bounded_rows(queryset))
     rows = []
     for s in specimens:
         position = s.occupancy.position
+        values = {item.kind_id: item.value for item in s.current_identifiers}
         rows.append(
             (
                 s.accession,
@@ -119,9 +123,10 @@ def export_specimens(*, actor, filters, sort="accession"):
                 "yes" if s.held else "no",
                 position.code_path.replace("/", " / ") if position else "",
                 s.registration_occurred_at,
+                *(values.get(pk, "") for pk, _ in kinds),
             )
         )
-    data = _csv(SPECIMEN_HEADER, rows)
+    data = _csv((*SPECIMEN_HEADER, *(f"identifier_{code}" for _, code in kinds)), rows)
     _record(
         actor, OutputRecord.Kind.EXPORT, len(rows), {"filters": _selection(filters), "sort": sort}
     )

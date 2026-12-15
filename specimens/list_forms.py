@@ -22,6 +22,7 @@ from . import arrivals
 from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
+    IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
     Collection,
     DisposalRequest,
@@ -33,6 +34,7 @@ from .models import (
     SpecimenType,
 )
 from .queries import DISPOSAL_STATES, EVENT_KINDS, disposal_queryset
+from .services import CATALOGUE_FROZEN
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
 YES_NO = [("", "Any"), ("yes", "Yes"), ("no", "No")]
@@ -135,6 +137,14 @@ class SpecimenFilter(ListFilter):
     event_from = RegisterDateField("Event from")
     event_to = RegisterDateField("Event to")
     event_until = RegisterUntilField("Events up to", "Events")
+    # Exact, as the top-bar lookup compares (it opens this list when several specimens match).
+    identifier = forms.CharField(
+        label="Other identifier",
+        required=False,
+        max_length=IDENTIFIER_MAX_LENGTH,
+        help_text="The whole value of a current identifier, exactly as printed.",
+        widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
+    )
 
     INLINE = ("status", "type", "held")
     MORE = (
@@ -145,6 +155,7 @@ class SpecimenFilter(ListFilter):
         "storage_unit",
         "node",
         "box",
+        "identifier",
         "checked_out",
         "placed",
         "lineage",
@@ -157,7 +168,7 @@ class SpecimenFilter(ListFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget = forms.TextInput(
-            attrs={"placeholder": "Specimen ID, participant or collection code"}
+            attrs={"placeholder": "ID, identifier, participant or collection"}
         )
 
     def clean(self):
@@ -334,6 +345,15 @@ class CatalogueForm(GroupedForm, forms.Form):
                 initial=True,
                 help_text="Clear for whole-number units such as count.",
             )
+        if kind == "identifier_kind":
+            fields["unique_values"] = forms.BooleanField(
+                label="Unique values",
+                required=False,
+                initial=True,
+                help_text="Two specimens cannot carry the same current value of this kind, for "
+                "example a container barcode. Clear it when values may repeat, for example a "
+                "sender's identifier shared by tubes from one sample.",
+            )
         if instance is not None:
             fields["is_active"] = forms.BooleanField(
                 label="Active",
@@ -357,12 +377,12 @@ class CatalogueForm(GroupedForm, forms.Form):
                 self.fields[name].disabled = True
 
     def frozen_fields(self):
-        return ["code", *(("dimension", "fractional") if self.kind == "unit" else ())]
+        return ["code", *CATALOGUE_FROZEN.get(self.kind, ())]
 
     @staticmethod
     def initial_for(kind, obj):
         data = {"code": obj.code, "is_active": obj.is_active, "expected_revision": obj.revision}
-        for name in ("name", "dimension", "fractional"):
+        for name in ("name", "dimension", "fractional", "unique_values"):
             if hasattr(obj, name):
                 data[name] = getattr(obj, name)
         if kind == "container_type":
@@ -373,7 +393,15 @@ class CatalogueForm(GroupedForm, forms.Form):
 
     @property
     def groups(self):
-        details = ("code", "name", "nominal_capacity", "capacity_unit", "dimension", "fractional")
+        details = (
+            "code",
+            "name",
+            "nominal_capacity",
+            "capacity_unit",
+            "dimension",
+            "fractional",
+            "unique_values",
+        )
         return (("Details", (*details, "is_active")), ("Reason", ("reason",)))
 
     def values(self):
@@ -389,8 +417,9 @@ class CatalogueForm(GroupedForm, forms.Form):
                 elif name == "nominal_capacity":
                     value = (value or "").strip() or None
                 values[name] = value
-        if "fractional" in self.fields and "fractional" not in skip:
-            values["fractional"] = bool(data.get("fractional"))
+        for name in ("fractional", "unique_values"):
+            if name in self.fields and name not in skip:
+                values[name] = bool(data.get(name))
         if "is_active" in self.fields:
             values["is_active"] = bool(data.get("is_active"))
         return values

@@ -200,7 +200,7 @@ spread it across UI handlers.
 | App | Owns |
 |---|---|
 | `storage` | Sites, rooms, storage units and classes, container types and grids, racks, boxes, positions, occupancy, moves |
-| `specimens` | Participants (coded), collections, specimen types, specimens and aliquots, quantity ledger, placement, custody events, check-out/in, holds, disposal |
+| `specimens` | Participants (coded), collections, specimen types, identifier kinds, specimens and aliquots and their other identifiers, quantity ledger, placement, custody events, check-out/in, holds, disposal |
 | `equipment` | Equipment linked to storage units, service events, LN2 level and fill log, temperature readings and excursions |
 | `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history; the quality control test catalogue and quality control results on specimens with their versions |
 | `distribution` | Studies and their collections, consent records and withdrawals, institutions, investigators, requests and decisions, allocations and pick lists, shipments and manifests, receipts, returns, agreements |
@@ -253,6 +253,16 @@ record and other apps through `specimens.record_links`, filled in `QualityConfig
 `SECTION_SOURCES` (a section rendered from the owning app's partial) and `QC_RESULT_SOURCES`
 (`latest_qc_results(user, specimen_ids)`, the latest effective result per test for many specimens
 in a constant number of queries, empty for a user who may not read them).
+
+Other identifiers on a specimen (a container barcode, a sender's identifier; #153) belong to
+`specimens`. An `IdentifierKind` is a specimen catalogue entry whose code and `unique_values` are
+fixed once an identifier uses it. A `SpecimenIdentifier` row keeps the value as printed (outer
+whitespace trimmed, compared exactly) and a copy of the kind's `unique_values`; a trigger refuses
+its deletion and every update except setting `ended` once to an append-only `IdentifierEnd` (actor,
+time, reason). Partial unique indexes on current rows refuse a second current value of a unique
+kind and a second current identifier of one kind on one specimen, so concurrent saves are decided
+by the database. Adding or ending takes the specimen row lock, not the StorageGate: it is not a
+storage step. The top-bar lookup tries the specimen ID first, then current identifiers.
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

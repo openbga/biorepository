@@ -5,7 +5,7 @@
   ],
   "title": "Specimen record",
   "purpose": "See everything recorded about one specimen: what it is, how much is left, where it is (or that it was distributed outside the repository), who has it, its holds, disposal requests, custody and thaw records, and the full history. Start actions on it from here.",
-  "summary": "Everything recorded about one specimen: what it is, how much is left, where it is, who has it, its quality control results, holds, disposal requests, custody and thaw records, and its history.",
+  "summary": "Everything recorded about one specimen: what it is, how much is left, where it is, who has it, its other identifiers, quality control results, holds, disposal requests, custody and thaw records, and its history.",
   "tasks": [
     {
       "title": "Take it out of storage and put it back",
@@ -28,9 +28,10 @@
       ]
     },
     {
-      "title": "Print its label",
+      "title": "Print its label or add a barcode it already carries",
       "steps": [
-        "Open [[More]] and choose [[Print label]]."
+        "Open [[More]] and choose [[Print label]].",
+        "To record a container barcode or a sender's number, select [[Add identifier]] under Other identifiers."
       ]
     },
     {
@@ -105,6 +106,10 @@
           "description": "In More. Puts a disposal hold, a use hold or an all-use hold on the specimen. Also available while it is distributed."
         },
         {
+          "label": "Add identifier",
+          "description": "Admin, manager and technician, on any specimen that is not disposed (including one that is distributed). Opens Add identifier to record another identifier the specimen carries, such as a container barcode or the sending site's number. Also offered as the button of the Other identifiers section."
+        },
+        {
           "label": "Relocate",
           "description": "In More. Moves it between storage positions; disabled when it is not in a position."
         },
@@ -168,6 +173,10 @@
       "title": "Sections",
       "items": [
         {
+          "label": "Other identifiers",
+          "description": "Identifiers the specimen carries besides its specimen ID: each value as printed, its kind (name and code, with “Values may repeat” for a kind whose values several specimens may share), when it was added and by whom, and whether it is Current or Ended (when, by whom and why). Current ones come first, by kind. The top bar and the Specimens search find a specimen by its current identifiers only; an ended identifier stays here and in History. Add identifier (admin, manager and technician; not on a disposed specimen) adds one; End (admin and manager, on a current identifier) opens End identifier. Aliquots and derivatives do not inherit identifiers. The specimen ID stays the identifier on labels, pick lists and manifests."
+        },
+        {
           "label": "Quality control results",
           "description": "Shown right after the facts. The latest result per test, chosen by when it was measured (a withdrawn result never counts): the test name and code, the result with its unit as recorded (a ratio or index shows no unit; a choice test shows the listed value recorded), when it was measured, the method or instrument, who performed it (a staff member, or the external laboratory with its reference) and the note. Corrected marks a result with more than one version. Only this specimen's own results are listed: results recorded on the specimen it was split or derived from are not carried over. Admin, manager and technician see Record result, disabled with the reason when the specimen is disposed of or distributed or no active test exists. Admin and manager see Correct and Withdraw on each result. Results are records; there are no acceptance limits, pass or fail flags or gates."
         },
@@ -201,7 +210,7 @@
         },
         {
           "label": "History",
-          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details."
+          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details. Adding an identifier and ending one are listed as Identifier added and Identifier ended, with the kind and value (and, when ended, the reason)."
         }
       ]
     },

@@ -108,6 +108,7 @@ def read_pages(world, s):
         reverse("specimens:specimen-type-list") + "?sort=-name",
         reverse("specimens:container-type-list"),
         reverse("specimens:unit-list"),
+        reverse("specimens:identifier-kind-list"),
         reverse("dashboard"),
     ]
 
@@ -127,6 +128,7 @@ def test_manager_pages_render(client, people, world, specimens):
         reverse("specimens:import-upload"),
         reverse("specimens:participant-create"),
         reverse("specimens:unit-create"),
+        reverse("specimens:identifier-kind-create"),
         reverse("specimens:container-type-edit", args=[world.cryovial.pk]),
         reverse("specimens:unit-edit", args=[world.ml.pk]),
     ):
@@ -393,7 +395,7 @@ def test_lookup_opens_the_record_or_returns_to_the_list(client, people, specimen
     assert response.url == reverse("specimens:specimen-detail", args=[specimens["stored"].pk])
     response = client.get(reverse("specimens:lookup"), {"q": "VP-999999"}, follow=True)
     assert response.redirect_chain[-1][0].startswith(reverse("specimens:specimen-list") + "?q=")
-    assert "No specimen has ID VP-999999." in html(response)
+    assert "No specimen has the ID or identifier VP-999999." in html(response)
 
 
 def test_current_location_links_follow_the_specimen_between_boxes(client, people, world):

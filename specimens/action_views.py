@@ -43,6 +43,7 @@ from .forms import (
     DeriveForm,
     DisposalRequestForm,
     HoldForm,
+    IdentifierForm,
     PlaceForm,
     ReasonForm,
     RegisterForm,
@@ -63,11 +64,13 @@ from .models import (
     Derivation,
     DisposalRequest,
     Hold,
+    IdentifierKind,
     ImportCommit,
     QuantityEntry,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -669,6 +672,76 @@ def hold_release(request, pk):
             reason=d["reason"],
         ),
         success=f"Released a hold on {specimen.accession}.",
+    )
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def identifier_add(request, pk):
+    specimen = _specimen(pk)
+    no_kinds = (
+        ""
+        if IdentifierKind.objects.filter(is_active=True).exists()
+        else "No identifier kinds are defined yet. A repository manager adds them under "
+        "Specimen catalogues, Identifier kinds."
+    )
+    return _action(
+        request,
+        specimen,
+        IdentifierForm,
+        title="Add identifier",
+        submit="Add identifier",
+        blocked=_first(_disposed(specimen), no_kinds),
+        occupancy=False,
+        notes=(
+            "For a barcode already on the container or the sender's own number, so the "
+            "specimen can be found by it. The specimen ID stays its identifier on labels, pick "
+            "lists and manifests.",
+        ),
+        run=lambda d: services.add_identifier(
+            actor=request.user,
+            specimen_id=specimen.pk,
+            expected_revision=d["expected_revision"],
+            kind_id=d["kind"].pk,
+            value=d["value"],
+        ),
+        success=lambda identifier: (
+            f"Added {identifier.kind.name} {identifier.value} to {specimen.accession}."
+        ),
+    )
+
+
+@staff_role_required(*MANAGE)
+@ACTION_METHODS
+def identifier_end(request, pk):
+    identifier = get_object_or_404(
+        SpecimenIdentifier.objects.select_related("kind", "recorded_by"), pk=pk
+    )
+    specimen = _specimen(identifier.specimen_id)
+    return _action(
+        request,
+        specimen,
+        ReasonForm,
+        title="End identifier",
+        submit="End identifier",
+        blocked="This identifier was already ended." if identifier.ended_id else "",
+        occupancy=False,
+        notes=(
+            "The identifier stays in the record's history but is no longer found by the top "
+            "bar or the Specimens search. Its value can then be given to another specimen.",
+        ),
+        facts=(
+            ("Kind", f"{identifier.kind.name} {identifier.kind.code}"),
+            ("Identifier", identifier.value),
+            ("Added", f"{_when(identifier.recorded_at)} by {_who(identifier.recorded_by)}"),
+        ),
+        run=lambda d: services.end_identifier(
+            actor=request.user,
+            identifier_id=identifier.pk,
+            expected_revision=d["expected_revision"],
+            reason=d["reason"],
+        ),
+        success=f"Ended {identifier.kind.name} {identifier.value} on {specimen.accession}.",
     )
 
 

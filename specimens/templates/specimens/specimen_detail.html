@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% load specimens ui %}
 {% comment %}
-Specimen record: alerts that need action, facts, aliquots and derivatives, amount ledger, holds,
+Specimen record: alerts that need action, facts, other identifiers, aliquots and derivatives,
+amount ledger, holds,
 disposal requests, custody events, thaw records, then the full history. Header actions come from
 specimens.views._record_actions: destructive (Request disposal), primary (the next step for the
 state) and the More menu; a state-blocked action carries its reason. Context: specimen (with
 held), location (path dict or None), state, destructive, primary, more,
-card_actions (enabled actions by key), children, store_children (an operating role may store
+card_actions (enabled actions by key), identifiers (current first, then ended, with kind,
+recorded_by and ended__actor), children, store_children (an operating role may store
 the children without a position together: Store specimens in a box), ledger, initial, custody, thaws, holds,
 active_holds, disposals, open_request, execution, timeout, unplaced_running, thaw, history, live,
 can_operate, can_manage, excursions_url (equipment excursion list for this ID, "" without equipment),
@@ -79,6 +81,23 @@ A distributed specimen has no custodian and no position: both read "Outside the 
     {% if excursions_url %}{% fact label="Temperature excursions" %}<a href="{{ excursions_url }}">Excursions that recorded this specimen</a><span class="d-block vr-muted small">Listed once an excursion in its storage unit is closed.</span>{% endfact %}{% endif %}
     {% if distribution_rows or distribution_links %}{% fact label="Distribution" wide=True %}{% if distribution_rows %}<ul class="list-unstyled mb-1">{% for row in distribution_rows %}<li><a class="vr-id" href="{{ row.url }}">{{ row.label }}</a> {% status label=row.status_label tone=row.status_tone plain=True %}</li>{% endfor %}</ul>{% endif %}{% if distribution_links %}<ul class="list-unstyled mb-0 small">{% for link in distribution_links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}</ul>{% endif %}{% endfact %}{% endif %}
   </dl>
+{% endpanel %}
+
+{% panel title="Other identifiers" heading_id="identifiers-heading" table=True class="mb-3" %}{% fill count %}{{ identifiers|length }}{% endfill %}{% fill actions %}{% if card_actions.identifier_add %}<a class="btn btn-sm btn-outline-secondary" href="{{ card_actions.identifier_add.url }}">{{ card_actions.identifier_add.label }}</a>{% endif %}{% endfill %}
+{% if identifiers %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Identifier</th><th scope="col">Kind</th><th scope="col">Added</th><th scope="col">By</th><th scope="col">Ended</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>{% for item in identifiers %}
+      <tr>
+        <th scope="row"><span class="vr-id">{{ item.value }}</span>{% if item.ended_id %} {% status label="Ended" tone="neutral" plain=True %}{% endif %}</th>
+        <td>{{ item.kind.name }} <span class="vr-muted vr-id">{{ item.kind.code }}</span>{% if not item.unique_values %}<span class="d-block vr-muted small">Values may repeat</span>{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ item.recorded_at|date:'c' }}">{{ item.recorded_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ item.recorded_by.get_full_name|default:item.recorded_by.get_username }}</td>
+        <td class="vr-wrap">{% if item.ended_id %}<time datetime="{{ item.ended.recorded_at|date:'c' }}">{{ item.ended.recorded_at|date:"Y-m-d H:i" }}</time> by {{ item.ended.actor.get_full_name|default:item.ended.actor.get_username }}: {{ item.ended.reason }}{% else %}<span class="vr-muted">Current</span>{% endif %}</td>
+        <td class="text-end">{% if can_manage and not item.ended_id %}<a class="btn btn-sm btn-outline-secondary vr-nowrap" href="{% url 'specimens:identifier-end' item.pk %}">End<span class="visually-hidden"> identifier {{ item.value }}</span></a>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}{% empty_state title="No other identifiers" body="A barcode already on the container or a sender's own number, added here, lets the top bar find this specimen." %}{% endif %}
 {% endpanel %}
 
 {% for section in record_sections %}{% include section.template with section=section %}{% endfor %}

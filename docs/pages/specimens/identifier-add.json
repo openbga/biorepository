@@ -1,0 +1,77 @@
+{
+  "id": "specimens-identifier-add",
+  "routes": [
+    "specimens:identifier-add"
+  ],
+  "title": "Add identifier",
+  "purpose": "Record another identifier a specimen carries, such as a barcode already on its container or the sending site's own number, so it can be found by it.",
+  "summary": "Record another identifier a specimen carries, such as a barcode already on its container or the sending site's own number, so the top bar and Specimens search find it.",
+  "tasks": [
+    {
+      "title": "Record a barcode or a sender's number",
+      "steps": [
+        "Choose the [[Kind]].",
+        "Type or scan the [[Identifier]] exactly as printed, then select [[Add identifier]]."
+      ]
+    },
+    {
+      "title": "Replace an identifier",
+      "steps": [
+        "Admin and manager: end the current one with a reason under Other identifiers on the record, then add the new one here."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The value is kept exactly as printed. Capitals count, so BC-1 and bc-1 are different identifiers.",
+    "A value of a kind with unique values can be on only one specimen at a time. The form names the specimen that already has it.",
+    "A specimen carries one current identifier of each kind.",
+    "Never enter a value derived from a name, a record number or a birth date.",
+    "The specimen ID stays on labels, pick lists and manifests. This identifier is for finding the specimen."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician can use this form; a viewer is refused. Ending an identifier is for admin and manager only, from the specimen record.",
+        "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
+        "The top of the form repeats the specimen ID (a link back to the record), status including any active holds, amount on hand and location, so you can confirm you are acting on the right specimen.",
+        "Any specimen that is not disposed can take an identifier, including one that is distributed. The form is not available on a disposed specimen, and not while no active identifier kind exists (a repository manager defines kinds under Specimen catalogues, Identifier kinds)."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Kind",
+          "description": "Required. The active identifier kinds, by name and code; a kind whose values several specimens may share is marked “(values may repeat)”. Inactive kinds are not offered."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 80 characters. The value as printed on the container or the sender's list. Spaces at either end are dropped; everything else is kept and compared exactly, capitals included. Tabs, line breaks and other control characters are refused. Do not enter a value derived from a name, a record number or a birth date: the product cannot check what a value contains."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "Add identifier adds the identifier to the specimen's Other identifiers section as Current and to its History as Identifier added, with you and the time; the audit trail records it in the same save. Nothing else on the specimen changes.",
+        "For a kind with unique values, no two specimens can carry the same current value. The database enforces this, so when two people save the same value at the same moment only one save succeeds. The other is refused with “<kind> <value> is already on specimen VP-…”: check the tube, or ask a repository manager to end the identifier on that specimen first. An ended value can be given to another specimen.",
+        "A specimen carries at most one current identifier of each kind. Adding a second is refused with “This specimen already has a current <kind>”; a repository manager ends the current one with a reason first.",
+        "Aliquots and derivatives do not inherit their parent's identifiers: each is in a container of its own.",
+        "Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again.” Nothing is saved; reopen the form from the specimen record."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "specimens/models.py",
+    "specimens/migrations/0006_identifiers.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/form.html",
+    "specimens/tests/test_identifiers.py",
+    "specimens/tests/test_concurrency.py"
+  ]
+}

@@ -161,6 +161,23 @@ class SpecimenContainerType(Definition):
         return f"{self.code} · {self.name}"
 
 
+class IdentifierKind(Definition):
+    """A kind of identifier a specimen may carry besides its ID, such as a container barcode
+    or a sender's identifier. `unique_values`: no two specimens carry the same current value."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+    unique_values = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_identifierkind_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
 # --- specimen --------------------------------------------------------------------------------
 
 
@@ -690,6 +707,73 @@ class Correction(models.Model):
         indexes = [
             models.Index(fields=["specimen", "recorded_at"], name="specimens_correction_time")
         ]
+
+
+IDENTIFIER_MAX_LENGTH = 80
+
+
+class IdentifierEnd(models.Model):
+    """Why and by whom a specimen identifier stopped being current: append-only."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        constraints = [_reason_check("specimens_identifierend_reason")]
+
+
+class SpecimenIdentifier(models.Model):
+    """One other identifier on one specimen: its kind and the value as printed.
+
+    Never deleted, and nothing in it changes except `ended`, set once when a manager ends it
+    (trigger, migration 0006). `unique_values` is the kind's setting when it was added (a kind
+    in use keeps it), so the database refuses a second current value of a unique kind. A
+    specimen carries at most one current identifier of each kind. Aliquots and derivatives do
+    not inherit identifiers."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    specimen = models.ForeignKey(Specimen, on_delete=models.PROTECT, related_name="identifiers")
+    kind = models.ForeignKey(IdentifierKind, on_delete=models.PROTECT, related_name="identifiers")
+    value = models.CharField(max_length=IDENTIFIER_MAX_LENGTH)
+    unique_values = models.BooleanField()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    ended = models.OneToOneField(
+        IdentifierEnd, on_delete=models.PROTECT, related_name="identifier", null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["recorded_at", "id"]
+        constraints = [
+            # Outer whitespace trimmed, nothing empty; the value is otherwise kept as printed.
+            models.CheckConstraint(
+                condition=Q(value__regex=r"^\S(.*\S)?$"), name="specimens_identifier_value"
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "value"],
+                condition=Q(unique_values=True, ended__isnull=True),
+                name="specimens_identifier_unique_current",
+            ),
+            models.UniqueConstraint(
+                fields=["specimen", "kind"],
+                condition=Q(ended__isnull=True),
+                name="specimens_identifier_one_current_per_kind",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["value"],
+                condition=Q(ended__isnull=True),
+                name="specimens_identifier_current",
+            )
+        ]
+
+    def __str__(self):
+        return self.value
 
 
 class ImportBatch(models.Model):

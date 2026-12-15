@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Find a specimen by a barcode or sender's number it already carries (2026-12-15, Specimens, [#174](https://github.com/openbga/biorepository/pull/174))
+
+  Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. Find specimen ID in the top bar now tries the specimen ID first and then these identifiers: one match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
+
+  Technical notes:
+
+  > Apply specimens migration 0006. It adds the identifier kind catalogue and specimen identifiers. A partial unique index refuses a second current value of a kind with unique values, and a trigger allows an identifier row only to be ended, once. The specimen CSV export appends one `identifier_<KIND CODE>` column per identifier kind after its existing columns.
+
 - **Added:** Link specimens to the incoming shipment they arrived in (2026-12-15, Incoming shipments, [#169](https://github.com/openbga/biorepository/pull/169))
 
   When you register a specimen or commit an import, you can name the open incoming shipment the specimens arrived in. The shipment's record lists the specimens registered from it beside the expected and received counts and has a Register specimen button, and each specimen record links back to its shipment.

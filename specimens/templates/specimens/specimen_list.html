@@ -2,7 +2,7 @@
 {% load specimens ui %}
 {% comment %}
 Specimens list: server search, filters, sort and pagination over specimens.queries.specimen_queryset.
-Context: page_obj (rows include current occupancy paths and .held), filter_form, q, sort,
+Context: page_obj (rows include current occupancy paths, .held and .current_identifiers), filter_form, q, sort,
 inline, more, more_open, carried (an indicators link's cutoff), invalid_cutoffs, error_body, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
 Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
 opens Store specimens in a box for them (specimens:store, which disables rows it cannot store),
@@ -16,7 +16,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
 {% endblock %}
 {% block content %}
 {% panel title="Specimens" heading_id="specimens-heading" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter specimens" q=q placeholder="Specimen ID, participant or collection code" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
+  {% grid_toolbar label="Filter specimens" q=q placeholder="ID, identifier, participant or collection" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
   {% include "core/_invalid_cutoffs.html" with items=invalid_cutoffs only %}
   {% if can_operate %}{% url 'specimens:specimen-create' as create_url %}{% endif %}
   {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
@@ -37,6 +37,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
         <thead><tr>
           <th scope="col" data-vr-col="select" data-vr-col-label="Select" data-vr-col-locked>{% select_all name="id" label="Select all specimens on this page" %}</th>
           {% sort_header label="Specimen ID" asc="accession" desc="-accession" col="accession" locked=True %}
+          <th scope="col" data-vr-col="identifiers" data-vr-col-label="Other identifiers" data-vr-col-hidden>Other identifiers</th>
           {% sort_header label="Status" asc="status" desc="-status" col="status" %}
           {% sort_header label="Type" asc="type" desc="-type" col="type" %}
           {% sort_header label="Amount" asc="quantity" desc="-quantity" col="quantity" class="text-end" %}
@@ -52,6 +53,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           <tr>
             <td>{% row_select name="id" value=row.pk label="Select "|add:row.accession %}</td>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' row.pk %}">{{ row.accession }}</a></th>
+            <td>{% for item in row.current_identifiers %}<span class="d-block"><span class="vr-id">{{ item.value }}</span> <span class="vr-muted">{{ item.kind.name }}</span></span>{% empty %}—{% endfor %}</td>
             <td class="vr-nowrap">{% specimen_status row plain=True held=True %}</td>
             <td>{{ row.specimen_type.name }}</td>
             <td class="text-end vr-id vr-nowrap">{{ row.quantity_on_hand|amount:row.unit }}</td>
