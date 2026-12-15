@@ -169,7 +169,7 @@
         },
         {
           "label": "Quality control result history",
-          "description": "Collapsed by default, with the number of versions. Every version of every result on this specimen, newest recorded first: when it was recorded, the test, the change (Recorded, Corrected or Withdrawn, with its version number), the result, the measurement time, who performed it, who recorded the version and the reason for a correction or withdrawal. An earlier measurement of a test that is not the latest also shows Correct and Withdraw for admin and manager. Versions are never edited or deleted."
+          "description": "Collapsed by default, with the number of versions. Every version of every result on this specimen, newest recorded first: when it was recorded with who recorded the version beneath, the test, the change (Recorded, Corrected or Withdrawn, with its version number), the result, the measurement time with who performed it beneath, and the reason for a correction or withdrawal. An earlier measurement of a test that is not the latest also shows Correct and Withdraw for admin and manager. Versions are never edited or deleted."
         },
         {
           "label": "Aliquots and derivatives",

@@ -54,6 +54,8 @@ REFERENCE_LENGTH = QualityResultVersion._meta.get_field("external_reference").ma
 # thousands separator, NaN or infinity.
 NUMBER = re.compile(r"\A[+-]?[0-9]+(?:\.[0-9]+)?\Z")
 INTEGER_DIGITS = QC_VALUE_DIGITS - QC_MAX_PLACES
+# The stored scale: audit states write every value in this one form.
+STORED_PLACES = Decimal(1).scaleb(-QC_MAX_PLACES)
 TEST_FIELDS = ("code", "name", "kind", "unit", "no_unit", "decimal_places", "choices", "is_active")
 # Fields of a test that cannot change once a result uses it.
 FROZEN_IN_USE = ("code", "kind")
@@ -212,7 +214,7 @@ def save_test(*, actor, test_id=None, expected_revision=None, values, reason="")
         _save_test_row(test)
         record_event(
             actor=actor,
-            action="quality.qc_test_created",
+            action="quality.control_test_created",
             obj=test,
             after=_test_state(test),
             reason=reason,
@@ -241,7 +243,7 @@ def save_test(*, actor, test_id=None, expected_revision=None, values, reason="")
     _save_test_row(test)
     record_event(
         actor=actor,
-        action="quality.qc_test_changed",
+        action="quality.control_test_changed",
         obj=test,
         before=before,
         after=_test_state(test),
@@ -253,9 +255,18 @@ def save_test(*, actor, test_id=None, expected_revision=None, values, reason="")
 # --- results ---------------------------------------------------------------------------------
 
 
-def parse_value(raw, *, places, field="value"):
-    """(Decimal, text) for a numeric result as typed: exact, never rounded or via a float."""
+def places_in(entered):
+    """The decimal places a value has as typed ("48.25" has 2)."""
+    return len(str(entered or "").partition(".")[2])
+
+
+def parse_value(raw, *, places, field="value", keep=None):
+    """(Decimal, text) for a numeric result as typed: exact, never rounded or via a float.
+    `keep` is a value recorded earlier: entered unchanged it is accepted with its own decimal
+    places, even if the test now declares fewer."""
     entered = raw.strip() if isinstance(raw, str) else ""
+    if keep is not None and entered == keep:
+        places = max(places, places_in(keep))
     if not entered:
         raise _error("Enter the value.", "required", field)
     if len(entered) > QC_VALUE_TEXT_LENGTH or not NUMBER.match(entered):
@@ -290,16 +301,18 @@ def performers():
     )
 
 
-def _version_values(values, *, test, specimen, unit, extra_choice=None, keep_performer=None):
-    """Validated version fields from a form's values; `unit` is the unit to record."""
+def _version_values(values, *, test, specimen, unit, keep_value=None, keep_performer=None):
+    """Validated version fields from a form's values; `unit` is the unit to record. `keep_value`
+    is the value a correction may keep as recorded: a listed value no longer offered, or a
+    number with more decimal places than the test now declares."""
     data = {"unit": unit if test.is_numeric else "", "value": None}
     if test.is_numeric:
         data["value"], data["value_text"] = parse_value(
-            values.get("value"), places=test.decimal_places
+            values.get("value"), places=test.decimal_places, keep=keep_value
         )
     else:
         choice = str(values.get("choice") or "").strip()
-        listed = list(test.choices) + ([extra_choice] if extra_choice else [])
+        listed = list(test.choices) + ([keep_value] if keep_value else [])
         if not choice:
             raise _error("Choose the result.", "required", "choice")
         if choice not in listed:
@@ -354,7 +367,12 @@ def _version_state(version):
     return {
         "version": version.version,
         "action": version.action,
-        "value": str(version.value) if version.value is not None else None,
+        # One form for the stored and the parsed value: 48.2 and 48.200000 are the same number.
+        "value": (
+            format(version.value.quantize(STORED_PLACES), "f")
+            if version.value is not None
+            else None
+        ),
         "value_text": version.value_text,
         "unit": version.unit,
         "measured_at": version.measured_at.isoformat(),
@@ -399,7 +417,7 @@ def record_result(*, actor, specimen_id, test_id, values):
     version = _add_version(result, actor=actor, action="recorded", data=data)
     record_event(
         actor=actor,
-        action="quality.qc_result_recorded",
+        action="quality.control_result_recorded",
         obj=result,
         after={
             "specimen": specimen.accession,
@@ -429,7 +447,8 @@ def _locked_result(result_id, expected_revision):
 @transaction.atomic
 def correct_result(*, actor, result_id, expected_revision, values, reason):
     """Add a corrected version with a reason; admin and manager only. The test and specimen stay;
-    the unit stays as recorded; a listed value no longer offered may be kept."""
+    the unit stays as recorded; a listed value no longer offered, or a number with more decimal
+    places than the test now declares, may be kept as recorded."""
     require_role(actor, *MANAGE_ROLES)
     result = _locked_result(result_id, expected_revision)
     reason = text(reason)
@@ -440,7 +459,7 @@ def correct_result(*, actor, result_id, expected_revision, values, reason):
         test=test,
         specimen=result.specimen,
         unit=previous.unit,
-        extra_choice=None if test.is_numeric else previous.value_text,
+        keep_value=previous.value_text,
         keep_performer=previous.performed_by_id,
     )
     if all(getattr(previous, name) == data[name] for name in VERSION_FIELDS):
@@ -450,7 +469,7 @@ def correct_result(*, actor, result_id, expected_revision, values, reason):
     version = _add_version(result, actor=actor, action="corrected", data=data, reason=reason)
     record_event(
         actor=actor,
-        action="quality.qc_result_corrected",
+        action="quality.control_result_corrected",
         obj=result,
         before=before,
         after=_version_state(version),
@@ -472,7 +491,7 @@ def withdraw_result(*, actor, result_id, expected_revision, reason):
     version = _add_version(result, actor=actor, action="withdrawn", data=data, reason=reason)
     record_event(
         actor=actor,
-        action="quality.qc_result_withdrawn",
+        action="quality.control_result_withdrawn",
         obj=result,
         before=before,
         after=_version_state(version),

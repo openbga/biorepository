@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "The test, the specimen and the unit stay as recorded. A value no longer in the test's list can be kept.",
+    "The test, the specimen and the unit stay as recorded. A value no longer in the test's list, or with more decimal places than the test now declares, can be kept.",
     "A correction that changes nothing is refused.",
     "If someone changed the result after you opened it, saving is blocked: reload the specimen and start again.",
     "A withdrawn result cannot be corrected."
@@ -43,7 +43,7 @@
         },
         {
           "label": "Value or Listed value",
-          "description": "Prefilled with the current value. A numeric value follows the test's current decimal places and keeps the unit recorded with the result; a listed value may be any value the test lists now or the one recorded."
+          "description": "Prefilled with the current value. A numeric value keeps the unit recorded with the result; a changed value follows the test's current decimal places, while the recorded value can be kept exactly as reported even if the test now declares fewer places (the field's hint says so), so the other details stay correctable. A listed value may be any value the test lists now or the one recorded."
         },
         {
           "label": "Measured at, Method or instrument, Performed by, External laboratory, Laboratory reference, Note",

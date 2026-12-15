@@ -1,17 +1,21 @@
 """8.4 part 1 on the full demonstration: the manager defines a quality control test, a technician
 records a result on a plasma specimen, the manager corrects it with a reason (the record shows the
 new value with the earlier version in its history) and then withdraws it. A viewer reads the
-results and is refused the forms. The record reads at 390 px in the dark theme too."""
+results and is refused the forms. The record reads at 390 px in the dark theme too, and its
+quality control tables fit their card at desktop widths."""
 
 import re
 
 import pytest
 from conftest import NARROW
 from django.core.management import call_command
+from django.db.models import Count
 from helpers import field, nav, pick, sign_out
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+QC_TABLES = "table[aria-labelledby='qc-heading'], table[aria-labelledby='qc-history-heading']"
 
 
 def dialog(page: Page):
@@ -111,4 +115,70 @@ def test_define_record_correct_and_withdraw_a_result(page: Page, sign_in_as):
     assert page.request.get(f"/quality/results/record/{plasma.pk}/").status == 403
     assert page.request.get(f"/quality/results/{result.pk}/correct/").status == 403
     assert page.request.get(f"/quality/tests/{test.pk}/edit/").status == 403
+    assert page.console_errors == []
+
+
+def qc_fit(page: Page):
+    """How far each quality control table on the record scrolls sideways (measured as
+    e2e/table_fit.js does), and the Correct and Withdraw buttons that lie outside its card."""
+    page.evaluate("() => document.querySelectorAll('details').forEach(d => d.open = true)")
+    hidden = page.evaluate(
+        """selector => [...document.querySelectorAll(selector)].flatMap(table => {
+            const card = table.closest('.vr-table-wrap').getBoundingClientRect();
+            return [...table.querySelectorAll('a.btn')].filter(b => {
+                const r = b.getBoundingClientRect();
+                return r.left < card.left - 1 || r.right > card.right + 1;
+            }).map(b => b.textContent.trim());
+        })""",
+        QC_TABLES,
+    )
+    widths = page.evaluate(
+        "selector => [...document.querySelectorAll(selector)].map(t => t.closest('.vr-table-wrap')"
+        ".scrollWidth - t.closest('.vr-table-wrap').clientWidth)",
+        QC_TABLES,
+    )
+    return widths, hidden
+
+
+def test_the_records_quality_control_tables_fit_their_card(page: Page, sign_in_as):
+    """The seeded DNA extracts with the widest rows: an earlier measurement with its own actions,
+    and an external laboratory with its reference. At 1440 and 1280 neither table scrolls and
+    every action shows, for a manager and a viewer; at 390 the Test cell wraps so the result and
+    its unit stay on the first screen."""
+    from quality.models import QualityResult, QualityResultVersion
+
+    call_command("seed_demo", full=True, verbosity=0)
+    remeasured = (
+        QualityResult.objects.values("specimen_id", "test_id")
+        .annotate(n=Count("id"))
+        .filter(n__gt=1)
+        .order_by("specimen_id")
+        .first()["specimen_id"]
+    )
+    external = (
+        QualityResultVersion.objects.exclude(external_lab="")
+        .order_by("pk")
+        .first()
+        .result.specimen_id
+    )
+    for role in ("manager", "viewer"):
+        sign_in_as(role)
+        for specimen in (remeasured, external):
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.goto(f"/specimens/{specimen}/")
+            for width in (1440, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.wait_for_timeout(100)
+                widths, hidden = qc_fit(page)
+                assert len(widths) == 2, widths
+                assert max(widths) <= 1, f"{role} @{width}: QC tables scroll {widths}"
+                assert hidden == [], f"{role} @{width}: actions off the card: {hidden}"
+            page.set_viewport_size(NARROW)
+            page.wait_for_timeout(100)
+            result_right = page.evaluate(
+                "() => document.querySelector(\"table[aria-labelledby='qc-heading'] tbody "
+                'td.text-end").getBoundingClientRect().right'
+            )
+            assert result_right <= NARROW["width"], f"{role} @390: result ends at {result_right}"
+        sign_out(page)
     assert page.console_errors == []

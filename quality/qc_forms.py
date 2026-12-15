@@ -2,6 +2,7 @@
 repeats every rule."""
 
 from django import forms
+from django.core.exceptions import ValidationError
 
 from equipment.forms import (
     GroupedForm,
@@ -176,6 +177,11 @@ class QualityResultForm(GroupedForm):
         super().__init__(*args, **kwargs)
         self.specimen = specimen
         self.result = result
+        # The other control's entry, kept when the test came from the posted choice so that a
+        # number typed for a choice test (or a listed value picked for a numeric one) is
+        # reported rather than dropped.
+        self.stray = None
+        from_post = False
         previous = result.current if result else None
         keep = previous.performed_by_id if previous else None
         self.fields["performed_by"].queryset = staff_choices(keep=keep)
@@ -201,12 +207,20 @@ class QualityResultForm(GroupedForm):
             self.initial.setdefault("measured_at", now_to_the_second())
             self.initial.setdefault("performed_by", actor.pk)
             if test is None and self.is_bound:
-                test = tests.filter(pk=self.data.get(self.add_prefix("test")) or None).first()
+                try:
+                    test = tests.filter(pk=self.data.get(self.add_prefix("test")) or None).first()
+                except ValidationError:
+                    test = None  # not a test id: the field reports an invalid choice
+                from_post = test is not None
             if test is not None:
                 self.initial["test"] = test.pk
         self.chosen_test = test
         self.fields["measured_at"].help_text = "Not in the future, not before collection."
-        if test is None:
+        if from_post:
+            other = "choice" if test.is_numeric else "value"
+            if str(self.data.get(self.add_prefix(other)) or "").strip():
+                self.stray = other
+        if test is None or self.stray == "choice":
             # Any test: both controls, the listed values grouped by their test.
             self.fields["choice"].choices = [
                 ("", "Choose a listed value"),
@@ -216,18 +230,25 @@ class QualityResultForm(GroupedForm):
                     if not t.is_numeric
                 ],
             ]
-        elif test.is_numeric:
-            del self.fields["choice"]
+        if test is not None and test.is_numeric:
+            if self.stray != "choice":
+                del self.fields["choice"]
             self.fields["value"].required = True
             self.fields["value"].widget.attrs["unit"] = (
                 previous.unit if previous else test.unit
             ) or "no unit"
             places = test.decimal_places
-            self.fields["value"].help_text = "As reported, kept exactly as entered; " + (
+            hint = "As reported, kept exactly as entered; " + (
                 "a whole number." if places == 0 else f"at most {places} decimal places."
             )
-        else:
-            del self.fields["value"]
+            if previous and services.places_in(previous.value_text) > places:
+                hint += (
+                    f" The recorded value {previous.value_text} has more and can be kept as it is."
+                )
+            self.fields["value"].help_text = hint
+        elif test is not None:
+            if self.stray != "value":
+                del self.fields["value"]
             self.fields["choice"].required = True
             listed = list(test.choices)
             if previous and previous.value_text not in listed:
@@ -238,12 +259,10 @@ class QualityResultForm(GroupedForm):
 
     def clean(self):
         cleaned = super().clean()
-        test = cleaned.get("test") or self.chosen_test
-        if test is not None and self.chosen_test is None:
-            if test.is_numeric and cleaned.get("choice"):
-                self.add_error("choice", "This test takes a number. Clear the listed value.")
-            if not test.is_numeric and cleaned.get("value"):
-                self.add_error("value", "This test takes a listed value. Clear the number.")
+        if self.stray == "choice" and "choice" not in self.errors:
+            self.add_error("choice", "This test takes a number. Clear the listed value.")
+        if self.stray == "value" and "value" not in self.errors:
+            self.add_error("value", "This test takes a listed value. Clear the number.")
         return cleaned
 
     def result_values(self):

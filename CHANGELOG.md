@@ -12,11 +12,11 @@ The same list is shown in the application under What's new.
 
 - **Added:** Define quality control tests and record their results on specimens (2026-12-14, Quality control tests, [#165](https://github.com/openbga/biorepository/pull/165))
 
-  Admins and managers define quality control tests under Setup, Quality control tests: a number with its unit (or no unit, for a ratio or index) and decimal places, or a choice from values you list. Staff record results from a specimen's new Quality control results section, with the value exactly as reported, when it was measured, the method and who performed it; the record shows the latest result per test with the full history. Managers correct or withdraw a result with a reason, keeping the earlier version, and results keep the unit or listed value they were recorded with.
+  Admins and managers define quality control tests under Setup, Quality control tests: a number with its unit (or no unit, for a ratio or index) and decimal places, or a choice from values you list. Staff record results from a specimen's new Quality control results section, with the value exactly as reported, when it was measured, the method and who performed it; the record shows the latest result per test with the full history. Managers correct or withdraw a result with a reason, keeping the earlier version, and results keep the unit, listed value or decimal places they were recorded with when the test is later corrected.
 
   Technical notes:
 
-  > Migration `quality` 0006 adds the test catalogue, results and their append-only versions (protected by the history trigger; tests and results refuse DELETE). `seed_demo --full` adds four synthetic tests with results on the DNA extracts and plasma, also on an existing full demonstration that lacks them.
+  > Migration `quality` 0006 adds the test catalogue, results and their append-only versions (protected by the history trigger; tests and results refuse DELETE). Changes are audited as `quality.control_test_created`, `quality.control_test_changed` and `quality.control_result_recorded`, `_corrected` and `_withdrawn`. `seed_demo --full` adds four synthetic tests with results on the DNA extracts and plasma, also on an existing full demonstration that lacks them.
 
 - **Added:** Print a pull list and check out several confirmed specimens at once (2026-12-14, Specimens, [#147](https://github.com/openbga/biorepository/pull/147))
 

@@ -44,11 +44,11 @@
         },
         {
           "label": "Value",
-          "description": "Numeric tests: required, a plain number such as 52.4 or -0.75 with a point for decimals, no thousands separator or exponent, and no more decimal places than the test declares. Stored as an exact decimal with the text as entered (including leading or trailing zeros) and the test's unit. When the test is known the unit shows on the field and the choice list is not shown."
+          "description": "Numeric tests: required, a plain number such as 52.4 or -0.75 with a point for decimals, no thousands separator or exponent, and no more decimal places than the test declares. Stored as an exact decimal with the text as entered (including leading or trailing zeros) and the test's unit. When the test is known the unit shows on the field and the choice list is not shown. A number entered for a test with listed values is refused, not dropped."
         },
         {
           "label": "Listed value",
-          "description": "Tests with listed values: required, one of the test's listed values. Without a chosen test the values are grouped by test; choosing one that does not belong to the selected test is refused."
+          "description": "Tests with listed values: required, one of the test's listed values. Without a chosen test the values are grouped by test; choosing one that does not belong to the selected test, or any listed value for a numeric test, is refused."
         },
         {
           "label": "Measured at",

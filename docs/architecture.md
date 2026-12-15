@@ -233,10 +233,11 @@ records about specimens that never change custody, inventory or eligibility, `sp
 depends on `quality`, and `distribution`'s allocation view (#136) reads them without importing
 `quality`. A `QualityTest` is an undeletable catalogue entry with an optimistic revision and
 audited changes; its code and result type are fixed once a result uses it. A `QualityResult` is
-the undeletable stable identity of one measurement (its specimen and test never change) pointing
-at its current append-only `QualityResultVersion`. A version keeps the exact decimal and the
-entered text (or the listed value) and copies the test's unit, so catalogue corrections never
-change a recorded result; a correction or withdrawal locks the result, checks its revision and
+the undeletable stable identity of one measurement (the application never changes its specimen
+or test) pointing at its current append-only `QualityResultVersion`. A version keeps the exact
+decimal and the entered text (or the listed value) and copies the test's unit, so catalogue
+corrections never change a recorded result (a correction may keep a listed value no longer
+offered or a value with more decimal places than the test now declares); a correction or withdrawal locks the result, checks its revision and
 appends a version with its reason in the transaction of the audit event. Results attach to the
 measured specimen only, never to its aliquots or derivatives. Presentation reaches the specimen
 record and other apps through `specimens.record_links`, filled in `QualityConfig.ready`:

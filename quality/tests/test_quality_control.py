@@ -144,6 +144,16 @@ def test_more_decimal_places_than_the_test_declares_are_refused_never_rounded(pe
         record(people, specimen, whole, value="12.0")
 
 
+def test_a_long_value_is_stored_exactly_not_through_a_binary_float(people, world):
+    test = numeric(people, code="COPIES", unit="copies/mL", places=6)
+    specimen = register(people["technician"], world)
+    # 18 significant digits: a binary float would store 123456789012.12346.
+    result = record(people, specimen, test, value="123456789012.123456")
+    result.current.refresh_from_db()
+    assert result.current.value == Decimal("123456789012.123456")
+    assert result.current.value_text == "123456789012.123456"
+
+
 def test_a_choice_result_records_one_listed_value(people, world):
     test = choice(people)
     specimen = register(people["technician"], world)
@@ -237,10 +247,10 @@ def test_a_test_states_its_unit_or_no_unit_and_its_shape(people):
 
 def test_test_changes_are_audited_by_revision_and_refuse_stale_or_empty_edits(people):
     test = numeric(people)
-    created = AuditEvent.objects.get(action="quality.qc_test_created", object_id=str(test.pk))
+    created = AuditEvent.objects.get(action="quality.control_test_created", object_id=str(test.pk))
     assert created.actor == people["manager"] and created.after["unit"] == "ng/µL"
     edit(people, test, name="DNA concentration (fluorometric)")
-    changed = AuditEvent.objects.get(action="quality.qc_test_changed", object_id=str(test.pk))
+    changed = AuditEvent.objects.get(action="quality.control_test_changed", object_id=str(test.pk))
     assert changed.before["name"] == "DNA concentration"
     assert changed.reason == "Catalogue correction"
     with pytest.raises(ValidationError) as exc:
@@ -274,6 +284,32 @@ def test_a_test_in_use_keeps_its_code_and_result_type(people, world):
         assert codes(exc.value) == {"invalid_transition"}
 
 
+def test_the_services_refuse_roles_without_the_view_in_front(people, world):
+    """Each service checks the role itself: a viewer cannot record and a technician cannot
+    define or change a test, whatever view calls them."""
+    test = numeric(people)
+    specimen = register(people["technician"], world)
+    for name in ("viewer", "nobody"):
+        with pytest.raises(PermissionDenied):
+            record(people, specimen, test, actor=name, value="1.0")
+    for name in ("technician", "viewer"):
+        with pytest.raises(PermissionDenied):
+            services.save_test(
+                actor=people[name],
+                values={"code": "X1", "name": "Example", "kind": "numeric", "unit": "mg"}
+                | {"decimal_places": 1},
+            )
+        with pytest.raises(PermissionDenied):
+            services.save_test(
+                actor=people[name],
+                test_id=test.pk,
+                expected_revision=test.revision,
+                values={n: getattr(test, n) for n in services.TEST_FIELDS} | {"name": "Other"},
+                reason="Not mine to change",
+            )
+    assert not QualityResult.objects.exists() and QualityTest.objects.count() == 1
+
+
 # --- kept as recorded ------------------------------------------------------------------------
 
 
@@ -300,6 +336,46 @@ def test_a_result_keeps_its_unit_and_listed_value_after_a_catalogue_correction(p
         correct(people, grade, choice="Moderate")  # never listed
 
 
+def test_a_value_with_more_places_than_the_test_now_declares_stays_correctable(people, world):
+    """Lowering a test's decimal places leaves earlier results as reported: their other details
+    can still be corrected, keeping the value; a changed value follows the current places."""
+    specimen = register(people["technician"], world)
+    test = numeric(people, places=2)
+    result = record(people, specimen, test, value="48.25")
+    edit(people, test, decimal_places=1, reason="Reported to one place from now on")
+    correct(people, result, note="Re-checked against the instrument printout")
+    result.refresh_from_db()
+    assert (result.revision, result.current.value_text) == (2, "48.25")
+    assert result.current.value == Decimal("48.25")
+    assert result.current.note == "Re-checked against the instrument printout"
+    with pytest.raises(ValidationError) as exc:
+        correct(people, result, value="48.26")
+    assert "at most 1 decimal place" in message(exc)
+    correct(people, result, value="48.3")
+    result.refresh_from_db()
+    assert result.current.value_text == "48.3"
+    # A new result follows the current places.
+    with pytest.raises(ValidationError):
+        record(people, specimen, test, value="48.25")
+
+
+def test_audit_states_write_one_value_form_so_a_note_correction_changes_no_value(people, world):
+    specimen = register(people["technician"], world)
+    result = record(people, specimen, numeric(people, places=1), value="48.2")
+    recorded = AuditEvent.objects.get(action="quality.control_result_recorded")
+    correct(people, result, note="Instrument serial added")
+    corrected = AuditEvent.objects.get(action="quality.control_result_corrected")
+    assert corrected.before["value"] == corrected.after["value"] == "48.200000"
+    assert recorded.after["value"] == "48.200000"
+    assert corrected.before["note"] == "" and corrected.after["note"] == "Instrument serial added"
+    result.refresh_from_db()
+    services.withdraw_result(
+        actor=people["manager"], result_id=result.pk, expected_revision=2, reason="Wrong tube"
+    )
+    withdrawn = AuditEvent.objects.get(action="quality.control_result_withdrawn")
+    assert withdrawn.before["value"] == withdrawn.after["value"] == "48.200000"
+
+
 # --- corrections and withdrawal --------------------------------------------------------------
 
 
@@ -316,7 +392,7 @@ def test_a_correction_adds_a_version_with_a_reason_and_keeps_the_earlier_one(peo
     assert versions[1].reason == "Decimal point misplaced"
     assert versions[1].actor == people["manager"]
     assert result.revision == 2 and result.current_id == versions[1].pk
-    event = AuditEvent.objects.get(action="quality.qc_result_corrected")
+    event = AuditEvent.objects.get(action="quality.control_result_corrected")
     assert event.before["value_text"] == "482.0" and event.after["value_text"] == "48.2"
     # The earlier version cannot be rewritten or removed.
     with pytest.raises(DatabaseError), transaction.atomic():
@@ -377,7 +453,7 @@ def test_withdrawal_keeps_the_versions_and_ends_corrections(people, world):
         "9.0",
         "Recorded on the wrong tube",
     )
-    assert AuditEvent.objects.filter(action="quality.qc_result_withdrawn").count() == 1
+    assert AuditEvent.objects.filter(action="quality.control_result_withdrawn").count() == 1
     with pytest.raises(ValidationError) as exc:
         correct(people, result, value="9.1")
     assert exc.value.code == "invalid_transition"
@@ -420,6 +496,22 @@ def test_aliquots_and_derivatives_do_not_inherit_a_result(people, world):
     found = record_links.latest_qc_results(people["viewer"], [parent.pk, kid.pk])
     assert set(found) == {parent.pk}
     assert found[parent.pk][0]["display"] == "5.0 ng/µL"
+
+
+def test_the_batched_reader_never_returns_a_withdrawn_result(people, world):
+    t = people["technician"]
+    test = numeric(people)
+    alone, remeasured = register(t, world), register(t, world)
+    only = record(people, alone, test, value="3.0")
+    record(people, remeasured, test, value="1.0", measured_at=ago(120))
+    later = record(people, remeasured, test, value="2.0", measured_at=ago(30))
+    for result in (only, later):
+        services.withdraw_result(
+            actor=people["manager"], result_id=result.pk, expected_revision=1, reason="Wrong tube"
+        )
+    found = record_links.latest_qc_results(people["viewer"], [alone.pk, remeasured.pk])
+    assert set(found) == {remeasured.pk}
+    assert [row["display"] for row in found[remeasured.pk]] == ["1.0 ng/µL"]
 
 
 def test_the_batched_reader_is_for_readers_only_and_has_a_constant_query_count(people, world):
@@ -508,8 +600,49 @@ def test_a_technician_records_a_result_through_the_form(client, people, world):
     result = QualityResult.objects.get()
     assert result.recorded_by == people["technician"]
     assert (result.current.value, result.current.value_text) == (Decimal("52.4"), "52.4")
-    event = AuditEvent.objects.get(action="quality.qc_result_recorded")
+    event = AuditEvent.objects.get(action="quality.control_result_recorded")
     assert event.object_id == str(result.pk) and event.after["specimen"] == specimen.accession
+
+
+def test_a_crafted_test_value_is_an_invalid_choice_not_a_server_error(client, people, world):
+    specimen = register(people["technician"], world)
+    numeric(people)
+    login(client, people, "technician")
+    url = reverse("quality:result-create", args=[specimen.pk])
+    measured = timezone.localtime(ago(30)).strftime("%Y-%m-%dT%H:%M:%S")
+    for crafted in ("not-a-uuid", "1; DROP", "00000000-0000-0000-0000-000000000000"):
+        response = client.post(url, {"test": crafted, "value": "1.0", "measured_at": measured})
+        assert response.status_code == 200, crafted
+        assert response.context["form"].errors["test"]
+    assert not QualityResult.objects.exists()
+
+
+def test_an_entry_in_the_other_control_is_reported_not_dropped(client, people, world):
+    """With no test chosen in the address both controls show; a number entered for a choice test,
+    or a listed value picked for a numeric test, is refused with a message instead of being
+    silently discarded."""
+    specimen = register(people["technician"], world)
+    concentration, hemolysis = numeric(people, places=1), choice(people)
+    login(client, people, "technician")
+    url = reverse("quality:result-create", args=[specimen.pk])
+    base = {
+        "measured_at": timezone.localtime(ago(30)).strftime("%Y-%m-%dT%H:%M:%S"),
+        "performed_by": people["technician"].pk,
+    }
+    number = client.post(url, {**base, "test": hemolysis.pk, "choice": "Slight", "value": "2.5"})
+    assert number.status_code == 200
+    assert number.context["form"].errors["value"] == [
+        "This test takes a listed value. Clear the number."
+    ]
+    listed = client.post(
+        url, {**base, "test": concentration.pk, "value": "52.4", "choice": "Slight"}
+    )
+    assert listed.status_code == 200
+    assert listed.context["form"].errors["choice"] == [
+        "This test takes a number. Clear the listed value."
+    ]
+    assert not QualityResult.objects.exists()
+    assert client.post(url, {**base, "test": hemolysis.pk, "choice": "Slight"}).status_code == 302
 
 
 def test_technicians_cannot_define_tests_or_correct_results(client, people, world):
@@ -560,6 +693,8 @@ def test_the_catalogue_lists_tests_for_every_role_and_edits_for_managers(client,
     assert test.decimal_places == 1 and test.revision == 2
     history = client.get(reverse("quality:qc-test-history", args=[test.pk])).content.decode()
     assert "Entered with one place" in history
+    # The audit actions read "quality control" in the trail and on the page.
+    assert "Quality control test changed" in history and "Quality qc" not in history
 
 
 def test_a_manager_corrects_and_withdraws_through_the_forms(client, people, world):
@@ -589,3 +724,29 @@ def test_a_manager_corrects_and_withdraws_through_the_forms(client, people, worl
     assert result.is_withdrawn
     blocked = client.get(url).content.decode()
     assert "This result is withdrawn" in blocked
+
+
+def test_the_correction_form_offers_to_keep_a_value_with_more_places(client, people, world):
+    specimen = register(people["technician"], world)
+    test = numeric(people, places=2)
+    result = record(people, specimen, test, value="48.25")
+    edit(people, test, decimal_places=1)
+    login(client, people, "manager")
+    url = reverse("quality:result-correct", args=[result.pk])
+    form = client.get(url).content.decode()
+    assert "The recorded value 48.25 has more and can be kept as it is." in form
+    current = result.current
+    response = client.post(
+        url,
+        {
+            "value": "48.25",
+            "measured_at": timezone.localtime(current.measured_at).strftime("%Y-%m-%dT%H:%M:%S"),
+            "performed_by": people["technician"].pk,
+            "note": "Printout attached to the run log",
+            "reason": "Note added",
+            "revision": "1",
+        },
+    )
+    assert response.status_code == 302
+    result.refresh_from_db()
+    assert (result.revision, result.current.value_text) == (2, "48.25")
