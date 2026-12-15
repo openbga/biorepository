@@ -1,0 +1,105 @@
+{
+  "id": "specimens-relocate-specimens",
+  "routes": [
+    "specimens:relocate-specimens"
+  ],
+  "title": "Relocate specimens to a box",
+  "purpose": "Move several stored specimens into free positions of one box with one save, for example to consolidate part-empty boxes, using positions proposed in the box's fill order.",
+  "summary": "Move up to 200 stored specimens into one box with one save, for example to consolidate part-empty boxes. Positions are proposed in the box's fill order and you can change any of them.",
+  "tasks": [
+    {
+      "title": "Move the selected specimens into one box",
+      "steps": [
+        "Check [[Now at]] for each row, then choose the [[Box]] they go into and, if you like, a [[Start at]] position.",
+        "Select [[Propose positions]]. Each row gets the next free position in the box's fill order.",
+        "Change any [[Position in the box]] you want, then check [[Moved at]] and the [[Reason]].",
+        "Select [[Relocate specimens]]. Each specimen gets its own relocation in its history."
+      ]
+    },
+    {
+      "title": "Choose what to move",
+      "steps": [
+        "On the Specimens register, filter by box or location, tick the stored specimens and select [[Relocate specimens to a box]].",
+        "Or, on a Pull list, select Relocate specimens to a box in the header. It opens for the selected specimens that are in storage."
+      ]
+    },
+    {
+      "title": "Fix a batch that was refused",
+      "steps": [
+        "Read the message above the form. It names each specimen that stopped the batch.",
+        "Correct the position on that row, or go back and leave the specimen out, then save again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The batch is saved whole or not at all. If one specimen is refused, nothing is moved.",
+    "Every target position must be free when you save. A position another row is leaving does not count as free, whatever the order of the rows, so a batch cannot chain or swap specimens.",
+    "Held specimens can be relocated. Checked-out specimens have no position, so check them in instead.",
+    "Proposed positions are not reserved. Each one is checked again when you save.",
+    "Correcting a wrongly recorded movement is done on one specimen with Relocate, not here."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it and when",
+      "paragraphs": [
+        "Admin, manager and technician can relocate specimens; a viewer never sees the action and the server refuses it.",
+        "The form opens from Relocate specimens to a box on the Specimens register, for the specimens ticked on the page, or from the header of a Pull list, for the selected specimens that are in storage.",
+        "At most 200 specimens are moved at a time. A larger selection opens with a Not available notice and cannot be saved. When no selected specimen can be relocated, or a selected specimen no longer exists, the form also opens as Not available, and Cancel returns to the register."
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Box",
+          "description": "Required. Active boxes, shown with their storage unit, rack path and number of free positions. The whole batch goes into this one box."
+        },
+        {
+          "label": "Start at",
+          "description": "Optional. The position label where proposals start, such as C1; capitals do not matter. Positions before it in the fill order are not proposed. A label the box does not have gives an error."
+        },
+        {
+          "label": "Propose positions",
+          "description": "Fills each row's position with the box's free, unblocked positions in the box's fill order (across each row, or down each column, as set on its container type), starting at Start at. Nothing is saved or reserved. Positions the selected specimens occupy now are not free, so they are not proposed. If there are fewer free positions than rows, the notice says how many fit and the last rows stay empty. If you change the box after proposing, the first save stops and says so: select Propose positions again, or check each position for the new box and save again."
+        },
+        {
+          "label": "Specimens",
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type, amount on hand and Now at, its current storage location. On a narrow screen the number is left out and the type, amount and location show under the ID, so the position stays in view. A row that Relocate would refuse shows Not available with the reason (not in a storage position, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be relocated. A row that could not be included when the form opened but could be now (someone else changed it meanwhile) says Not in this batch: open the form again to include it."
+        },
+        {
+          "label": "Position in the box",
+          "description": "The new position label for that specimen in the chosen box, proposed or typed. Every row needs a position, each row a different one. Each position must exist in the box, be free and not blocked, and is checked again under lock when you save."
+        },
+        {
+          "label": "Moved at",
+          "description": "Required. One time for every specimen in the batch. Starts at the time the form opened. Use repository local time or include the source UTC offset. It cannot be in the future or earlier than any of the specimens' latest events, or the last move of the box or a rack or shelf holding it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters, kept in each specimen's history, for example Consolidating part-empty boxes. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        }
+      ]
+    },
+    {
+      "title": "Saving and rules",
+      "paragraphs": [
+        "Relocate specimens records an ordinary relocation for each specimen: its own relocation custody event and storage movement from its old position to the new one, with the batch's one time, person and reason, exactly as Relocate on one specimen would. Each specimen passes the same checks as a single relocation, and every position is checked again under the storage lock when you save. Only one specimen can occupy a position; the database enforces it.",
+        "The batch commits whole or not at all. If anything stops it, nothing is moved, your entries are kept, the message above the form names each specimen that stopped it and each of those rows shows its own error. Typical causes are a position taken or blocked meanwhile, a specimen checked out or changed by someone else since the form opened (its hidden revision no longer matches), or a time earlier than a specimen's latest event.",
+        "After a successful save you return to the Specimens register filtered to stored specimens, with a message saying how many were relocated and to which box."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "storage/queries.py",
+    "storage/services.py",
+    "core/form_fields.py",
+    "accounts/roles.py",
+    "specimens/templates/specimens/actions/into_box.html",
+    "specimens/tests/test_check_in_relocate.py",
+    "specimens/tests/test_concurrency.py"
+  ]
+}

@@ -169,6 +169,8 @@ STAFF_NAV = (
             "specimens:place",
             "specimens:store",
             "specimens:check-out-specimens",
+            "specimens:check-in-specimens",
+            "specimens:relocate-specimens",
             "specimens:relocate",
             "specimens:check-out",
             "specimens:check-in",

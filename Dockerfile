@@ -15,4 +15,4 @@ RUN DEBUG=true uv run --no-sync python manage.py collectstatic --noinput \
     && chown -R app:app /app
 USER app
 ENV HOME="/home/app" PATH="/app/.venv/bin:$PATH"
-CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --timeout 60 --error-logfile -"]
+CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --timeout 60 --limit-request-line 8190 --error-logfile -"]

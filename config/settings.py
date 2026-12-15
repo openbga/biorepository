@@ -186,6 +186,10 @@ ATTACHMENT_STORAGE_LIMIT_BYTES = (
     else None
 )
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+# Batch forms post the selected ids plus a few fields per row for up to 200 specimens
+# (specimens.services.MAX_BATCH): Check in specimens to a box posts about 1,200 fields for 200
+# rows, over Django's default of 1,000. 2,000 leaves room for 200 rows of up to 9 fields each.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 2000
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"

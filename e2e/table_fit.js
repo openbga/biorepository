@@ -8,15 +8,19 @@
     const scroll = wrap.scrollWidth - wrap.clientWidth;
     let lines = 0, cell = '';
     for (const td of table.querySelectorAll('tbody tr > :is(td, th)')) {
-      const tops = new Set();
+      // Lines a reader sees: screen-reader-only text is skipped, and text boxes on the same line
+      // count once even when an inline-flex capsule (a clock) sits a pixel or two lower.
+      const tops = [];
       const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (!n.textContent.trim()) continue;
+        if (!n.textContent.trim() || n.parentElement.closest('.visually-hidden')) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
-        for (const r of range.getClientRects()) if (r.width && r.height) tops.add(Math.round(r.top / 4));
+        for (const r of range.getClientRects()) {
+          if (r.width && r.height && !tops.some(t => Math.abs(t - r.top) < r.height / 2)) tops.push(r.top);
+        }
       }
-      if (tops.size > lines) { lines = tops.size; cell = td.innerText.trim().replace(/\s+/g, ' ').slice(0, 40); }
+      if (tops.length > lines) { lines = tops.length; cell = td.innerText.trim().replace(/\s+/g, ' ').slice(0, 40); }
     }
     return {grid: table.getAttribute('data-vr-grid') || '(no grid id)', scroll, lines, cell};
   });

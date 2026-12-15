@@ -362,12 +362,16 @@ class PlaceForm(ActionForm):
     groups = (("Position", [POSITION_ROW]), ("Record", ["occurred_at", "reason"]))
 
 
-class StoreForm(ActionForm):
-    """Store in a box: the selection, the box, an optional start, and one time and reason.
+class IntoBoxForm(ActionForm):
+    """Several specimens into one box (Store, Check in, Relocate): the selection, the box, an
+    optional start, and one time and reason. Subclasses add their fields and groups; the first
+    group holds the box and start (the template puts Propose positions under it).
 
-    The rows (StoreRowFormSet) carry each specimen's revisions and its position label.
+    The rows (StoreRowFormSet or CheckInRowFormSet) carry each specimen's revisions and its
+    position label.
     """
 
+    id_prefix = "store"
     id = forms.Field(required=False, widget=forms.MultipleHiddenInput)
     source = forms.CharField(required=False, max_length=80, widget=forms.HiddenInput)
     proposed_box = forms.CharField(required=False, max_length=40, widget=forms.HiddenInput)
@@ -379,16 +383,10 @@ class StoreForm(ActionForm):
         "not proposed.",
         widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
     )
-    occurred_at = RepositoryDateTimeField(label="Stored at")
-    reason = reason_field(initial="Stored after processing")
-    groups = (
-        ("Where to store", [("box", "start")]),
-        ("Record", ["occurred_at", "reason"]),
-    )
 
     def __init__(self, *args, choices=None, **kwargs):
         # Own ids: the dialog opens over the Specimens register, whose filters have a "box" field.
-        kwargs.setdefault("auto_id", "store_%s")
+        kwargs.setdefault("auto_id", f"{self.id_prefix}_%s")
         super().__init__(*args, **kwargs)
         self.fields["box"] = forms.ChoiceField(
             label="Box",
@@ -404,8 +402,32 @@ class StoreForm(ActionForm):
         return [value] if isinstance(value, str) else list(value)
 
 
+class StoreForm(IntoBoxForm):
+    """Store specimens without a position in a box."""
+
+    occurred_at = RepositoryDateTimeField(label="Stored at")
+    reason = reason_field(initial="Stored after processing")
+    groups = (
+        ("Where to store", [("box", "start")]),
+        ("Record", ["occurred_at", "reason"]),
+    )
+
+
+class RelocateSpecimensForm(IntoBoxForm):
+    """Move stored specimens into another box, for example to consolidate part-empty boxes."""
+
+    id_prefix = "relocate"
+    occurred_at = RepositoryDateTimeField(label="Moved at")
+    reason = reason_field()
+    groups = (
+        ("Where to move them", [("box", "start")]),
+        ("Record", ["occurred_at", "reason"]),
+    )
+
+
 class StoreRowForm(forms.Form):
-    """One specimen of a batch store: hidden revisions seen when the form opened, its position."""
+    """One specimen of a batch into a box: hidden revisions seen when the form opened, its
+    position."""
 
     specimen = forms.UUIDField(widget=forms.HiddenInput)
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
@@ -571,6 +593,60 @@ class CheckInForm(ActionForm):
 
     def clean_thaw_observed(self):
         return THAW_VALUES[self.cleaned_data["thaw_observed"]]
+
+
+THAW_ALL_CHOICES = (
+    ("", "Choose…"),
+    ("yes", "Yes, thaw observed"),
+    ("no", "No thaw observed"),
+    ("unknown", "Not known"),
+)
+# Short answers under the grid's "Thaw observed" heading, so the row stays in view at 390 px.
+THAW_ROW_CHOICES = (("", "Choose…"), ("yes", "Yes"), ("no", "No"), ("unknown", "Not known"))
+
+
+class CheckInSpecimensForm(IntoBoxForm):
+    """Check in several checked-out specimens to one box. Each row answers the thaw question;
+    "Same answer for all" (with its submit button) fills every row's answer and records nothing."""
+
+    id_prefix = "checkin"
+    recipient = StaffChoiceField(label="Custodian after check-in")
+    thaw_all = forms.ChoiceField(
+        label="Same answer for all",
+        choices=THAW_ALL_CHOICES,
+        required=False,
+        help_text="Optional. Gives every specimen below this answer; you can still change any "
+        "of them before saving. Leaving storage is not a thaw. Record only what was observed.",
+    )
+    occurred_at = RepositoryDateTimeField(label="Checked in at")
+    reason = reason_field()
+    groups = (
+        ("Where to check in", [("box", "start")]),
+        ("Record", ["recipient", "occurred_at", "reason"]),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["recipient"].queryset = staff_queryset()
+        self.initial.setdefault("recipient", self.actor.pk)
+
+
+class CheckInRowForm(StoreRowForm):
+    """One specimen of a batch check-in: its position and its own answer to the thaw question
+    ("yes", "no" or "unknown"; blank until answered, which the save refuses)."""
+
+    thaw_observed = forms.ChoiceField(
+        label="Thaw observed", choices=THAW_ROW_CHOICES, required=False
+    )
+
+
+CheckInRowFormSet = forms.formset_factory(
+    CheckInRowForm,
+    extra=0,
+    max_num=MAX_BATCH,
+    validate_max=True,
+    absolute_max=MAX_BATCH,
+)
 
 
 class TransferForm(ActionForm):
