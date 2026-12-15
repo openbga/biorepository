@@ -93,8 +93,11 @@ Intentional divergences from Environmental LIMS (keep this list current):
   drill-down links name the registers' date filters in one place per app. Period bounds are
   UTC instants; only link dates are read in `TIME_ZONE`. The current month's links add the
   register's hidden "up to" instant filter: `request_lists.ListSpec.carried` in distribution,
-  `core.register_dates.RegisterUntilField` in the equipment and quality registers. A section
-  is one of two table shapes (`duration_table`, `figures_table`). The demonstration seeds
+  `core.register_dates.RegisterUntilField` in the specimens, equipment and quality registers.
+  A section is one of two table shapes (`duration_table`, `figures_table`), or several
+  `figures_table`s under one definition (specimen flow). Specimen flow counts custody events in
+  PostgreSQL (grouped by local month and by total) through `specimens.queries.flow_events`, the
+  Specimens register's event filter. The demonstration seeds
   record earlier history under `core.demo_clock.recorded_at`.
 - Navigation (`core/templatetags/navigation.py`) and form surfaces (`core/form_surfaces.py`) hold
   OpenBGA Biorepository routes only.

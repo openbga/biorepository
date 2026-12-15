@@ -14,7 +14,8 @@ rank (n - 1) x p between the closest ranks, as PostgreSQL's `percentile_cont`) w
 of cases. Everything is calculated on request; nothing is stored.
 
 Two table shapes serve the sections: `duration_table` (one elapsed time per section) and
-`figures_table` (any mix of linked counts, counts, elapsed times and shares, one column each).
+`figures_table` (any mix of linked counts, counts, elapsed times and shares, one column each);
+a section can also show several figures tables under one definition (`TABLES`).
 A count that a register can reproduce links to it through `span_url`; a figure counted at the
 end of a span (`open_at_end`) and a share are never links.
 """
@@ -37,6 +38,7 @@ ROLES = ("manager",)  # admin implies manager
 MONTHS_SHOWN = 12  # complete months, plus the current month to date
 DURATIONS = "core/_indicator_durations.html"
 FIGURES = "core/_indicator_table.html"
+TABLES = "core/_indicator_tables.html"  # several figures tables under one definition
 
 
 @dataclass(frozen=True)
@@ -55,10 +57,18 @@ SECTIONS = (
     IndicatorSection(
         "dispatch-time", "Approval to dispatch", "distribution", "approval_to_dispatch"
     ),
+    IndicatorSection("specimen-flow", "Specimen flow", "specimens", "specimen_flow", TABLES),
     IndicatorSection("excursions", "Temperature excursions", "equipment", "excursions", FIGURES),
     IndicatorSection("deviations", "Deviations", "quality", "deviations", FIGURES),
     IndicatorSection(
         "inventory-accuracy", "Inventory accuracy", "quality", "inventory_accuracy", FIGURES
+    ),
+    IndicatorSection(
+        "receipt-exceptions",
+        "Recipient-reported exceptions",
+        "distribution",
+        "receipt_exceptions",
+        FIGURES,
     ),
 )
 
@@ -160,12 +170,13 @@ def period(now=None):
     return Period(now=now, months=months, recent=recent, prior=prior)
 
 
-def span_url(span, route, start, end, until):
+def span_url(span, route, start, end, until, extra=None):
     """The register `route` filtered to the span's records by its date-range filter (query
     parameters `start` and `end`: the span's local days, both inclusive) and, for the current
     month, its `until` cutoff: the moment the figures were calculated, so the register lists
-    the records counted and none recorded later that day."""
-    query = {start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
+    the records counted and none recorded later that day. `extra` adds the register's other
+    filters (a mapping of query parameters), placed first."""
+    query = {**(extra or {}), start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
     if span.until is not None:
         # Repository-local time with its UTC offset: readable, and exact in a repeated hour.
         query[until] = timezone.localtime(span.until, span.zone).isoformat()

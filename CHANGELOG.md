@@ -98,6 +98,10 @@ The same list is shown in the application under What's new.
 
   Repository indicators now also shows, month by month, the temperature excursions opened and closed and the deviations created and closed, with the median and 90th percentile time to their latest close and how many were still open at month end. Inventory accuracy shows the box audits completed, the boxes and positions they covered, the share of positions that did not match the inventory and the allocations marked not found during picking. The counts of excursions, deviations and audits open their registers for that month, and Temperature excursions can now be filtered by the day a record was opened, under More filters.
 
+- **Added:** Review monthly specimen flow and recipient-reported exceptions (2026-12-14, Dashboard, [#168](https://github.com/openbga/biorepository/pull/168))
+
+  Repository indicators now shows, month by month, how many specimens were registered, dispatched, disposed of and returned, with aliquots and derivatives also shown on their own, and the share of shipped items that recipients reported missing, damaged, thawed, not matching or with another exception. Each specimen count opens Specimens for that event and month, using the new Custody event, Event from, Event to and Lineage filters under More filters.
+
 - **Added:** Filter excursions, deviations and inventory audits by date (2026-12-13, Temperature excursions, [#138](https://github.com/openbga/biorepository/pull/138))
 
   Find excursions and deviations by their latest close date, deviations by the day they were created, and inventory audits by completion date. Open More filters to select the days you want to review or export.

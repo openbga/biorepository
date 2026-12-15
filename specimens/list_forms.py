@@ -13,6 +13,7 @@ from django.db.models.functions import Coalesce
 
 from accounts.roles import can_approve_disposal
 from core.grids import GridRequest
+from core.register_dates import RegisterDateField, RegisterUntilField, validate_date_range
 from storage.forms import GroupedForm
 from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
@@ -31,7 +32,7 @@ from .models import (
     SpecimenContainerType,
     SpecimenType,
 )
-from .queries import DISPOSAL_STATES, disposal_queryset
+from .queries import DISPOSAL_STATES, EVENT_KINDS, disposal_queryset
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
 YES_NO = [("", "Any"), ("yes", "Yes"), ("no", "No")]
@@ -115,6 +116,25 @@ class SpecimenFilter(ListFilter):
     box = CodeChoiceField(Box, "box", label="Box code")
     checked_out = forms.ChoiceField(label="Checked out", choices=YES_NO, required=False)
     placed = forms.ChoiceField(label="In storage", choices=YES_NO, required=False)
+    lineage = forms.ChoiceField(
+        label="Lineage",
+        choices=[
+            ("", "Any lineage"),
+            ("primary", "Primary specimens"),
+            ("derived", "Aliquots and derivatives"),
+            ("aliquot", "Aliquots"),
+            ("derivative", "Derivatives"),
+        ],
+        required=False,
+    )
+    # Specimens with a custody event of this kind that occurred on these local dates (the
+    # specimen flow indicator's drill-down, specimens.indicators). Its History lists each one.
+    event = forms.ChoiceField(
+        label="Custody event", choices=[("", "Any event"), *EVENT_KINDS], required=False
+    )
+    event_from = RegisterDateField("Event from")
+    event_to = RegisterDateField("Event to")
+    event_until = RegisterUntilField("Events up to", "Events")
 
     INLINE = ("status", "type", "held")
     MORE = (
@@ -127,7 +147,12 @@ class SpecimenFilter(ListFilter):
         "box",
         "checked_out",
         "placed",
+        "lineage",
+        "event",
+        "event_from",
+        "event_to",
     )
+    HIDDEN = ("event_until",)  # carried by a Repository indicators link; its chip removes it
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -135,12 +160,17 @@ class SpecimenFilter(ListFilter):
             attrs={"placeholder": "Specimen ID, participant or collection code"}
         )
 
+    def clean(self):
+        cleaned = super().clean()
+        validate_date_range(self, "event_from", "event_to")
+        return cleaned
+
     def filters(self):
         """The cleaned filters for specimens.queries.specimen_queryset."""
         data = self.cleaned_data
         return {
             name: data[name]
-            for name in ("q", *self.INLINE, *self.MORE)
+            for name in ("q", *self.INLINE, *self.MORE, *self.HIDDEN)
             if data.get(name) not in (None, "")
         }
 

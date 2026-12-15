@@ -1,36 +1,11 @@
 {% comment %}
-One figures indicator (core.indicators.figures_table): a row per month, newest first, then the
-totals of the 12 complete months and of the 12 months before them, with a column per figure.
+One figures indicator (core.indicators.figures_table): its definition, then its table
+(core/_indicator_grid.html), or its empty state.
 {% endcomment %}
 {% load ui %}
 {% if section.empty %}
 {% empty_state title=section.labels.empty_title body=section.labels.empty %}
 {% else %}
 <p class="vr-muted">{{ section.labels.definition }} {{ section.labels.counts }}</p>
-<div class="vr-table-wrap">
-  <table class="table vr-table vr-indicator-table" aria-labelledby="{{ section.key }}">
-    <thead>
-      <tr>
-        <th scope="col">Month</th>
-        {% for column in section.columns %}{% include "core/_indicator_heading.html" with label=column.label short=column.short only %}{% endfor %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in section.rows %}
-      <tr>
-        {% include "core/_indicator_span.html" with span=row.span only %}
-        {% include "core/_indicator_cells.html" with row=row only %}
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      {% for row in section.totals %}
-      <tr>
-        {% include "core/_indicator_span.html" with span=row.span total=forloop.first|yesno:"12 complete months,12 months before" only %}
-        {% include "core/_indicator_cells.html" with row=row only %}
-      </tr>
-      {% endfor %}
-    </tfoot>
-  </table>
-</div>
+{% include "core/_indicator_grid.html" with table=section labelledby=section.key only %}
 {% endif %}
