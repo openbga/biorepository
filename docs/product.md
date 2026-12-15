@@ -340,7 +340,8 @@ rule" means no source read states it; it is a design choice.
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
-| Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
+| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Next, after milestone 10 |
+| Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 Technicians, managers and viewers each have a dashboard, managers have monthly indicators (6.4),
@@ -350,6 +351,10 @@ next, lets staff find a specimen by an identifier it already
 carries and record how it was collected and processed, and milestone 10 covers retention reviews,
 what recipients report back and emptying a storage unit in an emergency. Other later items and
 the exploring items need a demonstrated repository need or the dependencies described below.
+
+Milestone 11 follows: splitting a tray of tubes into aliquots in one step (11.1), and bringing in
+an inventory that is already divided into aliquots and derivatives without losing their parents
+(11.2).
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -1131,6 +1136,151 @@ Rules for every item in this milestone:
   they are, moving single boxes or specimens between units (the existing moves and 8.1), and a
   capacity for a unit's top level.
 
+### Milestone 11: processing and existing inventories
+
+Two kinds of intake still cost one form per specimen or lose part of the record. A tray of blood
+or urine tubes is divided into aliquots before it is stored, and each tube is a split form of
+its own with a row per child. A repository that moves its existing inventory into the product,
+or takes in a collection from another custodian, brings specimens that are already divided; the
+specimen import registers every row as a primary specimen, so an imported aliquot loses its
+parent. The order follows daily use: processing happens with every delivery, migration once per
+inventory. The items do not depend on each other. 11.1 changes the split and the Specimens
+register and 11.2 the specimen import, which 9.1 and 9.2 extend, so 11.2 starts after their
+import columns are merged.
+
+Rules for every item in this milestone:
+
+- **Roles.** The existing roles and permissions, unchanged. Splitting and importing stay with
+  administrators, managers and technicians, as today.
+- **The single action's rules apply to each record.** As in milestone 8: each parent in 11.1
+  passes the checks a single split applies, rechecked under the lock, and each row in 11.2 the
+  checks of the existing import. A step commits whole or not at all and names what stopped it.
+  11.1 creates at most 200 specimens per step; 11.2 keeps the import's limits.
+- **Lineage stays fixed.** A child gets its own specimen ID and one parent, fixed once saved, as
+  a split's child is today. Nothing in this milestone changes an ID, merges specimens or moves a
+  child to another parent.
+- **Never overwrite.** Corrections add a record with a reason. No record is deleted.
+- **Privacy.** No donor information. Import files carry coded identifiers only, with the usual
+  warning against identifying text; the demonstration uses synthetic files.
+- **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, and a
+  changelog entry per item.
+- **Leaves out** for the whole milestone: pooling several parents into one child, worklists for
+  liquid-handling robots or plate readers, and reading another system's database directly.
+
+#### 11.1 Splitting several specimens in one step
+
+- **Who and why.** Technicians processing a delivery: each tube of plasma, serum or urine is
+  divided into aliquots, or each blood tube gives a DNA extract, before anything is stored.
+  Today a split is recorded on one parent's record, with a row for each of its 1 to 50 children
+  giving type, container, amount and position. Twenty tubes divided into four aliquots each is
+  twenty forms and eighty rows. 8.1 stores the children of one split together; it does not split.
+- **Select.** From the Specimens register, select up to 50 parents. Rows the single split would
+  refuse (stored and not checked out, nothing on hand, a use or all-use hold, outside the
+  repository) are disabled with the reason, as in 8.1.
+- **One recipe.** Staff choose once for every selected parent: aliquots or derivatives; the
+  number of children per parent (1 to 50); the child container; the amount of each child; and the
+  optional Procedure. For derivatives they also choose the child type and unit, the amount taken
+  from each parent, and the processing method 9.2 asks of a derivative split. For aliquots the
+  amount taken is the children's total, in the parent's unit. The form lists each parent with
+  its amount on hand and the amount to be taken, and names a parent that has too little; staff
+  deselect it or record it on its own. The children of one step number at most 200.
+- **Store.** Optionally, staff choose a box. The form proposes its free, unblocked positions in
+  fill order for every child, parent by parent, and staff can change any of them, as 8.1 Store
+  does. If the box has too few free positions the form says how many fit. Children left without
+  a position wait in the bench dashboard's "Registered, not stored" queue.
+- **Save.** One save records, for every parent, what a single split records: the derivation,
+  the debit on the parent's ledger and each child with its own ID, registration and custody
+  entry. Children take from their parent what a split child takes today, and the details 9.2
+  says a child takes. Afterwards the page lists the new children in order with Print labels,
+  using the existing label PDF and its limit of 200.
+- **Basis.** ISBER Best Practices, 5th ed., J7.3.1, p. 163 (large-volume liquid specimens such as
+  sera, plasma and urine may need to be processed into smaller aliquots for distribution to
+  several end-users) and J3.1.3, p. 149 (the relationship from the source specimen to each
+  aliquot or derivative should be tracked); NCI Best Practices, 4th ed., C.2.4.1.2, p. 49 (the
+  number of aliquots prepared from each specimen is a critical factor; several small aliquots
+  limit freeze-thaw cycles) and C.6.2.1, p. 65 (each aliquot or extract is a new sample with its
+  own identifier and a recorded origin). No source asks for several parents to be split in one
+  step; doing so is a product choice, as 8.1's batches are.
+- **Done means.** On the demonstration, a technician selects the specimens in the bench
+  dashboard's "Registered, not stored" queue, splits each into aliquots of the same volume,
+  stores the children in one box in fill order with one save and prints their labels. Tests show
+  that one parent with too little on hand, or one that gained a use hold after the form opened,
+  saves nothing and is named; that two steps claiming the same position cannot both succeed; that
+  every parent's ledger and history and every child's history show their own entries; that a
+  derivative split records the processing method; and that a step of more than 200 children is
+  refused.
+- **Leaves out** a different recipe for each parent (the single split stays for that), splitting
+  from a file, recording process loss in the same step (a consumption entry, as today), choosing
+  the box automatically, and splitting a stored specimen without checking it out first.
+
+#### 11.2 An existing inventory with its lineage from a file
+
+- **Who and why.** A repository that starts using the product with specimens already in its
+  freezers, or that takes in a collection from another custodian. Such an inventory is already
+  divided: parents, aliquots and extracts. The specimen import registers every row as a primary
+  specimen and has no column for a parent, so an imported aliquot loses its parent and its
+  family. 9.1 keeps the earlier system's number as an identifier; nothing keeps the lineage, and
+  nothing helps staff check that every row arrived.
+- **Columns.** Two new optional columns in the specimen import: `parent_row_key`, the row key of
+  the parent in the same file, and `derivation`, aliquot or derivative, required when a parent is
+  named. Files without them import as today.
+- **Child rows.** A parent row can come before or after its children, and a child can be the
+  parent of further rows. A row cannot be its own ancestor. A child row leaves blank what a split
+  child takes from its parent (participant, collection, collection time and prior thaws) and
+  takes those values from the parent row; a value in one of those columns is an error that names
+  the column. An aliquot has its parent's type and unit; a derivative names its own. The details
+  of 9.2 follow the rules 9.2 sets for children.
+- **Amounts.** Each row's quantity is what the container holds today, as recorded in the earlier
+  system. A child row takes nothing from its parent's ledger: the parent's derivation is recorded
+  as imported, with no amount taken, and its history names the import.
+- **Validation and commit.** As today: validation creates nothing and reports every error by row
+  and column, a parent row with an error also blocks its children and names them, and committing
+  registers every row or none.
+- **Totals to compare.** The validation result and the committed import show totals that staff
+  compare with the earlier system before they commit: rows by specimen type and by lineage
+  (primary, aliquot, derivative), the total amount per type and unit as exact decimals, rows per
+  collection and per box, and the number of families. They download as CSV. The product makes
+  no comparison of its own.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (the inventory system should facilitate
+  bulk upload, for example from a spreadsheet), I3.7.1, pp. 137–138 (in legacy data migration the
+  identifiers and associated data should be integrated fully; re-entering data by hand introduces
+  errors), I3.7.2, p. 138 (reconciliation during a migration compares the transferred data with
+  the source, for example with simple descriptive statistics, looking for missing, duplicated or
+  incorrect records), J3.1.3 and J3.1.3.1, p. 149 (lineage from parent to aliquot or derivative is
+  tracked, a specimen stays traceable to all its previous stages, and legacy specimens keep
+  traceability to their historic references); NCI Best Practices, 4th ed., B.12.3, p. 34 (before
+  accepting a legacy collection, a data migration plan covering data quality and the mapping of
+  data elements) and C.6.2.1, p. 65 (the origin of each sample is recorded).
+- **Done means.** On the demonstration, a technician validates a synthetic file of a collection
+  from an earlier system: primary specimens with their earlier numbers in a 9.1 identifier
+  column, aliquots and an extract naming their parent rows. The technician compares the totals,
+  commits, and opens an aliquot whose record shows its parent and whose parent lists its
+  children. Tests cover a child before its parent in the file, a parent row key that does not
+  exist, a cycle, an aliquot of another type or unit, a child row with a participant or
+  collection time filled in, a parent row in error blocking its children, no amount taken from a
+  parent, totals that match the rows, all or nothing on commit, and an earlier file without the
+  new columns importing as before.
+- **Leaves out** a parent that is already in the product (split it on its record or with 11.1),
+  registration, storage and custody dates from the earlier system (recorded as of the commit; the
+  earlier number kept under 9.1 leads back to them), specimens the repository no longer holds,
+  holds, consent records and requests from the same file, converting another system's export,
+  and comparing with the source inside the product.
+
+### Later: specimen data for recipients
+
+A recipient needs to know how each specimen it receives was collected, processed and checked.
+The manifest lists accession, type, container, quantity and unit and study, a working default
+above, and 8.4 and 9.1 leave quality control results and other identifiers off it. Since
+milestones 8 and 9 the product keeps the additive, collection and processing methods, visit,
+procedure reference and quality control results. ISBER Best Practices, 5th ed., L4.1, p. 178
+lists the additive or preservative, the extraction or processing method, the container type and
+quality attributes such as hemolysis, concentration and freeze-thaw cycles among the data that
+can be added to the manifest or provided to the recipient separately, and K4.2.2, p. 172 asks
+repositories to decide for each approved request which data fields are transferred, so that
+data distribution stays in line with consent. A data file built at dispatch from elements staff
+choose, within what the agreement's data level allows and frozen like the manifest, would cover
+it. It waits for the project owner's decision on what data leaves with a shipment.
+
 ### Future research: spatial storage maps
 
 Explore a visual way to find stored material through buildings, floors and rooms, with cabinets,
@@ -1188,6 +1338,13 @@ for its intended use.
 | 2026-12-13 | The product is for laboratories anywhere and its presentation names no country market; multiple languages join the roadmap as planned work | Confirmed |
 
 ## Evidence and limits
+
+- Read directly on 2026-12-15 for milestone 11 and specimen data for recipients, in the same two
+  documents: ISBER Best Practices, 5th ed., I3.1, I3.7.1, I3.7.2, J3.1.3, J3.1.3.1, J7.3.1,
+  G10, K4.2 and L4.1; NCI Best Practices for Biospecimen Resources, 4th ed., B.12.3,
+  C.2.4.1.2 (the paragraph on aliquots), C.2.8.4 and C.6.2.1. Both are voluntary guidance. The
+  recipe of a split of several parents, its limits, the import columns for a parent and the
+  totals offered for comparison are product choices consistent with them.
 
 - Read directly on 2026-12-14 for milestones 9 and 10, in the same two documents: ISBER Best
   Practices, 5th ed., H9, I3 introduction, I3.1, I3.2, I3.3 (to I3.3.1), I3.6, I3.7, I3.10,
