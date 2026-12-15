@@ -957,13 +957,10 @@ Rules for every item in this milestone:
 
 ### Milestone 10: retention, use after shipment and emergencies
 
-Three kinds of work are recorded one piece at a time or not at all. Nothing records that a
-collection was reviewed for continued retention or shows that a review is due, and a disposal
-request's reason is free text that cannot be counted. An agreement holds one reporting date and
-a term for what the recipient does with surplus material, but nothing records that a report
-arrived or what became of the specimens sent. When a freezer fails, every rack is a move form of
-its own, and so is its way back. The items do not depend on each other or on milestones 8 and 9,
-so they can be built in parallel.
+Managers can record collection reviews and follow up on the next date they set. Staff can
+group disposal requests by reason while keeping the written explanation for each specimen.
+The other items cover reports from recipients, what became of the specimens sent and moving
+racks together during a freezer emergency.
 
 Rules for every item in this milestone:
 

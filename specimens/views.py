@@ -1036,6 +1036,29 @@ def _catalogue_sorts(kind):
     return {"code": "code"} if kind == "participant" else {"code": "code", "name": "name"}
 
 
+def _catalogue_filter(kind, params):
+    form = CatalogueFilter(params, kind=kind)
+    if kind in {"collection", "disposal_category"}:
+        if set(params) - (form.fields.keys() | {"page"}) or any(
+            len(params.getlist(key)) != 1 for key in params
+        ):
+            form.add_error(
+                None, "Clear the filters. This selection has unknown or repeated fields."
+            )
+        if params.get("sort", "code").removeprefix("-") not in _catalogue_sorts(kind):
+            form.add_error(None, "Clear the filters and choose Code or Name to sort.")
+        if kind == "collection" and params.get("review_due", "") not in {
+            "",
+            "on",
+            "true",
+            "1",
+            "false",
+            "0",
+        }:
+            form.add_error(None, "Clear the filters and select Review due again.")
+    return form
+
+
 @staff_role_required(*READ)
 def catalogue_list(request, kind):
     if kind not in CATALOGUE_TABS:
@@ -1044,7 +1067,7 @@ def catalogue_list(request, kind):
     grid = _grid(request, _catalogue_sorts(kind), "code")
     if grid is None:
         return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     if form.is_valid():
         queryset = queries.catalogue_queryset(kind, form.filters(), grid.sort)
         chips = _chips(request, form)
@@ -1086,7 +1109,7 @@ def catalogue_list(request, kind):
 def catalogue_export(request, kind):
     if kind not in CATALOGUES:
         raise Http404
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     back = _list_url(request, f"specimens:{CATALOGUE_TABS[kind][0]}-list")
     if not form.is_valid():
         messages.error(request, "These filters cannot be applied. Correct them, then export.")

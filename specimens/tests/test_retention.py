@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.models import AuditEvent
 from specimens import dashboard, services
-from specimens.models import DisposalRequest, RetentionReview, Specimen
+from specimens.models import DisposalRequest, OutputRecord, RetentionReview, Specimen
 
 from .conftest import ask_disposal, catalogue, decide, make_user, register
 
@@ -243,3 +243,25 @@ def test_disposal_keeps_the_chosen_category_after_a_catalogue_change(people, wor
         request.category_label
         in client.get(reverse("specimens:disposal-detail", args=[request.pk])).text
     )
+
+
+def test_invalid_catalogue_selection_cannot_download_a_broader_csv(client, people, world):
+    actor = people["manager"]
+    client.force_login(actor)
+    catalogue(actor, "disposal_category", code="QUALITY", name="Synthetic category")
+    for kind, params in (
+        ("collection", {"review_due_typo": "on"}),
+        ("collection", {"review_due": "invalid"}),
+        ("collection", {"review_due": ["on", ""]}),
+        ("collection", {"sort": "retired"}),
+        ("disposal_category", {"review_due": "on"}),
+        ("disposal_category", {"sort": "retired"}),
+    ):
+        url = reverse(f"specimens:{kind.replace('_', '-')}-list")
+        page = client.get(url, params)
+        assert page.context["page_obj"].paginator.count == 0
+        assert not page.context["export_url"]
+        assert b"Clear the filters" in page.content
+        export = client.get(reverse("specimens:catalogue-export", args=[kind]), params)
+        assert export.status_code == 302 and export.url.startswith(url)
+    assert not OutputRecord.objects.exists()
