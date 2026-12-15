@@ -1,0 +1,31 @@
+{% comment %}
+The table of one figures indicator (core.indicators.figures_table): a row per month, newest first,
+then the totals of the 12 complete months and of the 12 months before them, with a column per
+figure. Context: table (the figures_table result), labelledby (the id of the heading naming it).
+{% endcomment %}
+<div class="vr-table-wrap">
+  <table class="table vr-table vr-indicator-table" aria-labelledby="{{ labelledby }}">
+    <thead>
+      <tr>
+        <th scope="col">Month</th>
+        {% for column in table.columns %}{% include "core/_indicator_heading.html" with label=column.label short=column.short only %}{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in table.rows %}
+      <tr>
+        {% include "core/_indicator_span.html" with span=row.span only %}
+        {% include "core/_indicator_cells.html" with row=row only %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      {% for row in table.totals %}
+      <tr>
+        {% include "core/_indicator_span.html" with span=row.span total=forloop.first|yesno:"12 complete months,12 months before" only %}
+        {% include "core/_indicator_cells.html" with row=row only %}
+      </tr>
+      {% endfor %}
+    </tfoot>
+  </table>
+</div>

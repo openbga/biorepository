@@ -490,7 +490,8 @@ def test_a_section_whose_app_is_not_installed_is_absent(people, monkeypatch, mis
     installed = apps.is_installed
     monkeypatch.setattr(apps, "is_installed", lambda name: name != missing and installed(name))
     keys = {s["key"] for s in indicators_context(people["manager"], now=NOW)["sections"]}
-    assert keys == {"decision-time", "dispatch-time", *KEYS} - absent
+    others = {"decision-time", "dispatch-time", "specimen-flow", "receipt-exceptions"}
+    assert keys == others | set(KEYS) - absent
 
 
 @pytest.mark.parametrize("key", KEYS)
@@ -796,9 +797,9 @@ def test_query_count_does_not_grow_with_records_or_months(client, people, tank, 
         not_found(people, allocations[day % 2], closed)
     assert Excursion.objects.count() > 50
     assert measure() == before
-    # The sections' own reads: one for each distribution section and two for each of
-    # excursions, deviations and inventory accuracy, whatever the history. (The rest are the
-    # account's roles and the savepoint around each section.)
+    # The sections' own reads: one for each request section and for receipt exceptions, and
+    # two for each of specimen flow, excursions, deviations and inventory accuracy, whatever
+    # the history. (The rest are the account's roles and the savepoint around each section.)
     with CaptureQueriesContext(connection) as captured:
         indicators_context(people["manager"])
     reads = [
@@ -806,7 +807,7 @@ def test_query_count_does_not_grow_with_records_or_months(client, people, tank, 
         for query in captured
         if query["sql"].startswith("SELECT") and "auth_group" not in query["sql"]
     ]
-    assert len(reads) == 8, [sql[:70] for sql in reads]
+    assert len(reads) == 11, [sql[:70] for sql in reads]
 
 
 # --- registers ------------------------------------------------------------------------------

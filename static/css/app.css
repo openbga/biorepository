@@ -5831,3 +5831,9 @@ details.card:not([open]) > summary.card-header {
   font-family: var(--vr-font-data);
   font-stretch: var(--vr-data-stretch);
 }
+
+/* Repository indicators: the heading of each table in a section with several (specimen flow). */
+.vr-indicator .vr-indicator-subheading {
+  margin-top: var(--vr-space-3);
+  font-size: var(--vr-font-size-3);
+}

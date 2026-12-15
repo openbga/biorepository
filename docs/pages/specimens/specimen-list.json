@@ -39,9 +39,10 @@
       ]
     },
     {
-      "title": "Register a specimen",
+      "title": "List specimens registered, dispatched or disposed on certain dates",
       "steps": [
-        "Select [[Register specimen]]. To register many at once, use Imports."
+        "Open [[More filters]]. Choose the event under [[Custody event]], such as Registered or Dispatched.",
+        "Enter [[Event from]] and [[Event to]], and narrow with [[Lineage]] if you only want aliquots and derivatives, then select [[Apply]]."
       ]
     }
   ],
@@ -50,7 +51,7 @@
     "Without filters the list includes exhausted, disposed and distributed specimens.",
     "A typed participant or box code that does not exist shows no rows, never an unfiltered list.",
     "The specimen CSV gives two registration times in UTC. Use the last column to see when registration occurred and registered_at_utc to see when the system recorded it.",
-    "[[Export CSV]] includes matches across all pages. If more than 10,000 match, narrow the filters."
+    "A count on Repository indicators opens this list with [[Custody event]] and its dates set. A specimen with several such events is listed once."
   ],
   "sections": [
     {
@@ -121,6 +122,26 @@
         {
           "label": "In storage",
           "description": "Yes lists specimens that occupy a storage position; No lists those without one, which includes checked-out specimens and specimens never placed."
+        },
+        {
+          "label": "Lineage",
+          "description": "Any lineage, Primary specimens (registered on their own), Aliquots and derivatives (made from another specimen), Aliquots or Derivatives."
+        },
+        {
+          "label": "Custody event",
+          "description": "Specimens with at least one custody event of this kind: Registered, Placed in storage, Relocated, Checked out, Checked in, Custody transferred, Disposed, Dispatched or Returned to repository. Alone it lists every specimen that ever had such an event; with Event from or Event to, only those whose event occurred on those dates. Any event with dates lists specimens with an event of any kind then. A custody correction is not an event here: it amends the destination or custodians of the event it corrects, which keeps its kind and time, as the specimen's History shows. Each specimen is one row however many matching events it has."
+        },
+        {
+          "label": "Event from",
+          "description": "The first day, in the repository's time zone, on which the custody event occurred (by its occurrence time, not when it was recorded). Without Custody event, any event counts."
+        },
+        {
+          "label": "Event to",
+          "description": "The last day, included, on which the custody event occurred. An end before the start is refused with “The end date is before the start date.”"
+        },
+        {
+          "label": "Events up to",
+          "description": "No field shows this filter: it comes with the link of the current month on Repository indicators and appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
         }
       ]
     },
@@ -236,6 +257,9 @@
     "specimens/tests/test_outputs.py",
     "specimens/tests/test_concurrency.py",
     "specimens/action_views.py",
-    "specimens/pull_list.py"
+    "specimens/pull_list.py",
+    "specimens/indicators.py",
+    "specimens/tests/test_register_event_filter.py",
+    "core/register_dates.py"
   ]
 }

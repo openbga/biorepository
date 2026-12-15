@@ -71,9 +71,9 @@ def test_manager_follows_a_monthly_count_to_its_register(page: Page, sign_in_as)
     # Medians and percentiles are figures, never links.
     expect(current.get_by_role("link")).to_have_count(1)
 
-    # The minimal demonstration has decisions, dispatches and excursions; deviations and
-    # inventory accuracy say they have no records.
-    assert_tables_fit_a_phone(page, tables=3, percentiles=3)
+    # The minimal demonstration has decisions, dispatches, specimen flow (two tables),
+    # excursions and a receipt; deviations and inventory accuracy say they have no records.
+    assert_tables_fit_a_phone(page, tables=6, percentiles=3)
     expect(page.get_by_text("No deviations were created, closed or open")).to_be_visible()
 
     count.focus()
@@ -95,9 +95,10 @@ def test_manager_follows_quality_counts_to_their_registers(page: Page, sign_in_a
     call_command("seed_demo", full=True, verbosity=0)
     sign_in_as("manager")
     page.goto("/dashboards/indicators/")
-    expect(page.get_by_role("navigation", name="On this page").get_by_role("link")).to_have_count(5)
-    # Inventory accuracy has no times, so no percentile.
-    assert_tables_fit_a_phone(page, tables=5, percentiles=4)
+    expect(page.get_by_role("navigation", name="On this page").get_by_role("link")).to_have_count(7)
+    # Specimen flow has two tables; it, inventory accuracy and receipt exceptions have no
+    # times, so no percentile.
+    assert_tables_fit_a_phone(page, tables=8, percentiles=4)
 
     journeys = (
         # The table, the register its first count opens, the filter's name and its cutoff chip.
@@ -134,6 +135,33 @@ def test_manager_follows_quality_counts_to_their_registers(page: Page, sign_in_a
         assert f"{parameter}_until=" in page.url
         expect(page.get_by_role("list", name="Active filters")).to_contain_text(chip)
         expect(rows).to_have_count(shown)
+
+    # Specimen flow: this month's disposals open Specimens for that event, up to the moment the
+    # figures were calculated, and Apply keeps the cutoff.
+    page.goto("/dashboards/indicators/")
+    table = page.get_by_role("table", name="All specimens", exact=True)
+    expect(table.locator("tbody tr")).to_have_count(13)
+    current = table.locator("tbody tr").first
+    disposed = current.get_by_role("cell").nth(2).get_by_role("link")
+    shown = int(disposed.inner_text())
+    assert 0 < shown <= 25, "the full demo disposes of a few specimens this month"
+    disposed.focus()
+    disposed.press("Enter")
+    expect(page.get_by_role("heading", level=1, name="Specimens", exact=True)).to_be_visible()
+    assert "event=dispose" in page.url and "event_until=" in page.url
+    chips = page.get_by_role("list", name="Active filters")
+    expect(chips).to_contain_text("Custody event: Disposed")
+    expect(chips).to_contain_text("Events up to")
+    rows = page.get_by_role("table", name="Specimens").locator("tbody tr")
+    expect(rows).to_have_count(shown)
+    page.get_by_role("button", name="Apply").click()
+    assert "event_until=" in page.url
+    expect(rows).to_have_count(shown)
+    # Receipt figures are not links.
+    page.goto("/dashboards/indicators/")
+    received = page.get_by_role("table", name="Recipient-reported exceptions", exact=True)
+    expect(received.get_by_role("link")).to_have_count(0)
+    expect(received.locator("tbody tr").first).to_contain_text("%")
 
     # An earlier month's closed count links by dates alone and lists the same excursions.
     page.goto("/dashboards/indicators/")

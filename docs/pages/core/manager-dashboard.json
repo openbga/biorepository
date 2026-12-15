@@ -44,7 +44,7 @@
     {
       "title": "Reading the dashboard",
       "paragraphs": [
-        "Managers and administrators can open this page directly. Bench dashboard under the title opens the technician’s work queues. Administrators and managers who also have the viewer role can select Repository status for waiting times across the repository. Repository indicators opens monthly figures for periodic review: request decision and approval-to-dispatch times, temperature excursions, deviations and inventory accuracy.",
+        "Managers and administrators can open this page directly. Bench dashboard under the title opens the technician’s work queues. Administrators and managers who also have the viewer role can select Repository status for waiting times across the repository. Repository indicators opens monthly figures for periodic review: request decision and approval-to-dispatch times, specimen flow, temperature excursions, deviations, inventory accuracy and recipient-reported exceptions.",
         "Figures calculated gives the repository date, time and time zone for this visit. The storage bar shows active units with their nominal temperatures and occupancy. Select a unit in the bar to open its record. Current staff announcements appear above the queues.",
         "Use On this page to jump to the available sections. Queue and Waiting open the same filtered register, including when a count is zero. A section with all zero counts says Nothing waiting. A calculation error appears in the affected section. Reload the page to refresh it."
       ]

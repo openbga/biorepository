@@ -336,16 +336,16 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | 6.1–6.3 built. 6.4 repository indicators in progress. |
-| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1, 8.3 and 8.4 built. 8.2 next, after 6.4. |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
+| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1, 8.3 and 8.4 built. 8.2 next. |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next, after milestone 8 |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-Technicians, managers and viewers each have a dashboard, and work on several specimens at once
-(8.1), random location checks (8.3) and quality control results (8.4) are built. Monthly indicators for managers are next, followed by the rest of milestone 8 for work at
-intake and the bench. Milestone 9 then lets staff find a specimen by an identifier it already
+Technicians, managers and viewers each have a dashboard, managers have monthly indicators (6.4),
+and work on several specimens at once (8.1), random location checks (8.3) and quality control
+results (8.4) are built. The rest of milestone 8, for work at intake and the bench, is next. Milestone 9 then lets staff find a specimen by an identifier it already
 carries and record how it was collected and processed, and milestone 10 covers retention reviews,
 what recipients report back and emptying a storage unit in an emergency. Other later items and
 the exploring items need a demonstrated repository need or the dependencies described below.
@@ -473,8 +473,7 @@ count opens the matching register. The dashboard has no workflow actions.
 
 #### 6.4 Repository indicators for managers
 
-**In progress.** The page, its period and totals, and indicators 1, 2, 4, 5 and 6 are built;
-indicators 3 and 7 are next.
+**Built.** All seven indicators, with their drill-downs to the registers.
 
 - **Who and why.** `manager` and `admin`. A report page, linked from the manager dashboard, for
   periodic review: is decision and dispatch time changing, how many specimens come in and go out,
@@ -495,8 +494,10 @@ indicators 3 and 7 are next.
   3. Specimen flow: specimens registered, dispatched, disposed and returned in the month, from
      the registration, dispatch, disposal and return custody events by occurrence time; an event
      with a custody correction counts as the specimen's History presents it after the
-     correction. Aliquots and derivatives are counted
-     with primaries and shown separately.
+     correction (a correction changes the destination or custodians, never the kind or time, so
+     the event counts once, in its own month). A specimen counts once per column however many
+     such events it has. Aliquots and derivatives are counted with primaries and shown
+     separately.
   4. Excursions: excursions opened in the month (when the record was opened, which can be
      later than the excursion started), and for excursions closed in the month the time from
      opening to the latest close; open excursions at month end (not closed: open or awaiting
@@ -508,14 +509,17 @@ indicators 3 and 7 are next.
      mismatched (from the counts saved at completion; cancelled audits excluded); and allocations
      marked "Not found at its location" during picking in the month, by the pick time entered,
      each allocation once.
-  7. Recipient-reported exceptions: items on receipts recorded in the month and the share with a
-     receipt exception (missing, damaged, arrived thawed, does not match, other).
+  7. Recipient-reported exceptions: items on receipts recorded for shipments received in the
+     month (by the received time on the receipt) and the share with a receipt exception
+     (missing, damaged, arrived thawed, does not match, other). A corrected receipt counts once,
+     as last corrected.
 - **Drill-down.** Each month's count links to the list of the records behind it where the list
   can filter by that date range (adds date-range filters to the lists that lack them); the
   current month's link also stops at the moment the figures were calculated, so the list holds
   the records counted. A median or share is not a link, and neither is a count no list can
-  reproduce: open at month end (the lists filter by today's status), boxes, positions and
-  not-found picks.
+  reproduce: open at month end (the lists filter by today's status), boxes, positions,
+  not-found picks and the receipt figures (no list holds receipt items). Specimen flow opens the
+  Specimens register through its custody event and lineage filters.
 - **Presentation.** Tables first. A small server-drawn line per indicator is optional and, if
   present, is decorative beside its table, which stays the text alternative. No targets are
   shown: the repository sets its own.

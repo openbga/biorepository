@@ -2,20 +2,21 @@
   "id": "core-repository-indicators",
   "routes": ["repository-indicators"],
   "title": "Repository indicators",
-  "purpose": "Review monthly figures for periodic management review: decision and dispatch times, temperature excursions, deviations and inventory accuracy, month by month.",
-  "summary": "See, month by month, how long request decisions and dispatches take, how quickly excursions and deviations are closed and how accurate the inventory is. Managers and administrators only.",
+  "purpose": "Review monthly figures for periodic management review: decision and dispatch times, specimen flow, temperature excursions, deviations, inventory accuracy and recipient-reported exceptions, month by month.",
+  "summary": "See, month by month, how long decisions and dispatches take, how many specimens come in and go out, how quickly excursions and deviations close, and how accurate inventory and shipments are. Managers and administrators.",
   "tasks": [
     {
-      "title": "See whether decision times are changing",
+      "title": "See whether decision and dispatch times are changing",
       "steps": [
-        "Under [[Request decision time]], compare the [[Median]] and [[90th percentile]] of recent months.",
+        "Under [[Request decision time]] or [[Approval to dispatch]], compare the [[Median]] and [[90th percentile]] of recent months.",
         "Compare the [[12 complete months]] line with [[12 months before]] to see the year's change."
       ]
     },
     {
-      "title": "Check how long approved requests wait for dispatch",
+      "title": "See how many specimens come in and go out",
       "steps": [
-        "Under [[Approval to dispatch]], read the [[Median]] and [[90th percentile]] for each month."
+        "Under [[Specimen flow]], read [[Registered]], [[Dispatched]], [[Disposed]] and [[Returned]] for each month in [[All specimens]].",
+        "[[Aliquots and derivatives]] below shows how many of them were made from other specimens."
       ]
     },
     {
@@ -26,23 +27,24 @@
       ]
     },
     {
-      "title": "Check inventory accuracy",
+      "title": "Check inventory accuracy and what recipients report",
       "steps": [
         "Under [[Inventory accuracy]], compare [[No match]] between months: the share of audited positions that did not match the inventory.",
-        "[[Not found in picking]] counts allocated specimens that were not at their position when picked."
+        "[[Not found in picking]] counts allocated specimens that were not at their position when picked.",
+        "Under [[Recipient-reported exceptions]], [[Share]] is the part of the items received in the month that recipients reported with an exception."
       ]
     },
     {
       "title": "Open the records behind a month",
       "steps": [
-        "Select a linked count for that month, such as [[Requests decided]], [[Opened]], [[Closed]], [[Created]] or [[Audits]].",
+        "Select a linked count for that month, such as [[Requests decided]], [[Registered]], [[Opened]], [[Closed]], [[Created]] or [[Audits]].",
         "The register opens filtered to the dates of that month or 12-month period."
       ]
     }
   ],
   "good_to_know": [
     "Times are calendar time, including nights, weekends and holidays. The product has no working-day calendar.",
-    "A request decided twice in one month, such as returned and then approved, is two cases but one request in the register.",
+    "A request decided twice in a month is two cases but one request, and a specimen dispatched twice is one specimen: the register lists each once.",
     "An excursion or deviation closed, reopened and closed again counts once, in the month of its latest close, timed from when it was first opened or created.",
     "The page shows no targets and labels nothing late. Your repository sets its own expectations.",
     "Figures stop at the time shown as Figures calculated, and so does the register the current month's count opens: it lists the records counted, not those recorded since. Reload the page to include them."
@@ -53,8 +55,8 @@
       "paragraphs": [
         "Managers and administrators can open Repository indicators from the link under the title of the Manager dashboard. Manager dashboard under this page's title takes you back. Technicians and viewers cannot open the page. On this page, at the top, lists the indicators; select one to go to it.",
         "Months are calendar months in the repository's time zone, with the newest first: the current month to date (marked to date), which runs from the first of the month to the moment shown as Figures calculated, then the 12 complete months before it. A month starts at local midnight on the first, also in months when the clocks change.",
-        "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual records, not by adding up the monthly figures: a median is the median of all the period's cases, a share is taken over all the period's positions, and boxes and allocations are counted once. Open at month end in a total line is the number open at the end of that period's last month.",
-        "Figures calculated gives the repository date, time and time zone of this visit. Under each section title a short note says what is counted and which figures are links. Only counts a register can list are links; medians, percentiles, shares and Open at month end are not. A section with no records in these 25 months says so in place of its table. A section whose module is not installed is absent. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
+        "Below the months, 12 complete months totals those 12 months and 12 months before totals the 12 months preceding them, so you can compare one year with the previous one. The current month is not in either total. Each total is calculated from the individual records, not by adding up the monthly figures: a median is the median of all the period's cases, a share is taken over all the period's positions or items, and boxes, allocations and specimens are counted once. Open at month end in a total line is the number open at the end of that period's last month.",
+        "Figures calculated gives the repository date, time and time zone of this visit. Under each section title a short note says what is counted and which figures are links. Only counts a register can list are links; medians, percentiles, shares, Open at month end and the receipt figures are not. A section with no records in these 25 months says so in place of its table; under Specimen flow, a table with nothing counted is one line that says so. A section whose module is not installed is absent. If an indicator cannot be calculated, its section shows an error and the other indicators still appear. Reload the page to try again."
       ]
     },
     {
@@ -64,6 +66,14 @@
         {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Decision up to chip, so the register lists the same number of requests. A request decided more than once in the period counts once."},
         {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range, which leaves out cancelled shipments in the same way. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Dispatch up to chip, so the register lists the same number of shipments."},
         {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case. Temperature excursions and Deviations have no Cases column: each record under Closed is one case."},
+        {"label": "Registered", "description": "Under Specimen flow: the number of specimens whose registration occurred in the month or period, by the occurrence time on the registration (when the specimen came into the repository's custody), not when it was entered. Select it to open Specimens filtered to Custody event Registered on those dates. For the current month the Events up to chip stops it at the moment shown as Figures calculated, so the register lists the same number of specimens."},
+        {"label": "Dispatched", "description": "Under Specimen flow: the number of specimens with a dispatch in the month or period, by the dispatch time. A specimen dispatched, returned and dispatched again counts once. Select it to open Specimens filtered to Custody event Dispatched on those dates."},
+        {"label": "Disposed", "description": "Under Specimen flow: the number of specimens whose disposal was recorded as occurring in the month or period. Select it to open Specimens filtered to Custody event Disposed on those dates."},
+        {"label": "Returned", "description": "Under Specimen flow: the number of specimens returned to the repository after distribution in the month or period, by the return time. Select it to open Specimens filtered to Custody event Returned to repository on those dates."},
+        {"label": "Receipts", "description": "Under Recipient-reported exceptions: the number of shipments whose receipt, as last corrected, says they were received in the month or period. Not a link."},
+        {"label": "Items", "description": "The number of specimens shipped in those shipments. Not a link."},
+        {"label": "With exception", "description": "The number of those items the receipt, as last corrected, records with an exception: missing, damaged, arrived thawed, does not match the manifest, or other. Not a link: no register lists receipt items."},
+        {"label": "Share", "description": "With exception as a percentage of Items, to one decimal place. A dash means no receipt was recorded for shipments received then. Not a link."},
         {"label": "Opened", "description": "Under Temperature excursions: the number of excursion records opened in the month or period, by the time shown as Opened on the excursion's page, not the time the temperature left its limits. Select it to open Temperature excursions filtered to that Opened date range. For the current month the filter stops at the moment shown as Figures calculated, shown as the Opened up to chip, so the register lists the same number of excursions."},
         {"label": "Created", "description": "Under Deviations: the number of deviations created in the month or period, by the time the report was created in the register, not the time the deviation was observed. Select it to open Deviations filtered to that Created date range. For the current month the filter stops at the moment shown as Figures calculated, shown as the Created up to chip, so the register lists the same number of deviations."},
         {"label": "Closed", "description": "The number of excursions, or deviations, that are closed and whose latest close falls in the month or period. Select it to open the register filtered to that Closed date range; for the current month the Closed up to chip stops it at the moment shown as Figures calculated. One closed, reopened and closed again counts once, in the month of the later close. One reopened and not closed again is not counted in any month."},
@@ -89,6 +99,22 @@
       "paragraphs": [
         "Each shipment dispatched in the month is counted, by the dispatch time recorded on it. Cancelled shipments are not counted. Shipments with a recorded receipt still count in the month they were dispatched.",
         "The time runs from the latest approval of the shipment's request recorded before the dispatch time to the dispatch. An approval recorded at the same moment as the dispatch, or later, is not used. If a request was reopened and approved again, shipments dispatched after the second approval are timed from it, and earlier shipments from the first. A shipment whose dispatch time is earlier than every recorded approval of its request is counted under Shipments dispatched but not under Cases."
+      ]
+    },
+    {
+      "title": "Specimen flow",
+      "paragraphs": [
+        "Specimen flow counts specimens with a registration, dispatch, disposal or return custody event in the month, by when the event occurred in the repository's time zone. An event entered late counts in the month it occurred, from the moment it is recorded; one recorded after Figures calculated is not counted yet. A specimen counts once in a column, however many such events it has in the month or period.",
+        "A custody correction changes only the destination or the people on an event, never its kind or time. A corrected event therefore counts as the specimen's History shows it: once, in the month it occurred. The correction itself is not counted.",
+        "All specimens counts primaries, aliquots and derivatives together. Aliquots and derivatives repeats the count for the specimens made from another specimen, so you can see how much of the flow is derived material; select a count there to open Specimens with Lineage set to Aliquots and derivatives as well."
+      ]
+    },
+    {
+      "title": "Recipient-reported exceptions",
+      "paragraphs": [
+        "Recipient-reported exceptions reads the receipts recorded for dispatched shipments: Receipts counts the shipments whose receipt says they were received in the month, Items the specimens in them, and With exception the items the recipient reported missing, damaged, arrived thawed, not matching the manifest, or with another exception.",
+        "A receipt counts as last corrected before Figures calculated: a correction that changes the received time moves the shipment to that month, and one that changes the exceptions changes the figures. Each shipment counts once.",
+        "The figures depend on what recipients report back and staff transcribe. A month with no receipts yet can fill in later."
       ]
     },
     {
@@ -122,7 +148,9 @@
     }
   ],
   "sources": [
-    "core/views.py", "core/indicators.py", "core/dashboards.py", "distribution/indicators.py",
+    "core/views.py", "core/indicators.py", "specimens/indicators.py", "specimens/queries.py",
+    "specimens/list_forms.py", "templates/core/_indicator_tables.html",
+    "templates/core/_indicator_grid.html", "tests/test_flow_indicators.py", "core/dashboards.py", "distribution/indicators.py",
     "equipment/indicators.py", "equipment/lists.py", "equipment/models.py", "quality/indicators.py",
     "quality/audit_lists.py", "quality/deviation_lists.py", "quality/models.py", "quality/services.py",
     "templates/core/_indicator_table.html", "templates/core/_indicator_cells.html",

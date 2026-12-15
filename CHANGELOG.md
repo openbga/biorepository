@@ -10,7 +10,7 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
-- **Added:** Find and export quality control results, and see them when allocating (2026-12-15, Quality control results)
+- **Added:** Find and export quality control results, and see them when allocating (2026-12-15, Quality control results, [#171](https://github.com/openbga/biorepository/pull/171))
 
   A new Quality control results register under Quality lists every result recorded on a specimen. Filter by test, specimen type, measurement date or a value range within one numeric test and unit, and export the results to CSV; every staff role can read and export. When allocating specimens to a request, each candidate now shows its latest result per test beside its amount and the specimens left; results are for information and never change which specimens can be allocated.
 
@@ -105,6 +105,10 @@ The same list is shown in the application under What's new.
 - **Added:** Review monthly excursion, deviation and inventory accuracy figures (2026-12-14, Dashboard, [#144](https://github.com/openbga/biorepository/pull/144))
 
   Repository indicators now also shows, month by month, the temperature excursions opened and closed and the deviations created and closed, with the median and 90th percentile time to their latest close and how many were still open at month end. Inventory accuracy shows the box audits completed, the boxes and positions they covered, the share of positions that did not match the inventory and the allocations marked not found during picking. The counts of excursions, deviations and audits open their registers for that month, and Temperature excursions can now be filtered by the day a record was opened, under More filters.
+
+- **Added:** Review monthly specimen flow and recipient-reported exceptions (2026-12-14, Dashboard, [#168](https://github.com/openbga/biorepository/pull/168))
+
+  Repository indicators now shows, month by month, how many specimens were registered, dispatched, disposed of and returned, with aliquots and derivatives also shown on their own, and the share of shipped items that recipients reported missing, damaged, thawed, not matching or with another exception. Each specimen count opens Specimens for that event and month, using the new Custody event, Event from, Event to and Lineage filters under More filters.
 
 - **Added:** Filter excursions, deviations and inventory audits by date (2026-12-13, Temperature excursions, [#138](https://github.com/openbga/biorepository/pull/138))
 
@@ -268,7 +272,7 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
-- **Fixed:** Tidier quality control results on the specimen record (2026-12-15, Specimens)
+- **Fixed:** Tidier quality control results on the specimen record (2026-12-15, Specimens, [#171](https://github.com/openbga/biorepository/pull/171))
 
   In a specimen's quality control result history, a long external laboratory name and its reference now wrap, so Correct and Withdraw stay in view. The Value hint reads "at most 1 decimal place" for a test with one place, and a zero entered as -0.0 is written as 0 in the audit trail.
 

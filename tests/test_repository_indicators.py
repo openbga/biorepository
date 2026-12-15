@@ -44,12 +44,15 @@ def test_managers_and_administrators_open_the_page(client, staff, role, status):
         assert [s["key"] for s in response.context["sections"]] == [
             "decision-time",
             "dispatch-time",
+            "specimen-flow",
             "excursions",
             "deviations",
             "inventory-accuracy",
+            "receipt-exceptions",
         ]
-        # Five sections: the page lists them as links to each.
-        assert 'href="#inventory-accuracy"' in response.content.decode()
+        # Seven sections, in the order of docs/product.md: the page lists them as links.
+        assert 'href="#specimen-flow"' in response.content.decode()
+        assert 'href="#receipt-exceptions"' in response.content.decode()
         html = response.content.decode()
         assert "Figures calculated" in html and 'aria-current="page"' in html
         # Only the manager dashboard links here; the bench dashboard does not.
@@ -257,6 +260,28 @@ def test_demo_shows_every_indicator_with_the_same_query_count(client, monkeypatc
     share = column("inventory-accuracy", "No match")[0][0]["text"]
     assert share.endswith("%") and share != "0.0%"  # one audit found a tube missing
     assert column("inventory-accuracy", "Not found in picking")[0][0]["value"] == 1
+    # Indicator 3: everything flows this month, aliquots and derivatives included; the
+    # registrations reach back into earlier days of the seed.
+    flow = sections["specimen-flow"]
+    assert not flow["error"] and not flow["empty"]
+    every, derived = flow["tables"]
+    assert all(cell["value"] for cell in every["rows"][0]["cells"])
+    assert derived["rows"][0]["cells"][0]["value"] and not derived["empty"]
+    flow_links = [
+        cell
+        for shown in flow["tables"]
+        for row in shown["rows"] + shown["totals"]
+        for cell in row["cells"]
+        if cell["value"]
+    ]
+    for cell in flow_links:
+        listed = client.get(cell["url"]).context["page_obj"].paginator.count
+        assert listed == cell["value"], cell["url"]
+    # Indicator 7: the recipient reported one of the two items of a shipment thawed.
+    received = sections["receipt-exceptions"]
+    assert not received["error"] and not received["empty"]
+    figures = [cell.get("value", cell.get("text")) for cell in received["rows"][0]["cells"]]
+    assert figures[0] >= 1 and figures[2] >= 1 and figures[3].endswith("%"), figures
     # Each linked count opens its register with the same number of rows.
     followed = 0
     for key in ("excursions", "deviations", "inventory-accuracy"):

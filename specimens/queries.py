@@ -13,6 +13,7 @@ from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
+from core.register_dates import on_local_dates
 from core.timezones import format_recorded_time
 from storage import queries as storage_queries
 from storage.models import LayoutNode
@@ -50,6 +51,26 @@ SPECIMEN_FILTERS = {
     "held",
     "checked_out",
     "placed",
+    "lineage",
+    "event",
+    "event_from",
+    "event_to",
+    "event_until",
+}
+# The custody events the register's event filter offers: every kind a specimen's History lists as
+# an event of its own. A custody correction is not one: it amends the event it corrects, which
+# keeps its kind and occurrence time.
+EVENT_KINDS = tuple(
+    (kind, label)
+    for kind, label in CustodyEvent.Kind.choices
+    if kind != CustodyEvent.Kind.CORRECTION
+)
+# Lineage filter values: primaries, or aliquots and derivatives together or apart.
+LINEAGES = {
+    "primary": (Specimen.Kind.PRIMARY,),
+    "derived": (Specimen.Kind.ALIQUOT, Specimen.Kind.DERIVATIVE),
+    "aliquot": (Specimen.Kind.ALIQUOT,),
+    "derivative": (Specimen.Kind.DERIVATIVE,),
 }
 SPECIMEN_SORTS = {
     "accession": ("accession",),
@@ -83,6 +104,23 @@ def _flag(value, name):
     if value in (False, "false", "no", "0"):
         return False
     raise ValidationError(f"{name} must be yes or no.", code="invalid")
+
+
+def flow_events(kind=None, start=None, end=None, until=None):
+    """Custody events as the specimens' History presents them: no correction records, so an
+    event counts once, by its own kind and occurrence time, however often it was corrected. With
+    `kind`, only that kind; with `start` and `end`, occurred on those local dates (TIME_ZONE,
+    both inclusive); with `until`, recorded at or before that instant (and so occurred by then).
+    The Specimens register's event filter and the specimen flow indicator
+    (specimens.indicators) both select events with this."""
+    events = CustodyEvent.objects.exclude(kind=CustodyEvent.Kind.CORRECTION)
+    if kind:
+        if kind not in dict(EVENT_KINDS):
+            raise ValidationError("Unknown custody event.", code="invalid")
+        events = events.filter(kind=kind)
+    if until is not None:
+        events = events.filter(recorded_at__lte=until)
+    return on_local_dates(events, "occurred_at", start, end)
 
 
 def specimen_queryset(filters, sort="accession"):
@@ -146,6 +184,14 @@ def specimen_queryset(filters, sort="accession"):
         queryset = queryset.filter(
             occupancy__position__isnull=not _flag(values["placed"], "In storage")
         )
+    if "lineage" in values:
+        if values["lineage"] not in LINEAGES:
+            raise ValidationError("Unknown lineage.", code="invalid")
+        queryset = queryset.filter(derivation_kind__in=LINEAGES[values["lineage"]])
+    event = [values.get(name) for name in ("event", "event_from", "event_to", "event_until")]
+    if any(event):
+        # Specimens with at least one such event: each specimen is one row however many it has.
+        queryset = queryset.filter(pk__in=flow_events(*event).values("specimen_id"))
     order = [("-" if descending else "") + f for f in SPECIMEN_SORTS[key]]
     return queryset.order_by(*order, "pk")
 
