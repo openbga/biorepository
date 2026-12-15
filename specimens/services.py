@@ -1811,9 +1811,20 @@ def derive_specimens(
             baseline_reason=baseline_reason,
             derivation=derivation,
         )
-        DerivationChild.objects.create(
-            derivation=derivation, child=specimen, quantity=quantity, unit=unit
-        )
+        try:
+            DerivationChild.objects.create(
+                derivation=derivation, child=specimen, quantity=quantity, unit=unit
+            )
+        except IntegrityError as exc:
+            # The next schema checks the inherited details at this link. During rolling
+            # upgrades an older worker must unwind the debit and explain how to retry.
+            if _constraint(exc) != "specimens_split_details":
+                raise
+            raise _error(
+                "The specimen has details this version cannot carry over. Nothing was saved. "
+                "Reopen the split on the current version.",
+                "stale_revision",
+            ) from exc
         if child.identifier is not None:
             _record_initial_identifier(
                 actor, specimen, child.identifier, f"children-{len(created)}"

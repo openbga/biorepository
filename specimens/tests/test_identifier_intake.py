@@ -5,6 +5,7 @@ import io
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.urls import reverse
 
 from core.models import AuditEvent
@@ -261,3 +262,29 @@ def test_concurrent_import_and_registration_claim_one_barcode(
         assert Specimen.objects.count() == 1
         assert not ImportCommit.objects.exists()
     assert SpecimenIdentifier.objects.filter(kind=barcode, value="SYN-A").count() == 1
+
+
+def test_worker_explains_newer_split_requirements_and_rolls_back(
+    client, people, world, monkeypatch
+):
+    """An older process can serve both requests while the next migration is already live."""
+    tech = people["technician"]
+    parent = register(tech, world)
+    client.force_login(tech)
+    url = reverse("specimens:derive", args=[parent.pk])
+    data = _derive_data(client.get(url), world, [{}, {}])
+
+    def reject(**kwargs):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "DO $$ BEGIN RAISE EXCEPTION 'Synthetic newer split check' "
+                "USING ERRCODE = '23514', CONSTRAINT = 'specimens_split_details'; END $$"
+            )
+
+    monkeypatch.setattr(services.DerivationChild.objects, "create", reject)
+    response = client.post(url, data)
+    assert response.status_code == 422
+    assert "Reopen the split on the current version" in response.text
+    parent.refresh_from_db()
+    assert parent.quantity_on_hand == 2 and not parent.derivations.exists()
+    assert Specimen.objects.count() == 1
