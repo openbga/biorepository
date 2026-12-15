@@ -157,7 +157,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
   (equipment registers the units with an open excursion for the path bar census) and
   `specimens.record_links.DISTRIBUTION_SOURCES` (distribution registers
   `record_rows.specimen_rows(user, specimen)`, which returns nothing unless the user may read
-  distribution). The box map's held wells come through the existing `{% attach_specimens %}` seam.
+  distribution), and `specimens.record_links.SECTION_SOURCES` and `QC_RESULT_SOURCES` (quality
+  registers its quality control results section and batched latest-result reader). The box map's held wells come through the existing `{% attach_specimens %}` seam.
 - `core/grids.py` exposes the sorted queryset before pagination so the training register
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.
@@ -199,10 +200,10 @@ spread it across UI handlers.
 | `storage` | Sites, rooms, storage units and classes, container types and grids, racks, boxes, positions, occupancy, moves |
 | `specimens` | Participants (coded), collections, specimen types, specimens and aliquots, quantity ledger, placement, custody events, check-out/in, holds, disposal |
 | `equipment` | Equipment linked to storage units, service events, LN2 level and fill log, temperature readings and excursions |
-| `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history |
+| `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history; the quality control test catalogue and quality control results on specimens with their versions |
 | `distribution` | Studies and their collections, consent records and withdrawals, institutions, investigators, requests and decisions, allocations and pick lists, shipments and manifests, receipts, returns, agreements |
 
-Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, location checks, deviations and staff training records, and renders its own location check list PDF.
+Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, location checks, deviations, staff training records and quality control tests and results, and renders its own location check list PDF.
 
 Integrity rules: append-only event tables protected by database triggers; one occupant per
 position by a unique constraint, allocation under row lock; state change, checks and audit event
@@ -233,6 +234,23 @@ Deviation transitions lock their own record and check its revision; they change 
 specimen state and need no storage gate. The report is undeletable, and every change adds a
 protected event and field-level audit entry in the same transaction. Optional links to equipment
 excursions, inventory audits and location checks provide context without changing their workflows.
+
+Quality control tests and results belong to `quality` (decided 2026-12-14 with #135): they are
+records about specimens that never change custody, inventory or eligibility, `specimens` never
+depends on `quality`, and `distribution`'s allocation view (#136) reads them without importing
+`quality`. A `QualityTest` is an undeletable catalogue entry with an optimistic revision and
+audited changes; its code and result type are fixed once a result uses it. A `QualityResult` is
+the undeletable stable identity of one measurement (the application never changes its specimen
+or test) pointing at its current append-only `QualityResultVersion`. A version keeps the exact
+decimal and the entered text (or the listed value) and copies the test's unit, so catalogue
+corrections never change a recorded result (a correction may keep a listed value no longer
+offered or a value with more decimal places than the test now declares); a correction or withdrawal locks the result, checks its revision and
+appends a version with its reason in the transaction of the audit event. Results attach to the
+measured specimen only, never to its aliquots or derivatives. Presentation reaches the specimen
+record and other apps through `specimens.record_links`, filled in `QualityConfig.ready`:
+`SECTION_SOURCES` (a section rendered from the owning app's partial) and `QC_RESULT_SOURCES`
+(`latest_qc_results(user, specimen_ids)`, the latest effective result per test for many specimens
+in a constant number of queries, empty for a user who may not read them).
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

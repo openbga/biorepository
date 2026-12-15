@@ -1,10 +1,11 @@
 """Synthetic quality records for `seed_demo --full`: inventory audits, location checks (one
-completed with a specimen not found and a deviation linked to it, one open), deviations and
-training.
+completed with a specimen not found and a deviation linked to it, one open), deviations,
+training, and quality control tests with results on the DNA extracts and plasma.
 
 Everything is made through the quality services, so every record carries its audit events and the
 same checks as work done in the application. Content is obviously synthetic. Idempotent: the
-seed is recognised by one deviation's title (MARKER) and adds nothing when that exists.
+seed is recognised by one deviation's title (MARKER) and adds nothing when that exists; the
+quality control tests and results by the test code QC_MARKER.
 
 The deviations are recorded over the last four months (core.demo_clock.recorded_at), so
 Repository indicators shows them created and closed in several months. The audits are recorded
@@ -19,12 +20,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.demo_clock import recorded_at
+from specimens.models import DerivationChild, Specimen
 from storage.models import Box, StorageUnit
 
-from . import deviation_services, location_check_services, services, training_services
-from .models import Deviation
+from . import deviation_services, location_check_services, qc_services, services, training_services
+from .models import Deviation, QualityTest
 
 MARKER = "Synthetic freezer door left ajar (demonstration)"
+QC_MARKER = "DNA-CONC"
 
 
 def _audit_box(*, actor, exclude=()):
@@ -368,13 +371,161 @@ def _location_checks(*, manager, technician):
     )
 
 
+QC_TESTS = (
+    # code, name, values (the catalogue entry as a manager defines it)
+    (
+        QC_MARKER,
+        "DNA concentration",
+        {"kind": "numeric", "unit": "ng/µL", "decimal_places": 1},
+    ),
+    (
+        "A260-A280",
+        "A260/A280 purity ratio",
+        {"kind": "numeric", "no_unit": True, "decimal_places": 2},
+    ),
+    (
+        "HEMOLYSIS",
+        "Hemolysis grade",
+        {"kind": "choice", "choices": ["None visible", "Slight", "Moderate", "Marked"]},
+    ),
+    (
+        "RIN",
+        "RNA integrity number",
+        {"kind": "numeric", "no_unit": True, "decimal_places": 1},
+    ),
+)
+# Synthetic values: DNA concentration (ng/µL) and A260/A280 for each extract, in creation order.
+DNA_VALUES = (
+    ("48.2", "1.86"),
+    ("112.0", "1.91"),
+    ("36.5", "1.79"),
+    ("74.9", "1.88"),
+    ("21.3", "1.72"),
+    ("95.6", "1.83"),
+)
+HEMOLYSIS_GRADES = ("None visible", "Slight", "None visible", "Moderate", "None visible")
+
+
+def _quality_control(*, manager, technician):
+    """Four tests (one without results yet) and results recorded at seed time: concentration and
+    purity on each DNA extract after its extraction, one measured by an external laboratory, one
+    corrected and one re-measured; hemolysis grades on plasma at processing, one withdrawn."""
+    tests = {
+        code: qc_services.save_test(
+            actor=manager,
+            values={"code": code, "name": name, **values},
+            reason="Defined for the demonstration (synthetic)",
+        )
+        for code, name, values in QC_TESTS
+    }
+    extracts = list(
+        Specimen.objects.filter(specimen_type__code="DNA-EXTRACT", parent__isnull=False)
+        .exclude(status__in=[Specimen.Status.DISPOSED, Specimen.Status.DISTRIBUTED])
+        .order_by("accession")[: len(DNA_VALUES)]
+    )
+    extracted = dict(
+        DerivationChild.objects.filter(child__in=extracts).values_list(
+            "child_id", "derivation__occurred_at"
+        )
+    )
+
+    def record(specimen, test, measured_at, *, actor=technician, **values):
+        return qc_services.record_result(
+            actor=actor,
+            specimen_id=specimen.pk,
+            test_id=tests[test].pk,
+            values={"measured_at": measured_at, "performed_by": actor, **values},
+        )
+
+    for i, (specimen, (concentration, ratio)) in enumerate(zip(extracts, DNA_VALUES, strict=False)):
+        measured = extracted.get(specimen.pk, specimen.collected_at) + timedelta(hours=2)
+        if i == 2:
+            record(
+                specimen,
+                QC_MARKER,
+                measured + timedelta(days=1),
+                performed_by=None,
+                external_lab="Example Genomics Core (synthetic)",
+                external_reference="EXT-SYN-0042",
+                value=concentration,
+                method="Fluorometric assay",
+            )
+        else:
+            concentration_result = record(
+                specimen,
+                QC_MARKER,
+                measured,
+                value="482.0" if i == 0 else concentration,
+                method="Spectrophotometer SP-01 (synthetic)",
+            )
+        record(
+            specimen,
+            "A260-A280",
+            measured,
+            value=ratio,
+            method="Spectrophotometer SP-01 (synthetic)",
+        )
+        if i == 0:
+            # Entered with the point in the wrong place, then corrected by the manager.
+            qc_services.correct_result(
+                actor=manager,
+                result_id=concentration_result.pk,
+                expected_revision=concentration_result.revision,
+                values={
+                    "value": concentration,
+                    "measured_at": measured,
+                    "performed_by": technician,
+                    "method": "Spectrophotometer SP-01 (synthetic)",
+                },
+                reason="Transcription error: decimal point misplaced (synthetic)",
+            )
+        if i == 1:
+            # Re-measured after cleanup: the later measurement is the latest result.
+            record(
+                specimen,
+                "A260-A280",
+                measured + timedelta(hours=3),
+                value="1.94",
+                method="Spectrophotometer SP-01 (synthetic)",
+                note="Re-measured after column cleanup (synthetic)",
+            )
+
+    plasma = list(
+        Specimen.objects.filter(specimen_type__code="PLASMA", parent__isnull=True)
+        .exclude(status__in=[Specimen.Status.DISPOSED, Specimen.Status.DISTRIBUTED])
+        .exclude(processing_completed_at__isnull=True)
+        .order_by("accession")[: len(HEMOLYSIS_GRADES)]
+    )
+    for i, (specimen, grade) in enumerate(zip(plasma, HEMOLYSIS_GRADES, strict=False)):
+        result = record(
+            specimen,
+            "HEMOLYSIS",
+            specimen.processing_completed_at,
+            choice=grade,
+            method="Visual inspection against a color chart (synthetic)",
+        )
+        if i == len(HEMOLYSIS_GRADES) - 1:
+            qc_services.withdraw_result(
+                actor=manager,
+                result_id=result.pk,
+                expected_revision=result.revision,
+                reason="Recorded on the wrong tube (synthetic)",
+            )
+    return tests
+
+
 def seed_full_quality(*, manager, technician, admin):
-    """Add the quality records of the full demonstration, once. Returns True when it added them."""
-    if Deviation.objects.filter(title=MARKER).exists():
-        return False
-    with transaction.atomic():
-        audits = _audits(manager=manager, technician=technician)
-        _location_checks(manager=manager, technician=technician)
-        _deviations(manager=manager, technician=technician, audits=audits)
-        _training(manager=manager, technician=technician, admin=admin)
-    return True
+    """Add the quality records of the full demonstration, once. Returns True when it added any."""
+    added = False
+    if not Deviation.objects.filter(title=MARKER).exists():
+        with transaction.atomic():
+            audits = _audits(manager=manager, technician=technician)
+            _location_checks(manager=manager, technician=technician)
+            _deviations(manager=manager, technician=technician, audits=audits)
+            _training(manager=manager, technician=technician, admin=admin)
+        added = True
+    if not QualityTest.objects.filter(code=QC_MARKER).exists():
+        with transaction.atomic():
+            _quality_control(manager=manager, technician=technician)
+        added = True
+    return added

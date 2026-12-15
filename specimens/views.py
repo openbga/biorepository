@@ -514,6 +514,7 @@ def specimen_detail(request, pk):
             "away_now": away_now,
             "distribution_links": distribution_links(specimen),
             "distribution_rows": record_links.distribution_rows(user, specimen),
+            "record_sections": record_links.record_sections(user, specimen),
             "disposals": disposals,
             "open_request": open_request,
             "execution": execution,
