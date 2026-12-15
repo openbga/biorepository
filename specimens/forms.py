@@ -266,6 +266,10 @@ INTAKE_FORM_VERSION = 1
 class IntakeForm(ActionForm):
     """A form opened while versions overlap must not silently lose newer fields."""
 
+    version_error = (
+        "The form version changed. Nothing was saved. Close this page, reopen the form "
+        "and check every value against the source."
+    )
     intake_version = forms.CharField(
         widget=forms.HiddenInput, required=False, initial=str(INTAKE_FORM_VERSION)
     )
@@ -278,7 +282,7 @@ class IntakeForm(ActionForm):
     def clean(self):
         data = super().clean()
         if not self.compatible(self.data):
-            self.add_error(None, "The form version changed. Reopen the form and check every value.")
+            self.add_error(None, self.version_error)
         return data
 
 
