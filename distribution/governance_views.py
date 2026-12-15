@@ -272,8 +272,8 @@ def export_rows(*, actor, slug, filters, sort=""):
     data = filters.copy() if isinstance(filters, QueryDict) else QueryDict(mutable=True)
     if not isinstance(filters, QueryDict):
         data.update(filters or {})
-    if sort:
-        data["sort"] = sort
+    sort = sort or spec.default_sort
+    data["sort"] = sort
     allowed = set(spec.form_class(user=actor).fields) | set(PAGING)
     unknown = sorted(key for key in data if key not in allowed)
     if unknown:
@@ -1471,7 +1471,7 @@ def agreement_edit(request, pk=None):
         run=run,
         success=lambda a: f"Saved {a.number}." if agreement else f"Recorded {a.number} as a draft.",
         done_url=_agreement_url,
-        revision=lambda: Agreement.objects.get(pk=agreement.pk).revision if agreement else None,
+        # A stale edit must be reopened so an intervening report date cannot be overwritten.
         blocked=blocked,
         notes=notes,
     )

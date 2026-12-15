@@ -115,7 +115,7 @@
     {
       "title": "Requests, documents and timeline",
       "paragraphs": [
-        "Requests linked to the agreement, each opening the request. Documents with kind, file (downloaded as a file, never displayed), what each supersedes and who added it; superseded documents stay listed. The timeline lists Created, Edited (each value before and after), Executed, Terminated and Document added, oldest first.",
+        "Requests linked to the agreement, each opening the request. Documents with kind, file (downloaded as a file, never displayed), what each supersedes and who added it; superseded documents stay listed. The timeline lists Created, Edited (each value before and after), Executed, Terminated, Document added and Recipient report, oldest first.",
         "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     },

@@ -746,7 +746,8 @@ def filtered(spec, data, user):
 
 def ordered(spec, queryset, sort):
     """Apply an allowlisted sort with the primary key as the stable tie-break."""
-    key = (sort or spec.default_sort).removeprefix("-")
+    sort = sort or spec.default_sort
+    key = sort.removeprefix("-")
     if key not in spec.columns:
         sort = spec.default_sort
         key = sort.removeprefix("-")

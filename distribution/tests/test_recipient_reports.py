@@ -217,6 +217,12 @@ def test_forms_and_current_versions_only_in_filtered_register_and_export(
         assert response.status_code == 200
         return list(csv.DictReader(io.StringIO(response.content.decode())))
 
+    listing = client.get(url("list"))
+    assert (
+        [r["Reference"] for r in rows()]
+        == [item.reference for item in listing.context["page_obj"]]
+        == ["SYN-DOI-v2", "SYN-FILE-1"]
+    )
     (current,) = rows(**params)
     assert current["Version"] == "2" and current["Reference"] == "SYN-DOI-v2"
     assert current["Files"] == "1" and current["Agreement"] == agreement.number
@@ -233,3 +239,30 @@ def test_forms_and_current_versions_only_in_filtered_register_and_export(
         actor=actor, slug="recipient-reports", filters={"kind": "data"}
     )
     assert len(data.decode().splitlines()) == 1
+
+
+def test_reposting_a_stale_agreement_edit_cannot_undo_the_new_schedule(people, dist, world, client):
+    actor = people["manager"]
+    due = TODAY() + timedelta(days=7)
+    later = TODAY() + timedelta(days=90)
+    agreement = edit(people, dist.agreement, {"reporting_due_on": due})
+    client.force_login(actor)
+    edit_url = reverse("distribution:agreement-edit", args=[agreement.pk])
+    old = client.get(edit_url).context["form"]["expected_revision"].value()
+    record(people["manager2"], agreement, reporting_due_on=later)
+    data = {
+        "title": "Revised synthetic title",
+        "reason": "Update only the title",
+        "reporting_due_on": due.isoformat(),
+        "expected_revision": old,
+    }
+    for _ in range(2):
+        response = client.post(edit_url, data)
+        assert response.status_code == 422
+        data["expected_revision"] = response.context["form"]["expected_revision"].value()
+        assert int(data["expected_revision"]) == old
+    agreement.refresh_from_db()
+    assert agreement.reporting_due_on == later
+    fresh = client.get(edit_url).context["form"]
+    assert fresh["expected_revision"].value() == agreement.revision
+    assert fresh["reporting_due_on"].value() == later
