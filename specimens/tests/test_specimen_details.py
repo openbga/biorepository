@@ -6,7 +6,6 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError
 from django.urls import reverse
 
 from core.models import AuditEvent
@@ -300,7 +299,7 @@ def test_split_without_the_new_fields_rolls_back_the_entire_debit(
         return create(**kwargs)
 
     monkeypatch.setattr(services, "_create_specimen", previous_writer)
-    with pytest.raises(IntegrityError, match="preserve specimen details"):
+    with pytest.raises(ValidationError, match="Reopen the split on the current version"):
         services.derive_specimens(
             actor=tech,
             parent_id=parent.pk,

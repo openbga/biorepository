@@ -37,7 +37,7 @@ BEGIN
         )
     ) THEN
         RAISE EXCEPTION 'Reopen the split on the current version to preserve specimen details'
-            USING ERRCODE = '23514';
+            USING ERRCODE = '23514', CONSTRAINT = 'specimens_split_details';
     END IF;
     RETURN NEW;
 END;

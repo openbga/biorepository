@@ -112,6 +112,7 @@
         "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again.",
         "For a unique kind, check that each value is different and belongs to no other specimen. If an identifier cannot be saved, the whole split is refused. The parent’s amount stays unchanged.",
         "If a selected method or additive changes, nothing is saved. Reopen the form and check the current catalogue against your source.",
+        "If this version cannot carry over the specimen details, nothing is saved. Close the form and reopen it after the update.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }
