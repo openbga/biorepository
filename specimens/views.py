@@ -92,14 +92,6 @@ def _page(queryset, grid):
     return Paginator(queryset, grid.per_page).get_page(grid.page_number)
 
 
-def _chips(request, form):
-    chips = active_filters(request, form)
-    for chip in chips:
-        if chip["value"] == "True":
-            chip["value"] = "Yes"
-    return chips
-
-
 def _export_action(form, page_obj, sort, route, *, args=None):
     if not form.is_valid():
         return {"export_url": None}
@@ -171,7 +163,7 @@ def specimen_list(request):
     form = SpecimenFilter(request.GET)
     if form.is_valid():
         queryset = queries.specimen_queryset(form.filters(), grid.sort)
-        chips = _chips(request, form)
+        chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
     page_obj = _page(queryset, grid)
@@ -559,7 +551,7 @@ def disposal_list(request):
         return HttpResponseBadRequest(str(exc))
     page_obj = _page(rows, grid)
     page_obj.object_list = queries.with_states(page_obj.object_list)
-    chips = _chips(request, form) if form.is_valid() else []
+    chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
     inline = [form["state"], form["mine"]]
     if "awaiting_me" in form.fields:
         inline.append(form["awaiting_me"])
@@ -688,7 +680,7 @@ def import_list(request):
     now = timezone.now()
     for batch in page_obj:
         batch.state = batch.state_at(now, error_total=batch.error_total)
-    chips = _chips(request, form) if form.is_valid() else []
+    chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
     over_limit = page_obj.paginator.count > exports.MAX_ROWS
     export_url = None
     if form.is_valid() and not over_limit:
@@ -1059,7 +1051,7 @@ def catalogue_list(request, kind):
     form = CatalogueFilter(request.GET, kind=kind)
     if form.is_valid():
         queryset = queries.catalogue_queryset(kind, form.filters(), grid.sort)
-        chips = _chips(request, form)
+        chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = CATALOGUES[kind].objects.none(), []
     page_obj = _page(queryset, grid)

@@ -261,11 +261,14 @@ whitespace trimmed, compared exactly) and a copy of the kind's `unique_values`; 
 its deletion and every update except setting `ended` once to an append-only `IdentifierEnd` (actor,
 time, reason). Partial unique indexes on current rows refuse a second current value of a unique
 kind and a second current identifier of one kind on one specimen, so concurrent saves are decided
-by the database. Adding and ending lock the specimen without taking the storage gate. Adds also
+by the database. Adding and ending take the storage gate before the specimen lock so packed
+revision checks and disposal decisions cannot race a change. Neither alters the occupancy. Adds also
 take a shared lock on the kind before reading the current setting. An immediate composite
 foreign key enforces agreement between the copy and the kind even for the first identifier
 during a concurrent catalogue edit. The top-bar lookup tries the specimen ID first, then
-current identifiers.
+current identifiers. CSV reads each current code and value in the same query that selects
+the specimens. Register filter chips keep literal text such as “True” and “all” distinct from
+a checked box and a choice that clears a filter.
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

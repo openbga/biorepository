@@ -741,6 +741,18 @@ IDENTIFIER_HELP = (
 )
 
 
+class IdentifierValueField(forms.CharField):
+    """Validate the trimmed scan on the server. A browser length cap silently drops its tail."""
+
+    def __init__(self, **kwargs):
+        super().__init__(
+            max_length=IDENTIFIER_MAX_LENGTH,
+            widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
+            **kwargs,
+        )
+        self.widget.attrs.pop("maxlength", None)
+
+
 class IdentifierForm(ActionForm):
     kind = forms.ModelChoiceField(
         label="Kind",
@@ -749,12 +761,7 @@ class IdentifierForm(ActionForm):
         help_text="Kinds are defined under Specimen catalogues. A specimen carries at most one "
         "current identifier of each kind.",
     )
-    value = forms.CharField(
-        label="Identifier",
-        max_length=IDENTIFIER_MAX_LENGTH,
-        help_text=IDENTIFIER_HELP,
-        widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
-    )
+    value = IdentifierValueField(label="Identifier", help_text=IDENTIFIER_HELP)
     groups = (("Identifier", ["kind", "value"]),)
 
     def __init__(self, *args, **kwargs):

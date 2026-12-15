@@ -54,7 +54,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Add identifier adds the identifier to the specimen's Other identifiers section as Current and to its History as Identifier added, with you and the time; the audit trail records it in the same save. Nothing else on the specimen changes.",
+        "Add identifier adds the identifier to the specimen's Other identifiers section as Current and to its History as Identifier added, with you and the time; the audit trail records it in the same save. The new revision makes any pending or approved disposal request stale. For a packed shipment, unpack, review and pack again before dispatch.",
         "For a kind with unique values, no two specimens can carry the same current value. The database enforces this, so when two people save the same value at the same moment only one save succeeds. The other is refused with “<kind> <value> is already on specimen VP-…”: check the tube, or ask a repository manager to end the identifier on that specimen first. An ended value can be given to another specimen.",
         "A specimen carries at most one current identifier of each kind. Adding a second is refused with “This specimen already has a current <kind>”; a repository manager ends the current one with a reason first.",
         "Aliquots and derivatives do not inherit their parent's identifiers: each is in a container of its own.",

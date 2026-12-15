@@ -9,9 +9,11 @@ import csv
 import io
 from datetime import UTC
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
+from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 from accounts.roles import require_role
@@ -19,7 +21,7 @@ from core.audit import record_event
 
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
 from .models import CustodyEvent, IdentifierKind, OutputRecord
-from .queries import catalogue_queryset, specimen_queryset, with_identifiers
+from .queries import catalogue_queryset, current_identifiers, specimen_queryset
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
@@ -88,20 +90,30 @@ def export_specimens(*, actor, filters, sort="accession"):
     """The fixed columns, then one `identifier_<KIND CODE>` column per identifier kind in the
     catalogue (code order, inactive kinds too) with the specimen's current value or blank."""
     require_role(actor, *READ_ROLES)
-    kinds = list(IdentifierKind.objects.order_by("code").values_list("pk", "code"))
+    identifiers = (
+        current_identifiers()
+        .filter(specimen=OuterRef("pk"))
+        .values(pair=JSONObject(code="kind__code", value="value"))
+    )
     registration = CustodyEvent.objects.filter(
         specimen=OuterRef("pk"), kind=CustodyEvent.Kind.REGISTER
     )
     queryset = (
         specimen_queryset(filters, sort)
         .select_related("parent")
-        .annotate(registration_occurred_at=Subquery(registration.values("occurred_at")[:1]))
+        .annotate(
+            registration_occurred_at=Subquery(registration.values("occurred_at")[:1]),
+            exported_identifiers=ArraySubquery(identifiers),
+        )
     )
-    specimens = with_identifiers(_bounded_rows(queryset))
+    # Select the matching values in the same statement as the filter. Used codes are
+    # immutable so a subsequent catalogue read can safely include unused kinds as well.
+    specimens = _bounded_rows(queryset)
+    kinds = list(IdentifierKind.objects.order_by("code").values_list("code", flat=True))
     rows = []
     for s in specimens:
         position = s.occupancy.position
-        values = {item.kind_id: item.value for item in s.current_identifiers}
+        values = {item["code"]: item["value"] for item in s.exported_identifiers}
         rows.append(
             (
                 s.accession,
@@ -123,10 +135,10 @@ def export_specimens(*, actor, filters, sort="accession"):
                 "yes" if s.held else "no",
                 position.code_path.replace("/", " / ") if position else "",
                 s.registration_occurred_at,
-                *(values.get(pk, "") for pk, _ in kinds),
+                *(values.get(code, "") for code in kinds),
             )
         )
-    data = _csv((*SPECIMEN_HEADER, *(f"identifier_{code}" for _, code in kinds)), rows)
+    data = _csv((*SPECIMEN_HEADER, *(f"identifier_{code}" for code in kinds)), rows)
     _record(
         actor, OutputRecord.Kind.EXPORT, len(rows), {"filters": _selection(filters), "sort": sort}
     )

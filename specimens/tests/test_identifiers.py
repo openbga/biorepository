@@ -463,3 +463,25 @@ def test_register_search_column_and_export_cover_current_identifiers(client, peo
     )
     assert rows[two.accession]["identifier_BARCODE"] == ""  # ended
     assert rows[three.accession]["identifier_SENDER"] == ""
+
+
+@pytest.mark.parametrize("text", ["True", "all", "SYN  1"])
+def test_identifier_filter_preserves_literal_text(client, people, world, kinds, text):
+    specimen = register(people["technician"], world)
+    add(people["technician"], specimen, kinds["barcode"], text)
+    login(client, people["viewer"])
+    page = client.get(reverse("specimens:specimen-list"), {"identifier": text})
+    assert page.context["active_filters"][0]["value"] == text
+    assert specimen.accession in main(page)
+
+
+def test_scans_are_never_truncated_before_validation():
+    from specimens.forms import IdentifierForm
+    from specimens.list_forms import SpecimenFilter
+
+    value = "S" * 79 + "1"
+    for field in (IdentifierForm.base_fields["value"], SpecimenFilter.base_fields["identifier"]):
+        assert "maxlength" not in field.widget.attrs
+        assert field.clean(" " + value) == value
+        with pytest.raises(ValidationError):
+            field.clean(value + "2")

@@ -1,14 +1,14 @@
 """Specimen mutations: catalogues, registration, placement, custody, quantity, thaw, holds,
 disposal and corrections.
 
-Adding and ending identifiers lock the specimen in their own transaction without moving it.
-Other top-level mutations run in `storage.operation()` (one transaction and operation scope).
+Specimen mutations run in `storage.operation()` (one transaction and operation scope).
 Each checks the actor's role before reading records, takes the StorageGate first (`lock_gate`), then
 locks the specimen row, then request/ledger rows, and lets the storage helpers lock positions and
 claims. It revalidates against the locked state, writes the events, updates the specimen's
 projections (quantity, status, custodian, open check-out), increases the specimen revision once,
 advances the storage key's chronology watermark (`touch_occupancy` or `change_occupancy`) and
-records the attributed audit event, all in the same transaction.
+records the attributed audit event, all in the same transaction. Identifier changes take the
+same locks to protect revision checks, leaving the occupancy and its watermark unchanged.
 
 Validation failures raise django ValidationError with a contract code (stale_revision, occupied,
 inactive_location, invalid_transition, invalid_time, held, insufficient_quantity,
@@ -2170,13 +2170,12 @@ def _identifier_state(identifier):
     }
 
 
-@transaction.atomic
+@storage.operation()
 def add_identifier(*, actor, specimen_id, expected_revision, kind_id, value):
-    """Add another identifier (kind and value as printed) to a specimen; any operating role.
-
-    Not a storage step: it takes the specimen row lock, not the StorageGate."""
+    """Add another identifier (kind and value as printed) to a specimen."""
     require_role(actor, *OPERATE_ROLES)
     value = normalize_identifier(value)
+    storage.lock_gate()
     kind = _required(_active(IdentifierKind, kind_id, "kind", "identifier kind"), "kind", "kind")
     specimen = Specimen.objects.select_for_update(of=("self",)).get(pk=specimen_id)
     _check_revision(specimen, expected_revision)
@@ -2187,12 +2186,13 @@ def add_identifier(*, actor, specimen_id, expected_revision, kind_id, value):
     return identifier
 
 
-@transaction.atomic
+@storage.operation()
 def end_identifier(*, actor, identifier_id, expected_revision, reason):
     """End a current identifier with a reason (repository managers). It stays in the history
     and is no longer found by the lookup; its value may then be given to another specimen."""
     require_role(actor, *MANAGE_ROLES)
     reason = need_reason(reason)
+    storage.lock_gate()
     specimen_id = SpecimenIdentifier.objects.values_list("specimen_id", flat=True).get(
         pk=identifier_id
     )

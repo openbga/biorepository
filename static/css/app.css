@@ -550,6 +550,13 @@ time[title] {
   white-space: nowrap;
 }
 
+/* Two inner spaces can distinguish one printed identifier from another. */
+.vr-identifier-value,
+.vr-specimen-history p.vr-timeline-meta {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 mark,
 .mark {
   padding: 0 0.1em;
@@ -2819,6 +2826,7 @@ a.vr-path-seg:hover {
 }
 
 .vr-chip > span {
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
 }

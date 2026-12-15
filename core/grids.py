@@ -64,7 +64,7 @@ class GridRequest:
         return Paginator(self.ordered(queryset, columns), self.per_page).get_page(self.page_number)
 
 
-def active_filters(request, form):
+def active_filters(request, form, *, checked="True"):
     """Build removable links from validated, named filters without a query DSL."""
     chips = []
     for name, value in form.cleaned_data.items():
@@ -72,12 +72,13 @@ def active_filters(request, form):
         if (
             name in {"sort", "page", "per_page"}
             or value is False
-            or value in (None, "", "all", [], ())
+            or value in (None, "", [], ())
+            or (value == "all" and hasattr(form.fields[name], "choices"))
         ):
             continue
         field = form.fields[name]
         label = field.label or name.replace("_", " ").capitalize()
-        display = value
+        display = checked if value is True else value
         if isinstance(value, datetime):
             display = moment_text(value)  # a register cutoff, in repository time
         elif hasattr(field, "choices") and not hasattr(field, "queryset"):

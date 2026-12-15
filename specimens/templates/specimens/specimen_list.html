@@ -53,7 +53,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           <tr>
             <td>{% row_select name="id" value=row.pk label="Select "|add:row.accession %}</td>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' row.pk %}">{{ row.accession }}</a></th>
-            <td>{% for item in row.current_identifiers %}<span class="d-block"><span class="vr-id">{{ item.value }}</span> <span class="vr-muted">{{ item.kind.name }}</span></span>{% empty %}—{% endfor %}</td>
+            <td>{% for item in row.current_identifiers %}<span class="d-block"><span class="vr-id vr-identifier-value">{{ item.value }}</span> <span class="vr-muted">{{ item.kind.name }}</span></span>{% empty %}—{% endfor %}</td>
             <td class="vr-nowrap">{% specimen_status row plain=True held=True %}</td>
             <td>{{ row.specimen_type.name }}</td>
             <td class="text-end vr-id vr-nowrap">{{ row.quantity_on_hand|amount:row.unit }}</td>

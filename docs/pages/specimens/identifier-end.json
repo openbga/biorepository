@@ -49,7 +49,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "End identifier marks the identifier Ended in the Other identifiers section, with when, by whom and the reason, and adds Identifier ended to the History; the audit trail records it in the same save. The value, its kind and when it was added are never changed, and the database refuses any other change to the identifier or its removal.",
+        "End identifier marks the identifier Ended in the Other identifiers section, with when, by whom and the reason, and adds Identifier ended to the History; the audit trail records it in the same save. The value, its kind and when it was added are never changed, and the database refuses any other change to the identifier or its removal. The new revision makes any pending or approved disposal request stale. For a packed shipment, unpack, review and pack again before dispatch.",
         "From then on the top bar, the Specimens search, the Other identifier filter, the Other identifiers column and the CSV export use only the specimen's current identifiers.",
         "Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again.” Nothing is saved; reopen the form from the specimen record."
       ]

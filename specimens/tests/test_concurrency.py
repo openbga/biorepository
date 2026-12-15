@@ -400,8 +400,7 @@ def test_a_failed_concurrent_transaction_leaves_nothing_behind(people, world, mo
 
 
 def test_two_saves_of_one_unique_identifier_value_leave_one(people, world, monkeypatch):
-    """Two specimens, compatible kind locks: the second insert waits on the unique index the first
-    holds, then the database refuses it."""
+    """Two specimens claim one value. After the gate opens the unique index refuses the second."""
     t, m = people["technician"], people["manager"]
     barcode = catalogue(m, "identifier_kind", code="BARCODE", name="Container barcode")
     one, two = register(t, world), register(m, world)
@@ -577,3 +576,65 @@ def test_location_export_uses_one_storage_snapshot(client, people, world, move_f
     assert [(row["accession"], row["location"]) for row in rows] == [
         (specimen.accession, " / ".join(path))
     ]
+
+
+@pytest.mark.parametrize("rename_first", [True, False], ids=["rename-before", "end-after"])
+def test_export_reads_identifier_values_and_selection_together(people, world, rename_first):
+    from specimens.exports import export_specimens
+
+    actor = people["manager"]
+    specimen = register(actor, world)
+    kind = catalogue(actor, "identifier_kind", code="OLD", name="Site reference")
+
+    def add():
+        return services.add_identifier(
+            actor=actor,
+            specimen_id=specimen.pk,
+            expected_revision=fresh(specimen).revision,
+            kind_id=kind.pk,
+            value="SITE-1",
+        )
+
+    if not rename_first:
+        identifier = add()
+
+    def change():
+        if rename_first:
+            services.save_specimen_catalogue(
+                actor=actor,
+                kind="identifier_kind",
+                object_id=kind.pk,
+                expected_revision=kind.revision,
+                values={"code": "NEW"},
+                reason="Revised code",
+            )
+            return add()
+        return services.end_identifier(
+            actor=actor,
+            identifier_id=identifier.pk,
+            expected_revision=fresh(specimen).revision,
+            reason="Old label removed",
+        )
+
+    outcomes = {}
+
+    def commit_change():
+        writer = run("writer", change, outcomes, {})
+        writer.join(15)
+        assert isinstance(outcomes.get("writer"), SpecimenIdentifier), outcomes
+
+    def interleave(execute, sql, params, many, context):
+        if 'FROM "specimens_specimen"' not in sql or "ORDER BY" not in sql or outcomes:
+            return execute(sql, params, many, context)
+        if rename_first:
+            commit_change()
+        result = execute(sql, params, many, context)
+        if not rename_first:
+            commit_change()
+        return result
+
+    with connection.execute_wrapper(interleave):
+        data = export_specimens(actor=actor, filters={"identifier": "SITE-1"})
+    assert "writer" in outcomes
+    (row,) = csv.DictReader(io.StringIO(data.decode()))
+    assert row["identifier_NEW" if rename_first else "identifier_OLD"] == "SITE-1"

@@ -19,10 +19,10 @@ from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
 
 from . import arrivals
+from .forms import IdentifierValueField
 from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
-    IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
     Collection,
     DisposalRequest,
@@ -138,12 +138,10 @@ class SpecimenFilter(ListFilter):
     event_to = RegisterDateField("Event to")
     event_until = RegisterUntilField("Events up to", "Events")
     # Exact, as the top-bar lookup compares (it opens this list when several specimens match).
-    identifier = forms.CharField(
+    identifier = IdentifierValueField(
         label="Other identifier",
         required=False,
-        max_length=IDENTIFIER_MAX_LENGTH,
         help_text="The whole value of a current identifier, exactly as printed.",
-        widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
     )
 
     INLINE = ("status", "type", "held")

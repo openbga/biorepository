@@ -115,7 +115,7 @@
         },
         {
           "label": "Correct specimen",
-          "description": "In More, admin and manager only. Corrects registration details with a reason; also the only action left on a disposed specimen, and available while it is distributed."
+          "description": "In More, admin and manager only. Corrects registration details with a reason. Available even after disposal or distribution."
         },
         {
           "label": "Adjust amount",
@@ -217,7 +217,7 @@
     {
       "title": "Rules to know",
       "paragraphs": [
-        "Records are not deleted. A status change or correction always carries a reason, and corrections add a record beside the original. A disposed specimen keeps its record, ledger and history; no further work can be recorded on it except a manager's correction.",
+        "Records are not deleted. A status change or correction always carries a reason, and corrections add a record beside the original. A disposed specimen keeps its record, ledger and history. Admin and manager can correct registration details and end current identifiers after disposal.",
         "Nobody can approve their own disposal request, and disposal and all-use holds block disposal until they are released. A hold with a workflow reference is released only through that workflow."
       ]
     }
