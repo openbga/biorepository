@@ -369,7 +369,8 @@ def _version_state(version):
         "action": version.action,
         # One form for the stored and the parsed value: 48.2 and 48.200000 are the same number.
         "value": (
-            format(version.value.quantize(STORED_PLACES), "f")
+            # `+ 0` drops the sign of a zero entered as -0.0, as PostgreSQL returns it.
+            format(version.value.quantize(STORED_PLACES) + 0, "f")
             if version.value is not None
             else None
         ),
@@ -508,6 +509,14 @@ def get_result(*, actor, result_id):
     return QualityResult.objects.select_related(
         "specimen", "test", "current__performed_by", "current__actor"
     ).get(pk=result_id)
+
+
+def result_register(*, actor):
+    """Every result, for the register and its CSV; every staff role reads."""
+    require_role(actor, *READ_ROLES)
+    return QualityResult.objects.select_related(
+        "specimen__specimen_type", "test", "current__performed_by", "recorded_by"
+    )
 
 
 def _latest_first(result):

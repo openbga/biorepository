@@ -77,13 +77,13 @@
           <h1 id="roadmap-title">Biobank features and roadmap</h1>
           <div class="hero-description">
             <p>OpenBGA Biorepository is a free, open-source biorepository management system. Trace an aliquot from its freezer position to a research team’s shipment, including the consent checks along the way.</p>
-            <p>Staff dashboards in the development version show which requests need a decision, and <a href="#next-indicators">monthly reports</a> show how long decisions take, how many specimens come in and go out, and how often box contents match the inventory. The development version also <a href="#next-batch">stores, checks out, checks in and moves several specimens in one step</a> and samples the freezers with random location checks. After that, the plan covers checking deliveries on arrival. Then staff could <a href="#next-identifiers">find a specimen by the barcode already on its tube</a> and <a href="#next-retention">review whether a collection should still be kept</a>.</p>
+            <p>Staff dashboards in the development version show which requests need a decision, and <a href="#next-indicators">monthly reports</a> show how long decisions take, how many specimens come in and go out, and how often box contents match the inventory. The development version also <a href="#next-batch">stores, checks out, checks in and moves several specimens in one step</a>, samples the freezers with random location checks and keeps <a href="#next-qc">quality control results</a>, such as a DNA concentration, on each specimen. After that, the plan covers checking deliveries on arrival. Then staff could <a href="#next-identifiers">find a specimen by the barcode already on its tube</a> and <a href="#next-retention">review whether a collection should still be kept</a>.</p>
             <p class="project-status">Reviewed December 2026 · In development</p>
           </div>
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">12</span></a><span class="zone-note">Milestones 0 through 6, 8.1 and 8.3</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">13</span></a><span class="zone-note">Milestones 0 through 6, 8.1, 8.3 and 8.4</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -97,13 +97,13 @@
               <li><a class="node" id="n-next-indicators" href="#next-indicators" aria-describedby="tip-next-indicators"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-graph-up"/></svg></span><span class="node-label"><span class="node-num">6.4</span>Monthly reports</span><span class="tip" id="tip-next-indicators" role="tooltip">Compare request times, specimen flow, closures, inventory accuracy and receipt problems month by month.</span></a></li>
               <li><a class="node" id="n-next-batch" href="#next-batch" aria-describedby="tip-next-batch"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">8.1</span>Several specimens at once</span><span class="tip" id="tip-next-batch" role="tooltip">Store, check out, check in or move up to 200 specimens in one save, each with its own custody entry.</span></a></li>
               <li><a class="node" id="n-next-checks" href="#next-checks" aria-describedby="tip-next-checks"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">8.3</span>Random location checks</span><span class="tip" id="tip-next-checks" role="tooltip">Check a random sample of stored specimens against their recorded positions and explain what differs.</span></a></li>
+              <li><a class="node" id="n-next-qc" href="#next-qc" aria-describedby="tip-next-qc"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-patch-check"/></svg></span><span class="node-label"><span class="node-num">8.4</span>Quality control results</span><span class="tip" id="tip-next-qc" role="tooltip">Record a DNA concentration or hemolysis grade on the specimen it was measured on and see it when allocating.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">9</span></a><span class="zone-note">Milestones 8.2, 8.4, 9 and 10</span></p>
+            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">8</span></a><span class="zone-note">Milestones 8.2, 9 and 10</span></p>
             <ul>
               <li><a class="node" id="n-next-intake" href="#next-intake" aria-describedby="tip-next-intake"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg></span><span class="node-label"><span class="node-num">8.2</span>Incoming shipments</span><span class="tip" id="tip-next-intake" role="tooltip">Count and check what arrived from a collection site against the sender’s list.</span></a></li>
-              <li><a class="node" id="n-next-qc" href="#next-qc" aria-describedby="tip-next-qc"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-patch-check"/></svg></span><span class="node-label"><span class="node-num">8.4</span>Quality control results</span><span class="tip" id="tip-next-qc" role="tooltip">Keep a DNA concentration or hemolysis grade on the specimen it was measured on.</span></a></li>
               <li><a class="node" id="n-next-identifiers" href="#next-identifiers" aria-describedby="tip-next-identifiers"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-tag"/></svg></span><span class="node-label"><span class="node-num">9.1</span>Other identifiers</span><span class="tip" id="tip-next-identifiers" role="tooltip">Find a specimen by the barcode already on its tube or by the sender’s number.</span></a></li>
               <li><a class="node" id="n-next-details" href="#next-details" aria-describedby="tip-next-details"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-text"/></svg></span><span class="node-label"><span class="node-num">9.2</span>Collection and processing details</span><span class="tip" id="tip-next-details" role="tooltip">Record the additive in the collection tube, the processing method and the study visit.</span></a></li>
               <li><a class="node" id="n-next-location-labels" href="#next-location-labels" aria-describedby="tip-next-location-labels"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-seam"/></svg></span><span class="node-label"><span class="node-num">9.3</span>Box and rack labels</span><span class="tip" id="tip-next-location-labels" role="tooltip">Print a barcode label for a box or rack and scan it to open the record.</span></a></li>
@@ -141,7 +141,7 @@
             <p class="status status-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built</p>
             <h2 id="built-title">What biobank staff can do</h2>
           </div>
-          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3, the monthly repository indicators in 6.4, several specimens at once in 8.1 and the random location checks in 8.3. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
+          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3, the monthly repository indicators in 6.4, several specimens at once in 8.1, the random location checks in 8.3 and quality control results in 8.4. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
         </div>
         <table>
           <caption>Implemented biobank workflows by milestone</caption>
@@ -247,6 +247,14 @@
                 <a class="back-to-map" href="#n-next-checks"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-qc">
+              <th scope="row">8.4 · Quality control results</th>
+              <td>
+                <p>Your repository defines its own tests, such as DNA concentration in ng/µL, A260/A280 or a hemolysis grade. Staff record each result exactly as measured on the specimen it came from, with its unit, method and who performed it. Aliquots do not inherit a parent’s result, and a correction keeps the earlier version.</p>
+                <p>The specimen record shows the latest result per test. A results register filters by test, specimen type, date or a value range and exports to CSV, and the candidates for a request show their latest results when you allocate. The software shows results without judging them; pass or fail criteria stay with the repository. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#84-quality-control-results">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-qc"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -259,7 +267,7 @@
             <p class="status status-next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next</p>
             <h2 id="next-title">Intake, identification and retention</h2>
           </div>
-          <p>The rest of milestone 8 comes next: checking deliveries on arrival and quality control results. Milestone 9 would let staff find a specimen by an identifier it already carries and record how it was collected and processed. Milestone 10 covers retention reviews, reports from recipients and emptying a freezer in an emergency.</p>
+          <p>The rest of milestone 8 comes next: checking deliveries on arrival. Milestone 9 would let staff find a specimen by an identifier it already carries and record how it was collected and processed. Milestone 10 covers retention reviews, reports from recipients and emptying a freezer in an emergency.</p>
         </div>
         <table>
           <caption>Planned work in build order</caption>
@@ -271,14 +279,6 @@
                 <p>When a box arrives from a collection site, staff would record when it arrived, the courier, the condition of the package and refrigerant, and how many packages and specimens the sender listed. Specimens registered or imported from the delivery would link to its receipt.</p>
                 <p>Staff would count what arrived and check the labels against the sender’s list before closing the receipt. A missing tube or a label that does not match would stay open as a discrepancy until someone records how it was resolved. Staff could send the sender a PDF report. The system would not reject material or put it on hold by itself. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#82-incoming-shipments">Read the plan</a>.</p>
                 <a class="back-to-map" href="#n-next-intake"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-qc">
-              <th scope="row">8.4 · Quality control results</th>
-              <td>
-                <p>Your repository would define its own tests, such as DNA concentration in ng/µL, A260/A280 or a hemolysis grade. Staff would record each result exactly as measured on the specimen it came from. Aliquots would not inherit a parent’s result.</p>
-                <p>The specimen record and a results register would show the latest values, and so would the list of candidates when allocating to a request. The software would show results without judging them; pass or fail criteria stay with the repository. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#84-quality-control-results">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-qc"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
             <tr id="next-identifiers">

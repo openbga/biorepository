@@ -24,6 +24,7 @@
   "good_to_know": [
     "A candidate the recorded facts refuse is disabled, with each reason named.",
     "Consent restrictions are shown for you to read. The software never interprets them.",
+    "Latest quality control shows each candidate's latest result per test for information. It never decides which specimens can be allocated.",
     "All chosen specimens are allocated or none.",
     "Each allocated specimen gets a use hold until it is shipped or released."
   ],
@@ -62,6 +63,10 @@
         {
           "label": "Same type left (specimens)",
           "description": "The participant's available specimens of this type, this one included. Last one marks a specimen whose allocation would use up the participant's material of this type; it is a prompt, not a rule."
+        },
+        {
+          "label": "Latest quality control",
+          "description": "The candidate's latest quality control result for each test, with its unit and the day it was measured, as recorded on the specimen record; None recorded when it has none. A withdrawn result is never shown, and an earlier measurement is replaced by a later one of the same test. Results of the specimen it came from are not carried over. Shown for reading only: results do not change which candidates can be allocated, their amount or Same type left, and there are no acceptance limits."
         },
         {
           "label": "Consent restrictions",
@@ -106,6 +111,10 @@
     "distribution/queries.py",
     "distribution/templates/distribution/requests/allocate.html",
     "distribution/templates/distribution/requests/_grid_head.html",
-    "distribution/templates/distribution/requests/_grid_foot.html"
+    "distribution/templates/distribution/requests/_grid_foot.html",
+    "specimens/record_links.py",
+    "quality/qc_record.py",
+    "quality/qc_services.py",
+    "distribution/tests/test_allocation_quality_control.py"
   ]
 }

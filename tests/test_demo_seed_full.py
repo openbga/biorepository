@@ -248,6 +248,24 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     assert results.filter(specimen__specimen_type__code="DNA-EXTRACT").count() >= 12
     assert {"corrected", "withdrawn"} <= {r.current.action for r in results}
     assert all(r.current.reason for r in results if r.current.action != "recorded")
+    # The approved request awaiting allocation is for plasma, and its first candidate that can
+    # be allocated carries a recorded result, shown beside its stock when allocating.
+    from distribution import queries as distribution_queries
+    from specimens.record_links import latest_qc_results
+
+    awaiting = SpecimenRequest.objects.get(
+        status="approved", title="Cohort A reference specimens (synthetic)"
+    )
+    assert not Allocation.objects.filter(item__request=awaiting).exists()
+    line = awaiting.items.get()
+    assert line.specimen_type.code == "PLASMA"
+    manager = User.objects.get(username="demo_manager")
+    page_, _ = distribution_queries.candidates(
+        actor=manager, request_id=awaiting.pk, item_id=line.pk
+    )
+    eligible = next(c.specimen for c in page_ if not c.blockers)
+    shown = latest_qc_results(manager, [eligible.pk])[eligible.pk]
+    assert [row["test_code"] for row in shown] == ["HEMOLYSIS"]
 
     # The sign-in page lists the shared accounts by role and never the administrator's.
     page = client.get("/accounts/login/").content.decode()

@@ -337,15 +337,15 @@ rule" means no source read states it; it is a design choice.
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
-| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1 and 8.3 built. 8.2 and 8.4 next. |
+| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | 8.1, 8.3 and 8.4 built. 8.2 next. |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Next, after milestone 8 |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next, after milestone 9 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 Technicians, managers and viewers each have a dashboard, managers have monthly indicators (6.4),
-and work on several specimens at once (8.1) and random location checks (8.3) are built. The rest
-of milestone 8, for work at intake and the bench, is next. Milestone 9 then lets staff find a specimen by an identifier it already
+and work on several specimens at once (8.1), random location checks (8.3) and quality control
+results (8.4) are built. The rest of milestone 8, for work at intake and the bench, is next. Milestone 9 then lets staff find a specimen by an identifier it already
 carries and record how it was collected and processed, and milestone 10 covers retention reviews,
 what recipients report back and emptying a storage unit in an emergency. Other later items and
 the exploring items need a demonstrated repository need or the dependencies described below.
@@ -709,6 +709,12 @@ specimen gets its own ordinary event.
   checks, and changing 6.4's inventory accuracy indicator, which counts box audits.
 
 #### 8.4 Quality control results
+
+**Built.** Administrators and managers define quality control tests under Setup; staff record
+results on a specimen's record, where managers correct or withdraw them by version. The Quality
+control results register filters by test, specimen type, measurement date and a value range
+within one numeric test and unit, and exports to CSV. Allocation candidates show each
+specimen's latest result per test beside its stock, without changing which can be allocated.
 
 - **Who and why.** Staff record measurements such as DNA concentration and A260/A280 after
   extraction, RNA integrity, a hemolysis grade at processing or viability after thawing, so the

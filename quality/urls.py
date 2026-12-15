@@ -65,6 +65,8 @@ urlpatterns = [
     path("tests/new/", qc_views.test_edit, name="qc-test-create"),
     path("tests/<uuid:pk>/edit/", qc_views.test_edit, name="qc-test-edit"),
     path("tests/<uuid:pk>/history/", qc_views.test_history, name="qc-test-history"),
+    path("results/", qc_views.result_list, name="result-list"),
+    path("results/export/", qc_views.result_export, name="result-export"),
     path(
         "results/record/<uuid:specimen_pk>/",
         qc_views.result_create,

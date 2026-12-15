@@ -16,7 +16,8 @@ governing COH-A under consent records (one participant withdrawn with holds, one
 STUDY-B governing COH-B under a study-level determination, PILOT left ungoverned, a second
 institution with an agreement expiring within 60 days and a shipment packed awaiting dispatch
 (one more tube of its request was marked not found at its location during picking).
-One current consent expires in 30 days and another approved request awaits its first allocation.
+One current consent expires in 30 days and another approved request, for Cohort A plasma, awaits
+its first allocation.
 For Repository indicators it adds request decisions spread over the last six months (approvals,
 rejections and returns for changes, each request ending rejected or closed) and a STUDY-B request
 approved days before its shipment is dispatched. Those earlier steps run through the services
@@ -689,10 +690,12 @@ def seed_full_distribution(*, manager, technician, admin):
         # the inventory, for Repository indicators' picking figure and a location check.
         _pick(technician, request, allocations[:3], missing=allocations[2:3])
         _pack(technician, manager, request, picked)
+    # Plasma, so allocating it shows the quality control result quality.seed records on a
+    # plasma candidate (product.md § 8.4 "Done means").
     unallocated = _request(
         technician,
         investigator,
-        plasma,
+        SpecimenType.objects.get(code="PLASMA"),
         "Cohort A reference specimens (synthetic)",
         [categories["GENERAL"], categories["EXTERNAL"]],
         count=2,

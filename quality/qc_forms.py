@@ -239,7 +239,9 @@ class QualityResultForm(GroupedForm):
             ) or "no unit"
             places = test.decimal_places
             hint = "As reported, kept exactly as entered; " + (
-                "a whole number." if places == 0 else f"at most {places} decimal places."
+                "a whole number."
+                if places == 0
+                else f"at most {places} decimal place{'s' if places != 1 else ''}."
             )
             if previous and services.places_in(previous.value_text) > places:
                 hint += (

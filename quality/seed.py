@@ -1,6 +1,7 @@
 """Synthetic quality records for `seed_demo --full`: inventory audits, location checks (one
 completed with a specimen not found and a deviation linked to it, one open), deviations,
-training, and quality control tests with results on the DNA extracts and plasma.
+training, and quality control tests with results on the DNA extracts and plasma, including a
+plasma tube that can be allocated to the approved request awaiting allocation.
 
 Everything is made through the quality services, so every record carries its audit events and the
 same checks as work done in the application. Content is obviously synthetic. Idempotent: the
@@ -511,7 +512,45 @@ def _quality_control(*, manager, technician):
                 expected_revision=result.revision,
                 reason="Recorded on the wrong tube (synthetic)",
             )
+    _allocation_candidate_result(tests, technician=technician, manager=manager)
     return tests
+
+
+# The full demonstration's approved request that awaits its first allocation
+# (distribution.seed.seed_full_distribution).
+AWAITING_ALLOCATION = "Cohort A reference specimens (synthetic)"
+
+
+def _allocation_candidate_result(tests, *, technician, manager):
+    """A hemolysis grade on the first candidate that can be allocated to the approved request
+    awaiting allocation, so allocating shows a result beside the remaining stock. A record only:
+    the candidate stays eligible."""
+    from distribution import queries as distribution_queries
+    from distribution.models import SpecimenRequest
+
+    request = SpecimenRequest.objects.filter(
+        title=AWAITING_ALLOCATION, status=SpecimenRequest.Status.APPROVED
+    ).first()
+    item = request.items.order_by("line").first() if request else None
+    if item is None:
+        return None
+    page, _ = distribution_queries.candidates(
+        actor=manager, request_id=request.pk, item_id=item.pk, limit=50
+    )
+    candidate = next((c.specimen for c in page if not c.blockers), None)
+    if candidate is None or qc_services.latest_results([candidate.pk]):
+        return None
+    return qc_services.record_result(
+        actor=technician,
+        specimen_id=candidate.pk,
+        test_id=tests["HEMOLYSIS"].pk,
+        values={
+            "choice": "None visible",
+            "measured_at": candidate.processing_completed_at or candidate.collected_at,
+            "performed_by": technician,
+            "method": "Visual inspection against a color chart (synthetic)",
+        },
+    )
 
 
 def seed_full_quality(*, manager, technician, admin):
