@@ -198,6 +198,12 @@ The application refuses a request that declares a body larger than `MAX_REQUEST_
 the declared length only. Keep a body limit on the proxy or load balancer in front of the
 application as well, because a request without a declared length is not covered here.
 
+Batch pages (labels, pull list, Store, check-out, check-in, relocate) carry a selection of up to
+200 specimens in the URL, about 8 KB. The container command starts Gunicorn with
+`--limit-request-line 8190`; a deployment that starts Gunicorn with its own command needs the same
+option, and a proxy in front must accept request lines of that length. Their forms post up to
+about 1,200 fields, within the application's `DATA_UPLOAD_MAX_NUMBER_FIELDS` of 2,000.
+
 ## HTTPS policy
 
 With `DEBUG=false` the application redirects HTTP to HTTPS, marks its cookies secure and sends

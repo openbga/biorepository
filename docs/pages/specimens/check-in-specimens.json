@@ -19,7 +19,8 @@
     {
       "title": "Choose what to check in",
       "steps": [
-        "On the Specimens register, filter Checked out to Yes, tick the specimens and select [[Check in specimens to a box]]."
+        "On the Specimens register, filter Checked out to Yes, tick the specimens and select [[Check in specimens to a box]].",
+        "Or, on a Pull list, select Check in specimens to a box in the header. It opens for the selected specimens that are out."
       ]
     },
     {
@@ -42,7 +43,7 @@
       "title": "Who can use it and when",
       "paragraphs": [
         "Admin, manager and technician can check in specimens; a viewer never sees the action and the server refuses it.",
-        "The form opens from Check in specimens to a box on the Specimens register, for the specimens ticked on the page. Specimens checked out, and specimens in hand after a return from outside the repository, can be checked in.",
+        "The form opens from Check in specimens to a box on the Specimens register, for the specimens ticked on the page, or from the header of a Pull list, for the selected specimens that are out. Specimens checked out, and specimens in hand after a return from outside the repository, can be checked in.",
         "At most 200 specimens are checked in at a time. A larger selection opens with a Not available notice and cannot be saved. When no selected specimen can be checked in, or a selected specimen no longer exists, the form also opens as Not available, and Cancel returns to the register."
       ]
     },
@@ -67,7 +68,7 @@
         },
         {
           "label": "Specimens",
-          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position and thaw answer stay in view. A row that Record check-in would refuse shows Not available with the reason (not checked out, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be checked in."
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position and thaw answer stay in view. A row that Record check-in would refuse shows Not available with the reason (not checked out, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be checked in. A row that could not be included when the form opened but could be now (someone else changed it meanwhile) says Not in this batch: open the form again to include it."
         },
         {
           "label": "Position and thaw observed",

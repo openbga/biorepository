@@ -1002,7 +1002,8 @@ def _into_box(*, actor, box_id, rows, occurred_at, reason, verb, act):
     `rows` have `specimen_id` and `position_id`; `act(pk, row, position_id)` records the single
     action for one row (a nested operation, so a savepoint). The gate is taken before any row,
     batch-level checks come first (role, reason, 1..MAX_BATCH rows, time, an active box, no
-    repeated specimen, every position in the box, no position claimed twice), then every row is
+    repeated specimen, every position in the box, no position claimed twice, every position free
+    when the batch starts, so the result never depends on row order), then every row is
     attempted so that one ValidationError can name every specimen that stopped the batch. Its
     keys are the specimen ids (`"<id>"` for the row, `"<id>:position"` for its position) and its
     messages name the specimen. Batch-level errors use the fields "specimens", "box",
@@ -1033,7 +1034,11 @@ def _into_box(*, actor, box_id, rows, occurred_at, reason, verb, act):
         raise _error("A selected specimen does not exist.", "invalid", "specimens")
     if len(set(specimen_ids)) != len(specimen_ids):
         raise _error("A specimen is listed more than once.", "invalid", "specimens")
-    accessions = dict(Specimen.objects.filter(pk__in=specimen_ids).values_list("pk", "accession"))
+    found = Specimen.objects.filter(pk__in=specimen_ids).values_list(
+        "pk", "accession", "occupancy_id"
+    )
+    accessions = {pk: accession for pk, accession, _ in found}
+    own_occupancy = {pk: occupancy_id for pk, _, occupancy_id in found}
     if len(accessions) != len(specimen_ids):
         raise _error("A selected specimen does not exist.", "invalid", "specimens")
     position_ids = {_uuid(row.position_id) for row in rows} - {None}
@@ -1072,6 +1077,22 @@ def _into_box(*, actor, box_id, rows, occurred_at, reason, verb, act):
                     "occupied",
                     on_position=True,
                 )
+    # Every target must be free when the batch starts, whatever the row order: a position another
+    # row is leaving does not count as free (no chains or swaps). A row's own position is left to
+    # the single action, which says the specimen is already there.
+    holders = dict(
+        Occupancy.objects.filter(position_id__in=list(claimed)).values_list("position_id", "pk")
+    )
+    for position_pk, owners in claimed.items():
+        holder = holders.get(position_pk)
+        if len(owners) == 1 and holder is not None and holder != own_occupancy[owners[0]]:
+            fail(
+                owners[0],
+                f"Position {box.code} {positions[position_pk].label} is occupied. "
+                "Choose a free position.",
+                "occupied",
+                on_position=True,
+            )
 
     done = []
     for pk, row in zip(specimen_ids, rows, strict=True):
@@ -1124,8 +1145,9 @@ def relocate_specimens(*, actor, box_id, rows, occurred_at, reason):
 
     Each row (StoreRow: the revisions seen when the form opened and the target position) is an
     ordinary relocation through `relocate_specimen`, with its own move, custody and audit events
-    and the batch's one time, actor and reason. A target position must be free when its row is
-    recorded, so a batch never moves a specimen into a position another row of it is leaving.
+    and the batch's one time, actor and reason. Every target position must be free when the
+    batch starts, so a batch never moves a specimen into a position another row of it is leaving,
+    in whatever order the rows come.
     Whole or not at all, every failing specimen named: see `_into_box`.
     """
     return _into_box(

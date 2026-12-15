@@ -160,6 +160,28 @@ def submit(scope, name):
         raise AssertionError(f"The {name!r} dialog stayed open:\n{scope.inner_text()}") from None
 
 
+def assert_row_errors_in_view(form):
+    """After a refused save at 390 px each row's error wraps in view, light and dark: the entry
+    grid does not scroll sideways and no error runs past the screen's edge."""
+    page = form.page
+    grid = form.locator("#into-box-grid")
+    errors = grid.locator(".vr-field-errors")
+    expect(errors.first).to_be_visible()
+    theme = page.evaluate("document.documentElement.getAttribute('data-bs-theme')")
+    try:
+        for shown in ("light", "dark"):
+            page.evaluate("t => document.documentElement.setAttribute('data-bs-theme', t)", shown)
+            assert grid.locator("xpath=..").evaluate("w => w.scrollWidth - w.clientWidth") <= 0
+            for index in range(errors.count()):
+                bounds = errors.nth(index).bounding_box()
+                assert bounds and bounds["x"] >= 0
+                assert bounds["x"] + bounds["width"] <= NARROW["width"], errors.nth(
+                    index
+                ).inner_text()
+    finally:
+        page.evaluate("t => document.documentElement.setAttribute('data-bs-theme', t)", theme)
+
+
 def choose_position(scope, box, label, index=None):
     boxes = (
         scope.get_by_label(re.compile(r"^Box\s*\*?$"))
@@ -446,6 +468,12 @@ def test_store_specimens_in_a_box_from_the_register_at_390_px(page: Page):
         assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= NARROW["width"]
     expect(form.locator("#into-box-grid")).to_contain_text("Plasma · 1.5")
 
+    # A position the box does not have is refused on its row, and the error stays in view.
+    positions.nth(0).fill("Z99")
+    form.get_by_role("button", name="Store specimens", exact=True).click()
+    expect(form.locator("#into-box-grid")).to_contain_text("BOX-001 has no position Z99")
+    assert_row_errors_in_view(form)
+
     # Switch to another box and type its positions: the first save stops once, the next stores.
     pick(field(form, "Box"), value=str(other.pk))
     for index, label in enumerate(("C1", "C2", "C3")):
@@ -607,6 +635,11 @@ def test_store_pull_check_out_check_in_and_relocate_several_specimens(page: Page
     # At 390 px the position and the thaw answer of each row are in view without scrolling.
     wrap = form.locator("#into-box-grid").locator("xpath=..")
     assert wrap.evaluate("w => w.scrollWidth - w.clientWidth") <= 0
+    # Saving without the thaw answers is refused on every row, each error in view.
+    form.get_by_label("Reason").fill("Returned after aliquoting")
+    form.get_by_role("button", name="Record check-in", exact=True).click()
+    expect(form.get_by_text("Say whether a thaw was observed").first).to_be_visible()
+    assert_row_errors_in_view(form)
     pick(field(form, "Same answer for all"), value="no")
     form.get_by_role("button", name="Give every specimen this answer", exact=True).click()
     answers = form.locator("#into-box-grid select[name$='-thaw_observed']")
@@ -614,18 +647,25 @@ def test_store_pull_check_out_check_in_and_relocate_several_specimens(page: Page
     for index in range(3):
         expect(answers.nth(index)).to_have_value("no")
     pick(form.get_by_label(f"Thaw observed for {accessions[1]}"), value="yes")
-    form.get_by_label("Reason").fill("Returned after aliquoting")
     submit(form, "Record check-in")
     expect(page.locator(".alert-success")).to_contain_text("Recorded check-in of 3 specimens")
-    page.set_viewport_size({"width": 1280, "height": 900})
 
-    # Relocate all three into the second box to consolidate.
+    # Relocate all three into the second box to consolidate, at 390 px.
     form = select_all_and("Relocate specimens to a box")
     expect(form.locator("#into-box-grid")).to_contain_text("BOX-001")
     pick(field(form, "Box"), value=str(other.pk))
     form.get_by_role("button", name="Propose positions", exact=True).click()
     form.get_by_label("Reason").fill("Consolidating part-empty boxes")
+    # One position given to two rows is refused on both rows, each error in view.
+    positions = form.locator("#into-box-grid input[name$='-position_label']")
+    second = positions.nth(1).input_value()
+    positions.nth(1).fill(positions.nth(0).input_value())
+    form.get_by_role("button", name="Relocate specimens", exact=True).click()
+    expect(form.get_by_text("is given to more than one specimen").first).to_be_visible()
+    assert_row_errors_in_view(form)
+    positions.nth(1).fill(second)
     submit(form, "Relocate specimens")
+    page.set_viewport_size({"width": 1280, "height": 900})
     expect(page.locator(".alert-success")).to_contain_text("Relocated 3 specimens to BOX-002")
 
     for specimen, thaw in zip(specimens, (False, True, False), strict=True):

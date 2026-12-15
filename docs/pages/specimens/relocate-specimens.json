@@ -19,7 +19,8 @@
     {
       "title": "Choose what to move",
       "steps": [
-        "On the Specimens register, filter by box or location, tick the stored specimens and select [[Relocate specimens to a box]]."
+        "On the Specimens register, filter by box or location, tick the stored specimens and select [[Relocate specimens to a box]].",
+        "Or, on a Pull list, select Relocate specimens to a box in the header. It opens for the selected specimens that are in storage."
       ]
     },
     {
@@ -32,7 +33,7 @@
   ],
   "good_to_know": [
     "The batch is saved whole or not at all. If one specimen is refused, nothing is moved.",
-    "A target position must be free when you save. A position another row is leaving does not count as free.",
+    "Every target position must be free when you save. A position another row is leaving does not count as free, whatever the order of the rows, so a batch cannot chain or swap specimens.",
     "Held specimens can be relocated. Checked-out specimens have no position, so check them in instead.",
     "Proposed positions are not reserved. Each one is checked again when you save.",
     "Correcting a wrongly recorded movement is done on one specimen with Relocate, not here."
@@ -42,7 +43,7 @@
       "title": "Who can use it and when",
       "paragraphs": [
         "Admin, manager and technician can relocate specimens; a viewer never sees the action and the server refuses it.",
-        "The form opens from Relocate specimens to a box on the Specimens register, for the specimens ticked on the page.",
+        "The form opens from Relocate specimens to a box on the Specimens register, for the specimens ticked on the page, or from the header of a Pull list, for the selected specimens that are in storage.",
         "At most 200 specimens are moved at a time. A larger selection opens with a Not available notice and cannot be saved. When no selected specimen can be relocated, or a selected specimen no longer exists, the form also opens as Not available, and Cancel returns to the register."
       ]
     },
@@ -63,7 +64,7 @@
         },
         {
           "label": "Specimens",
-          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type, amount on hand and Now at, its current storage location. On a narrow screen the number is left out and the type, amount and location show under the ID, so the position stays in view. A row that Relocate would refuse shows Not available with the reason (not in a storage position, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be relocated."
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type, amount on hand and Now at, its current storage location. On a narrow screen the number is left out and the type, amount and location show under the ID, so the position stays in view. A row that Relocate would refuse shows Not available with the reason (not in a storage position, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be relocated. A row that could not be included when the form opened but could be now (someone else changed it meanwhile) says Not in this batch: open the form again to include it."
         },
         {
           "label": "Position in the box",

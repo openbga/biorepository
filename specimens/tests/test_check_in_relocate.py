@@ -259,6 +259,36 @@ def test_relocation_into_an_occupied_or_blocked_position_is_refused_and_named(pe
     assert not CustodyEvent.objects.filter(kind="relocate").exists()
 
 
+@pytest.mark.parametrize("leaving_first", [False, True])
+def test_a_position_another_row_is_leaving_is_not_free_in_either_order(
+    people, world, leaving_first
+):
+    """Every target must be free when the batch starts: no chain, whatever the row order."""
+    tech = people["technician"]
+    one, two = stored(tech, world, "A1"), stored(tech, world, "A2")
+    rows = [move_row(one, world.position("A2")), move_row(two, world.position("A3"))]
+    with pytest.raises(ValidationError) as caught:
+        relocate_batch(tech, world.box, rows[::-1] if leaving_first else rows)
+    errors = caught.value.error_dict
+    assert set(errors) == {f"{one.pk}:position"}
+    assert errors[f"{one.pk}:position"][0].code == "occupied"
+    assert " ".join(errors[f"{one.pk}:position"][0].messages) == (
+        f"{one.accession}: Position {world.box.code} A2 is occupied. Choose a free position."
+    )
+    assert [position_of(s).label for s in (one, two)] == ["A1", "A2"]
+    assert not CustodyEvent.objects.filter(kind="relocate").exists()
+
+
+def test_a_row_moved_to_its_own_position_says_it_is_already_there(people, world):
+    tech = people["technician"]
+    here = stored(tech, world, "A1")
+    with pytest.raises(ValidationError) as caught:
+        relocate_batch(tech, world.box, [move_row(here, world.position("A1"))])
+    assert "already in this position" in " ".join(
+        caught.value.error_dict[f"{here.pk}:position"][0].messages
+    )
+
+
 def test_a_checked_out_specimen_cannot_be_relocated_and_stops_the_batch(people, world):
     tech = people["technician"]
     here = stored(tech, world, "A1")
@@ -422,6 +452,20 @@ def test_check_in_rows_not_checked_out_are_disabled_with_the_reason(client, peop
     assert "Not available: This specimen is not checked out" in page.text
     only_stored = client.get(page_url(CHECK_IN, [here.pk]))
     assert "None of the selected specimens can be checked in." in only_stored.text
+
+
+def test_a_specimen_that_became_eligible_says_it_is_not_in_this_batch(client, people, world):
+    tech = people["technician"]
+    gone, here = out(tech, world, "A1"), stored(tech, world, "A2")
+    client.force_login(tech)
+    page = client.get(page_url(CHECK_IN, [gone.pk, here.pk]))
+    assert len(page.context["formset"].forms) == 1
+    check_out(people["technician2"], here, people["technician2"])
+    data = post_data(page, box=str(world.box.pk), **{"rows-0-position_label": "B1"})
+    response = client.post(reverse(CHECK_IN), data)  # no thaw answer: refused
+    assert response.status_code == 422
+    assert "Not available: </span>" not in response.text
+    assert "Not in this batch. Open the form again to include it." in response.text
 
 
 def test_relocate_shows_where_each_is_now_and_moves_them_into_the_box(client, people, world):

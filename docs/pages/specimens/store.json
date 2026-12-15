@@ -64,7 +64,7 @@
         },
         {
           "label": "Specimens",
-          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position stays in view. A row that Place in storage would refuse shows Not available with the reason (checked out, in hand after a return, already in storage, nothing on hand, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be stored."
+          "description": "One row per selected specimen, in the order they were selected: number, specimen ID (a link to the record), type and amount on hand. On a narrow screen the number is left out and the type and amount show under the ID, so the position stays in view. A row that Place in storage would refuse shows Not available with the reason (checked out, in hand after a return, already in storage, nothing on hand, disposed or distributed) and is left out of the save. The note above the rows says how many of the selected specimens can be stored. A row that could not be included when the form opened but could be now (someone else changed it meanwhile) says Not in this batch: open the form again to include it."
         },
         {
           "label": "Position in the box",
