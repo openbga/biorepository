@@ -1193,14 +1193,15 @@ Rules for every item in this milestone:
   entry. Children take from their parent what a split child takes today, and the details 9.2
   says a child takes. Afterwards the page lists the new children in order with Print labels,
   using the existing label PDF and its limit of 200.
-- **Basis.** ISBER Best Practices, 5th ed., J7.3.1, p. 163 (large-volume liquid specimens such as
-  sera, plasma and urine may need to be processed into smaller aliquots for distribution to
-  several end-users) and J3.1.3, p. 149 (the relationship from the source specimen to each
-  aliquot or derivative should be tracked); NCI Best Practices, 4th ed., C.2.4.1.2, p. 49 (the
-  number of aliquots prepared from each specimen is a critical factor; several small aliquots
-  limit freeze-thaw cycles) and C.6.2.1, p. 65 (each aliquot or extract is a new sample with its
-  own identifier and a recorded origin). No source asks for several parents to be split in one
-  step; doing so is a product choice, as 8.1's batches are.
+- **Basis.** NCI Best Practices, 4th ed., C.2.4.1.2, p. 49 (among the handling and processing
+  factors, the number of aliquots prepared from each specimen is a critical one; several small
+  aliquots limit freeze-thaw cycles of stored samples) and C.6.2.1, p. 65 (each aliquot or
+  extract is a new sample with its own identifier and a recorded origin); ISBER Best Practices,
+  5th ed., J3.1.3, p. 149 (the relationship from the source specimen to each aliquot or derivative
+  should be tracked) and J7.3.1, p. 163 (when stored specimens are thawed, large-volume liquid
+  specimens such as sera, plasma and urine may need to be processed into smaller aliquots for
+  distribution to several end-users). No source asks for several parents to be split in one step;
+  doing so is a product choice, as 8.1's batches are.
 - **Done means.** On the demonstration, a technician selects the specimens in the bench
   dashboard's "Registered, not stored" queue, splits each into aliquots of the same volume,
   stores the children in one box in fill order with one save and prints their labels. Tests show
@@ -1209,9 +1210,10 @@ Rules for every item in this milestone:
   every parent's ledger and history and every child's history show their own entries; that a
   derivative split records the processing method; and that a step of more than 200 children is
   refused.
-- **Leaves out** a different recipe for each parent (the single split stays for that), splitting
-  from a file, recording process loss in the same step (a consumption entry, as today), choosing
-  the box automatically, and splitting a stored specimen without checking it out first.
+- **Leaves out** a different recipe for each parent and another identifier for each child (the
+  single split stays for both), splitting from a file, recording process loss in the same step (a
+  consumption entry, as today), choosing the box automatically, and splitting a stored specimen
+  without checking it out first.
 
 #### 11.2 An existing inventory with its lineage from a file
 
@@ -1226,13 +1228,16 @@ Rules for every item in this milestone:
   named. Files without them import as today.
 - **Child rows.** A parent row can come before or after its children, and a child can be the
   parent of further rows. A row cannot be its own ancestor. A child row leaves blank what a split
-  child takes from its parent (participant, collection, collection time and prior thaws) and
-  takes those values from the parent row; a value in one of those columns is an error that names
-  the column. An aliquot has its parent's type and unit; a derivative names its own. The details
-  of 9.2 follow the rules 9.2 sets for children.
+  child takes from its parent (participant, collection, collection time, processing start and
+  end times, and prior thaws) and takes those values from the parent row; a value in one of those
+  columns is an error that names the column. An aliquot has its parent's type and unit; a
+  derivative names its own. The details of 9.2 follow the rules 9.2 sets for children.
 - **Amounts.** Each row's quantity is what the container holds today, as recorded in the earlier
   system. A child row takes nothing from its parent's ledger: the parent's derivation is recorded
-  as imported, with no amount taken, and its history names the import.
+  as imported, with no amount taken, and its history names the import. Today a derivation must
+  take an amount (a database check that the amount consumed is above zero), so the derivation
+  record needs an imported marker and a check that allows no amount only for an imported
+  derivation; this schema change belongs to 11.2.
 - **Validation and commit.** As today: validation creates nothing and reports every error by row
   and column, a parent row with an error also blocks its children and names them, and committing
   registers every row or none.
