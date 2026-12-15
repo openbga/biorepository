@@ -175,6 +175,10 @@ def test_transfer_pages_and_csv_are_authorized_and_filtered(tree, people, client
         assert [
             (row["Transfer"], row["Status"], row["Moved"], row["Returned"]) for row in rows
         ] == [(transfer.number, "Transferred", "1", "0")]
+    assert (
+        client.get(export, {"sort": "old-column"}).content
+        == client.get(export, {"sort": "-time"}).content
+    )
     assert detail in client.get(register, {"q": transfer.number}).text
     assert detail not in client.get(register, {"returned": "yes"}).text
     assert detail not in client.get(register, {"date_to": "2001-01-01"}).text

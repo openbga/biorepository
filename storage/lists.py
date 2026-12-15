@@ -743,9 +743,10 @@ def ordered(spec, queryset, sort):
     """Apply an allowlisted sort with the primary key as the stable tie-break."""
     if spec.order:
         return queryset.order_by(*spec.order)
-    key = (sort or spec.default_sort).removeprefix("-")
+    sort = sort or spec.default_sort
+    key = sort.removeprefix("-")
     if key not in spec.columns:
-        sort, key = spec.default_sort, spec.default_sort
+        sort, key = spec.default_sort, spec.default_sort.removeprefix("-")
     prefix = "-" if sort.startswith("-") else ""
     extra = (
         ("-version" if prefix else "version",) if spec.key in ("container_type", "template") else ()

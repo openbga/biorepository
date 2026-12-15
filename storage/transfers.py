@@ -31,7 +31,11 @@ def top_level(unit):
 
 
 def pending_items(transfer):
-    return transfer.items.filter(returned__isnull=True).select_related("move__node")
+    return (
+        transfer.items.filter(returned__isnull=True)
+        .select_related("move__node")
+        .order_by("move__node__code")
+    )
 
 
 def proposed_slots(nodes, occupied, originals=None):
