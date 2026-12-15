@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.urls import reverse
 
 from core.models import AuditEvent
@@ -52,7 +53,10 @@ def test_register_split_and_correct_without_rewriting_other_specimens(
             "baseline_unknown": "on",
             "custodian": tech.pk,
             "reason": "Synthetic example",
-            **{k.removesuffix("_id"): v for k, v in details(entries).items()},
+            **{
+                k.removesuffix("_id"): f"{v}:1" if k.endswith("_id") else v
+                for k, v in details(entries).items()
+            },
         },
     )
     assert page.status_code == 302, page.context["form"].errors
@@ -78,7 +82,7 @@ def test_register_split_and_correct_without_rewriting_other_specimens(
             [{}, {}],
             kind=kind,
             procedure=procedure,
-            processing_method=method,
+            processing_method=f"{method}:1" if method else "",
             occurred_at=stamp(ago(20 if kind == "aliquot" else 10)),
         )
         response = client.post(split_url, data)
@@ -102,7 +106,7 @@ def test_register_split_and_correct_without_rewriting_other_specimens(
         url,
         {
             **data,
-            "additive": entries["CITRATE"],
+            "additive": f"{entries['CITRATE']}:1",
             "visit_label": "Month 6",
             "procedure_reference": "",
             "reason": "Checked against synthetic record",
@@ -219,3 +223,94 @@ def test_catalogue_roles_history_and_csv(client, people, kind):
     export = client.get(reverse("specimens:catalogue-export", args=[kind]))
     rows = list(csv.reader(io.StringIO(export.content.decode())))
     assert rows == [["code", "name", "is_active"], ["SYN-DETAIL", "Updated detail", "yes"]]
+
+
+def test_a_correction_cannot_make_a_code_reusable(people, world, entries):
+    parent = register(people["technician"], world, additive_id=entries["EDTA"])
+    manager = people["manager"]
+    services.correct_specimen(
+        actor=manager,
+        specimen_id=parent.pk,
+        expected_revision=parent.revision,
+        values=services.CorrectionValues(fields=frozenset({"additive"}), additive_id=None),
+        reason="No additive recorded on synthetic source",
+    )
+    assert fresh(parent).additive_id is None
+    assert parent.corrections.get().before["additive"] == "EDTA"
+    with pytest.raises(ValidationError, match="already used"):
+        services.save_specimen_catalogue(
+            actor=manager,
+            kind="additive",
+            object_id=entries["EDTA"],
+            expected_revision=1,
+            values={"code": "OTHER-CODE"},
+            reason="Synthetic change",
+        )
+
+
+def test_entry_revision_checked_on_submit_and_under_lock(client, people, world, entries):
+    tech = people["technician"]
+    client.force_login(tech)
+    parent = register(tech, world)
+    url = reverse("specimens:derive", args=[parent.pk])
+    key = f"{entries['SYN-A']}:1"
+    page = client.get(url)
+    assert key in page.text
+    data = _derive_data(page, world, [{}, {}], kind="derivative", processing_method=key)
+    services.save_specimen_catalogue(
+        actor=people["manager"],
+        kind="processing_method",
+        object_id=entries["SYN-A"],
+        expected_revision=1,
+        values={"code": "SYN-C"},
+        reason="Synthetic rename",
+    )
+    response = client.post(url, data)
+    assert response.status_code == 422
+    assert "changed" in str(response.context["form"].errors["processing_method"])
+    with pytest.raises(ValidationError, match="changed"):
+        register(
+            tech,
+            world,
+            processing_method_id=entries["SYN-A"],
+            detail_revisions={"processing_method": 1},
+        )
+    assert Specimen.objects.count() == 1
+    assert not parent.derivations.exists()
+
+
+def test_split_without_the_new_fields_rolls_back_the_entire_debit(
+    people, world, entries, monkeypatch
+):
+    tech = people["technician"]
+    parent = register(tech, world, **details(entries))
+    create = services._create_specimen
+
+    def previous_writer(**kwargs):
+        for field in (
+            "collection_method",
+            "additive",
+            "processing_method",
+            "procedure_reference",
+            "visit_label",
+        ):
+            kwargs.pop(field)
+        return create(**kwargs)
+
+    monkeypatch.setattr(services, "_create_specimen", previous_writer)
+    with pytest.raises(IntegrityError, match="preserve specimen details"):
+        services.derive_specimens(
+            actor=tech,
+            parent_id=parent.pk,
+            expected_revision=parent.revision,
+            expected_occupancy_revision=occ_rev(parent),
+            consumed=Decimal("1"),
+            children=(child(world, "1"),),
+            procedure="SYN-OVERRIDE",
+            occurred_at=ago(10),
+            kind="aliquot",
+            reason="Synthetic previous version",
+        )
+    assert Specimen.objects.count() == 1
+    assert fresh(parent).quantity_on_hand == Decimal("2")
+    assert not parent.derivations.exists()

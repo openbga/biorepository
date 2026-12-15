@@ -16,6 +16,43 @@ UNDELETABLE_TABLES = (
 )
 
 
+# An older worker may still serve both GET and POST during a deployment or rollback.
+# The derivation link identifies the exact split and is inserted in the same transaction
+# as all its children, the debit and the audit. Refuse a partial snapshot at that boundary.
+SPLIT_GUARD = """
+CREATE FUNCTION specimens_check_split_details() RETURNS trigger AS $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM specimens_derivation d
+        JOIN specimens_specimen parent ON parent.id = d.parent_id
+        JOIN specimens_specimen child ON child.id = NEW.child_id
+        WHERE d.id = NEW.derivation_id AND (
+            child.collection_method_id IS DISTINCT FROM parent.collection_method_id
+            OR child.additive_id IS DISTINCT FROM parent.additive_id
+            OR child.visit_label IS DISTINCT FROM parent.visit_label
+            OR child.procedure_reference IS DISTINCT FROM
+                coalesce(nullif(d.procedure, ''), parent.procedure_reference)
+            OR (d.kind = 'aliquot' AND
+                child.processing_method_id IS DISTINCT FROM parent.processing_method_id)
+        )
+    ) THEN
+        RAISE EXCEPTION 'Reopen the split on the current version to preserve specimen details'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER specimens_split_details
+    BEFORE INSERT ON specimens_derivationchild
+    FOR EACH ROW EXECUTE FUNCTION specimens_check_split_details();
+"""
+
+REMOVE_SPLIT_GUARD = """
+DROP TRIGGER specimens_split_details ON specimens_derivationchild;
+DROP FUNCTION specimens_check_split_details();
+"""
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("specimens", "0006_identifiers"),
@@ -188,4 +225,5 @@ class Migration(migrations.Migration):
             )
             for table in UNDELETABLE_TABLES
         ),
+        migrations.RunSQL(SPLIT_GUARD, REMOVE_SPLIT_GUARD),
     ]

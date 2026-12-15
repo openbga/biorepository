@@ -29,6 +29,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils import timezone as tz
 
 from accounts.models import User
@@ -145,6 +146,7 @@ class Registration:
     processing_method_id: object = None
     procedure_reference: str = ""
     visit_label: str = ""
+    detail_revisions: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -177,6 +179,7 @@ class CorrectionValues:
     processing_method_id: object = None
     procedure_reference: str = ""
     visit_label: str = ""
+    detail_revisions: dict[str, int] = field(default_factory=dict)
 
 
 # --- small helpers -------------------------------------------------------------------------
@@ -281,13 +284,19 @@ def _audit(actor, action, obj, *, before=None, after=None, reason=""):
     )
 
 
-def _active(model, pk, field, noun):
+def _active(model, pk, field, noun, expected_revision=None):
     if pk in (None, ""):
         return None
     try:
         obj = model.objects.get(pk=pk)
     except model.DoesNotExist, ValidationError, ValueError:
         raise _error(f"Choose an existing {noun}.", "invalid", field) from None
+    if expected_revision is not None and obj.revision != expected_revision:
+        raise _error(
+            f"The {noun} changed. Check the current entry and choose again.",
+            "stale_revision",
+            field,
+        )
     if not obj.is_active:
         raise _error(
             f"{obj.code} is inactive and cannot be used for new records.", "invalid", field
@@ -592,7 +601,15 @@ def catalogue_in_use(kind, obj):
         )
     if kind == "identifier_kind":
         return SpecimenIdentifier.objects.filter(kind=obj).exists()
-    return Specimen.objects.filter(**{kind: obj}).exists()
+    if Specimen.objects.filter(**{kind: obj}).exists():
+        return True
+    # The history keeps catalogue codes. Even after correcting the last reference,
+    # an earlier value or a post-disposal annotation must still identify one entry.
+    if kind in ("collection_method", "additive", "processing_method"):
+        return Correction.objects.filter(
+            Q(**{f"before__{kind}": obj.code}) | Q(**{f"after__{kind}": obj.code})
+        ).exists()
+    return False
 
 
 def _catalogue_values(kind, values, obj):
@@ -985,11 +1002,25 @@ def register_in_operation(*, actor, data, occurred_at, reason):
         processing_started_at=data.processing_started_at,
         processing_completed_at=data.processing_completed_at,
         collection_method=_active(
-            CollectionMethod, data.collection_method_id, "collection_method", "collection method"
+            CollectionMethod,
+            data.collection_method_id,
+            "collection_method",
+            "collection method",
+            data.detail_revisions.get("collection_method"),
         ),
-        additive=_active(Additive, data.additive_id, "additive", "additive or preservative"),
+        additive=_active(
+            Additive,
+            data.additive_id,
+            "additive",
+            "additive or preservative",
+            data.detail_revisions.get("additive"),
+        ),
         processing_method=_active(
-            ProcessingMethod, data.processing_method_id, "processing_method", "processing method"
+            ProcessingMethod,
+            data.processing_method_id,
+            "processing_method",
+            "processing method",
+            data.detail_revisions.get("processing_method"),
         ),
         procedure_reference=_text(
             data.procedure_reference, "procedure_reference", 160, required=False
@@ -1707,6 +1738,7 @@ def derive_specimens(
     children,
     procedure,
     processing_method_id=None,
+    processing_method_revision=None,
     occurred_at,
     reason,
 ):
@@ -1745,7 +1777,11 @@ def derive_specimens(
         processing_method = parent.processing_method
     else:
         processing_method = _active(
-            ProcessingMethod, processing_method_id, "processing_method", "processing method"
+            ProcessingMethod,
+            processing_method_id,
+            "processing_method",
+            "processing method",
+            processing_method_revision,
         )
     used = parse_quantity(consumed, parent.unit, "consumed")
     supplied_text = _text(str(consumed), "consumed", MAX_QUANTITY_TEXT)
@@ -2832,7 +2868,9 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
     for name in names:
         if name in CATALOGUES:
             model, noun = CATALOGUES[name], CATALOGUE_NOUNS[name]
-            value = _active(model, getattr(values, f"{name}_id"), name, noun)
+            value = _active(
+                model, getattr(values, f"{name}_id"), name, noun, values.detail_revisions.get(name)
+            )
             if name in ("specimen_type", "container_type"):
                 _required(value, name, noun)
         elif name in ("procedure_reference", "visit_label"):

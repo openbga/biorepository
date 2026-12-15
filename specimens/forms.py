@@ -299,14 +299,34 @@ DETAIL_GROUP = (
 )
 
 
+class DetailChoiceField(forms.ModelChoiceField):
+    """Keep the catalogue revision the operator saw, including on validation errors."""
+
+    def prepare_value(self, value):
+        if isinstance(value, self.queryset.model):
+            return f"{value.pk}:{value.revision}"
+        return super().prepare_value(value)
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        key, _, revision = str(value).partition(":")
+        entry = super().to_python(key)
+        if entry is None or revision != str(entry.revision):
+            raise forms.ValidationError(
+                "This catalogue entry changed. Check the list and choose again."
+            )
+        return entry
+
+
 class SpecimenDetailsForm(IntakeForm):
-    collection_method = forms.ModelChoiceField(
+    collection_method = DetailChoiceField(
         label="Collection method", queryset=CollectionMethod.objects, required=False
     )
-    additive = forms.ModelChoiceField(
+    additive = DetailChoiceField(
         label="Additive or preservative", queryset=Additive.objects, required=False
     )
-    processing_method = forms.ModelChoiceField(
+    processing_method = DetailChoiceField(
         label="Processing method", queryset=ProcessingMethod.objects, required=False
     )
     procedure_reference = forms.CharField(
@@ -331,7 +351,7 @@ class SpecimenDetailsForm(IntakeForm):
         ):
             current = getattr(self.specimen, f"{name}_id", None)
             self.fields[name].queryset = catalogue(model, current)
-            self.initial.setdefault(name, current)
+            self.initial.setdefault(name, getattr(self.specimen, name, None))
         if self.specimen:
             for name in ("procedure_reference", "visit_label"):
                 self.initial.setdefault(name, getattr(self.specimen, name))
@@ -1130,7 +1150,7 @@ class DeriveForm(IntakeForm):
             f"{NO_IDENTIFYING_TEXT}"
         ),
     )
-    processing_method = forms.ModelChoiceField(
+    processing_method = DetailChoiceField(
         label="Processing method for derivatives",
         queryset=ProcessingMethod.objects,
         required=False,

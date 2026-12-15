@@ -187,6 +187,14 @@ def _page(
     return render(request, template, context, status=status)
 
 
+def _detail_revisions(data):
+    return {
+        key: data[key].revision
+        for key in ("collection_method", "additive", "processing_method")
+        if data.get(key)
+    }
+
+
 def _action(
     request,
     specimen,
@@ -326,6 +334,7 @@ def register(request):
             collection_method_id=getattr(data["collection_method"], "pk", None),
             additive_id=getattr(data["additive"], "pk", None),
             processing_method_id=getattr(data["processing_method"], "pk", None),
+            detail_revisions=_detail_revisions(data),
             procedure_reference=data["procedure_reference"],
             visit_label=data["visit_label"],
             participant_id=data["participant"].pk if data.get("participant") else None,
@@ -913,6 +922,7 @@ def correct(request, pk):
             raise ValidationError("Nothing to correct: the values are unchanged.")
         values = services.CorrectionValues(
             fields=frozenset(names),
+            detail_revisions=_detail_revisions(data),
             **{
                 (f"{n}_id" if n in services.CATALOGUES else n): (
                     getattr(data[n], "pk", None) if n in services.CATALOGUES else data[n]
@@ -1299,6 +1309,7 @@ def derive(request, pk):
                 children=children,
                 procedure=data["procedure"],
                 processing_method_id=getattr(data["processing_method"], "pk", None),
+                processing_method_revision=getattr(data["processing_method"], "revision", None),
                 occurred_at=data["occurred_at"],
                 reason=data["reason"],
                 **_revisions(data),

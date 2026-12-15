@@ -11,4 +11,4 @@ Choose collection and processing methods and an additive or preservative when re
 
 ## Technical notes
 
-Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version.
+Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version. Older workers cannot save a split that would omit inherited details or the procedure reference. Keep the migration applied on a code rollback.
