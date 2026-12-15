@@ -1345,10 +1345,11 @@ class OutputRecord(models.Model):
 
 
 class ParticipantImport(models.Model):
-    """An immutable validation. Only coded fields and row diagnostics are retained."""
+    """An immutable validation of participant codes or first consent records."""
 
     class Kind(models.TextChoices):
         PARTICIPANTS = "participants", "Participants"
+        CONSENT = "consent", "Consent records"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=16, choices=Kind.choices)
@@ -1403,6 +1404,24 @@ class ImportedParticipant(models.Model):
             models.UniqueConstraint(
                 fields=("commit", "participant"), name="dist_participant_file_code"
             ),
+        ]
+
+
+class ImportedConsent(models.Model):
+    """Provenance belongs to the original decision, even after a correction or re-consent."""
+
+    commit = models.ForeignKey(
+        ParticipantImportCommit, on_delete=models.PROTECT, related_name="consent_records"
+    )
+    row = models.PositiveIntegerField()
+    record = models.OneToOneField(
+        ConsentRecord, primary_key=True, on_delete=models.PROTECT, related_name="import_source"
+    )
+
+    class Meta:
+        ordering = ["row"]
+        constraints = [
+            models.UniqueConstraint(fields=("commit", "row"), name="dist_consent_file_row")
         ]
 
 

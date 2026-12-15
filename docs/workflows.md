@@ -432,6 +432,13 @@ nothing. The current record governs all of a participant's material in the study
 material collected under an earlier form. A change of scope is a new record; a mistake is corrected
 with a reasoned correction that keeps the original.
 
+**Participant files.** A manager or administrator can validate coded participants and first
+consent decisions in separate CSV files. A participant code already present needs no new entry.
+An existing consent for the participant and study blocks the entire consent file. Changes,
+corrections and withdrawals each need their own record. A file can be committed once within
+24 hours, with one reason for the whole file. The file register links the row to the decision
+and managers can follow the decision back to the source row.
+
 **Withdrawal.** A manager records a withdrawal as no further contact, no further use or destroy,
 with the date it takes effect and how it was received. No further use and destroy place a use hold,
 referencing the participant and study, on each available or exhausted specimen of that participant

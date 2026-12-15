@@ -1,0 +1,3 @@
+{% if can_manage and r.import_source %}
+<div class="text-break">Imported from <a href="{% url 'distribution:participant-file-detail' r.import_source.commit_id %}?row={{ r.import_source.row }}#file-row-{{ r.import_source.row }}">{{ r.import_source.commit.batch.filename }}</a> · row {{ r.import_source.row }}</div>
+{% endif %}

@@ -698,6 +698,11 @@ def _record_values(consent_study, values):
             "invalid",
             "form",
         )
+    return _decision_values(form, values)
+
+
+def _decision_values(form, values):
+    """Validate the fields shared by a file preview and a locked consent record."""
     decision = _choice(
         values.get("decision"), ConsentRecord.Decision.choices, "decision", "the decision"
     )

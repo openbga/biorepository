@@ -114,7 +114,7 @@ can_manage.
 {% endpanel %}
 
 {% history_panel events=records title="Records" heading_id="records-heading" class="mb-3" empty_title="No records" collapsible=True %}{% fill count %}{{ records|length }}, oldest first{% endfill %}
-    {% for r in records %}{% with summary=r.get_decision_display|add:" on "|add:r.form.code|add:" v"|add:r.form.version %}{% history_item title=r.title at=r.recorded_at actor=r.recorded_by by="Recorded by" reason=r.reason changes=r.change_rows detail=r.answer_text|default:summary %}{% endwith %}{% endfor %}
+    {% for r in records %}{% with summary=r.get_decision_display|add:" on "|add:r.form.code|add:" v"|add:r.form.version %}{% history_item title=r.title at=r.recorded_at actor=r.recorded_by by="Recorded by" reason=r.reason changes=r.change_rows detail=r.answer_text|default:summary extra="distribution/governance/_consent_file_source.html" %}{% endwith %}{% endfor %}
 {% endhistory_panel %}
 
 {% panel title="Withdrawals and reinstatements" heading_id="withdrawals-heading" table=True class="mb-3" %}{% fill count %}{{ withdrawals|length }}{% endfill %}

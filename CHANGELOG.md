@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > No migration. CSV exports are audited as `quality.control_results_exported`. On a fresh `seed_demo --full`, the approved request awaiting allocation asks for Cohort A plasma, and its first candidate that can be allocated carries a hemolysis grade; an existing demonstration gets them at its next reset.
 
+- **Added:** Import first consent decisions for coded participants (2026-12-15, Distribution, [#182](https://github.com/openbga/biorepository/pull/182))
+
+  Managers and administrators can check up to 1,000 consent decisions in a CSV file before saving them together. Each decision keeps the file name, row and reason. The preview flags participants who already have a record for the study. Record changes or withdrawals individually. Allocation lists now omit specimens whose participants refused consent in a governing study.
+
+  Technical notes:
+
+  > Apply distribution migration 0008 to retain the links between file rows and consent records. Reversing it drops those links. The consent records remain.
+
 - **Added:** Link specimens to the incoming shipment they arrived in (2026-12-15, Incoming shipments, [#169](https://github.com/openbga/biorepository/pull/169))
 
   When you register a specimen or commit an import, you can name the open incoming shipment the specimens arrived in. The shipment's record lists the specimens registered from it beside the expected and received counts and has a Register specimen button, and each specimen record links back to its shipment.

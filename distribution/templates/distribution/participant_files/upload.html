@@ -4,10 +4,23 @@
 {% form_page form=form multipart=True cancel_url=back_url submit_label="Validate file" note="Validation checks the file. Review the rows before committing." %}
   {% notice tone="warning" label="Privacy" %}{{ warning }} Check the file name too.{% endnotice %}
   <fieldset class="vr-form-section">
-    <legend>Participant codes</legend>
-    <p class="vr-form-note">Use one column headed <code>participant_code</code>. An existing code is marked Present and stays unchanged.</p>
-    <p><a href="{% url 'distribution:participant-file-template' %}" download>{% icon name="download" %}Download the CSV template</a></p>
+    <legend>Choose a file</legend>
+    {{ form.kind.as_field_group }}
     {{ form.file.as_field_group }}
+    <p><a href="{% url 'distribution:participant-file-template' %}" download>{% icon name="download" %}Participants template</a></p>
+    <p class="vr-form-note">Use one column headed <code>participant_code</code>. An existing code is marked Present and stays unchanged.</p>
+    <p><a href="{% url 'distribution:participant-file-template' %}?kind=consent" download>{% icon name="download" %}Consent records template</a></p>
+    <p class="vr-form-note">Use one row per participant and study for the first decision only. Check the study’s active form code, version and scope categories in Consent forms.</p>
+    <details class="vr-form-note">
+      <summary>Consent column guide</summary>
+      <ul>
+        <li>Use existing participant and study codes. Copy the form version exactly. Keep the standard headings even for blank values.</li>
+        <li>Use <code>consented</code> or <code>refused</code> for the decision and YYYY-MM-DD for dates. Expiry is optional.</li>
+        <li>For signer use <code>participant</code>, <code>representative</code> or <code>not_recorded</code>. For documentation use <code>signed</code>, <code>electronic</code>, <code>waived</code> or <code>not_recorded</code>.</li>
+        <li>For consent, enter <code>permitted</code> or <code>refused</code> for each <code>scope_CODE</code> the form asks. Leave other scopes blank. For a refusal leave every scope blank.</li>
+        <li>Source reference and restrictions are optional. Keep them free of identifying details.</li>
+      </ul>
+    </details>
   </fieldset>
 {% endform_page %}
 {% endblock %}

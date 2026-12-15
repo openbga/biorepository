@@ -4,28 +4,36 @@
     "distribution:participant-file-upload"
   ],
   "title": "Upload participant file",
-  "purpose": "Check a file of participant codes. Validation keeps a preview and creates no participants.",
-  "summary": "Check a file of participant codes. Validation keeps a preview and creates no participants.",
+  "purpose": "Check a file of participant codes or first consent decisions. Validation keeps a preview. Records are created only when you commit.",
+  "summary": "Check a file of participant codes or first consent decisions. Validation keeps a preview. Records are created only when you commit.",
   "tasks": [
     {
-      "title": "Prepare your file",
+      "title": "Prepare participant codes",
       "steps": [
-        "Select [[Download the CSV template]]. Keep the single heading participant_code.",
+        "Choose [[Participants]] and download the [[Participants template]]. Keep the single heading participant_code.",
         "Enter one coded participant per row. Save as UTF-8 CSV."
+      ]
+    },
+    {
+      "title": "Prepare consent decisions",
+      "steps": [
+        "Choose [[Consent records]] and download the [[Consent records template]]. Check the active form version and categories under Consent forms.",
+        "Enter one row per participant and study. Use an existing participant code. Record a later change on the individual consent instead.",
+        "Answer each scope for a consent. Leave all scopes blank for a refusal."
       ]
     },
     {
       "title": "Check the rows",
       "steps": [
         "Choose your [[CSV file]] and select [[Validate file]].",
-        "Review new and present codes. Correct any errors in the source file, then upload it again."
+        "Review codes or decisions. Fix errors in the source file, then choose the same file kind and upload it again."
       ]
     }
   ],
   "good_to_know": [
     "Use coded participant identifiers only. Keep names, contact details, record numbers and birth dates out of the file, its name and the reason.",
     "Use up to 1,000 rows in a file no larger than 2 MiB. The header is separate.",
-    "A code that already exists is marked Present. Repeating a code inside the same file is an error.",
+    "A participant file marks existing codes Present. A consent file refuses a participant who already has a record in the study.",
     "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit."
   ],
   "sections": [
@@ -37,12 +45,45 @@
       ],
       "items": [
         {
+          "label": "File kind",
+          "description": "Choose Participants for new codes or Consent records for the first decision in a study. Each has a separate template. Keep every standard heading, even for optional values."
+        },
+        {
           "label": "participant_code",
           "description": "Required. Start with a letter or digit. Use up to 40 letters, digits, dots, underscores or hyphens. Outer spaces are removed and codes are stored in capitals."
         },
         {
           "label": "Validate file",
           "description": "Checks the heading, format, size and each row. An invalid file format must be corrected before a preview can be saved. Choose the file again after a failed upload."
+        }
+      ]
+    },
+    {
+      "title": "Consent column guide",
+      "items": [
+        {
+          "label": "participant_code, study_code",
+          "description": "Existing codes. A participant and study may appear together only once. Enter a correction or a later decision on the consent record with a reason."
+        },
+        {
+          "label": "form_code, form_version",
+          "description": "Use an active consent form from the study. Copy the version exactly."
+        },
+        {
+          "label": "decision, consented_on, expires_on",
+          "description": "Enter consented or refused. Use YYYY-MM-DD. A decision cannot be in the future. A blank expiry is allowed. If supplied, expiry must be on or after the decision."
+        },
+        {
+          "label": "signer, documentation",
+          "description": "Use participant, representative or not_recorded for who decided. For documentation use signed, electronic, waived or not_recorded."
+        },
+        {
+          "label": "source_reference, restrictions",
+          "description": "Optional. Use up to 80 characters for the filing location and up to 2,000 for restrictions. Never include identifying details."
+        },
+        {
+          "label": "scope_CODE",
+          "description": "For each category the form asks, enter permitted or refused under its exact code, for example scope_GENERAL. Leave categories outside that version blank. Leave all categories blank for a whole-form refusal."
         }
       ]
     }
@@ -55,6 +96,8 @@
     "distribution/tests/test_participant_imports.py",
     "e2e/test_participant_files.py",
     "distribution/templates/distribution/participant_files/upload.html",
-    "storage/services.py"
+    "storage/services.py",
+    "distribution/consent_imports.py",
+    "distribution/services.py"
   ]
 }
