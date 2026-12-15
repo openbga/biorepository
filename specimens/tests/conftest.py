@@ -6,8 +6,10 @@ All data is synthetic: users at example.invalid, participant codes like P-000123
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
+from functools import lru_cache
 
 import pytest
+from django.contrib.auth.hashers import get_hasher, make_password
 from django.contrib.auth.models import Group, Permission
 from django.utils import timezone
 
@@ -19,8 +21,20 @@ from storage import services as storage
 PASSWORD = "test-password-729!"
 
 
+@lru_cache
+def _fixture_password(name, hasher):
+    # Repeated role matrices recreate the same synthetic accounts. Encode once per
+    # name and configured hasher, with a distinct salt for each account. All model
+    # instances, role memberships and individual grants are fresh in each test.
+    return make_password(PASSWORD, hasher=hasher)
+
+
 def make_user(name, *roles, approver=False, superuser=False):
-    user = User.objects.create_user(name, f"{name}@example.invalid", PASSWORD)
+    user = User.objects.create(
+        username=name,
+        email=f"{name}@example.invalid",
+        password=_fixture_password(name, get_hasher()),
+    )
     if superuser:
         user.is_superuser = True
         user.is_staff = True

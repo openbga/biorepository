@@ -60,6 +60,16 @@ urlpatterns = [
     path("incoming-shipments/<int:pk>/verify/", incoming.verify, name="incoming-shipment-verify"),
     path("incoming-shipments/<int:pk>/close/", incoming.close, name="incoming-shipment-close"),
     path(
+        "incoming-shipments/<int:pk>/correct/",
+        incoming.correct,
+        name="incoming-receipt-correct",
+    ),
+    path(
+        "incoming-shipments/<int:pk>/report.pdf",
+        incoming.report_pdf,
+        name="incoming-shipment-report",
+    ),
+    path(
         "incoming-shipments/<int:pk>/discrepancies/new/",
         incoming.discrepancy_create,
         name="incoming-discrepancy-create",

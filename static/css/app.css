@@ -550,6 +550,13 @@ time[title] {
   white-space: nowrap;
 }
 
+/* Two inner spaces can distinguish one printed identifier from another. */
+.vr-identifier-value,
+.vr-specimen-history p.vr-timeline-meta {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 mark,
 .mark {
   padding: 0 0.1em;
@@ -2819,6 +2826,7 @@ a.vr-path-seg:hover {
 }
 
 .vr-chip > span {
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -4458,19 +4466,27 @@ a.vr-boxmap-cell:focus-visible {
   min-width: 11rem;
 }
 
-/* A listed quality control value is words, not a number with its unit: a short one keeps its own
-   width on one line; a long one wraps within 11rem instead of widening the table, and gives way to
-   8.5rem when the columns are tight (calc-size; a browser without it lets the value wrap freely). */
-.vr-table > tbody > tr > * > .vr-value-words {
-  display: inline-block;
-  max-width: 11rem;
-  min-width: calc-size(max-content, min(size, 8.5rem));
-  white-space: normal;
+/* All nine result columns appear at 1366px. Keep the panel insets and leave room for
+   the test name, a listed value and the laboratory reference to wrap together.
+   Numeric values stay on one line with their units. */
+.vr-table-card table.vr-qc-results > :is(thead, tbody) > tr > :not(:first-child, :last-child) {
+  padding-inline: 0.5rem;
 }
 
-/* A long one (vr-value-long, more than 16 characters) asks for room for two lines first. */
-.vr-table > tbody > tr > :has(> .vr-value-words.vr-value-long) {
-  width: 12.5rem;
+.vr-qc-results .vr-qc-test {
+  min-width: 18.5rem;
+}
+
+.vr-qc-results .vr-qc-listed {
+  min-width: 12.5rem;
+}
+
+.vr-qc-results .vr-qc-performer {
+  min-width: 15.25rem;
+}
+
+.vr-qc-results .vr-qc-method {
+  min-width: 12rem;
 }
 
 /* Related-table empty states on a record page are one compact line: title, guidance, action. */

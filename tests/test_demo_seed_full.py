@@ -7,15 +7,17 @@ import pytest
 from django.apps import apps
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
+from django.db import connection
 from django.utils import timezone
 
 from accounts.models import User
+from core.audit import events_for
 from core.models import AuditEvent
+from distribution import incoming_services
 from distribution import services as distribution_services
 from distribution.incoming_models import (
     IncomingDiscrepancy,
     IncomingShipment,
-    IncomingShipmentSpecimen,
     IncomingVerification,
 )
 from distribution.models import (
@@ -47,6 +49,7 @@ from specimens.models import (
     ImportCommit,
     Participant,
     Specimen,
+    SpecimenIdentifier,
     ThawEvent,
 )
 from storage.models import Box, MoveEvent, Position, StorageUnit
@@ -104,6 +107,28 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     # Thaw history: observed thaws, and a pilot whose history before registration is unknown.
     assert ThawEvent.objects.filter(kind="thaw").count() >= 8
     assert ThawEvent.objects.filter(kind="baseline", count__isnull=True).exists()
+    # Other identifiers (9.1): a unique container barcode on each DNA extract, one ended after a
+    # tube change, and the partner site's identifiers, two tubes from one sample sharing one.
+    barcodes = SpecimenIdentifier.objects.filter(kind__code="CONTAINER-BARCODE")
+    extracts = Specimen.objects.filter(specimen_type__code="DNA-EXTRACT")
+    assert barcodes.filter(ended__isnull=True).count() == extracts.count() >= 4
+    assert barcodes.filter(ended__isnull=False).count() == 1
+    shared = Counter(
+        SpecimenIdentifier.objects.filter(kind__code="SENDER-ID").values_list("value", flat=True)
+    )
+    assert shared and set(shared.values()) == {2}
+    assert not SpecimenIdentifier.objects.exclude(value__contains="-SYN-").exists()
+
+    # The planner needs populated estimates for the excursion and location joins even
+    # inside this uncommitted load. Avoid depending on a particular plan or duration.
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT min(reltuples) FROM pg_class WHERE oid IN ("
+            "'storage_moveevent'::regclass, 'storage_movemember'::regclass, "
+            "'storage_occupancy'::regclass, 'storage_position'::regclass, "
+            "'specimens_specimen'::regclass)"
+        )
+        assert cursor.fetchone()[0] > 0
 
     # Storage: several tanks, freezers and a refrigerator, boxes from empty to full, one retired.
     technologies = set(StorageUnit.objects.values_list("technology", flat=True))
@@ -155,15 +180,44 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     assert partner.is_valid and partner.pk not in committed and partner.row_count == 6
     assert partner.actor.username == "demo_technician"
     assert Institution.objects.filter(code="PSITE", is_active=True).exists()
-    assert not IncomingShipmentSpecimen.objects.exists()
-    # One open incoming shipment part way through its check (so its Record verification, Record
-    # discrepancy and Resolve forms are on screen); the live journey records its own receipt.
-    shipment = IncomingShipment.objects.get()
-    assert shipment.status == "open" and shipment.receipt.institution.code == "EXV"
-    assert not IncomingVerification.objects.exists()
-    discrepancy = IncomingDiscrepancy.objects.get()
-    assert discrepancy.shipment == shipment and not hasattr(discrepancy, "resolution")
-    assert discrepancy.recorded_at > shipment.receipt.received_at
+    # Incoming shipments, numbered in the order they arrived (product.md § 8.2 "Done means").
+    closed, checking, waiting = IncomingShipment.objects.order_by("pk")
+    # One closed receipt set up in order: receipt, specimens linked as they were registered,
+    # verification, a resolved discrepancy, then closed; its report can be printed.
+    assert closed.status == "closed" and closed.receipt.institution.code == "EXV"
+    links = list(closed.specimen_links.select_related("specimen"))
+    assert len(links) == closed.receipt.specimens_received == 3
+    received = closed.receipt.received_at
+    assert all(received < link.linked_at for link in links)
+    assert all(link.import_batch_id is None for link in links)
+    assert all(link.specimen.occupancy_id for link in links)  # stored
+    verification = IncomingVerification.objects.get(shipment=closed)
+    assert verification.receipt == closed.receipt
+    assert max(link.linked_at for link in links) < verification.recorded_at
+    mismatch = IncomingDiscrepancy.objects.get(shipment=closed)
+    assert mismatch.kind == "mismatch" and mismatch.specimen_id == links[1].specimen_id
+    assert verification.recorded_at < mismatch.recorded_at < mismatch.resolution.resolved_at
+    closing = events_for(closed).get(action="distribution.incoming_shipment_closed")
+    assert mismatch.resolution.resolved_at < closing.occurred_at
+    assert not incoming_services.report_blocker(closed)
+    # One open shipment part way through its check (so its Record verification, Record
+    # discrepancy and Resolve forms are on screen).
+    assert checking.status == "open" and checking.receipt.institution.code == "EXV"
+    assert not IncomingVerification.objects.filter(shipment=checking).exists()
+    discrepancy = IncomingDiscrepancy.objects.get(shipment=checking)
+    assert not hasattr(discrepancy, "resolution")
+    assert discrepancy.recorded_at > checking.receipt.received_at
+    # The partner site's delivery whose import waits: open, nothing registered or verified yet,
+    # the sender's synthetic manifest attached, and offered when committing the import.
+    assert waiting.status == "open" and waiting.receipt.institution.code == "PSITE"
+    assert (waiting.receipt.specimens_expected, waiting.receipt.specimens_received) == (7, 6)
+    assert waiting.receipt.specimens_received == partner.row_count
+    assert not waiting.specimen_links.exists() and not waiting.verifications.exists()
+    assert not waiting.discrepancies.exists() and waiting.receipt.attachment_links.count() == 1
+    technician = partner.actor
+    offered = [label for _, label in incoming_services.open_shipment_choices(technician)]
+    assert offered[0].startswith(f"{waiting.number} · Example Partner Site")
+    assert len(offered) == 2
 
     # Reasoned corrections beside the records they correct, and every step audited.
     assert Correction.objects.count() >= 3

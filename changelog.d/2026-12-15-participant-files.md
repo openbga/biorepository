@@ -11,4 +11,4 @@ Administrators and managers can open Participant files under Distribution to che
 
 ## Technical notes
 
-Apply distribution migration 0007 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.
+Apply distribution migration 0008 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.

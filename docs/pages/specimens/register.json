@@ -112,7 +112,8 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Register specimen saves the specimen, its initial amount, its registration custody event and any placement together or not at all, then opens the new record. Errors appear beside the field and your entries are kept. Cancel returns to the specimen list. If the position was taken since you opened the form, the save is refused for that position."
+        "Register specimen saves the specimen, its initial amount, its registration custody event and any placement together or not at all, then opens the new record. Errors appear beside the field and your entries are kept. Cancel returns to the specimen list. If the position was taken since you opened the form, the save is refused for that position.",
+        "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }
   ],

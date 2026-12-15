@@ -182,6 +182,8 @@ STAFF_NAV = (
             "specimens:derive",
             "specimens:hold-add",
             "specimens:hold-release",
+            "specimens:identifier-add",
+            "specimens:identifier-end",
             "specimens:thaw-record",
             "specimens:thaw-correct",
             "specimens:custody-correct",
@@ -320,6 +322,7 @@ STAFF_NAV = (
             "distribution:incoming-shipment-verify",
             "distribution:incoming-discrepancy-create",
             "distribution:incoming-discrepancy-resolve",
+            "distribution:incoming-receipt-correct",
         ),
     ),
     NavItem(
@@ -426,6 +429,9 @@ STAFF_NAV = (
             "specimens:unit-list",
             "specimens:unit-create",
             "specimens:unit-edit",
+            "specimens:identifier-kind-list",
+            "specimens:identifier-kind-create",
+            "specimens:identifier-kind-edit",
         ),
     ),
     NavItem(
@@ -496,6 +502,7 @@ SECTION_TABS = {
             Tab("Specimen types", "specimens:specimen-type-list"),
             Tab("Specimen containers", "specimens:container-type-list"),
             Tab("Units", "specimens:unit-list"),
+            Tab("Identifier kinds", "specimens:identifier-kind-list"),
         ),
     ),
     "distribution-shipments": TabSet(

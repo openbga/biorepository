@@ -86,6 +86,7 @@ NON_PAGE_ROUTES = {
     "distribution:incoming-shipment-attachment",
     "distribution:incoming-shipment-export",
     "distribution:incoming-shipment-close",
+    "distribution:incoming-shipment-report",
     "distribution:attachment",
     "distribution:export",
     "distribution:catalogue-export",

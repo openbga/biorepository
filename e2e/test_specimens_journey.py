@@ -681,3 +681,50 @@ def test_store_pull_check_out_check_in_and_relocate_several_specimens(page: Page
         expect(page.locator("main")).to_contain_text(text)
     # Refused saves are 422 responses, which the browser logs as failed loads.
     assert [e for e in page.console_errors if "status of 422" not in e] == []
+
+
+def test_exact_identifier_scan_and_end(page: Page, sign_in_as):
+    from django.core.management import call_command
+    from django.urls import reverse
+
+    from specimens.models import IdentifierKind
+
+    call_command("seed_demo", full=True, verbosity=0)
+    kind = IdentifierKind.objects.get(code="CONTAINER-BARCODE")
+    specimen = Specimen.objects.filter(status="available", identifiers__isnull=True).first()
+    sign_in_as("manager")
+    page.goto(reverse("specimens:specimen-detail", args=[specimen.pk]))
+    page.get_by_role("link", name="Add identifier", exact=True).first.click()
+    form = dialog(page)
+    form.locator("[data-vr-documentation-toggle]").click()
+    help_panel = page.locator("#vr-documentation")
+    expect(help_panel).to_contain_text("pending or approved disposal")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    pick(field(form, "Kind"), str(kind.pk))
+    value = "SYN  " + "S" * 74 + "1"
+    scan = field(form, "Identifier")
+    scan.fill(value + "2")
+    form.get_by_role("button", name="Add identifier", exact=True).click()
+    expect(form).to_contain_text("80 characters")
+    expect(scan).to_have_value(value + "2")
+    scan.fill(" " + value)
+    submit(form, "Add identifier")
+    printed = page.locator("main .vr-identifier-value").first
+    expect(printed).to_be_visible()
+    assert printed.inner_text() == value
+    page.goto(reverse("specimens:specimen-list", query={"identifier": value}))
+    expect(page.locator("main")).to_contain_text(specimen.accession)
+    exact = page.locator('input[type="text"][name="identifier"]')
+    expect(exact).to_have_value(value)
+    assert exact.get_attribute("maxlength") is None
+    page.locator("#vr-lookup-q").fill(value)
+    page.locator("#vr-lookup-q").press("Enter")
+    expect(page.get_by_role("heading", level=1)).to_have_text(specimen.accession)
+    page.locator("tr").filter(has=page.locator(".vr-identifier-value")).get_by_role(
+        "link", name="End"
+    ).click()
+    form = dialog(page)
+    assert form.locator(".vr-identifier-value").inner_text() == value
+    field(form, "Reason").fill("Synthetic label replaced")
+    submit(form, "End identifier")
+    assert specimen.identifiers.get().ended_id is not None
