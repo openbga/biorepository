@@ -277,6 +277,18 @@ class IntakeForm(ActionForm):
         widget=forms.HiddenInput, required=False, initial=str(INTAKE_FORM_VERSION)
     )
 
+    def detail_selection_changed(self, post):
+        """Never redraw a previous selection as blank, including after adding a split row."""
+        for name, field in self.fields.items():
+            if isinstance(field, DetailChoiceField) and (selected := post.get(name)):
+                # Render the very same choices we checked, even if the catalogue changes
+                # between this check and Django rendering the select.
+                choices = list(field.choices)
+                if not any(str(value) == selected for value, _ in choices):
+                    return True
+                field.choices = choices
+        return False
+
     @staticmethod
     def compatible(data):
         # Versions before the first marker only send the original fields.

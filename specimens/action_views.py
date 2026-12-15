@@ -179,10 +179,18 @@ def _page(
         **(_context(specimen, occupancy) if specimen is not None else {}),
         **(extra or {}),
     }
-    if isinstance(form, IntakeForm) and form.is_bound and not form.compatible(form.data):
-        # An older worker cannot redraw the unknown fields. A retry on another
-        # worker could otherwise submit a valid form that silently omitted them.
-        return render(request, "specimens/actions/intake_changed.html", context, status=409)
+    if isinstance(form, IntakeForm) and request.method == "POST":
+        # Retrying a form that cannot show an original field or choice would silently
+        # omit it. Row controls on a split also redraw an unbound form from the POST.
+        if not form.compatible(request.POST):
+            context["change_notice"] = form.version_error
+        elif form.detail_selection_changed(request.POST):
+            context["change_notice"] = (
+                "A collection or processing choice changed. Nothing was saved. "
+                "Reopen the form and check the current catalogue against the source."
+            )
+        if "change_notice" in context:
+            return render(request, "specimens/actions/intake_changed.html", context, status=409)
     status = _status(request, form, blocked, (extra or {}).get("formset"))
     return render(request, template, context, status=status)
 
