@@ -1,0 +1,89 @@
+{
+  "id": "distribution-incoming-receipt-correct",
+  "routes": ["distribution:incoming-receipt-correct"],
+  "title": "Correct receipt",
+  "purpose": "Save a corrected version of an incoming shipment's receipt with a reason, keeping the earlier version and its verification in the history.",
+  "summary": "Correct what was recorded on arrival. The correction is saved as a new version with your reason; the earlier version stays. Admins and managers only.",
+  "tasks": [
+    {
+      "title": "Correct the receipt",
+      "steps": [
+        "Change the values that were wrong. Every field starts with the current version's value.",
+        "Add any corrected manifest or other file in [[Add attachments]].",
+        "Enter the [[Reason for the correction]] and select [[Save corrected version]]."
+      ]
+    },
+    {
+      "title": "After a correction to something verified",
+      "steps": [
+        "Check the delivery against the corrected facts and select Record verification on the shipment.",
+        "Record and resolve any new discrepancy, then close the shipment again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Changing the sender, the sender's reference, a count or adding a file leaves the corrected version unverified and reopens a closed shipment.",
+    "Other corrections, such as the courier or a condition, keep the verification and the shipment's status.",
+    "Files already attached stay attached. A file cannot be removed from a receipt.",
+    "If someone saved a correction after you opened the form, saving is refused. Check the shipment and try again."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admins and managers, on an open or a closed shipment. Technicians and viewers are refused, and the shipment page does not show them Correct receipt. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {"label": "Incoming shipment, Status and Receipt version", "description": "The shipment being corrected, its status and the version you are correcting, read-only."}
+      ]
+    },
+    {
+      "title": "Delivery",
+      "items": [
+        {"label": "Sending institution", "description": "Required. Starts with the current sender. Choose another from the active Institutions catalogue; the current sender stays available even if it has since been made inactive."},
+        {"label": "Sender's reference", "description": "Required. The sender's identifier for the delivery, up to 160 characters. Use text free of donor identifiers."},
+        {"label": "Received at", "description": "Required. Starts with the recorded arrival time in the repository's time zone. Seconds and up to six fractional digits are kept; include the UTC offset only for a repeated hour. It cannot be in the future."},
+        {"label": "Received by", "description": "Required. Enter the name of the staff member who received the shipment, up to 160 characters. The receipt also records who saved it."},
+        {"label": "Courier and Tracking number", "description": "Enter the courier and its tracking reference if known, up to 80 characters each."}
+      ]
+    },
+    {
+      "title": "Counts and condition on arrival",
+      "items": [
+        {"label": "Packages expected and Specimens expected", "description": "Required. Enter the counts on the sender's manifest. Use whole numbers of zero or greater."},
+        {"label": "Packages received and Specimens received", "description": "Required. Enter the counts observed on arrival. Use whole numbers of zero or greater. The received counts may differ from the expected counts."},
+        {"label": "Package condition and Container condition", "description": "Required. Describe the delivery packages and the specimen containers separately. Choose As expected, With discrepancies or Damaged for each."},
+        {"label": "Refrigerant on arrival", "description": "Required. Choose Refrigerant remaining, Refrigerant depleted, Not applicable or Not reported."},
+        {"label": "Temperature or logger note", "description": "Optional. Record a reading with its unit or describe what the logger showed, in up to 160 characters."}
+      ]
+    },
+    {
+      "title": "Files and correction",
+      "items": [
+        {"label": "Add attachments", "description": "Optional. Add one or more PDF, PNG, JPEG, TXT or CSV files, such as a corrected manifest, under the same limits as a new receipt. The files already attached stay attached to the corrected version. Adding a file counts as a change to what staff verified."},
+        {"label": "Reason for the correction", "description": "Required. Why the receipt was wrong, for example the sender sent a corrected manifest. It is kept with the new version and in the history. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."},
+        {"label": "Save corrected version", "description": "The server takes the shipment's lock and checks that the receipt is still the version you opened; if someone corrected it meanwhile, nothing is saved and the form says which version is now current. A correction that changes nothing and adds no file is refused. Otherwise the new version is saved with your account as Recorded by, the shipment points to it, and Receipt corrected is added to the history with each changed value and your reason, all in one step."},
+        {"label": "Cancel", "description": "Leave the form without saving a correction."}
+      ]
+    },
+    {
+      "title": "Verification after a correction",
+      "paragraphs": [
+        "What staff verify is checked against the sender's manifest: the sending institution, the sender's reference, the four counts and the files. If the correction changes any of these, or moves Received at to after the recorded verification time, the corrected version is unverified: the shipment needs a new verification before it can close, and a closed shipment reopens. Its verification report is refused until it is verified, any new discrepancy is resolved and it is closed again.",
+        "If the correction changes nothing staff verified, the existing verification is carried to the corrected version, keeping who verified it and when, and a closed shipment stays closed.",
+        "Earlier versions, their verifications and the discrepancies recorded against them are never changed or removed. A discrepancy left unresolved on an earlier version still has to be resolved before the shipment closes."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_forms.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/incoming_models.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/tests/test_incoming_corrections.py"
+  ]
+}

@@ -36,6 +36,7 @@ produced; nothing assumes a number.
 
 from contextlib import nullcontext
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -44,11 +45,25 @@ from django.utils import timezone
 
 from core.demo_clock import FOUNDED_DAYS, recorded_at
 from specimens import services as specimen_services
-from specimens.models import Collection, Participant, Specimen, SpecimenType
+from specimens.models import (
+    Collection,
+    Participant,
+    QuantityUnit,
+    Specimen,
+    SpecimenContainerType,
+    SpecimenType,
+)
+from specimens.services import Registration
 from storage.models import Occupancy
 
 from . import queries, services
-from .incoming_services import record_discrepancy, record_incoming_shipment
+from .incoming_services import (
+    close_incoming_shipment,
+    record_discrepancy,
+    record_incoming_shipment,
+    record_verification,
+    resolve_discrepancy,
+)
 from .models import (
     ConsentForm,
     ConsentScopeCategory,
@@ -649,7 +664,7 @@ def seed_full_distribution(*, manager, technician, admin):
         )
         # The partner collection site that sends the demonstration's imports, for recording
         # their incoming shipments.
-        _catalogue(
+        partner = _catalogue(
             manager,
             "institution",
             Institution,
@@ -702,8 +717,149 @@ def seed_full_distribution(*, manager, technician, admin):
         study=study_a,
     )
     _approve(manager, unallocated, agreement)
+    # Incoming shipments in the order they arrived: one closed, one part way through its check,
+    # and the partner site's delivery whose import waits for its commit.
+    _incoming_closed(technician, institution, seeded)
     _incoming_in_verification(technician, institution, seeded)
+    _incoming_awaiting_import(technician, partner, seeded)
     return True
+
+
+TRANSFER_POSITIONS_BOXES = ("MF03-B1", "MF01-B3", "BOX-005")  # never MF02-B4, the waiting import's
+
+
+def _free_positions(count):
+    """Free positions for the closed transfer's specimens, away from the waiting import's box."""
+    from storage.models import Position
+
+    for code in TRANSFER_POSITIONS_BOXES:
+        free = list(
+            Position.objects.filter(
+                box__code=code, box__is_active=True, blocked=False, occupancy__isnull=True
+            ).order_by("ordinal")[:count]
+        )
+        if len(free) == count:
+            return free
+    return [None] * count
+
+
+def _incoming_closed(technician, institution, seeded):
+    """A closed incoming shipment set up in order (product.md § 8.2 "Done means"): received twelve
+    days ago, its three specimens registered naming it, verified against the manifest, one label
+    that did not match the manifest recorded and resolved with a reason, then closed. Its
+    verification report can be printed.
+
+    The entered times (received, registered, verified) are in the past, but the steps are recorded
+    now and in that order, not under `recorded_at`: the specimens use storage and catalogue
+    entries the full specimens story records at seeding time, and backdated history never uses a
+    record before it was recorded."""
+    received = seeded - timedelta(days=12, hours=3)
+    shipment = record_incoming_shipment(
+        actor=technician,
+        institution=institution,
+        sender_reference="EXV-TRANSFER-0001 (synthetic)",
+        received_at=received,
+        received_by_name="Demo technician",
+        courier="Example Courier",
+        tracking="EXAMPLE-TRACK-0000",
+        packages_expected=1,
+        packages_received=1,
+        specimens_expected=3,
+        specimens_received=3,
+        package_condition="as_expected",
+        container_condition="as_expected",
+        refrigerant_on_arrival="adequate",
+        temperature_note="Logger read -80 °C on opening (synthetic)",
+    )
+    serum = SpecimenType.objects.filter(code="SERUM").first()
+    vial = SpecimenContainerType.objects.filter(code="CRYOVIAL-2ML").first()
+    ml = QuantityUnit.objects.filter(code="mL").first()
+    collection = Collection.objects.filter(code="COH-B").first()
+    from specimens.seed import COHORT_B
+
+    participants = list(Participant.objects.filter(code__in=COHORT_B).order_by("code")[:3])
+    specimens = []
+    if serum and vial and ml:
+        for index, position in enumerate(_free_positions(3)):
+            registered = received + timedelta(hours=1, minutes=10 * index)
+            participant = participants[index % len(participants)] if participants else None
+            specimens.append(
+                specimen_services.register_specimen(
+                    actor=technician,
+                    data=Registration(
+                        specimen_type_id=serum.pk,
+                        container_type_id=vial.pk,
+                        quantity=Decimal("1.000000"),
+                        supplied_text="1.000000",
+                        unit_id=ml.pk,
+                        collected_at=received - timedelta(days=4, hours=index),
+                        participant_id=participant.pk if participant else None,
+                        collection_id=collection.pk if collection else None,
+                        baseline_thaws=0,
+                        position_id=position.pk if position else None,
+                    ),
+                    occurred_at=registered,
+                    reason="Received from Example Valley Institute (synthetic demo)",
+                    incoming_shipment_id=shipment.pk,
+                )
+            )
+    record_verification(
+        actor=technician,
+        shipment_id=shipment.pk,
+        expected_version=shipment.receipt.version,
+        verified_at=received + timedelta(hours=1, minutes=50),
+        note="Container and three labels checked against the manifest (synthetic)",
+    )
+    discrepancy = record_discrepancy(
+        expected_version=shipment.receipt.version,
+        actor=technician,
+        shipment_id=shipment.pk,
+        kind="mismatch",
+        sender_reference="EXV-T0-002",
+        specimen=specimens[1] if len(specimens) > 1 else None,
+        note="Label reads EXV-T0-002; the manifest lists EXV-T0-02 (synthetic)",
+    )
+    resolve_discrepancy(
+        actor=technician,
+        shipment_id=shipment.pk,
+        discrepancy_id=discrepancy.pk,
+        reason="The sender confirmed a typing error on the manifest; the label is right "
+        "(synthetic)",
+    )
+    close_incoming_shipment(actor=technician, shipment_id=shipment.pk)
+    return shipment
+
+
+def _incoming_awaiting_import(technician, partner, seeded):
+    """The partner site's delivery whose import (partner-site-shipment-2.csv, six rows) waits for
+    its commit: received this morning with the sender's synthetic manifest of seven, six tubes in
+    the box, not yet verified. Its page, the registered count and the open shipment offered when
+    committing the import can be read before anyone acts; the live journey may record its own."""
+    received = seeded - timedelta(hours=3)
+    manifest = SimpleUploadedFile(
+        "psite-ship-0002-manifest.pdf",
+        _pdf("Synthetic manifest PSITE-SHIP-0002: SITE2-B-001 to SITE2-B-007, 7 serum vials"),
+        content_type="application/pdf",
+    )
+    with recorded_at(received + timedelta(minutes=25)):
+        return record_incoming_shipment(
+            actor=technician,
+            institution=partner,
+            sender_reference="PSITE-SHIP-0002 (synthetic)",
+            received_at=received,
+            received_by_name="Demo technician",
+            courier="Example Courier",
+            tracking="EXAMPLE-TRACK-0002",
+            packages_expected=1,
+            packages_received=1,
+            specimens_expected=7,
+            specimens_received=6,
+            package_condition="as_expected",
+            container_condition="as_expected",
+            refrigerant_on_arrival="adequate",
+            temperature_note="Dry ice present on opening (synthetic)",
+            attachments=[manifest],
+        )
 
 
 def _incoming_in_verification(technician, institution, seeded):
@@ -715,7 +871,7 @@ def _incoming_in_verification(technician, institution, seeded):
         shipment = record_incoming_shipment(
             actor=technician,
             institution=institution,
-            sender_reference="EXV-TRANSFER-0001 (synthetic)",
+            sender_reference="EXV-TRANSFER-0002 (synthetic)",
             received_at=received,
             received_by_name="Demo technician",
             courier="Example Courier",
@@ -731,6 +887,7 @@ def _incoming_in_verification(technician, institution, seeded):
         )
     with recorded_at(received + timedelta(hours=1)):
         record_discrepancy(
+            expected_version=shipment.receipt.version,
             actor=technician,
             shipment_id=shipment.pk,
             kind="damaged",
