@@ -71,7 +71,9 @@ def _readable_files():
 def _selection(params):
     grid = GridRequest.parse(params, SORTS, "-date")
     form = FileFilter(params)
-    if set(params) - (form.fields.keys() | {"sort", "page", "per_page"}):
+    if set(params) - (form.fields.keys() | {"sort", "page", "per_page"}) or any(
+        hasattr(params, "getlist") and len(params.getlist(key)) > 1 for key in params
+    ):
         form.add_error(None, "This filter is unavailable. Clear the filters and try again.")
     if params.get("sort", grid.sort) != grid.sort:
         form.add_error(None, "Choose File name, Kind, Rows or Validated at to sort.")

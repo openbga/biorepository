@@ -23,6 +23,7 @@
     }
   ],
   "good_to_know": [
+    "If a link repeats a filter, the register shows no files and export is unavailable. Reopen Participant files and apply the filters again.",
     "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit.",
     "Export CSV includes the matching files across all pages. It does not include their participant codes.",
     "Each validation stays in the register, including expired files and files with errors. The original upload cannot be downloaded."
