@@ -47,6 +47,8 @@ NON_PAGE_ROUTES = {
     "specimens:pull-list-pdf": "PDF download from the pull list page",
     "specimens:import-label-pdf": "PDF download for a group of labels from a committed import",
     "specimens:catalogue-export": "CSV download from the specimen catalogue lists",
+    "distribution:participant-file-export": "CSV download from Participant files",
+    "distribution:participant-file-template": "CSV template from Upload participant file",
     "specimens:import-commit": "POST action on the import page",
     "specimens:import-export": "CSV download from the specimen import register",
     "specimens:import-template": "CSV template download from the import upload form",

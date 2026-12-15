@@ -254,6 +254,13 @@ record and other apps through `specimens.record_links`, filled in `QualityConfig
 (`latest_qc_results(user, specimen_ids)`, the latest effective result per test for many specimens
 in a constant number of queries, empty for a user who may not read them).
 
+The Participant files register belongs to `distribution` so the same register can hold coded
+participant imports and consent imports. Only `specimens` creates and owns participant records.
+A validation retains normalized rows, the file digest and diagnostics. A single append-only
+commit and its row links identify exactly which records were created or already present.
+The storage gate serializes commit with catalogue edits and single entry. The specimen import
+still requires an existing code and has no dependency on `distribution`.
+
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row

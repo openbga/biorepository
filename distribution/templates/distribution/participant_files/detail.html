@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% url 'distribution:participant-file-list' as files %}{% breadcrumbs section="Participant files" section_url=files current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% meta_item %}{% include "distribution/participant_files/_status.html" with state=state only %}{% endmeta_item %}
+  {% meta_item label="Kind" value=batch.get_kind_display %}
+  {% meta_item label="Rows" value=batch.row_count class="vr-id" %}
+  {% meta_item label="Present" value=present class="vr-id" %}
+  {% meta_item label="Errors" value=batch.errors|length class="vr-id" %}
+  {% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if commit %}<a class="btn btn-outline-secondary" href="{% url 'specimens:participant-list' %}">Participants</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'distribution:participant-file-upload' %}">Upload file</a>
+{% endblock %}
+{% block content %}
+{% if state == "Errors" %}
+  {% notice tone="danger" label="Correct the file" blocking=True %}Nothing was created. Check the rows below and upload the corrected file.{% endnotice %}
+{% elif state == "Expired" %}
+  {% notice tone="warning" label="Validation expired" %}Upload the file again to check the current catalogue.{% endnotice %}
+{% elif commit %}
+  {% panel title="Commit" heading_id="commit-heading" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Committed" %}<time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor.get_full_name|default:commit.actor.get_username }}{% endfact %}
+      {% fact label="Reason" %}{{ commit.reason }}{% endfact %}
+    </dl>
+  {% endpanel %}
+{% endif %}
+{% if form.errors and state != "Ready" %}{% form_errors form=form %}{% endif %}
+{% panel title="File rows" heading_id="rows-heading" table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="rows-heading">
+    <thead><tr>
+      <th scope="col" class="text-end">Row</th><th scope="col">Participant code</th><th scope="col">Result</th>
+      {% if commit %}<th scope="col">Participant</th>{% endif %}
+    </tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <th scope="row" class="text-end vr-id">{{ row.line }}</th>
+      <td class="vr-id text-wrap text-break">{{ row.code|default:"—" }}</td>
+      <td>{% if row.errors %}{% for error in row.errors %}<div><code>{{ error.column }}</code> · {{ error.message }}</div>{% endfor %}
+          {% elif row.link %}{% if row.link.present %}Present{% else %}Created{% endif %}
+          {% elif row.present_id %}Present{% else %}New{% endif %}</td>
+      {% if commit %}<td><a class="vr-id" href="{% url 'specimens:catalogue-history' 'participant' row.link.participant_id %}">{{ row.link.participant.code }}</a></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% pagination page_obj=rows noun="rows" fixed_per_page=True %}
+{% endpanel %}
+{% if state == "Ready" %}
+  {% panel title="Commit file" heading_id="commit-heading" class="mb-3" %}
+    {% url 'distribution:participant-file-detail' batch.pk as action %}
+    {% form_page form=form action=action local=True submit_label="Commit file" title="Commit participant file" %}
+      {% fill note %}New codes are created together. Existing codes stay unchanged. Validation expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
+      <fieldset class="vr-form-section">{{ form.reason.as_field_group }}{{ form.expected_sha256 }}</fieldset>
+    {% endform_page %}
+  {% endpanel %}
+{% endif %}
+{% endblock %}
+{% block page_kind %}record{% endblock %}
+{% block record_foot %}{% record_foot identifier=page_title %}{% endblock %}

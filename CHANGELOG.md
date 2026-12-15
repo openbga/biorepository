@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Check and import participant codes from a CSV file (2026-12-15, Distribution, [#177](https://github.com/openbga/biorepository/pull/177))
+
+  Administrators and managers can open Participant files under Distribution to check up to 1,000 coded participants at once. Review repeated and invalid codes by row, see which codes are already present and commit all new codes together. Each file keeps its results and links to the participant records.
+
+  Technical notes:
+
+  > Apply distribution migration 0007 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.
+
 - **Added:** Find and export quality control results, and see them when allocating (2026-12-15, Quality control results, [#171](https://github.com/openbga/biorepository/pull/171))
 
   A new Quality control results register under Quality lists every result recorded on a specimen. Filter by test, specimen type, measurement date or a value range within one numeric test and unit, and export the results to CSV; every staff role can read and export. When allocating specimens to a request, each candidate now shows its latest result per test beside its amount and the specimens left; results are for information and never change which specimens can be allocated.
