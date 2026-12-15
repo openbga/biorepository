@@ -47,6 +47,7 @@ from specimens.models import Collection, Participant, Specimen, SpecimenType
 from storage.models import Occupancy
 
 from . import queries, services
+from .incoming_services import record_discrepancy, record_incoming_shipment
 from .models import (
     ConsentForm,
     ConsentScopeCategory,
@@ -698,7 +699,42 @@ def seed_full_distribution(*, manager, technician, admin):
         study=study_a,
     )
     _approve(manager, unallocated, agreement)
+    _incoming_in_verification(technician, institution, seeded)
     return True
+
+
+def _incoming_in_verification(technician, institution, seeded):
+    """An open incoming shipment part way through its check: received yesterday, one damaged tube
+    recorded and not yet resolved, no verification yet. The waiting partner-site import stays for
+    the live journey, which records its own receipt."""
+    received = seeded - timedelta(days=1, hours=2)
+    with recorded_at(received + timedelta(minutes=20)):
+        shipment = record_incoming_shipment(
+            actor=technician,
+            institution=institution,
+            sender_reference="EXV-TRANSFER-0001 (synthetic)",
+            received_at=received,
+            received_by_name="Demo technician",
+            courier="Example Courier",
+            tracking="EXAMPLE-TRACK-0001",
+            packages_expected=1,
+            packages_received=1,
+            specimens_expected=4,
+            specimens_received=4,
+            package_condition="as_expected",
+            container_condition="damaged",
+            refrigerant_on_arrival="adequate",
+            temperature_note="Logger read -78 °C on opening (synthetic)",
+        )
+    with recorded_at(received + timedelta(hours=1)):
+        record_discrepancy(
+            actor=technician,
+            shipment_id=shipment.pk,
+            kind="damaged",
+            sender_reference="EXV-T1-003",
+            note="Tube cap cracked; contents frozen and intact (synthetic)",
+        )
+    return shipment
 
 
 def _decision_history(manager, technician, investigator, specimen_type, categories):

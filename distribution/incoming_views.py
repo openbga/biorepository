@@ -1,13 +1,14 @@
 """Authorized pages and downloads for incoming shipments."""
 
 from django import forms
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.forms.utils import pretty_name
 from django.http import HttpResponse, HttpResponseBadRequest
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import has_role, staff_role_required
 from core.attachments import download_response
@@ -17,8 +18,14 @@ from core.models import Attachment
 from core.timezones import format_recorded_time
 
 from . import incoming_register
-from .incoming_forms import IncomingReceiptForm
-from .incoming_models import IncomingReceiptAttachment, IncomingShipment
+from . import incoming_services as services
+from .incoming_forms import (
+    IncomingDiscrepancyForm,
+    IncomingReceiptForm,
+    IncomingResolutionForm,
+    IncomingVerificationForm,
+)
+from .incoming_models import IncomingDiscrepancy, IncomingReceiptAttachment, IncomingShipment
 from .incoming_services import record_incoming_shipment
 from .request_views import _action, _files, _post
 from .services import OPERATE_ROLES, READ_ROLES
@@ -99,10 +106,32 @@ HISTORY_LABELS = {
     "specimens_registered": "Specimens registered",
     "specimens": "Specimens",
     "import": "Import",
+    "verified_at": "Verified at",
+    "verification_note": "Verification note",
+    "discrepancy": "Discrepancy",
+    "discrepancy_kind": "Kind",
+    "discrepancy_reference": "Sender's specimen reference",
+    "discrepancy_specimen": "Registered specimen",
+    "discrepancy_note": "Note",
+    "discrepancies_resolved": "Discrepancies resolved",
 }
 HISTORY_TITLES = {
     "distribution.incoming_shipment_recorded": "Incoming shipment recorded",
     "distribution.incoming_specimens_linked": "Specimens registered from it",
+    "distribution.incoming_verification_recorded": "Verification recorded",
+    "distribution.incoming_discrepancy_recorded": "Discrepancy recorded",
+    "distribution.incoming_discrepancy_resolved": "Discrepancy resolved",
+    "distribution.incoming_shipment_closed": "Incoming shipment closed",
+}
+PLAIN_HISTORY_KEYS = {
+    "specimens_registered",
+    "import",
+    "verification_note",
+    "discrepancy",
+    "discrepancy_reference",
+    "discrepancy_specimen",
+    "discrepancy_note",
+    "discrepancies_resolved",
 }
 SPECIMENS_PER_PAGE = 100
 
@@ -114,10 +143,12 @@ def history_value(key, value):
         return ", ".join(file["name"] for file in value)
     if key == "specimens":
         return ", ".join(value)
-    if key in ("specimens_registered", "import"):
+    if key in PLAIN_HISTORY_KEYS:
         return str(value)
-    if key == "received_at":
+    if key in ("received_at", "verified_at"):
         return format_recorded_time(value)
+    if key == "discrepancy_kind":
+        return dict(IncomingDiscrepancy.Kind.choices).get(value, value)
     if key == "status":
         return dict(IncomingShipment.Status.choices).get(value, value)
     field = IncomingReceiptForm.base_fields[key]
@@ -152,6 +183,23 @@ def detail(request, pk):
         link.linked_time = format_recorded_time(link.linked_at)
     can_operate = has_role(request.user, *OPERATE_ROLES)
     is_open = shipment.status == IncomingShipment.Status.OPEN
+    verification = services.current_verification(shipment)
+    discrepancies = list(
+        shipment.discrepancies.select_related("specimen", "recorded_by", "resolution__resolved_by")
+    )
+    for discrepancy in discrepancies:
+        discrepancy.recorded_time = format_recorded_time(discrepancy.recorded_at)
+        discrepancy.resolution_record = getattr(discrepancy, "resolution", None)
+        if discrepancy.resolution_record:
+            discrepancy.resolved_time = format_recorded_time(
+                discrepancy.resolution_record.resolved_at
+            )
+        discrepancy.resolve_url = (
+            reverse("distribution:incoming-discrepancy-resolve", args=[shipment.pk, discrepancy.pk])
+            if can_operate and is_open and not discrepancy.resolution_record
+            else None
+        )
+    operate = can_operate and is_open
     return render(
         request,
         "distribution/incoming/detail.html",
@@ -171,6 +219,22 @@ def detail(request, pk):
             )
             if can_operate and is_open
             else None,
+            "verification": verification,
+            "verified_at": format_recorded_time(verification.verified_at) if verification else "",
+            "discrepancies": discrepancies,
+            "unresolved": sum(1 for d in discrepancies if not d.resolution_record),
+            "blockers": services.close_blockers(shipment) if is_open else [],
+            "verify_url": reverse("distribution:incoming-shipment-verify", args=[shipment.pk])
+            if operate and verification is None
+            else None,
+            "discrepancy_url": reverse(
+                "distribution:incoming-discrepancy-create", args=[shipment.pk]
+            )
+            if operate
+            else None,
+            "close_url": reverse("distribution:incoming-shipment-close", args=[shipment.pk])
+            if operate
+            else None,
             "history": history,
             "changes": [
                 (event, HISTORY_TITLES.get(event.action, "Incoming shipment changed"), changes)
@@ -179,6 +243,146 @@ def detail(request, pk):
             ],
         },
     )
+
+
+def _shipment_facts(shipment):
+    receipt = shipment.receipt
+    return [
+        ("Incoming shipment", shipment.number),
+        ("Sending institution", str(receipt.institution)),
+        ("Sender's reference", receipt.sender_reference),
+        ("Received at", format_recorded_time(receipt.received_at)),
+    ]
+
+
+def _shipment(pk):
+    return get_object_or_404(IncomingShipment.objects.select_related("receipt__institution"), pk=pk)
+
+
+def _not_open(shipment):
+    if shipment.status == IncomingShipment.Status.OPEN:
+        return ""
+    status = shipment.get_status_display().lower()
+    return f"{shipment.number} is {status}. Nothing more can be recorded on it."
+
+
+@staff_role_required(*OPERATE_ROLES)
+@require_http_methods(["GET", "POST"])
+def verify(request, pk):
+    shipment = _shipment(pk)
+    back = reverse(DETAIL, args=[shipment.pk])
+    title = "Record verification"
+    blocked = _not_open(shipment)
+    if not blocked and services.current_verification(shipment) is not None:
+        blocked = f"The verification of {shipment.number} is already recorded."
+    return _action(
+        request,
+        IncomingVerificationForm(_post(request)),
+        title=title,
+        submit="Record verification",
+        back_url=back,
+        crumbs=[(TITLE, reverse(LIST)), (shipment.number, back), (title, None)],
+        run=lambda data: services.record_verification(
+            actor=request.user, shipment_id=shipment.pk, **data
+        ),
+        success=f"Recorded the verification of {shipment.number}.",
+        done_url=back,
+        blocked=blocked,
+        facts=_shipment_facts(shipment),
+        notes=[
+            "Record this once you have checked the containers and specimen labels against the "
+            "sender's manifest. Record each difference found as a discrepancy."
+        ],
+    )
+
+
+@staff_role_required(*OPERATE_ROLES)
+@require_http_methods(["GET", "POST"])
+def discrepancy_create(request, pk):
+    shipment = _shipment(pk)
+    back = reverse(DETAIL, args=[shipment.pk])
+    title = "Record discrepancy"
+    return _action(
+        request,
+        IncomingDiscrepancyForm(_post(request), shipment=shipment),
+        title=title,
+        submit="Record discrepancy",
+        back_url=back,
+        crumbs=[(TITLE, reverse(LIST)), (shipment.number, back), (title, None)],
+        run=lambda data: services.record_discrepancy(
+            actor=request.user, shipment_id=shipment.pk, **data
+        ),
+        success=lambda discrepancy: f"Recorded {discrepancy.label.lower()} on {shipment.number}.",
+        done_url=back,
+        blocked=_not_open(shipment),
+        facts=_shipment_facts(shipment),
+        notes=[
+            "Name the specimen by the sender's reference, the registered specimen, or both. "
+            "Recording a discrepancy changes no specimen; to hold an affected specimen, place a "
+            "hold from its record."
+        ],
+    )
+
+
+@staff_role_required(*OPERATE_ROLES)
+@require_http_methods(["GET", "POST"])
+def discrepancy_resolve(request, pk, discrepancy):
+    shipment = _shipment(pk)
+    record = get_object_or_404(
+        IncomingDiscrepancy.objects.select_related("specimen", "recorded_by"),
+        shipment=shipment,
+        pk=discrepancy,
+    )
+    back = reverse(DETAIL, args=[shipment.pk])
+    title = "Resolve discrepancy"
+    blocked = _not_open(shipment)
+    if not blocked and hasattr(record, "resolution"):
+        blocked = f"{record.label} is already resolved."
+    return _action(
+        request,
+        IncomingResolutionForm(_post(request)),
+        title=title,
+        submit="Resolve discrepancy",
+        back_url=back,
+        crumbs=[(TITLE, reverse(LIST)), (shipment.number, back), (title, None)],
+        run=lambda data: services.resolve_discrepancy(
+            actor=request.user,
+            shipment_id=shipment.pk,
+            discrepancy_id=record.pk,
+            reason=data["reason"],
+        ),
+        success=f"Resolved {record.label.lower()} on {shipment.number}.",
+        done_url=back,
+        blocked=blocked,
+        facts=[
+            ("Incoming shipment", shipment.number),
+            ("Discrepancy", record.label),
+            ("Kind", record.get_kind_display()),
+            ("Specimen", services.discrepancy_subject(record)),
+            ("Note", record.note),
+            (
+                "Recorded",
+                f"{format_recorded_time(record.recorded_at)} by {_name(record.recorded_by)}",
+            ),
+        ],
+    )
+
+
+def _name(user):
+    return user.get_full_name() or user.get_username()
+
+
+@staff_role_required(*OPERATE_ROLES)
+@require_POST
+def close(request, pk):
+    shipment = _shipment(pk)
+    try:
+        services.close_incoming_shipment(actor=request.user, shipment_id=shipment.pk)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    else:
+        messages.success(request, f"Closed {shipment.number}.")
+    return redirect(DETAIL, pk=shipment.pk)
 
 
 @staff_role_required(*READ_ROLES)

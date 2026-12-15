@@ -51,6 +51,18 @@ urlpatterns = [
     path("incoming-shipments/new/", incoming.create, name="incoming-shipment-create"),
     path("incoming-shipments/export/", incoming.export, name="incoming-shipment-export"),
     path("incoming-shipments/<int:pk>/", incoming.detail, name="incoming-shipment-detail"),
+    path("incoming-shipments/<int:pk>/verify/", incoming.verify, name="incoming-shipment-verify"),
+    path("incoming-shipments/<int:pk>/close/", incoming.close, name="incoming-shipment-close"),
+    path(
+        "incoming-shipments/<int:pk>/discrepancies/new/",
+        incoming.discrepancy_create,
+        name="incoming-discrepancy-create",
+    ),
+    path(
+        "incoming-shipments/<int:pk>/discrepancies/<int:discrepancy>/resolve/",
+        incoming.discrepancy_resolve,
+        name="incoming-discrepancy-resolve",
+    ),
     path(
         "incoming-shipments/<int:pk>/attachments/<int:link>/",
         incoming.attachment,

@@ -1,6 +1,7 @@
-"""Record the first receipt of a delivery and its evidence, and link the specimens it brought.
+"""Record the first receipt of a delivery and its evidence, link the specimens it brought,
+verify it against the sender's manifest, record and resolve discrepancies, and close it.
 
-Both run in one transaction with their attributed audit event. Specimen links are written
+Each runs in one transaction with its attributed audit event. Specimen links are written
 inside the registration's or import commit's transaction (specimens.arrivals), which has
 already taken the storage gate; the shipment row is locked after it.
 """
@@ -11,16 +12,19 @@ from django.db import connection, transaction
 from accounts.roles import has_role, require_role
 from core.attachments import store_attachment
 from core.audit import record_event
-from specimens.models import ImportBatch
+from specimens.models import ImportBatch, Specimen
 
 from .incoming_models import (
+    IncomingDiscrepancy,
+    IncomingDiscrepancyResolution,
     IncomingReceipt,
     IncomingReceiptAttachment,
     IncomingShipment,
     IncomingShipmentSpecimen,
+    IncomingVerification,
 )
 from .models import Institution
-from .services import OPERATE_ROLES, _moment, _text, _whole
+from .services import OPERATE_ROLES, TEXT_LIMIT, _moment, _text, _whole
 
 
 @transaction.atomic
@@ -188,3 +192,223 @@ def link_specimens(actor, shipment_id, specimens, *, import_batch_id=None):
         },
     )
     return shipment.number
+
+
+# --- verification, discrepancies and close -------------------------------------------------
+#
+# Each takes the shipment row lock link_specimens takes (after no other lock), rechecks that the
+# shipment is open, writes its append-only row and records the attributed audit event on the
+# shipment, all in one transaction. Nothing here changes a specimen, places a hold or judges the
+# material: staff record what they found and decide what to do.
+
+CLOSE_BLOCKERS_NAMED = 5  # unresolved discrepancies named in a refusal; the rest are counted
+
+
+def _lock(shipment_id):
+    shipment = (
+        IncomingShipment.objects.select_for_update(of=("self",))
+        .select_related("receipt")
+        .filter(pk=shipment_id)
+        .first()
+    )
+    if shipment is None:
+        raise IncomingShipment.DoesNotExist
+    return shipment
+
+
+def _require_open(shipment, action):
+    if shipment.status != IncomingShipment.Status.OPEN:
+        raise ValidationError(
+            f"{shipment.number} is {shipment.get_status_display().lower()}. "
+            f"You can {action} only while it is open.",
+            code="invalid_transition",
+        )
+
+
+def current_verification(shipment):
+    """The verification of the shipment's current receipt, or None."""
+    return (
+        shipment.verifications.filter(receipt_id=shipment.receipt_id)
+        .select_related("verified_by")
+        .first()
+    )
+
+
+def registered_specimens(shipment):
+    """The specimens registered from the shipment, for naming one in a discrepancy."""
+    return Specimen.objects.filter(pk__in=shipment.specimen_links.values("specimen_id")).order_by(
+        "accession"
+    )
+
+
+def discrepancy_subject(discrepancy):
+    """What a discrepancy is about: the sender's reference, the registered specimen, or both."""
+    parts = [discrepancy.sender_reference]
+    if discrepancy.specimen_id:
+        parts.append(discrepancy.specimen.accession)
+    return " · ".join(part for part in parts if part)
+
+
+def discrepancy_title(discrepancy):
+    return (
+        f"{discrepancy.label} ({discrepancy.get_kind_display()} · "
+        f"{discrepancy_subject(discrepancy)})"
+    )
+
+
+def close_blockers(shipment):
+    """Why the shipment cannot close now, as sentences; empty when it can."""
+    blockers = []
+    if current_verification(shipment) is None:
+        blockers.append("Record the verification first.")
+    unresolved = list(
+        shipment.discrepancies.filter(resolution__isnull=True).select_related("specimen")
+    )
+    if unresolved:
+        named = ", ".join(discrepancy_title(d) for d in unresolved[:CLOSE_BLOCKERS_NAMED])
+        more = len(unresolved) - CLOSE_BLOCKERS_NAMED
+        rest = f" and {more} more" if more > 0 else ""
+        noun = "discrepancy" if len(unresolved) == 1 else "discrepancies"
+        blockers.append(f"Resolve {len(unresolved)} {noun} first: {named}{rest}.")
+    return blockers
+
+
+@transaction.atomic
+def record_verification(*, actor, shipment_id, verified_at, note=""):
+    """Record that staff checked the containers and labels against the sender's manifest."""
+    require_role(actor, *OPERATE_ROLES)
+    shipment = _lock(shipment_id)
+    _require_open(shipment, "record its verification")
+    if current_verification(shipment) is not None:
+        raise ValidationError(
+            f"The verification of {shipment.number} is already recorded.",
+            code="invalid_transition",
+        )
+    verified_at = _moment(
+        verified_at, "verified_at", label="when it was verified", floor=shipment.receipt.received_at
+    )
+    verification = IncomingVerification.objects.create(
+        shipment=shipment,
+        receipt=shipment.receipt,
+        verified_at=verified_at,
+        note=_text(note, "note", 500),
+        verified_by=actor,
+    )
+    record_event(
+        actor=actor,
+        action="distribution.incoming_verification_recorded",
+        obj=shipment,
+        after={
+            "verified_at": verification.verified_at.isoformat(),
+            **({"verification_note": verification.note} if verification.note else {}),
+        },
+    )
+    return verification
+
+
+@transaction.atomic
+def record_discrepancy(*, actor, shipment_id, kind, note, sender_reference="", specimen=None):
+    """Record one difference from the sender's manifest. It changes no specimen or hold."""
+    require_role(actor, *OPERATE_ROLES)
+    shipment = _lock(shipment_id)
+    _require_open(shipment, "record a discrepancy")
+    if kind not in IncomingDiscrepancy.Kind.values:
+        raise ValidationError({"kind": "Choose the kind of discrepancy."})
+    reference = _text(sender_reference, "sender_reference", 160)
+    specimen_id = getattr(specimen, "pk", specimen)
+    if specimen_id is not None:
+        specimen = registered_specimens(shipment).filter(pk=specimen_id).first()
+        if specimen is None:
+            raise ValidationError(
+                {"specimen": f"Choose a specimen registered from {shipment.number}."}
+            )
+    if not reference and specimen is None:
+        raise ValidationError(
+            "Enter the sender's specimen reference or choose the registered specimen.",
+            code="no_subject",
+        )
+    note = _text(note, "note", 500, required=True, label="a note describing the difference")
+    sequence = shipment.discrepancies.count() + 1  # under the shipment lock
+    discrepancy = IncomingDiscrepancy.objects.create(
+        shipment=shipment,
+        receipt=shipment.receipt,
+        sequence=sequence,
+        kind=kind,
+        sender_reference=reference,
+        specimen=specimen,
+        note=note,
+        recorded_by=actor,
+    )
+    record_event(
+        actor=actor,
+        action="distribution.incoming_discrepancy_recorded",
+        obj=shipment,
+        after={
+            "discrepancy": discrepancy.label,
+            "discrepancy_kind": kind,
+            **({"discrepancy_reference": reference} if reference else {}),
+            **({"discrepancy_specimen": specimen.accession} if specimen else {}),
+            "discrepancy_note": note,
+        },
+    )
+    return discrepancy
+
+
+@transaction.atomic
+def resolve_discrepancy(*, actor, shipment_id, discrepancy_id, reason):
+    """Record how a discrepancy was resolved, with the reason."""
+    require_role(actor, *OPERATE_ROLES)
+    shipment = _lock(shipment_id)
+    discrepancy = (
+        shipment.discrepancies.select_related("specimen").filter(pk=discrepancy_id).first()
+    )
+    if discrepancy is None:
+        raise IncomingDiscrepancy.DoesNotExist
+    _require_open(shipment, "resolve a discrepancy")
+    if IncomingDiscrepancyResolution.objects.filter(discrepancy=discrepancy).exists():
+        raise ValidationError(
+            f"{discrepancy.label} is already resolved.", code="invalid_transition"
+        )
+    reason = _text(reason, "reason", TEXT_LIMIT, required=True, label="the reason")
+    resolution = IncomingDiscrepancyResolution.objects.create(
+        discrepancy=discrepancy, reason=reason, resolved_by=actor
+    )
+    record_event(
+        actor=actor,
+        action="distribution.incoming_discrepancy_resolved",
+        obj=shipment,
+        after={"discrepancy": discrepancy_title(discrepancy)},
+        reason=reason,
+    )
+    return resolution
+
+
+@transaction.atomic
+def close_incoming_shipment(*, actor, shipment_id):
+    """Close an open shipment once its verification is recorded and every discrepancy resolved.
+
+    The row lock is the one link_specimens takes, so a registration naming the shipment either
+    commits first (and is counted here) or waits and then finds it closed.
+    """
+    require_role(actor, *OPERATE_ROLES)
+    shipment = _lock(shipment_id)
+    _require_open(shipment, "close it")
+    blockers = close_blockers(shipment)
+    if blockers:
+        raise ValidationError(
+            f"{shipment.number} cannot close yet. " + " ".join(blockers), code="not_ready"
+        )
+    shipment.status = IncomingShipment.Status.CLOSED
+    shipment.save(update_fields=["status"])
+    record_event(
+        actor=actor,
+        action="distribution.incoming_shipment_closed",
+        obj=shipment,
+        before={"status": IncomingShipment.Status.OPEN},
+        after={
+            "status": shipment.status,
+            "specimens_registered": shipment.specimen_links.count(),
+            "discrepancies_resolved": shipment.discrepancies.count(),
+        },
+    )
+    return shipment

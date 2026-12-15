@@ -1,0 +1,62 @@
+{
+  "id": "distribution-incoming-shipment-verify",
+  "routes": ["distribution:incoming-shipment-verify"],
+  "title": "Record verification",
+  "purpose": "Record that the containers and specimen labels of an incoming shipment were checked against the sender's manifest, and when.",
+  "summary": "Record that you checked the delivery's containers and specimen labels against the sender's manifest, and when. Admin, manager and technician only.",
+  "tasks": [
+    {
+      "title": "Record the verification",
+      "steps": [
+        "Check the containers and specimen labels against the sender's manifest.",
+        "Enter [[Verified at]] and, if useful, a [[Note]].",
+        "Select [[Record verification]]."
+      ]
+    },
+    {
+      "title": "Record a difference you found",
+      "steps": [
+        "Return to the shipment and select Record discrepancy for each difference."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A shipment's receipt is verified once. The verification cannot be edited or removed.",
+    "The verification does not resolve discrepancies; record and resolve each one on the shipment.",
+    "The shipment can close only after the verification is recorded."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Admins, managers and technicians, while the shipment is open and its current receipt is not yet verified. Viewers are refused. It opens in the form dialog over the shipment; without JavaScript it is a page of its own. Cancel returns without saving. On a closed or already verified shipment the form shows why it is not available and cannot be submitted."
+      ]
+    },
+    {
+      "title": "Record",
+      "items": [
+        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment being verified, read-only."}
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Verified at", "description": "Required. When the check was made, in the repository's time zone, to the second or finer; include the UTC offset only for a repeated hour. It cannot be in the future or before the shipment's Received at. Starts at the current time."},
+        {"label": "Note", "description": "Optional, up to 500 characters, such as what was checked. Do not enter names, signatures, record numbers, birth dates or contact details of a participant."}
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "The server takes the shipment's lock and checks again that it is open and not yet verified. The verification is saved with your account as Verified by, and Verification recorded is added to the shipment's history in the same step. It is permanent."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/incoming_forms.py",
+    "distribution/incoming_services.py",
+    "distribution/incoming_views.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/tests/test_incoming_verification.py"
+  ]
+}
