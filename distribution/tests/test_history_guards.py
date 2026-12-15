@@ -45,6 +45,9 @@ HISTORY_TABLES = (
     "distribution_incomingreceipt",
     "distribution_incomingreceiptattachment",
     "distribution_incomingshipmentspecimen",
+    "distribution_incomingverification",
+    "distribution_incomingdiscrepancy",
+    "distribution_incomingdiscrepancyresolution",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -119,6 +122,22 @@ def history(people, dist, world):
         occurred_at=now(),
         reason="Arrived in the incoming shipment",
         incoming_shipment_id=incoming.pk,
+    )
+    incoming_services.record_verification(
+        actor=tech, shipment_id=incoming.pk, verified_at=now(), note="Labels checked"
+    )
+    discrepancy = incoming_services.record_discrepancy(
+        actor=tech,
+        shipment_id=incoming.pk,
+        kind="missing",
+        sender_reference="DEMO-REF-3",
+        note="Listed on the manifest, not in the box",
+    )
+    incoming_services.resolve_discrepancy(
+        actor=tech,
+        shipment_id=incoming.pk,
+        discrepancy_id=discrepancy.pk,
+        reason="The sender confirmed it was not sent",
     )
     request = approved_request(people, dist, world, count=3)
     rows = {a.specimen_id: a for a in allocate(people, request, dist.specimens)}

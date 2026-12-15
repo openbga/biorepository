@@ -123,3 +123,100 @@ class IncomingShipmentSpecimen(models.Model):
 
     class Meta:
         ordering = ["linked_at", "id"]
+
+
+class IncomingVerification(models.Model):
+    """Staff checked the containers and specimen labels against the sender's manifest.
+
+    Append-only. It verifies one receipt version (a correction adds a new receipt to verify), so
+    a shipment closes only once its current receipt is verified.
+    """
+
+    shipment = models.ForeignKey(
+        IncomingShipment, on_delete=models.PROTECT, related_name="verifications"
+    )
+    receipt = models.ForeignKey(IncomingReceipt, on_delete=models.PROTECT, related_name="+")
+    verified_at = models.DateTimeField()
+    note = models.CharField(max_length=500, blank=True, help_text=NO_PARTICIPANT_TEXT)
+    verified_by = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["recorded_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["receipt"], name="dist_incoming_verification_once")
+        ]
+
+
+class IncomingDiscrepancy(models.Model):
+    """A difference between the delivery and the sender's manifest, as staff recorded it.
+
+    Append-only; resolved by an IncomingDiscrepancyResolution. Recording one changes no specimen.
+    """
+
+    class Kind(models.TextChoices):
+        MISSING = "missing", "Missing"
+        NOT_ON_MANIFEST = "not_on_manifest", "Not on the manifest"
+        MISMATCH = "mismatch", "Does not match the manifest"
+        DAMAGED = "damaged", "Damaged"
+        THAWED = "thawed", "Arrived thawed"
+        OTHER = "other", "Other"
+
+    shipment = models.ForeignKey(
+        IncomingShipment, on_delete=models.PROTECT, related_name="discrepancies"
+    )
+    receipt = models.ForeignKey(IncomingReceipt, on_delete=models.PROTECT, related_name="+")
+    sequence = models.PositiveIntegerField()
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    sender_reference = models.CharField(
+        "Sender's specimen reference", max_length=160, blank=True, help_text=NO_PARTICIPANT_TEXT
+    )
+    specimen = models.ForeignKey(
+        "specimens.Specimen",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        help_text="A specimen registered from this shipment.",
+    )
+    note = models.CharField(max_length=500, help_text=NO_PARTICIPANT_TEXT)
+    recorded_by = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["shipment", "sequence"], name="dist_incoming_discrepancy_sequence"
+            ),
+            _choices(
+                "kind",
+                ["missing", "not_on_manifest", "mismatch", "damaged", "thawed", "other"],
+                "dist_incoming_discrepancy_kind",
+            ),
+            models.CheckConstraint(
+                condition=~Q(sender_reference="") | Q(specimen__isnull=False),
+                name="dist_incoming_discrepancy_subject",
+            ),
+            models.CheckConstraint(condition=~Q(note=""), name="dist_incoming_discrepancy_note"),
+        ]
+
+    @property
+    def label(self):
+        return f"Discrepancy {self.sequence}"
+
+
+class IncomingDiscrepancyResolution(models.Model):
+    """How staff resolved a discrepancy, with the reason. Append-only, at most one each."""
+
+    discrepancy = models.OneToOneField(
+        IncomingDiscrepancy, on_delete=models.PROTECT, related_name="resolution"
+    )
+    reason = models.TextField()
+    resolved_by = _actor()
+    resolved_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=~Q(reason=""), name="dist_incoming_resolution_reason")
+        ]

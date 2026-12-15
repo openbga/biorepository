@@ -46,7 +46,7 @@ def receive(actor, institution, *, expected=3, received=3):
 
 
 def close(shipment):
-    """Closing arrives with verification (#131); set the stored status directly until then."""
+    """Set the stored status directly; closing through the service is tested on its own."""
     IncomingShipment.objects.filter(pk=shipment.pk).update(status=IncomingShipment.Status.CLOSED)
     shipment.refresh_from_db()
     return shipment
@@ -301,7 +301,7 @@ def test_import_commit_page_reports_a_shipment_closed_since_it_opened(
         {"expected_sha256": batch.sha256, "reason": "Delivery", "incoming_shipment": shipment.pk},
         follow=True,
     )
-    assert "Choose an open incoming shipment. That one is not open now." in text(response)
+    assert "Choose one of the open incoming shipments listed." in text(response)
     assert not ImportCommit.objects.exists()
 
 
