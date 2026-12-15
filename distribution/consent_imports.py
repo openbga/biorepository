@@ -3,6 +3,7 @@
 from datetime import date
 
 from django.core.exceptions import ValidationError
+from django.db.models import Prefetch
 
 from accounts.roles import require_role
 from specimens.models import Participant
@@ -96,9 +97,11 @@ def _catalogues(rows, *, committing=False):
     participants = Participant.objects.in_bulk({r["code"] for r in rows}, field_name="code")
     studies = Study.objects.in_bulk({r["study_code"] for r in rows}, field_name="code")
     versions = ConsentForm.objects.filter(study__in=studies.values())
+    categories = ConsentScopeCategory.objects.all()
     if committing:
-        # Catalogue edits lock the form directly. Hold each reviewed version through
-        # the single-entry writes so its categories cannot change between checks.
+        # Both catalogues can change outside the storage gate. Lock the forms
+        # first, then their categories, before comparing or recording any answers.
+        categories = categories.order_by("pk").select_for_update(of=("self",))
         versions = (
             versions.filter(pk__in={row["form_id"] for row in rows})
             .order_by("pk")
@@ -106,7 +109,7 @@ def _catalogues(rows, *, committing=False):
         )
     forms = {
         (form.study_id, form.code, form.version): form
-        for form in versions.prefetch_related("categories")
+        for form in versions.prefetch_related(Prefetch("categories", queryset=categories))
     }
     return participants, studies, forms
 
@@ -228,6 +231,7 @@ def validate_rows(actor, header, records):
                 study_id=str(study.pk),
                 form_id=str(form.pk),
                 form_revision=form.revision,
+                category_revisions={str(c.pk): c.revision for c in form.categories.all()},
             )
         else:
             # Keep only known catalogue codes alongside the row diagnostics.
@@ -259,6 +263,10 @@ def records_to_create(actor, rows):
             or (form.revision != row["form_revision"])
         ):
             changed = "form_version"
+        elif {str(c.pk): c.revision for c in form.categories.all()} != row.get(
+            "category_revisions"
+        ):
+            changed = "scope categories"
         elif {
             c.code: row["answers"].get(str(c.pk))
             for c in form.categories.all()

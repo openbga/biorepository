@@ -3,6 +3,8 @@
 import csv
 import io
 from datetime import timedelta
+from threading import Event
+from types import SimpleNamespace
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -24,11 +26,14 @@ from specimens.tests.test_concurrency import race
 
 from .helpers import (
     approved_request,
+    category,
     collection,
     consent_for,
     fast_password_hashing,  # noqa: F401
     gate,
+    make_form,
     make_specimen,
+    make_study,
     participant,
 )
 from .test_concurrency import HoldFirst
@@ -321,3 +326,53 @@ def test_concurrent_single_entry_and_file_never_overwrite_each_other(
             action="distribution.consent_recorded", reason=REASON
         ).exists()
     assert ConsentRecord.objects.filter(consent__participant=other).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("file_first", [True, False])
+def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_first):
+    actor = people["manager"]
+    scope = category(people, "SYN-UNUSED")
+    study = make_study(people, "SYN-STUDY")
+    form = make_form(people, study, [scope])
+    participant(people, "SYN-A")
+    row = {k: v for k, v in decision().items() if not k.startswith("scope_")}
+    row.update(study_code=study.code, form_code=form.code)
+    row["scope_SYN-UNUSED"] = "permitted"
+    batch = preview(actor, row, columns=[*consent_imports.COLUMNS, "scope_SYN-UNUSED"])
+    assert not batch.errors
+
+    def change():
+        return services.save_distribution_catalogue(
+            actor=people["manager2"],
+            kind="category",
+            object_id=scope.pk,
+            expected_revision=scope.revision,
+            values={"code": "SYN-OTHER"} if file_first else {"gates_use": False},
+            reason="Synthetic catalogue change",
+        )
+
+    def bulk():
+        return commit(actor, batch)
+
+    if file_first:
+        # Pause after validating the categories, before the first answer could
+        # lock them by its foreign key.
+        hold = SimpleNamespace(reached=Event(), release=Event())
+        save = services.record_consent
+
+        def pause(**kwargs):
+            hold.reached.set()
+            assert hold.release.wait(15)
+            return save(**kwargs)
+
+        monkeypatch.setattr(services, "record_consent", pause)
+        first, second = race(hold, bulk, change)
+        assert isinstance(first, ParticipantImportCommit) and isinstance(second, ValidationError)
+        answer = ImportedConsent.objects.get().record.answers.get()
+        assert {answer.category.code: answer.answer} == batch.rows[0]["scope"]
+    else:
+        first, second = race(HoldFirst(monkeypatch), change, bulk)
+        assert first.gates_use is False
+        assert isinstance(second, ValidationError) and "scope categories" in str(second)
+        assert not ImportedConsent.objects.exists() and not ParticipantImportCommit.objects.exists()

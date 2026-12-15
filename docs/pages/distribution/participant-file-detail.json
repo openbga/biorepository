@@ -101,7 +101,7 @@
       "title": "Commit file",
       "paragraphs": [
         "The catalogue is checked again before saving. A new code entered in the meantime is marked Present. If a previously matched code changed, validate the file again.",
-        "A changed consent form or a new record for the same participant and study stops the entire consent file. Correct the source and validate again. No decision in that file replaces another."
+        "A changed form, a changed scope category or a new record for the same participant and study stops the entire consent file. Correct the source and validate again. No decision in that file replaces another."
       ],
       "items": [
         {
