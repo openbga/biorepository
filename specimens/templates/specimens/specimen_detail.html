@@ -13,6 +13,8 @@ can_operate, can_manage, excursions_url (equipment excursion list for this ID, "
 returned (the open period in hand is a return, not a check-out), away_now (the open time away of a
 distributed specimen, or None), distribution_links ([{label, url}], [] without the distribution app), distribution_rows
 (record_links: requests that allocated it and its participant's consents, with status).
+record_sections (record_links: sections other apps add after the facts, each rendered from its own
+partial with the section dict as `section`; quality adds its quality control results).
 A distributed specimen has no custodian and no position: both read "Outside the repository".
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:specimen-list' as list_url %}{% breadcrumbs section="Specimens" section_url=list_url current=specimen.accession %}{% endblock %}
@@ -76,6 +78,8 @@ A distributed specimen has no custodian and no position: both read "Outside the 
     {% if distribution_rows or distribution_links %}{% fact label="Distribution" wide=True %}{% if distribution_rows %}<ul class="list-unstyled mb-1">{% for row in distribution_rows %}<li><a class="vr-id" href="{{ row.url }}">{{ row.label }}</a> {% status label=row.status_label tone=row.status_tone plain=True %}</li>{% endfor %}</ul>{% endif %}{% if distribution_links %}<ul class="list-unstyled mb-0 small">{% for link in distribution_links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}</ul>{% endif %}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
+
+{% for section in record_sections %}{% include section.template with section=section %}{% endfor %}
 
 {% panel title="Aliquots and derivatives" heading_id="children-heading" table=True class="mb-3" %}{% fill count %}{{ children|length }}{% endfill %}{% fill actions %}{% if store_children %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:store' %}?parent={{ specimen.pk }}">{% icon name="box-arrow-in-down" %}Store specimens in a box</a>{% endif %}{% if card_actions.derive %}<a class="btn btn-sm btn-outline-secondary" href="{{ card_actions.derive.url }}">{{ card_actions.derive.label }}</a>{% endif %}{% endfill %}
 {% if children %}

@@ -18,6 +18,14 @@ The same list is shown in the application under What's new.
 
   > The container command (Dockerfile and `compose.yaml`) now starts Gunicorn with `--limit-request-line 8190`, its maximum, so a selection of 200 specimens passed in the URL reaches the application instead of being refused with 400 "Request Line is too large". Deployments that start Gunicorn with their own command should add the same option. The settings raise Django's `DATA_UPLOAD_MAX_NUMBER_FIELDS` from 1,000 to 2,000, so a batch form of 200 rows (about 1,200 fields) is accepted. No migration.
 
+- **Added:** Define quality control tests and record their results on specimens (2026-12-14, Quality control tests, [#165](https://github.com/openbga/biorepository/pull/165))
+
+  Admins and managers define quality control tests under Setup, Quality control tests: a number with its unit (or no unit, for a ratio or index) and decimal places, or a choice from values you list. Staff record results from a specimen's new Quality control results section, with the value exactly as reported, when it was measured, the method and who performed it; the record shows the latest result per test with the full history. Managers correct or withdraw a result with a reason, keeping the earlier version, and results keep the unit, listed value or decimal places they were recorded with when the test is later corrected.
+
+  Technical notes:
+
+  > Migration `quality` 0006 adds the test catalogue, results and their append-only versions (protected by the history trigger; tests and results refuse DELETE). Changes are audited as `quality.control_test_created`, `quality.control_test_changed` and `quality.control_result_recorded`, `_corrected` and `_withdrawn`. `seed_demo --full` adds four synthetic tests with results on the DNA extracts and plasma, also on an existing full demonstration that lacks them.
+
 - **Added:** Print a pull list and check out several confirmed specimens at once (2026-12-14, Specimens, [#147](https://github.com/openbga/biorepository/pull/147))
 
   Tick up to 200 stored specimens on the Specimens register and choose Print pull list to see them in walking order, with the reason any of them cannot be checked out, and download the list as a PDF before going to the freezer. After the pull, choose Record check-out, tick each specimen you took and record one check-out for them: each specimen gets its own check-out in its history. If a specimen is not ticked or is refused, nothing is saved and the form names it.
