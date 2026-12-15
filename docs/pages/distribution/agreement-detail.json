@@ -20,6 +20,13 @@
       ]
     },
     {
+      "title": "Record a recipient report",
+      "steps": [
+        "On an executed agreement a manager or administrator can select [[Record recipient report]].",
+        "Enter the report details and check the next reporting date. Use [[All reports]] to open the register for this agreement."
+      ]
+    },
+    {
       "title": "End the agreement",
       "steps": [
         "Select [[Terminate agreement]] and give the date and reason."
@@ -89,6 +96,23 @@
       ]
     },
     {
+      "title": "Recipient reports",
+      "items": [
+        {
+          "label": "Reference, Kind and Received on",
+          "description": "Open a reference to read the report and its earlier versions. The ten most recently received reports are shown."
+        },
+        {
+          "label": "All reports",
+          "description": "See the current version of each report on this agreement. Filter by kind or date received and export the results."
+        },
+        {
+          "label": "Record recipient report",
+          "description": "Managers and administrators can record a report and set or clear the reporting date. Earlier dates stay on the timeline. No message is sent."
+        }
+      ]
+    },
+    {
       "title": "Requests, documents and timeline",
       "paragraphs": [
         "Requests linked to the agreement, each opening the request. Documents with kind, file (downloaded as a file, never displayed), what each supersedes and who added it; superseded documents stay listed. The timeline lists Created, Edited (each value before and after), Executed, Terminated and Document added, oldest first.",
@@ -131,6 +155,9 @@
     "templates/includes/history_panel.html",
     "core/audit.py",
     "templates/core/_record_history.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "distribution/governance_lists.py",
+    "distribution/services.py",
+    "distribution/tests/test_recipient_reports.py"
   ]
 }

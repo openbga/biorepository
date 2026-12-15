@@ -1,44 +1,18 @@
 """Forms for receiving an incoming delivery and filtering the register."""
 
-import math
-
 from django import forms
-from django.conf import settings
 from django.utils import timezone
 
-from core.attachments import HELP, AttachmentField
+from core.attachments import HELP
 from core.form_fields import RepositoryDateTimeField
 from core.register_dates import RegisterDateField, validate_date_range
 from specimens.models import Specimen
 
+from .attachment_forms import AttachmentListField, combined_upload_limit, mebibytes
 from .incoming_models import ARRIVAL_CONDITIONS, IncomingDiscrepancy, IncomingShipment
 from .incoming_services import registered_specimens
 from .models import UPLOAD_TEXT, Institution, ShipmentReceipt
 from .request_forms import GroupedForm, line_field, text_field
-
-# Room left in the request body for the other fields and the multipart boundaries.
-FORM_OVERHEAD_BYTES = 512 * 1024
-
-
-def combined_upload_limit():
-    """The largest total of files one save can send (RequestBodyLimitMiddleware refuses more)."""
-    return settings.MAX_REQUEST_BODY_BYTES - FORM_OVERHEAD_BYTES
-
-
-def mebibytes(size):
-    return f"{math.floor(size * 10 / 1024 / 1024) / 10:g} MiB"
-
-
-class FilesInput(forms.FileInput):
-    allow_multiple_selected = True
-
-
-class ReceiptFilesField(AttachmentField):
-    widget = FilesInput
-
-    def clean(self, data, initial=None):
-        clean_one = super().clean
-        return [clean_one(upload, initial) for upload in data or []]
 
 
 def arrival_choice(label, choices):
@@ -66,7 +40,7 @@ class IncomingReceiptForm(GroupedForm):
     temperature_note = line_field(
         "Temperature or logger note", help_text="Include the unit for any reading you enter."
     )
-    attachments = ReceiptFilesField(
+    attachments = AttachmentListField(
         label="Attachments",
         help_text=f"Select the sender's manifest, photographs or other receipt files. {HELP}",
     )

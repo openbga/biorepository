@@ -98,6 +98,23 @@ def _distribution(manager, technician):
         openers["distribution:request-decide"] = reverse(
             "distribution:request-detail", args=[submitted.pk]
         )
+    report = distribution_services.record_recipient_report(
+        actor=manager,
+        agreement_id=agreement.pk,
+        expected_revision=agreement.revision,
+        kind="use",
+        reference="Synthetic report for the form sweep",
+        period="",
+        note="",
+        received_on=timezone.localdate(),
+        reporting_due_on=agreement.reporting_due_on,
+    )
+    openers["distribution:recipient-report-create"] = reverse(
+        "distribution:agreement-detail", args=[agreement.pk]
+    )
+    openers["distribution:recipient-report-correct"] = reverse(
+        "distribution:recipient-report-detail", args=[report.series_id]
+    )
     # A draft agreement: Execute agreement.
     draft_agreement = distribution_services.save_agreement(
         actor=manager,

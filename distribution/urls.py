@@ -99,6 +99,14 @@ urlpatterns = [
         name="withdrawal-follow-up",
     ),
     # Agreements (governance_views)
+    path("reports/", governance.report_list, name="recipient-report-list"),
+    path("reports/<uuid:series>/", governance.report_detail, name="recipient-report-detail"),
+    path(
+        "reports/<uuid:report_id>/correct/",
+        governance.report_correct,
+        name="recipient-report-correct",
+    ),
+    path("agreements/<int:pk>/report/", governance.report_create, name="recipient-report-create"),
     path("agreements/", governance.agreement_list, name="agreement-list"),
     path("agreements/new/", governance.agreement_edit, name="agreement-create"),
     path("agreements/<int:pk>/", governance.agreement_detail, name="agreement-detail"),

@@ -162,6 +162,8 @@ FORM_SURFACES = {
     "distribution:agreement-execute": "lg",
     "distribution:agreement-terminate": "lg",
     "distribution:agreement-document": "lg",
+    "distribution:recipient-report-create": "lg",
+    "distribution:recipient-report-correct": "lg",
     "distribution:category-create": "lg",
     "distribution:category-edit": "lg",
     "distribution:consent-form-create": "lg",

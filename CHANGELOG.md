@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
 
+- **Added:** Record reports from recipients and update the next reporting date (2026-12-15, Agreements, [#178](https://github.com/openbga/biorepository/pull/178))
+
+  Managers and administrators can record a use report, publication, data return or other report on an executed agreement. Set or clear its next reporting date at the same time. Corrections preserve the earlier report and files. All staff can filter Recipient reports by agreement, kind and date received and export the current versions as CSV.
+
+  Technical notes:
+
+  > Apply distribution migration `0007_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.
+
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
   On an incoming shipment, record that you checked the containers and specimen labels against the sender's manifest, record each discrepancy by the sender's reference or the registered specimen, and resolve each with a reason. Close shipment is refused, naming what is still open, until the verification is recorded and every discrepancy is resolved. Nothing places a hold or changes a specimen by itself, and choosing a shipment that is no longer listed when registering now asks you to choose one of the open shipments listed.

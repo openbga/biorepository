@@ -48,6 +48,8 @@ HISTORY_TABLES = (
     "distribution_incomingverification",
     "distribution_incomingdiscrepancy",
     "distribution_incomingdiscrepancyresolution",
+    "distribution_recipientreport",
+    "distribution_recipientreportfile",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -236,6 +238,18 @@ def history(people, dist, world):
         record_id=record.pk,
         occurred_at=now(),
         reason="Participant confirmed consent again",
+    )
+    dist.agreement.refresh_from_db()
+    services.record_recipient_report(
+        actor=manager,
+        agreement_id=dist.agreement.pk,
+        expected_revision=dist.agreement.revision,
+        received_on=timezone.localdate(),
+        kind="use",
+        period="",
+        reference="SYN-REPORT",
+        note="",
+        attachments=[csv_file()],
     )
     OutputRecord.objects.create(
         kind="manifest", actor=manager, count=2, details={"shipment": shipment.number}
