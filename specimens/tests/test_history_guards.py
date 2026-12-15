@@ -27,8 +27,8 @@ from .conftest import (
 pytestmark = pytest.mark.django_db
 
 migration = importlib.import_module("specimens.migrations.0002_history_triggers_and_accession")
-HISTORY_TABLES = migration.HISTORY_TABLES
-UNDELETABLE_TABLES = migration.UNDELETABLE_TABLES
+HISTORY_TABLES = (*migration.HISTORY_TABLES, "specimens_retentionreview")
+UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "specimens_disposalcategory")
 
 
 def count(table):
@@ -46,6 +46,15 @@ def refused(sql):
 def history(people, world):
     """At least one row in every append-only table, made through the services."""
     t, m, a = people["technician"], people["manager"], people["approver"]
+    catalogue(m, "disposal_category", code="SYN", name="Synthetic category")
+    services.record_retention_review(
+        actor=m,
+        collection_id=world.collection.pk,
+        expected_revision=world.collection.revision,
+        reviewed_on=timezone.localdate(),
+        outcome="retain",
+        note="Synthetic review",
+    )
     parent = stored(t, world, quantity="3")
     check_out(t, parent, t, occurred_at=ago(200))
     derive(t, parent, [child(world, "1")], "1", occurred_at=ago(190))

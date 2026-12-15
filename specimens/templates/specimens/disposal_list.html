@@ -20,6 +20,7 @@ no New button.
         {% sort_header label="Request" asc="recorded_at" desc="-recorded_at" first="desc" col="request" locked=True %}
         <th scope="col" data-vr-col="state" data-vr-col-label="State">State</th>
         {% sort_header label="Specimen" asc="specimen" desc="-specimen" col="specimen" %}
+        <th scope="col" data-vr-col="category" data-vr-col-label="Reason category">Reason category</th>
         <th scope="col" data-vr-col="method" data-vr-col-label="Method">Method</th>
         <th scope="col" data-vr-col="destination" data-vr-col-label="Destination">Destination</th>
         <th scope="col" data-vr-col="requested_by" data-vr-col-label="Requested by">Requested by</th>
@@ -31,6 +32,7 @@ no New button.
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:disposal-detail' row.pk %}">Request {{ row.recorded_at|date:"Y-m-d H:i" }}</a></th>
           <td>{% request_status row.state plain=True %}</td>
           <td><a class="vr-id" href="{% url 'specimens:specimen-detail' row.specimen_id %}">{{ row.specimen.accession }}</a></td>
+          <td class="vr-wrap">{{ row.category_label|default:"None" }}</td>
           <td class="vr-wrap">{{ row.method }}</td>
           <td class="vr-wrap">{{ row.destination }}</td>
           <td>{{ row.requested_by.get_full_name|default:row.requested_by.get_username }}</td>

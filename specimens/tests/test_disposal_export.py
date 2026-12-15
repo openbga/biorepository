@@ -17,7 +17,16 @@ from .conftest import ask_disposal, decide, execute, hold, register
 
 pytestmark = pytest.mark.django_db
 
-HEADINGS = ["Request", "State", "Specimen", "Method", "Destination", "Requested by", "Decided by"]
+HEADINGS = [
+    "Request",
+    "State",
+    "Specimen",
+    "Reason category",
+    "Method",
+    "Destination",
+    "Requested by",
+    "Decided by",
+]
 
 
 def download(client, params=None, *, url=None):
@@ -105,6 +114,7 @@ def test_current_states_names_and_csv_formatting(client, people, world):
             "Request": request.recorded_at.astimezone(UTC).isoformat(),
             "State": state,
             "Specimen": request.specimen.accession,
+            "Reason category": "",
             "Method": "'" + method,
             "Destination": "'" + destination,
             "Requested by": "'@Synthetic Éxample",

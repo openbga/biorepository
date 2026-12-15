@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% url 'specimens:collection-list' as list_url %}{% breadcrumbs section="Collections" section_url=list_url record=collection.code record_url=back_url current=page_title %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=back_url submit_label=submit_label %}
+  {% fill note %}{{ collection.code }} · {{ collection.name }}. This records a decision only. No specimens change and no disposal requests are filed.{% endfill %}
+  {% for legend, fields in form.grouped %}
+  <fieldset class="vr-form-section">
+    <legend>{{ legend }}</legend>
+    {% for field in fields %}{{ field.as_field_group }}{% endfor %}
+  </fieldset>
+  {% endfor %}
+  {{ form.expected_revision }}
+{% endform_page %}
+{% endblock %}

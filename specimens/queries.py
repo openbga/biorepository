@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
@@ -24,11 +24,13 @@ from .models import (
     Correction,
     CustodyEvent,
     Derivation,
+    DisposalCategory,
     DisposalRequest,
     Hold,
     Participant,
     QuantityEntry,
     QuantityUnit,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenType,
@@ -717,7 +719,7 @@ def disposal_requests(specimen):
     return rows
 
 
-DISPOSAL_FILTERS = {"q", "state", "mine", "actor", "awaiting_me"}
+DISPOSAL_FILTERS = {"q", "state", "category", "mine", "actor", "awaiting_me"}
 DISPOSAL_STATES = ("pending", "approved", "stale", "rejected", "cancelled", "executed")
 _CURRENT_REQUEST = Q(
     specimen_revision=F("specimen__revision"),
@@ -755,6 +757,8 @@ def disposal_queryset(filters):
         "recorded_at",
         "method",
         "destination",
+        "category_code",
+        "category_name",
         "specimen_revision",
         "occupancy_revision",
         "specimen__accession",
@@ -771,6 +775,8 @@ def disposal_queryset(filters):
         "decision__actor__last_name",
         "execution__id",
     )
+    if filters.get("category"):
+        queryset = queryset.filter(category_id=filters["category"])
     if text := (filters.get("q") or "").strip():
         queryset = queryset.filter(specimen__accession__icontains=text)
     if state := filters.get("state"):
@@ -800,6 +806,7 @@ CATALOGUE_SORTS = {"code": ("code",), "name": ("name",)}
 CATALOGUE_MODELS = {
     "participant": Participant,
     "collection": Collection,
+    "disposal_category": DisposalCategory,
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
@@ -807,16 +814,38 @@ CATALOGUE_MODELS = {
 assert set(CATALOGUE_MODELS) == set(CATALOGUES)
 
 
+REVIEW_HORIZON_DAYS = 60
+
+
+def with_latest_review(collections):
+    # A backdated review or a correction of an earlier one must not move a later deadline.
+    latest = RetentionReview.objects.filter(
+        collection=OuterRef("pk"), replacement__isnull=True
+    ).order_by("-reviewed_on", "-sequence")
+    return collections.annotate(
+        last_reviewed_on=Subquery(latest.values("reviewed_on")[:1]),
+        next_review_on=Subquery(latest.values("next_review_on")[:1]),
+        review_outcome=Subquery(latest.values("outcome")[:1]),
+    )
+
+
 def catalogue_queryset(kind, filters, sort="code"):
     if kind not in CATALOGUE_MODELS:
         raise ValidationError("Unknown catalogue.", code="invalid")
-    if not isinstance(filters, dict) or set(filters) - CATALOGUE_FILTERS:
+    allowed = CATALOGUE_FILTERS | ({"review_due"} if kind == "collection" else set())
+    if not isinstance(filters, dict) or set(filters) - allowed:
         raise ValidationError("Unknown filter.", code="invalid")
     descending = isinstance(sort, str) and sort.startswith("-")
     key = sort.removeprefix("-") if isinstance(sort, str) else None
     if key not in CATALOGUE_SORTS or (key == "name" and kind == "participant"):
         raise ValidationError("Unknown sort.", code="invalid")
     queryset = CATALOGUE_MODELS[kind].objects.all()
+    if kind == "collection":
+        queryset = with_latest_review(queryset)
+        if filters.get("review_due"):
+            queryset = queryset.filter(
+                next_review_on__lte=tz.localdate() + timedelta(days=REVIEW_HORIZON_DAYS)
+            )
     active = filters.get("active")
     if active not in (None, ""):
         if active not in (True, False, "true", "false"):

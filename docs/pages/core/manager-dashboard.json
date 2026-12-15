@@ -1,6 +1,8 @@
 {
   "id": "core-manager-dashboard",
-  "routes": ["manager-dashboard"],
+  "routes": [
+    "manager-dashboard"
+  ],
   "title": "Manager dashboard",
   "purpose": "Find decisions you can make, follow-ups to handle, dates to check and storage units with little space left.",
   "summary": "Managers and administrators start here. Find the decisions waiting for you, follow up on returns and withdrawals, check approaching or missed dates, and see which storage units have the least room left.",
@@ -55,45 +57,109 @@
         "Oldest item gives the time since the oldest eligible request or submission in the queue. An item less than a minute old reads just now. A dash means there is no item to time."
       ],
       "items": [
-        {"label": "Disposal requests awaiting my approval", "description": "Pending disposal requests made by someone else. You need disposal approval permission to see this queue."},
-        {"label": "Requests awaiting my decision", "description": "Submitted specimen requests that you neither created nor last submitted. You need request decision permission to see this queue."},
-        {"label": "Excursions awaiting my review", "description": "Temperature excursions awaiting review that someone else submitted."},
-        {"label": "Deviations awaiting my review", "description": "Deviations awaiting review that you neither created nor last submitted. Open Deviations with Awaiting my review selected to see the records."}
+        {
+          "label": "Disposal requests awaiting my approval",
+          "description": "Pending disposal requests made by someone else. You need disposal approval permission to see this queue."
+        },
+        {
+          "label": "Requests awaiting my decision",
+          "description": "Submitted specimen requests that you neither created nor last submitted. You need request decision permission to see this queue."
+        },
+        {
+          "label": "Excursions awaiting my review",
+          "description": "Temperature excursions awaiting review that someone else submitted."
+        },
+        {
+          "label": "Deviations awaiting my review",
+          "description": "Deviations awaiting review that you neither created nor last submitted. Open Deviations with Awaiting my review selected to see the records."
+        }
       ]
     },
     {
       "title": "Follow-ups",
       "items": [
-        {"label": "Approved requests with nothing allocated", "description": "Approved requests with no specimen allocation in the Allocated, Picked or Shipped state. Requests can return to this queue after all their allocations are released. A pick marked not found still has an allocation until it is released."},
-        {"label": "Returns awaiting review", "description": "Specimen returns that still need a manager’s review. The returned material stays on a use hold pending review."},
-        {"label": "Withdrawals needing follow-up", "description": "Withdrawals in effect with specimens in custody missing a withdrawal hold, or with material already shipped and no follow-up recorded for that shipment."}
+        {
+          "label": "Approved requests with nothing allocated",
+          "description": "Approved requests with no specimen allocation in the Allocated, Picked or Shipped state. Requests can return to this queue after all their allocations are released. A pick marked not found still has an allocation until it is released."
+        },
+        {
+          "label": "Returns awaiting review",
+          "description": "Specimen returns that still need a manager’s review. The returned material stays on a use hold pending review."
+        },
+        {
+          "label": "Withdrawals needing follow-up",
+          "description": "Withdrawals in effect with specimens in custody missing a withdrawal hold, or with material already shipped and no follow-up recorded for that shipment."
+        },
+        {
+          "label": "Collection reviews due within 60 days",
+          "description": "Collections with a next review date in the past or within the next 60 days. Open the filtered list and select the latest review. A review alone never disposes of specimens."
+        }
       ]
     },
     {
       "title": "Risk next",
       "items": [
-        {"label": "Agreements expiring or with reporting due within 60 days", "description": "Executed agreements expiring between today and 60 days from today, or with a reporting date that has passed or falls within that window."},
-        {"label": "Consents expired or expiring within 60 days", "description": "Consents in the Consented state whose current consent record has an expiry date in the past, today or within the next 60 days."},
-        {"label": "Training assignments overdue", "description": "Staff training assignments still in the Assigned state with a due date before today."},
-        {"label": "Training renewals overdue", "description": "Completed staff training records with a renewal date before today."},
-        {"label": "Maintenance and calibration overdue", "description": "Opens Maintenance due for equipment still in service or out of service. Each row uses the latest effective maintenance, calibration, mapping or qualification record of that kind for the equipment and a next due date before today."}
+        {
+          "label": "Agreements expiring or with reporting due within 60 days",
+          "description": "Executed agreements expiring between today and 60 days from today, or with a reporting date that has passed or falls within that window."
+        },
+        {
+          "label": "Consents expired or expiring within 60 days",
+          "description": "Consents in the Consented state whose current consent record has an expiry date in the past, today or within the next 60 days."
+        },
+        {
+          "label": "Training assignments overdue",
+          "description": "Staff training assignments still in the Assigned state with a due date before today."
+        },
+        {
+          "label": "Training renewals overdue",
+          "description": "Completed staff training records with a renewal date before today."
+        },
+        {
+          "label": "Maintenance and calibration overdue",
+          "description": "Opens Maintenance due for equipment still in service or out of service. Each row uses the latest effective maintenance, calibration, mapping or qualification record of that kind for the equipment and a next due date before today."
+        }
       ]
     },
     {
       "title": "Storage capacity and specimen journey",
       "items": [
-        {"label": "Storage capacity", "description": "Up to five active storage units are listed from the smallest share of free positions to the largest. The unit path identifies the site, room and unit. Free positions excludes blocked and occupied positions. Installed positions counts positions in active storage, including blocked and occupied positions. The order uses each unit’s exact free share, then its code for ties. Share free shows a rounded percentage, with separate labels for shares below 1% and above 99%. Units with no installed positions are omitted. A unit with zero free positions opens an empty Free positions list."},
-        {"label": "Specimen journey", "description": "Receive, Store, Check out / in, Distribute and Dispose show where specimens and work stand. Each linked count opens its own list. Select a queue to see its records."}
+        {
+          "label": "Storage capacity",
+          "description": "Up to five active storage units are listed from the smallest share of free positions to the largest. The unit path identifies the site, room and unit. Free positions excludes blocked and occupied positions. Installed positions counts positions in active storage, including blocked and occupied positions. The order uses each unit’s exact free share, then its code for ties. Share free shows a rounded percentage, with separate labels for shares below 1% and above 99%. Units with no installed positions are omitted. A unit with zero free positions opens an empty Free positions list."
+        },
+        {
+          "label": "Specimen journey",
+          "description": "Receive, Store, Check out / in, Distribute and Dispose show where specimens and work stand. Each linked count opens its own list. Select a queue to see its records."
+        }
       ]
     }
   ],
   "sources": [
-    "core/views.py", "core/dashboards.py", "accounts/roles.py", "core/announcements.py",
-    "templates/core/_dashboard_capacity.html", "templates/core/role_dashboard.html", "templates/core/_dashboard_links.html",
-    "templates/core/_dashboard_queues.html", "templates/core/_dashboard_journey.html", "storage/templates/storage/_path.html",
-    "specimens/dashboard.py", "specimens/queries.py", "distribution/dashboard.py",
-    "distribution/request_lists.py", "distribution/governance_lists.py", "distribution/services.py", "equipment/dashboard.py",
-    "equipment/queries.py", "quality/dashboard.py", "quality/deviation_services.py",
-    "quality/training_lists.py", "storage/dashboard.py", "storage/lists.py", "storage/pathbar.py"
+    "core/views.py",
+    "core/dashboards.py",
+    "accounts/roles.py",
+    "core/announcements.py",
+    "templates/core/_dashboard_capacity.html",
+    "templates/core/role_dashboard.html",
+    "templates/core/_dashboard_links.html",
+    "templates/core/_dashboard_queues.html",
+    "templates/core/_dashboard_journey.html",
+    "storage/templates/storage/_path.html",
+    "specimens/dashboard.py",
+    "specimens/queries.py",
+    "distribution/dashboard.py",
+    "distribution/request_lists.py",
+    "distribution/governance_lists.py",
+    "distribution/services.py",
+    "equipment/dashboard.py",
+    "equipment/queries.py",
+    "quality/dashboard.py",
+    "quality/deviation_services.py",
+    "quality/training_lists.py",
+    "storage/dashboard.py",
+    "storage/lists.py",
+    "storage/pathbar.py",
+    "specimens/tests/test_retention.py"
   ]
 }

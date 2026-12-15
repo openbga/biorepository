@@ -21,7 +21,7 @@ superuser status never satisfies it, and nobody approves a disposal they request
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -45,6 +45,7 @@ from .models import (
     CustodyEvent,
     Derivation,
     DerivationChild,
+    DisposalCategory,
     DisposalDecision,
     DisposalExecution,
     DisposalRequest,
@@ -53,6 +54,7 @@ from .models import (
     Participant,
     QuantityEntry,
     QuantityUnit,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenType,
@@ -485,6 +487,7 @@ def _save_unique(obj, field, message):
 CATALOGUES = {
     "participant": Participant,
     "collection": Collection,
+    "disposal_category": DisposalCategory,
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
@@ -492,6 +495,7 @@ CATALOGUES = {
 CATALOGUE_FIELDS = {
     "participant": ("code", "is_active"),
     "collection": ("code", "name", "is_active"),
+    "disposal_category": ("code", "name", "is_active"),
     "specimen_type": ("code", "name", "is_active"),
     "container_type": ("code", "name", "nominal_capacity", "capacity_unit", "is_active"),
     "unit": ("code", "name", "dimension", "fractional", "is_active"),
@@ -499,6 +503,7 @@ CATALOGUE_FIELDS = {
 CATALOGUE_NOUNS = {
     "participant": "participant",
     "collection": "collection",
+    "disposal_category": "disposal reason category",
     "specimen_type": "specimen type",
     "container_type": "container type",
     "unit": "unit",
@@ -528,6 +533,10 @@ def _unit_code(value, field="code"):
 def catalogue_in_use(kind, obj):
     if obj is None or obj.pk is None:
         return False
+    if kind == "disposal_category":
+        return obj.requests.exists()
+    if kind == "collection" and obj.reviews.exists():
+        return True
     if kind == "unit":
         return (
             Specimen.objects.filter(unit=obj).exists()
@@ -672,6 +681,83 @@ def _catalogue_state(kind, obj):
         data[name] = str(value.pk) if hasattr(value, "pk") else value
     data["revision"] = obj.revision
     return _json(data)
+
+
+def _review_state(review):
+    return {
+        "review": str(review.pk),
+        "reviewed_on": review.reviewed_on,
+        "outcome": review.outcome,
+        "note": review.note,
+        "next_review_on": review.next_review_on,
+        "version": review.version,
+    }
+
+
+@storage.operation()
+def record_retention_review(
+    *,
+    actor,
+    collection_id,
+    expected_revision,
+    reviewed_on,
+    outcome,
+    note,
+    next_review_on=None,
+    corrects_id=None,
+    reason="",
+):
+    """Record the decision only. Retention dates and outcomes never trigger specimen actions."""
+    require_role(actor, *MANAGE_ROLES)
+    storage.lock_gate()
+    collection = Collection.objects.select_for_update().get(pk=collection_id)
+    if expected_revision is None or collection.revision != expected_revision:
+        raise _error(
+            "This collection changed. Reload the reviews and check the current date.",
+            "stale_revision",
+        )
+    if type(reviewed_on) is not date or reviewed_on > tz.localdate():
+        raise _error("Enter the review date, today or earlier.", "invalid_time", "reviewed_on")
+    if next_review_on is not None and type(next_review_on) is not date:
+        raise _error("Enter a date or leave it blank.", "invalid_time", "next_review_on")
+    if outcome not in RetentionReview.Outcome.values:
+        raise _error("Choose an outcome.", "invalid", "outcome")
+    previous = None
+    if corrects_id:
+        reason = need_reason(reason)
+        previous = collection.reviews.filter(pk=corrects_id, replacement__isnull=True).first()
+        if not previous:
+            raise _error("Open the current version to correct this review.", "stale_revision")
+    else:
+        reason = "Retention review recorded"
+    review = RetentionReview.objects.create(
+        collection=collection,
+        actor=actor,
+        reviewed_on=reviewed_on,
+        outcome=outcome,
+        note=_text(note, "note", TEXT_LIMIT, label="a note"),
+        next_review_on=next_review_on,
+        sequence=previous.sequence if previous else collection.revision,
+        version=previous.version + 1 if previous else 1,
+        corrects=previous,
+        reason=reason,
+    )
+    collection.revision += 1
+    collection.save(update_fields=["revision"])
+    action = (
+        "specimens.retention_review_corrected"
+        if previous
+        else "specimens.retention_review_recorded"
+    )
+    _audit(
+        actor,
+        action,
+        collection,
+        before=_review_state(previous) if previous else {},
+        after=_review_state(review),
+        reason=reason,
+    )
+    return review
 
 
 # --- registration --------------------------------------------------------------------------
@@ -2366,7 +2452,17 @@ def _unresolved(specimen, occupancy):
 
 
 @storage.operation()
-def request_disposal(*, actor, specimen_id, expected_revision, method, destination, reason):
+def request_disposal(
+    *,
+    actor,
+    specimen_id,
+    expected_revision,
+    method,
+    destination,
+    reason,
+    category_id=None,
+    category_revision=None,
+):
     """Ask for a specimen's disposal. Another person with disposal approval must approve it."""
     require_role(actor, *OPERATE_ROLES)
     reason = need_reason(reason)
@@ -2382,10 +2478,27 @@ def request_disposal(*, actor, specimen_id, expected_revision, method, destinati
             "This specimen already has an open disposal request. Decide or cancel it first.",
             "invalid_transition",
         )
+    category = None
+    if category_id is not None:
+        try:
+            category = DisposalCategory.objects.select_for_update().get(
+                pk=category_id, is_active=True
+            )
+        except DisposalCategory.DoesNotExist, ValidationError, ValueError:
+            raise _error("Choose an active category.", "invalid", "category") from None
+        if category_revision is not None and category.revision != category_revision:
+            raise _error(
+                "The category changed. Check its name and choose it again.",
+                "stale_revision",
+                "category",
+            )
     now = tz.now()
     occupancy = _touch(actor, specimen, occupancy, now, reason)
     _bump(specimen)
     request = DisposalRequest.objects.create(
+        category=category,
+        category_code=category.code if category else None,
+        category_name=category.name if category else None,
         specimen=specimen,
         method=method,
         destination=destination,
@@ -2399,7 +2512,14 @@ def request_disposal(*, actor, specimen_id, expected_revision, method, destinati
         actor,
         "specimens.disposal_requested",
         specimen,
-        after={"request": str(request.pk), "method": method, "destination": destination},
+        after={
+            "request": str(request.pk),
+            "method": method,
+            "destination": destination,
+            "category": str(category.pk) if category else None,
+            "category_code": request.category_code,
+            "category_name": request.category_name,
+        },
         reason=reason,
     )
     return request

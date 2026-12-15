@@ -167,6 +167,7 @@ def test_escalated_disposal_requests_still_require_independent_approval(people, 
         reason=REASON,
     )
     assert {row.specimen_id for row in filed} == {row.pk for row in dist.specimens}
+    assert all(row.category_id is None and not row.category_label for row in filed)
     refused(lambda: decide(requester, filed[0]), "self_approval")
     assert decide(people["approver"], filed[0]).decision == "approve"
     assert all(fresh(specimen).status == "available" for specimen in dist.specimens)

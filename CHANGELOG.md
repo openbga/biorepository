@@ -26,6 +26,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
 
+- **Added:** Review collection retention and group disposal requests by reason (2026-12-15, Collections and disposal, [#180](https://github.com/openbga/biorepository/pull/180))
+
+  Managers and administrators can record and correct collection reviews. The manager dashboard links to reviews due within 60 days, including past dates. A review leaves the specimens unchanged. When requesting disposal, staff can now select a reason category alongside the required explanation. Filter or export requests by category, with the original code and name retained on each request.
+
+  Technical notes:
+
+  > Apply specimens migration `0006_retention_reviews_disposal_categories` before starting the new code. Existing requests and those filed from a withdrawal have no category. Only the synthetic demonstration supplies example categories or a next review date. Retain the migrated tables when rolling application code back after recording reviews.
+
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
   On an incoming shipment, record that you checked the containers and specimen labels against the sender's manifest, record each discrepancy by the sender's reference or the registered specimen, and resolve each with a reason. Close shipment is refused, naming what is still open, until the verification is recorded and every discrepancy is resolved. Nothing places a hold or changes a specimen by itself, and choosing a shipment that is no longer listed when registering now asks you to choose one of the open shipments listed.

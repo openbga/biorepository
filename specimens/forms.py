@@ -23,6 +23,7 @@ from .models import (
     Collection,
     CustodyEvent,
     Derivation,
+    DisposalCategory,
     Hold,
     Participant,
     QuantityUnit,
@@ -900,6 +901,14 @@ class CorrectForm(ActionForm):
 
 
 class DisposalRequestForm(ActionForm):
+    category = forms.ChoiceField(
+        label="Reason category",
+        required=False,
+        help_text="Optional. The code and name are kept as selected, even if the category changes.",
+        error_messages={
+            "invalid_choice": "Choose an active category. Reopen the form to see changes."
+        },
+    )
     method = forms.CharField(
         label="Method", max_length=160, help_text="For example: autoclave, then clinical waste."
     )
@@ -907,7 +916,24 @@ class DisposalRequestForm(ActionForm):
         label="Destination", max_length=160, help_text="Where the material goes."
     )
     reason = reason_field(help_text="Why it is disposed. Kept with the request.")
-    groups = (("Disposal", ["method", "destination", "reason"]),)
+    groups = (("Disposal", ["method", "destination", "category", "reason"]),)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].choices = [
+            ("", "No category"),
+            *(
+                (f"{entry.pk}:{entry.revision}", str(entry))
+                for entry in DisposalCategory.objects.filter(is_active=True)
+            ),
+        ]
+
+    def clean_category(self):
+        value = self.cleaned_data["category"]
+        if not value:
+            return None, None
+        pk, revision = value.split(":")
+        return pk, int(revision)
 
 
 DECISION_LABELS = {
