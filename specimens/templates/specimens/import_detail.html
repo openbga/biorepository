@@ -60,7 +60,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
+    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th>{% if has_identifiers %}<th scope="col">Other identifiers</th>{% endif %}</tr></thead>
     <tbody>{% for row in rows %}
       <tr>
         <th scope="row" class="vr-id vr-row-key">{{ row.row_key|default:"—" }}</th>
@@ -75,6 +75,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
         <td>{% if row.collection_code %}{{ row.collection_code.name|default:row.collection_code.code }}{% if row.collection_code.name %} <span class="vr-muted vr-id">{{ row.collection_code.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td class="vr-id">{% if row.position %}{{ row.position.box }} {{ row.position.label }}{% else %}<span class="vr-muted">Not placed</span>{% endif %}</td>
         <td class="text-end vr-id">{% if row.baseline_thaws is None %}Unknown{% else %}{{ row.baseline_thaws }}{% endif %}</td>
+        {% if has_identifiers %}<td>{% for item in row.identifiers %}<div><span class="vr-muted">{{ item.code }}</span> <span class="vr-id vr-identifier-value">{{ item.value }}</span></div>{% empty %}—{% endfor %}</td>{% endif %}
       </tr>
     {% endfor %}</tbody></table></div>
 {% endpanel %}

@@ -34,12 +34,15 @@ from storage.models import Position
 
 from . import arrivals
 from .models import (
+    IDENTIFIER_MAX_LENGTH,
     Collection,
+    IdentifierKind,
     ImportBatch,
     ImportCommit,
     Participant,
     QuantityUnit,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
 )
 from .services import (
@@ -47,9 +50,11 @@ from .services import (
     MAX_BASELINE_THAWS,
     MAX_QUANTITY_TEXT,
     OPERATE_ROLES,
+    IdentifierInput,
     Registration,
     _error,
     need_reason,
+    normalize_identifier,
     parse_quantity,
     register_in_operation,
 )
@@ -70,22 +75,34 @@ COLUMNS = (
     "baseline_thaws",
 )
 REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit", "collected_at")
+IDENTIFIER_PREFIX = "identifier_"
 MAX_ROWS = 1000
 MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were found
 SHOWN = 40  # characters of a supplied value repeated in an error
 MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
 # v2 introduced starting file lines. v3 keeps the complete supplied quantity.
-SCHEMA_VERSION = 3
+# v4 stores optional identifier values and kind revisions. Older rows have no identifiers.
+SCHEMA_VERSION = 4
+
+
+def identifier_columns():
+    return {
+        f"{IDENTIFIER_PREFIX}{kind.code}": kind
+        for kind in IdentifierKind.objects.filter(is_active=True).order_by("code")
+    }
 
 
 def template_csv():
     """Header plus one obviously synthetic example row (for the upload page download)."""
+    columns = identifier_columns()
     return (
-        ",".join(COLUMNS)
+        ",".join((*COLUMNS, *columns))
         + "\n"
         + "ROW-1,PLASMA,CRYOVIAL-2ML,1.000000,mL,2026-11-01T09:30:00-05:00,"
-        + "2026-11-01T10:00:00-05:00,2026-11-01T10:40:00-05:00,P-000123,DEMO,,,0\n"
+        + "2026-11-01T10:00:00-05:00,2026-11-01T10:40:00-05:00,P-000123,DEMO,,,0"
+        + "," * len(columns)
+        + "\n"
     )
 
 
@@ -117,7 +134,34 @@ def _lookup(model, code, *, normalize=True):
     return obj
 
 
-def _validate_row(number, row, now, seen_keys, seen_positions):
+def _identifier_checks(rows):
+    """Look up existing claims once per supplied unique kind. Commit rechecks under lock."""
+    if not rows:
+        return {}
+    columns = [key for key in rows[0][1] if key.startswith(IDENTIFIER_PREFIX)]
+    if not columns:
+        return {}
+    kinds = identifier_columns()
+    checks = {}
+    for column in columns:
+        kind = kinds.get(column)
+        held = {}
+        if kind and kind.unique_values:
+            values = {
+                row[column]
+                for _, row in rows
+                if 0 < len(row[column]) <= IDENTIFIER_MAX_LENGTH and row[column].isprintable()
+            }
+            held = dict(
+                SpecimenIdentifier.objects.filter(
+                    kind=kind, value__in=values, ended__isnull=True
+                ).values_list("value", "specimen__accession")
+            )
+        checks[column] = (kind, held, {})
+    return checks
+
+
+def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks):
     """Return (normalized dict, [errors]) for one CSV row."""
     errors = []
     out = {"line": number}
@@ -144,6 +188,35 @@ def _validate_row(number, row, now, seen_keys, seen_positions):
         else:
             seen_keys[key] = number
     out["row_key"] = _shown(key)
+    for column, (kind, held, seen) in identifier_checks.items():
+        if kind is None:
+            fail(
+                column,
+                "Unknown or inactive identifier kind. Use its current code from the template.",
+            )
+            continue
+        if not row[column]:
+            continue
+        try:
+            value = normalize_identifier(row[column])
+        except ValidationError as exc:
+            fail(column, " ".join(exc.messages))
+            continue
+        if kind.unique_values:
+            if value in held:
+                fail(column, f"This identifier is already on specimen {held[value]}.")
+            if value in seen:
+                fail(column, f"Duplicate identifier (also on line {seen[value]}).")
+            else:
+                seen[value] = number
+        out.setdefault("identifiers", []).append(
+            {
+                "id": str(kind.pk),
+                "revision": kind.revision,
+                "code": kind.code,
+                "value": value,
+            }
+        )
     for column, model in (
         ("specimen_type", SpecimenType),
         ("container_type", SpecimenContainerType),
@@ -254,6 +327,8 @@ def parse(csv_bytes):
         text = csv_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
         return [], ["The file is not UTF-8 text. Save it as CSV UTF-8 and upload it again."]
+    if "\x00" in text:
+        return [], ["The file contains a null character. Save it as CSV UTF-8 and upload it again."]
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     try:
         header = next(reader)
@@ -263,7 +338,12 @@ def parse(csv_bytes):
         return [], [_csv_read_error(1)]
     header = [h.strip() for h in header]
     problems = []
-    unknown = [h for h in header if h not in COLUMNS]
+    unknown = [
+        h
+        for h in header
+        if h not in COLUMNS
+        and not (h.startswith(IDENTIFIER_PREFIX) and len(h) <= len(IDENTIFIER_PREFIX) + 40)
+    ]
     missing = [c for c in COLUMNS if c not in header]
     if unknown:
         problems.append(
@@ -314,8 +394,9 @@ def validate_import(*, actor, csv_bytes, filename=""):
         [{"line": None, "row_key": "", "column": "", "message": p} for p in problems],
     )
     seen_keys, seen_positions = {}, {}
+    identifiers = _identifier_checks(rows)
     for line, row in rows:
-        out, row_errors = _validate_row(line, row, now, seen_keys, seen_positions)
+        out, row_errors = _validate_row(line, row, now, seen_keys, seen_positions, identifiers)
         normalized.append(out)
         errors.extend(row_errors)
     warnings = []
@@ -375,6 +456,10 @@ def _registration(row, actor):
         baseline_thaws=row.get("baseline_thaws"),
         custodian_id=actor.pk,
         position_id=(row.get("position") or {}).get("id"),
+        identifiers=tuple(
+            IdentifierInput(item["id"], item["revision"], item["value"])
+            for item in row.get("identifiers", ())
+        ),
     )
 
 
@@ -430,8 +515,18 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                     reason=f"{reason} (import row {row['row_key']})",
                 )
         except ValidationError as exc:
+            column = next(
+                (
+                    f"{IDENTIFIER_PREFIX}{item['code']}: "
+                    for item in row.get("identifiers", ())
+                    if IdentifierInput.field_name(item["id"], item["revision"])
+                    in getattr(exc, "error_dict", {})
+                ),
+                "",
+            )
             problems.append(
-                f"{batch.line_label} {row['line']} ({row['row_key']}): {' '.join(exc.messages)}"
+                f"{batch.line_label} {row['line']} ({row['row_key']}): "
+                f"{column}{' '.join(exc.messages)}"
             )
             continue
         created.append(specimen)
