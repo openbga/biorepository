@@ -270,6 +270,11 @@ current identifiers. CSV reads each current code and value in the same query tha
 the specimens. Register filter chips keep literal text such as “True” and “all” distinct from
 a checked box and a choice that clears a filter.
 
+A split stores the collection and processing details on each child when it is created.
+The derivation link is inserted in the same transaction. A PostgreSQL trigger on that link
+rejects incomplete copies by older workers during deployment overlap or code rollback.
+The check runs only on insertion so staff can later correct one record independently.
+
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row

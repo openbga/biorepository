@@ -52,7 +52,7 @@
   ],
   "good_to_know": [
     "Codes are stored in capitals, except unit codes such as mL.",
-    "Once a specimen uses an entry, its code can no longer change, nor whether an identifier kind's values are unique.",
+    "An entry in use keeps its code. Method and additive codes stay fixed even after a correction removes the last reference. A used identifier kind keeps its uniqueness setting.",
     "Entries are never deleted.",
     "Never enter names, record numbers or other identifying text."
   ],

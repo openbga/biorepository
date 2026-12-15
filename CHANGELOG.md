@@ -48,7 +48,7 @@ The same list is shown in the application under What's new.
 
   Technical notes:
 
-  > Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version.
+  > Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version. Older workers cannot save a split that would omit inherited details or the procedure reference. Keep the migration applied on a code rollback.
 
 - **Added:** Record other specimen identifiers during intake and splitting (2026-12-15, Specimens, [#181](https://github.com/openbga/biorepository/pull/181))
 
