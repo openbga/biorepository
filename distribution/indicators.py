@@ -12,16 +12,24 @@ Each section reads its records in one query, whatever the number of months or re
 linked count is the number of distinct records the register lists for the same dates; it can
 differ from the cases (a request decided twice in a month is one row of the register).
 
+7. Recipient-reported exceptions: the receipts of shipments received in the month (the received
+   time on the receipt, by occurrence as the other counts), the items they cover and the share
+   of those items with a receipt exception (missing, damaged, arrived thawed, does not match,
+   other). A receipt is read as the shipment presents it after any correction: its latest
+   version recorded before the figures were calculated gives the received time and the
+   exceptions, so a corrected receipt counts once. No register lists receipt items, so none of
+   these figures is a link. One query, with each version's items and exceptions counted.
+
 `not_found_picks` supplies the picking figure of the inventory accuracy section, which the
 quality app owns (quality.indicators).
 """
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import Count, OuterRef, Subquery
 
 from accounts.roles import require_role
-from core.indicators import duration_table, span_url
+from core.indicators import bucket, count_cell, duration_table, figures_table, share_cell, span_url
 
-from .models import AllocationEvent, RequestDecision, Shipment
+from .models import AllocationEvent, RequestDecision, Shipment, ShipmentItem, ShipmentReceipt
 from .request_lists import counted_dispatches
 from .services import READ_ROLES
 
@@ -127,4 +135,62 @@ def not_found_picks(period, user):
         )
         .order_by()
         .values_list("occurred_at", "allocation_id")
+    )
+
+
+def receipt_exceptions(period, user):
+    require_role(user, *READ_ROLES)
+    # Every version recorded by the calculation moment of the receipts that were, in some
+    # version, received in the page's months; the latest version decides.
+    items = (
+        ShipmentItem.objects.filter(shipment=OuterRef("shipment"))
+        .order_by()
+        .values("shipment")
+        .annotate(count=Count("id"))
+        .values("count")
+    )
+    versions = (
+        ShipmentReceipt.objects.filter(recorded_at__lt=period.end)
+        .filter(
+            shipment__in=ShipmentReceipt.objects.filter(
+                recorded_at__lt=period.end,
+                received_at__gte=period.start,
+                received_at__lt=period.end,
+            ).values("shipment_id")
+        )
+        .annotate(exceptions_count=Count("exceptions"), items_count=Subquery(items))
+        .order_by("recorded_at", "id")
+        .values_list("shipment_id", "received_at", "items_count", "exceptions_count")
+    )
+    # Ordered by recording, so each shipment keeps its latest version.
+    latest = {shipment: (received, *figures) for shipment, received, *figures in versions}
+    received = [(moment, shipment) for shipment, (moment, _, _) in latest.items()]
+    covered = [(moment, count) for moment, count, _ in latest.values()]
+    excepted = [(moment, found) for moment, _, found in latest.values()]
+    receipts = bucket(period, received)
+    item_counts = [sum(values) for values in bucket(period, covered)]
+    exception_counts = [sum(values) for values in bucket(period, excepted)]
+    return figures_table(
+        period,
+        [
+            ("Receipts", [count_cell(len(keys)) for keys in receipts]),
+            ("Items", [count_cell(count) for count in item_counts]),
+            ("With exception", [count_cell(count) for count in exception_counts]),
+            (
+                "Share",
+                [
+                    share_cell(part, whole)
+                    for part, whole in zip(exception_counts, item_counts, strict=True)
+                ],
+            ),
+        ],
+        labels={
+            "definition": "Receipts of shipments received in the month, the items they cover "
+            "and the share of those items the recipient reported missing, damaged, arrived "
+            "thawed, not matching the manifest or with another exception. A corrected receipt "
+            "counts once, as last corrected.",
+            "counts": "No figure here is a link: no register lists receipt items.",
+            "empty_title": "No receipts",
+            "empty": "No receipts were recorded for shipments received in these months.",
+        },
     )

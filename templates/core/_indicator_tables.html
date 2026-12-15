@@ -1,0 +1,16 @@
+{% comment %}
+An indicator shown as several figures tables under one definition (core.indicators.TABLES), such
+as specimen flow: all specimens, then the aliquots and derivatives among them. Each table has its
+own heading, which names it; a table with nothing counted is one quiet line. Context: section
+(tables, each with key, title and the figures_table result).
+{% endcomment %}
+{% load ui %}
+{% if section.empty %}
+{% empty_state title=section.labels.empty_title body=section.labels.empty %}
+{% else %}
+<p class="vr-muted">{{ section.labels.definition }} {{ section.labels.counts }}</p>
+{% for table in section.tables %}
+<h3 class="vr-indicator-subheading" id="{{ section.key }}-{{ table.key }}">{{ table.title }}</h3>
+{% if table.empty %}<p class="vr-muted">{{ table.labels.empty }}</p>{% else %}{% include "core/_indicator_grid.html" with table=table labelledby=section.key|add:"-"|add:table.key only %}{% endif %}
+{% endfor %}
+{% endif %}

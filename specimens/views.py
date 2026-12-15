@@ -20,6 +20,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.roles import can_approve_disposal, has_role, staff_role_required
 from core.audit import history_page
 from core.grids import GridRequest, active_filters, export_error_response
+from core.register_dates import carried_inputs, cutoff_error_body, invalid_cutoffs
 from core.timezones import format_recorded_time
 from storage import pathbar
 from storage import queries as storage_queries
@@ -201,6 +202,12 @@ def specimen_list(request):
             "inline": [form[name] for name in SpecimenFilter.INLINE],
             "more": [form[name] for name in SpecimenFilter.MORE],
             "more_open": any(form[name].value() for name in SpecimenFilter.MORE),
+            # The event cutoff a Repository indicators link carries (SpecimenFilter.HIDDEN).
+            "carried": carried_inputs(request, form, grid.sort),
+            "invalid_cutoffs": invalid_cutoffs(request, form),
+            "error_body": cutoff_error_body(form)
+            or "Correct the highlighted filter above. No results are shown until every filter "
+            "is valid.",
             **_export_action(form, page_obj, grid.sort, "specimens:export"),
             "max_labels": labels.MAX_LABELS,
             **flags(request.user),
