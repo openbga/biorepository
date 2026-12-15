@@ -60,17 +60,18 @@ def block(manager, position, reason="Cracked well"):
 # --- service --------------------------------------------------------------------------------
 
 
-def test_one_save_records_an_ordinary_placement_for_each_specimen(people, world):
+def test_one_save_records_an_ordinary_placement_for_each_specimen(
+    people, world, django_assert_max_num_queries
+):
     tech = people["technician"]
     specimens = [register(tech, world) for _ in range(3)]
     when = ago(100)
     labels = ("A1", "A2", "A3")
-    stored = store(
-        tech,
-        world.box,
-        [row(s, world.position(label)) for s, label in zip(specimens, labels, strict=True)],
-        occurred_at=when,
-    )
+    rows = [row(s, world.position(label)) for s, label in zip(specimens, labels, strict=True)]
+    # One locked destination and movement floor for the batch. Allow for
+    # per-item locks, savepoints, role checks, custody and audit records.
+    with django_assert_max_num_queries(18 + 22 * len(rows)):
+        stored = store(tech, world.box, rows, occurred_at=when)
     assert [s.pk for s in stored] == [s.pk for s in specimens]
     for specimen, label in zip(specimens, labels, strict=True):
         assert position_of(specimen).label == label
@@ -78,6 +79,7 @@ def test_one_save_records_an_ordinary_placement_for_each_specimen(people, world)
         event = fresh(specimen).custody.get(kind=CustodyEvent.Kind.PLACE)
         assert (event.occurred_at, event.actor_id, event.reason) == (when, tech.pk, REASON)
         assert event.move_event.members.get().occupancy_id == specimen.occupancy_id
+        assert event.move_event.to_path == storage.position_path(world.position(label))
         assert AuditEvent.objects.filter(
             action="specimens.specimen_placed", object_id=str(specimen.pk)
         ).exists()
