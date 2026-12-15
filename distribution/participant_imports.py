@@ -165,20 +165,15 @@ def _commit_participants(actor, batch, commit):
 
 
 def _commit_consents(actor, batch, commit):
-    links = []
-    for line, values in consent_imports.records_to_create(actor, batch.rows):
-        try:
-            record = services.record_consent(
-                actor=actor, expected_revision=None, reason=commit.reason, **values
-            )
-        except ValidationError as exc:
-            field = next(iter(getattr(exc, "error_dict", {})), "participant_code")
-            raise ValidationError(
-                f"Row {line} · {field} · {exc.messages[0]}", code="invalid_import"
-            ) from exc
-        links.append(ImportedConsent(commit=commit, row=line, record=record))
-    ImportedConsent.objects.bulk_create(links)
-    return len(links)
+    entries = list(consent_imports.records_to_create(actor, batch.rows))
+    records = services._record_first_consents(actor, entries, commit.reason)
+    ImportedConsent.objects.bulk_create(
+        [
+            ImportedConsent(commit=commit, row=row["line"], record=record)
+            for row, record in zip(batch.rows, records, strict=True)
+        ]
+    )
+    return len(records)
 
 
 @storage.operation()

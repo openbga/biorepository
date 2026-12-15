@@ -359,14 +359,14 @@ def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_f
         # Pause after validating the categories, before the first answer could
         # lock them by its foreign key.
         hold = SimpleNamespace(reached=Event(), release=Event())
-        save = services.record_consent
+        save = services._record_first_consents
 
-        def pause(**kwargs):
+        def pause(*args, **kwargs):
             hold.reached.set()
             assert hold.release.wait(15)
-            return save(**kwargs)
+            return save(*args, **kwargs)
 
-        monkeypatch.setattr(services, "record_consent", pause)
+        monkeypatch.setattr(services, "_record_first_consents", pause)
         first, second = race(hold, bulk, change)
         assert isinstance(first, ParticipantImportCommit) and isinstance(second, ValidationError)
         answer = ImportedConsent.objects.get().record.answers.get()
@@ -376,3 +376,50 @@ def test_first_answer_and_category_edit_cannot_cross(people, monkeypatch, file_f
         assert first.gates_use is False
         assert isinstance(second, ValidationError) and "scope categories" in str(second)
         assert not ImportedConsent.objects.exists() and not ParticipantImportCommit.objects.exists()
+
+
+def test_decision_file_rolls_back_records_answers_and_audits_together(people, dist, monkeypatch):
+    actor = people["manager"]
+    participant(people, "SYN-A")
+    participant(people, "SYN-B")
+    batch = preview(actor, decision(), decision("SYN-B"))
+    real = services.record_event
+    calls = 0
+
+    def fail_second(**values):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("Synthetic audit failure")
+        return real(**values)
+
+    monkeypatch.setattr(services, "record_event", fail_second)
+    with pytest.raises(RuntimeError, match="Synthetic audit failure"):
+        commit(actor, batch)
+    assert not Consent.objects.filter(participant__code__startswith="SYN-").exists()
+    assert not ConsentRecord.objects.filter(reason=REASON).exists()
+    assert not ParticipantImportCommit.objects.exists()
+    assert not AuditEvent.objects.filter(
+        action="distribution.consent_recorded", reason=REASON
+    ).exists()
+
+
+def test_consent_file_batches_the_writes_and_preserves_each_snapshot(
+    people, dist, django_assert_max_num_queries
+):
+    from specimens.models import Participant
+
+    actor = people["manager"]
+    codes = [f"SYN-FILE-{i:03d}" for i in range(100)]
+    Participant.objects.bulk_create([Participant(code=code, created_by=actor) for code in codes])
+    batch = preview(actor, *(decision(code) for code in codes))
+    # One audit insert per decision, plus bounded catalogue, batch and file queries.
+    with django_assert_max_num_queries(len(codes) + 25):
+        committed = commit(actor, batch)
+    assert committed.consent_records.count() == len(codes)
+    assert Consent.objects.filter(current_record__reason=REASON).count() == len(codes)
+    record = committed.consent_records.get(row=101).record
+    event = AuditEvent.objects.get(
+        action="distribution.consent_recorded", object_id=str(record.consent_id)
+    )
+    assert event.after["record"] == services._record_snapshot(record)

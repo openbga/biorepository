@@ -114,6 +114,15 @@ def _catalogues(rows, *, committing=False):
     return participants, studies, forms
 
 
+def _existing(participants, studies):
+    return set(
+        Consent.objects.filter(
+            study__in=studies.values(),
+            participant__in=participants.values(),
+        ).values_list("participant_id", "study_id")
+    )
+
+
 def validate_rows(actor, header, records):
     require_role(actor, *services.MANAGE_ROLES)
     rows, errors = [], []
@@ -150,12 +159,7 @@ def validate_rows(actor, header, records):
         )
 
     participants, studies, forms = _catalogues(rows)
-    existing = set(
-        Consent.objects.filter(
-            study__in=studies.values(),
-            participant__in=participants.values(),
-        ).values_list("participant_id", "study_id")
-    )
+    existing = _existing(participants, studies)
     form_codes = {(study, code) for study, code, version in forms}
     seen = {}
     unknown = sorted(scope_codes - known)
@@ -248,6 +252,7 @@ def records_to_create(actor, rows):
     """Called under the storage gate. Never rebind an old code to a different record."""
     require_role(actor, *services.MANAGE_ROLES)
     participants, studies, forms = _catalogues(rows, committing=True)
+    existing = _existing(participants, studies)
     for row in rows:
         participant = participants.get(row["code"])
         study = studies.get(row["study_code"])
@@ -273,23 +278,28 @@ def records_to_create(actor, rows):
             if str(c.pk) in row["answers"]
         } != row["scope"]:
             changed = "scope"
-        else:
-            yield (
-                row["line"],
-                {
-                    "participant_id": participant.pk,
-                    "study_id": study.pk,
-                    "form_id": form.pk,
-                    "answers": row["answers"],
-                    "decision": row["decision"],
-                    "consented_on": _date(row["consented_on"]),
-                    "expires_on": _date(row["expires_on"]),
-                    "signer": row["signer"],
-                    "documentation": row["documentation"],
-                    "source_reference": row["source_reference"],
-                    "restrictions": row["restrictions"],
-                },
+        elif (participant.pk, study.pk) in existing:
+            raise ValidationError(
+                f"Row {row['line']} · participant_code already has a consent for this study.",
+                code="stale_revision",
             )
+        else:
+            try:
+                data = services._decision_values(
+                    form,
+                    {
+                        **row,
+                        "consented_on": _date(row["consented_on"]),
+                        "expires_on": _date(row["expires_on"]),
+                    },
+                )
+                choices = services._answers(form, data["decision"], row["answers"])
+            except ValidationError as exc:
+                field = next(iter(getattr(exc, "error_dict", {})), "participant_code")
+                raise ValidationError(
+                    f"Row {row['line']} · {field} · {exc.messages[0]}", code="invalid_import"
+                ) from exc
+            yield participant, study, data, choices
             continue
         raise ValidationError(
             f"Row {row['line']} · {changed} changed. Validate the file again.",
