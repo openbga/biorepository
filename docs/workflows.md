@@ -37,14 +37,17 @@ it grants no role. There are no client or portal accounts.
 | --- | :-: | :-: | :-: | :-: |
 | Read storage, specimens and their history, lists, exports, labels | yes | yes | yes | yes |
 | Read change history for specimen and distribution catalogue entries | yes | yes | no | no |
-| Register, place, relocate, check out and in, hand over, split, record use and thaws, place holds, request and record disposal, import, move a box or rack | yes | yes | yes | no |
+| Register, place, relocate, check out and in, hand over, split, record use and thaws, place holds, request and record disposal, import specimens, move a box or rack | yes | yes | yes | no |
 | Define storage (sites, units, racks, boxes, templates, grids), block positions, retire storage, manage specimen catalogues | yes | yes | no | no |
 | Correct a specimen, a custody record, a thaw record or a recorded move; adjust or reverse an amount; release a hold | yes | yes | no | no |
 | Register equipment, change its status, close, return or reopen an excursion | yes | yes | no | no |
 | Record service events, LN2 entries and temperature readings, import readings, open, edit and submit an excursion, add notes | yes | yes | yes | no |
 | Define studies, link collections, record consent and withdrawal, manage agreements, institutions and investigators, allocate specimens, release allocations, cancel, reopen or close a request, cancel a shipment, correct a receipt, review a return | yes | yes | no | no |
+| Record incoming shipments, link specimens, verify, resolve discrepancies and close a shipment | yes | yes | yes | no |
+| Correct incoming receipts and manage participant files | yes | yes | no | no |
 | Create, edit and submit a request, pick, put back, build, pack and dispatch a shipment, record notifications, receipts and returns, add notes | yes | yes | yes | no |
-| Approve or reject a disposal | explicit permission, any role | | | |
+| Record and correct collection retention reviews and manage disposal reason categories | yes | yes | no | no |
+| Approve or reject a disposal | explicit permission and an operating role | | | |
 | Approve, reject or return a specimen request | explicit permission and an operating role | | | |
 | Announcements, record retention statement | admin (the statement also needs superuser) | no | no | no |
 
@@ -134,17 +137,23 @@ correct for one repository; it serializes writes.
 
 **Identity.** The system assigns each specimen an ID such as `VP-000001` from a database sequence.
 It is unique, never reused, and carries no meaning: no location, participant, study or date. Gaps
-are normal. The ID is the only thing printed on a label.
+are normal. The ID is the only thing printed on a specimen label.
 
 **Catalogues.** Specimen types, container types (with an optional nominal capacity), quantity units
-(case-sensitive codes such as `mL`, `uL`, `count`), participants and collections are data, managed
-by admin and manager. A participant is a coded identifier such as `P-000123` and nothing else: no
+(case-sensitive codes such as `mL`, `uL`, `count`), participants, collections, identifier kinds,
+collection methods, additives and preservatives, and processing methods are managed by admin
+and manager. A participant is a coded identifier such as `P-000123` and nothing else: no
 name, contact, record number or birth date is stored, and free-text fields warn against typing
 identifying text. A collection is a plain grouping until a study governs it (see
 [Distribution](#distribution)). A catalogue entry that a specimen uses keeps the fields that would change its meaning (a unit's
 code and dimension, for example). To review who made a change and why, admin and manager
 can open the entry’s edit form and select **Change history**. Page 1 contains the latest
 changes. Each page shows up to 50 entries in chronological order.
+
+**Other identifiers.** Staff with an operating role can record one current value per kind at
+registration, on the specimen or separately for each child of a split. Children inherit no
+identifiers. A kind may require unique current values. An administrator or manager can end a
+value with a reason. The history keeps it and the top bar stops matching it.
 
 **Registration.** Admin, manager and technician register a specimen with type, container, an exact
 amount with its unit, collection time, optional processing start and completion, an optional
@@ -157,6 +166,12 @@ times with up to six digits after the decimal point for fractional seconds. A ti
 offset uses the repository time zone. If clocks went back, use the source UTC offset to identify
 which occurrence you mean. The custodian defaults to the person registering the specimen.
 Registration is also how a received specimen enters the system unplaced, to wait for a position.
+
+**Collection and processing details.** Staff can choose the collection method, additive or
+preservative and processing method and enter the repository’s procedure number and version
+and a visit label. These details are optional. Leave unknown values blank. Keep identifying
+information out of both text fields. The specimen record shows elapsed time from collection
+to the start of processing when both times are known.
 
 **Correcting times.** Admin and manager open **Correct specimen** from the record. The collection
 and processing fields show repository-local times with their full stored precision and numeric UTC
@@ -220,6 +235,13 @@ use or all-use hold cannot be split. A manager can fill in the participant or co
 primary specimen registered without them, for the whole family at once, with a correction for each
 member; it never overwrites a value already recorded.
 
+Each child keeps the collection method, additive or preservative and visit label at the split.
+Aliquots also keep the processing method. For derivatives choose that method on the split
+form or leave it unknown. Each child stores the split’s **Procedure** as its reference, falling
+back to the parent’s reference when blank. Admin and manager can correct any of these five
+details with a reason on one specimen. Its history retains the earlier value and the other
+specimens in the family keep their own values.
+
 **Holds.** Any operating role can place a hold; only a manager (admin or manager) releases it, with
 a reason. Holds stack and each is released separately. A **disposal hold** blocks requesting,
 approving and recording a disposal. A **use hold** blocks check-out, splitting, consumption,
@@ -239,15 +261,24 @@ thawed or disposed; it can still be held, corrected and annotated, and a disposa
 already open can still be rejected or cancelled. Its record reads "Outside the repository" with
 where it was sent. The only way back is a recorded return (see [Distribution](#distribution)).
 
+## Retention reviews
+
+The dashboard links to collections whose next review is overdue or due within 60 days.
+An administrator or manager records the outcome, a note and an optional next date. Corrections
+keep the earlier version and a reason. A review leaves the specimens unchanged. A decision
+to dispose of material still needs a separate disposal request for each specimen.
+
 ## Disposal
 
 Disposal is a request, a decision by a different person, and a recorded act, each its own event.
 
 1. **Request.** Any operating role requests disposal of a specimen, with a method, a destination
-   and a reason. A specimen with an active disposal or all-use hold (a use hold does not count), a
+   and a reason. An optional reason category keeps its label as recorded even if the catalogue
+   changes. A specimen with an active disposal or all-use hold (a use hold does not count), a
    specimen already carrying an open request, or one outside the repository cannot be requested. The request is an immutable snapshot of the specimen's revision and location state.
-2. **Decision.** Someone holding the approval permission, who is not the requester, approves or
-   rejects, with a reason. Admin or superuser status does not substitute. A hold blocks approval.
+2. **Decision.** A second person with an operating role and the explicit approval permission
+   approves or rejects with a reason. Admin or superuser status does not substitute.
+   Disposal and all-use holds block approval and execution. A use-only hold allows both.
    The requester, or a manager, can cancel a request that has no decision yet. Rejection and
    cancellation end it; an approved request is not cancelled but recorded or left out of date.
 3. **Out-of-date request or approval.** A request or approval is valid only while the specimen is
@@ -264,8 +295,9 @@ returned, moved or used again; only an annotation can be added.
 
 In **Disposal requests**, all four staff roles can use **Export CSV** to download up to 10,000
 matching requests across pages in the selected order. The file includes the request time in
-UTC, current state, specimen ID, method, destination, requester and decision maker. The
-personal filters use the signed-in account. The export records the account, filters, sort and
+UTC, current state, specimen ID, method, destination, reason category, requester and decision
+maker. Filter by reason category to export one group of requests. The personal filters use
+the signed-in account. The export records the account, filters, sort and
 number of rows in the audit trail.
 
 ## Corrections
@@ -282,11 +314,17 @@ A correction adds a record with its reason and leaves the original in place. Adm
 
 ## Bulk import
 
-An operating role uploads a CSV with a fixed header (`row_key`, specimen type, container type,
-amount, unit, collected, processing start and completion, participant code, collection code, box code,
-position label and prior thaws). Unknown columns are errors. **Validation** creates no specimen, ID
-or claim: it stores an immutable result with every row and column error and the rows as understood
-(at most 1000 rows and 2 MiB). When file contents match an earlier upload, the warning shows
+**Participant codes.** In **Participant files**, an administrator or manager can validate a
+CSV headed `participant_code`. A code already in the catalogue appears as present. Invalid or
+repeated codes need correction before the file can be committed. A single commit adds all new
+codes and links the rows to their catalogue entries. The specimen import requires existing codes.
+
+**Specimens.** An operating role uploads a CSV with the required columns
+(`row_key`, specimen type, container type, amount, unit, collected, processing start and
+completion, participant code, collection code, box code, position label and prior thaws).
+Unknown columns are errors. **Validation** stores the rows as read, the total number of
+errors and details of the first 200 errors. It creates no specimen or ID and reserves no
+position. The limits are 1,000 rows and 2 MiB. For a repeat upload, the warning shows
 when specimens from those contents were last registered, even if someone validated the file again
 afterward. If it has only been validated, the warning gives the latest validation time.
 **Commit** revalidates every row
@@ -294,6 +332,18 @@ against the current catalogues and positions and registers and places all rows i
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
+
+Optional `identifier_CODE` columns use the exact code of an active identifier kind. The
+specimen import template includes these columns. Values keep their case and punctuation.
+Use the row and column named in the validation result to correct the file.
+
+The original thirteen import headers remain valid. Add any of `collection_method`,
+`additive` and `processing_method` for catalogue codes, `procedure_reference` for a reference
+up to 160 characters and `visit_label` for a label up to 40. If a code changes, is reassigned
+or becomes inactive before registration, check the file against the catalogue and upload
+it again. The Specimens register filters by method, additive and whole visit label, ignoring
+case for the visit. Its CSV includes the five details regardless of the columns shown.
+
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
 pending validation reached the 80-character cutoff, upload the original file for a fresh check.
@@ -311,14 +361,22 @@ a link for each range, with up to 200 labels per PDF.
 
 ## Labels, lookup and exports
 
-**Labels** are a PDF with one label per page: the specimen ID in text and as a Code 128 barcode,
-nothing else (no participant, no location). Any role prints up to 200 at a time. The stock is
+**Specimen labels** print one per PDF page. Each shows only the specimen ID in text and as a
+Code 128 barcode. Any role prints up to 200 at a time. The stock is
 50.8 × 25.4 mm by default, a working assumption; the Django setting `SPECIMEN_LABEL_STOCK` (not
 read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
 is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
 
-**Lookup.** The top bar takes a typed or scanned ID (outer whitespace trimmed, matched exactly after
-normalizing) and opens the record; no search by participant identity exists because none is stored.
+**Location labels.** Any staff role can preview and print up to 200 codes of one kind at a
+time for units, racks or shelves, or boxes. Each label shows its code in text and as a Code 128
+barcode. A code longer than 32 characters or too wide for the stock blocks the entire PDF.
+The preview identifies the affected codes. The audit trail records downloads.
+
+**Lookup.** The top bar trims surrounding spaces and first checks the specimen ID regardless
+of case. It then checks current identifiers for an exact match, including case. A single match
+opens the specimen. Several matches open the filtered Specimens register.
+If no specimen matches, the top bar checks location codes. A box opens at its grid. If several
+kinds of location share a code, choose the record from the matches.
 
 **Lists and exports.** Specimen and storage lists search, filter, sort and paginate on the server.
 The specimen, unit, rack, box, position, site and room lists and the catalogues export to CSV with
@@ -401,6 +459,18 @@ entries they recorded. Eight equipment history tables are append-only in the dat
 equipment and excursions cannot be deleted. Attachments (up to 10 MiB, the type confirmed by content,
 checksummed) are always downloaded, never displayed inline.
 
+## Incoming shipments
+
+An operating role records the receipt and links specimens when registering them or committing
+an import. Verification applies to the current receipt. Each discrepancy needs a resolution
+with a reason. A shipment can close only after verification and resolution of all discrepancies.
+The verification report is available for a closed shipment.
+
+A manager or administrator corrects a receipt by adding a version with a reason. Changing the
+sender, sender’s reference or a count, adding a file, or moving the receipt time past the
+verification requires a new verification and reopens a closed shipment. Other corrections
+carry the verification forward. Earlier versions and the verification history remain visible.
+
 ## Distribution
 
 Distribution records how material leaves the repository for another institution: what the
@@ -431,6 +501,13 @@ are the repository's own data; a category the form does not ask is "not addresse
 nothing. The current record governs all of a participant's material in the study, including
 material collected under an earlier form. A change of scope is a new record; a mistake is corrected
 with a reasoned correction that keeps the original.
+
+**Participant files.** A manager or administrator can validate coded participants and first
+consent decisions in separate CSV files. A participant code already present needs no new entry.
+An existing consent for the participant and study blocks the entire consent file. Changes,
+corrections and withdrawals each need their own record. A file can be committed once within
+24 hours, with one reason for the whole file. The file register links the row to the decision
+and managers can follow the decision back to the source row.
 
 **Withdrawal.** A manager records a withdrawal as no further contact, no further use or destroy,
 with the date it takes effect and how it was received. No further use and destroy place a use hold,
@@ -480,10 +557,11 @@ versions and leave the current schedule unchanged.
 **End of use.** An operating role records a recipient’s answer for up to 200 items of one
 dispatched shipment. Each item keeps the evidence and any reasoned corrections. A return counts
 when recorded. A recipient’s confirmation of destruction on a withdrawal counts for the
-participant’s items in that shipment from collections governed by the withdrawn study,
-including former links. These sources stay on their original records. End-of-use reports do
-not change custody or specimen status. Managers can open the shipments awaiting an answer
-under each expired or terminated agreement.
+participant’s items in that shipment only if their collection was linked to the study by
+the time staff recorded the confirmation. Former links count. A later first link does not.
+These sources stay on their original records. End-of-use reports leave custody and specimen
+status unchanged. Managers can open the shipments awaiting an answer under each expired or
+terminated agreement.
 
 **The gate.** One check decides whether a specimen can be allocated, picked, packed and dispatched:
 the specimen is available and carries no use or all-use hold (a disposal hold, including the
@@ -498,8 +576,9 @@ level that allows participant codes if they are included, and the specimen uncha
 packing. Packing and dispatch also need the specimen still checked out from its pick. At dispatch
 the agreement's validity and consent expiry are judged on both the day the dispatch is recorded and
 the date entered, so an earlier dispatch time cannot pass an agreement or consent that has since
-ended. Restrictions text, remaining stock and the minimum quantity are shown, not gated. There is
-no override: a wrong record is corrected, with a reason, and the gate runs again.
+ended. Restrictions text, remaining stock, collection and processing details and the minimum
+quantity inform the choice without affecting eligibility. A manager can correct a wrong record
+with a reason. The gate runs again on the next attempt.
 
 **Allocation and picking.** A manager allocates whole specimens to a request line, up to 200 at a
 time and never beyond the line's count; an allocation reserves the specimen, not its position, and
@@ -669,7 +748,7 @@ visitor can try a request with two accounts: the technician creates and submits 
 manager, who did not, decides it; the technician is refused. `seed_demo --full` adds a working repository: about 350 specimens from 70 coded
 participants in seven storage units and some thirty boxes (from empty to full, with blocked
 positions and one retired box), aliquot and derivative families, check-outs returned and check-outs
-still out for hours to a month, observed thaws, holds in both scopes, disposal requests in every
+still out for hours to a month, observed thaws, disposal and all-use holds, disposal requests in every
 state, bulk imports (two committed, one waiting, one with errors) and reasoned corrections. It
 also gives every unit its equipment record with about three months of history: quarterly
 maintenance, a mapping, an overdue calibration, a repair with out-of-service and back-in-service

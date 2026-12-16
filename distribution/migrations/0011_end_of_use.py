@@ -11,7 +11,7 @@ from core.immutability import protect_history
 class Migration(migrations.Migration):
     dependencies = [
         ("core", "0004_user_preference"),
-        ("distribution", "0007_recipient_reports"),
+        ("distribution", "0010_recipient_reports"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

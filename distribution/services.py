@@ -27,6 +27,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
+from django.db.models import Prefetch
 from django.utils import timezone as tz
 
 from accounts.models import User
@@ -689,10 +690,23 @@ RECORD_FIELDS = (
 )
 
 
+def _locked_consent_forms(forms):
+    # Catalogue edits do not take the storage gate. Lock forms and then categories
+    # in the same order for single entry, correction and files, through the audit.
+    categories = ConsentScopeCategory.objects.order_by("pk").select_for_update(of=("self",))
+    return (
+        forms.order_by("pk")
+        .select_for_update(of=("self",))
+        .prefetch_related(Prefetch("categories", queryset=categories))
+    )
+
+
 def _record_values(consent_study, values):
     form_value = values.get("form")
     form_id = getattr(form_value, "pk", form_value)
-    form = ConsentForm.objects.select_for_update().filter(pk=form_id).first() if form_id else None
+    form = (
+        _locked_consent_forms(ConsentForm.objects.filter(pk=form_id)).first() if form_id else None
+    )
     if form is None:
         raise _error("Choose the consent form.", "required", "form")
     if form.study_id != consent_study.pk:
@@ -701,6 +715,11 @@ def _record_values(consent_study, values):
             "invalid",
             "form",
         )
+    return _decision_values(form, values)
+
+
+def _decision_values(form, values):
+    """Validate the fields shared by a file preview and a locked consent record."""
     decision = _choice(
         values.get("decision"), ConsentRecord.Decision.choices, "decision", "the decision"
     )
@@ -754,19 +773,52 @@ def _answers(form, decision, answers):
     return result
 
 
-def _record_snapshot(record):
+def _record_snapshot(record, *, answers=None):
+    if answers is None:
+        answers = {a.category.code: a.answer for a in record.answers.select_related("category")}
     return _json(
         {
             **{
                 name: getattr(record, record._meta.get_field(name).attname)
                 for name in RECORD_FIELDS
             },
-            "answers": {
-                a.category.code: a.answer for a in record.answers.select_related("category")
-            },
+            "answers": answers,
             "corrects": record.corrects_id,
         }
     )
+
+
+def _record_first_consents(actor, entries, reason):
+    """Save validated first decisions under the gate, for a single entry or a whole file.
+    Build the audit from the same category answers that are inserted, without re-reading
+    each answer set. Each participant and study still gets its own attributed event.
+    """
+    consents, records, answers = [], [], []
+    for participant, study, data, choices in entries:
+        consent = Consent(participant=participant, study=study, status=data["decision"])
+        record = ConsentRecord(consent=consent, recorded_by=actor, reason=reason, **data)
+        consents.append(consent)
+        records.append(record)
+        answers.extend(
+            ConsentAnswer(record=record, category=category, answer=value)
+            for category, value in choices
+        )
+    Consent.objects.bulk_create(consents)
+    ConsentRecord.objects.bulk_create(records)
+    ConsentAnswer.objects.bulk_create(answers)
+    for record in records:
+        record.consent.current_record = record
+    Consent.objects.bulk_update(consents, ["current_record"], batch_size=250)
+    for record, (_, _, _, choices) in zip(records, entries, strict=True):
+        snapshot = _record_snapshot(record, answers={c.code: value for c, value in choices})
+        _audit(
+            actor,
+            "distribution.consent_recorded",
+            record.consent,
+            after={"status": record.consent.status, "record": snapshot},
+            reason=reason,
+        )
+    return records
 
 
 def _write_record(actor, consent, data, answers, reason, corrects=None):
@@ -850,21 +902,14 @@ def record_consent(
     if not data["form"].is_active:
         raise _error("This form version is inactive. Choose the current one.", "invalid", "form")
     answer_rows = _answers(data["form"], data["decision"], answers)
-    before = {}
     if consent is None:
-        consent = Consent.objects.create(
-            participant=participant, study=study, status=data["decision"]
-        )
-    else:
-        before = {"status": consent.status, "current_record": str(consent.current_record_id)}
+        return _record_first_consents(actor, [(participant, study, data, answer_rows)], reason)[0]
+    before = {"status": consent.status, "current_record": str(consent.current_record_id)}
     record = _write_record(actor, consent, data, answer_rows, reason)
     consent.current_record = record
     if consent.status != Consent.Status.WITHDRAWN:
         consent.status = data["decision"]
-    if before:
-        _bump(consent, "current_record", "status")
-    else:
-        consent.save(update_fields=["current_record", "status"])
+    _bump(consent, "current_record", "status")
     _audit(
         actor,
         "distribution.consent_recorded",

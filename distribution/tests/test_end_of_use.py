@@ -361,7 +361,7 @@ def test_dispatch_agreement_replay_and_rolling_upgrade(people, dist, world):
         occurred_at=timezone.now() - timedelta(days=1),
     )
     link(people, request, make_agreement(people, dist))
-    migration = importlib.import_module("distribution.migrations.0009_dispatch_agreement")
+    migration = importlib.import_module("distribution.migrations.0012_dispatch_agreement")
     with connection.cursor() as cursor:
         cursor.execute(migration.BACKFILL)
     assert fresh(shipment).dispatched_under == dist.agreement

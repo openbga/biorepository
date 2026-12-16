@@ -1,0 +1,130 @@
+{
+  "id": "distribution-participant-file-detail",
+  "routes": [
+    "distribution:participant-file-detail"
+  ],
+  "title": "Participant file",
+  "purpose": "Review the rows and any errors from one file. A ready file can be committed once within 24 hours of validation.",
+  "summary": "Review the rows and any errors from one file. A ready file can be committed once within 24 hours of validation.",
+  "tasks": [
+    {
+      "title": "Resolve problems",
+      "steps": [
+        "Use [[Row]] to find the line in the source file. Check the named column and fix it there.",
+        "Use [[Upload file]] to validate the corrected file. The earlier validation stays in the register."
+      ]
+    },
+    {
+      "title": "Commit the file",
+      "steps": [
+        "Check codes or decisions, including the form and each answer. Select [[Commit file]].",
+        "Give a [[Reason]] for the import and confirm. Check the result beside each row."
+      ]
+    },
+    {
+      "title": "Find the participants",
+      "steps": [
+        "After commit, follow a participant code to its history or open [[Participants]] for the catalogue.",
+        "Active codes can now be used in the specimen import."
+      ]
+    },
+    {
+      "title": "Find a consent record",
+      "steps": [
+        "After commit, select [[Consent record]] on the row you need. Open Records to check the original file, row and reason.",
+        "Use [[Consents]] to return to the register. Record any later change on the individual record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "New records are created together. If any row fails, no records from this commit are saved.",
+    "Present codes stay unchanged, including any inactive codes.",
+    "Use coded participant identifiers only. Keep names, contact details, record numbers and birth dates out of the file, its name and the reason.",
+    "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit."
+  ],
+  "sections": [
+    {
+      "title": "Validation",
+      "items": [
+        {
+          "label": "File name",
+          "description": "The full name of the uploaded file. Each validation has a separate record, even when the same name is used again."
+        },
+        {
+          "label": "Kind and Validated",
+          "description": "What the file contains and who validated it, with the validation time."
+        },
+        {
+          "label": "Rows, Present and Errors",
+          "description": "Total rows and validation problems. For participant files, Present counts codes found in the catalogue. A blank line is ignored."
+        },
+        {
+          "label": "Ready, Errors and Expired",
+          "description": "A ready file can be committed once. Files with errors and expired files must be uploaded again."
+        }
+      ]
+    },
+    {
+      "title": "File rows",
+      "items": [
+        {
+          "label": "Row",
+          "description": "The line in the uploaded file. The heading is line 1."
+        },
+        {
+          "label": "Participant code",
+          "description": "The code as read, with surrounding spaces removed and letters in capitals. Invalid values are omitted."
+        },
+        {
+          "label": "Result",
+          "description": "New and Present show the catalogue check. A repeated code points back to its first row. After commit the result shows Created or Present."
+        },
+        {
+          "label": "Participant",
+          "description": "After commit, open the linked participant history. A later change to its code leaves the original file row intact."
+        },
+        {
+          "label": "Study and form, Decision",
+          "description": "Consent files show the study, form and version with the decision date and any expiry."
+        },
+        {
+          "label": "Scope and documentation",
+          "description": "Review each category answer. Open Decision details for who decided, documentation, the filing reference and restrictions. A whole-form refusal has no category answers."
+        },
+        {
+          "label": "Consent record",
+          "description": "After commit, the link opens the record for that participant and study. Records keeps the original import details through corrections."
+        }
+      ]
+    },
+    {
+      "title": "Commit file",
+      "paragraphs": [
+        "The catalogue is checked again before saving. A new code entered in the meantime is marked Present. If a previously matched code changed, validate the file again.",
+        "A changed form, a changed scope category or a new record for the same participant and study stops the entire consent file. Correct the source and validate again. No decision in that file replaces another."
+      ],
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. One reason applies to the whole file and each new participant or consent record."
+        },
+        {
+          "label": "Committed",
+          "description": "The person who committed the rows and the time of the commit. A second commit is refused."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/participant_views.py",
+    "distribution/participant_imports.py",
+    "distribution/models.py",
+    "distribution/tests/test_participant_imports.py",
+    "e2e/test_participant_files.py",
+    "distribution/templates/distribution/participant_files/detail.html",
+    "specimens/services.py",
+    "distribution/consent_imports.py",
+    "distribution/templates/distribution/participant_files/_consent_rows.html"
+  ]
+}

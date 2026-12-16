@@ -9,17 +9,19 @@ import csv
 import io
 from datetime import UTC
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
+from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 from accounts.roles import require_role
 from core.audit import record_event
 
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
-from .models import CustodyEvent, OutputRecord
-from .queries import catalogue_queryset, specimen_queryset
+from .models import CustodyEvent, IdentifierKind, OutputRecord, RetentionReview
+from .queries import catalogue_queryset, current_identifiers, specimen_queryset
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
@@ -81,23 +83,42 @@ SPECIMEN_HEADER = (
     "on_hold",
     "location",
     "registration_occurred_at_utc",
+    "collection_method",
+    "additive",
+    "processing_method",
+    "procedure_reference",
+    "visit_label",
 )
 
 
 def export_specimens(*, actor, filters, sort="accession"):
+    """The fixed columns, then one `identifier_<KIND CODE>` column per identifier kind in the
+    catalogue (code order, inactive kinds too) with the specimen's current value or blank."""
     require_role(actor, *READ_ROLES)
+    identifiers = (
+        current_identifiers()
+        .filter(specimen=OuterRef("pk"))
+        .values(pair=JSONObject(code="kind__code", value="value"))
+    )
     registration = CustodyEvent.objects.filter(
         specimen=OuterRef("pk"), kind=CustodyEvent.Kind.REGISTER
     )
     queryset = (
         specimen_queryset(filters, sort)
         .select_related("parent")
-        .annotate(registration_occurred_at=Subquery(registration.values("occurred_at")[:1]))
+        .annotate(
+            registration_occurred_at=Subquery(registration.values("occurred_at")[:1]),
+            exported_identifiers=ArraySubquery(identifiers),
+        )
     )
+    # Select the matching values in the same statement as the filter. Used codes are
+    # immutable so a subsequent catalogue read can safely include unused kinds as well.
     specimens = _bounded_rows(queryset)
+    kinds = list(IdentifierKind.objects.order_by("code").values_list("code", flat=True))
     rows = []
     for s in specimens:
         position = s.occupancy.position
+        values = {item["code"]: item["value"] for item in s.exported_identifiers}
         rows.append(
             (
                 s.accession,
@@ -119,9 +140,15 @@ def export_specimens(*, actor, filters, sort="accession"):
                 "yes" if s.held else "no",
                 position.code_path.replace("/", " / ") if position else "",
                 s.registration_occurred_at,
+                s.collection_method.code if s.collection_method else "",
+                s.additive.code if s.additive else "",
+                s.processing_method.code if s.processing_method else "",
+                s.procedure_reference,
+                s.visit_label,
+                *(values.get(code, "") for code in kinds),
             )
         )
-    data = _csv(SPECIMEN_HEADER, rows)
+    data = _csv((*SPECIMEN_HEADER, *(f"identifier_{code}" for code in kinds)), rows)
     _record(
         actor, OutputRecord.Kind.EXPORT, len(rows), {"filters": _selection(filters), "sort": sort}
     )
@@ -137,7 +164,16 @@ def export_disposals(*, actor, params):
     if not form.is_valid():
         raise ValidationError("These disposal request filters or sort order cannot be applied.")
 
-    header = ("Request", "State", "Specimen", "Method", "Destination", "Requested by", "Decided by")
+    header = (
+        "Request",
+        "State",
+        "Specimen",
+        "Reason category",
+        "Method",
+        "Destination",
+        "Requested by",
+        "Decided by",
+    )
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer)
     writer.writerow(header)
@@ -154,6 +190,7 @@ def export_disposals(*, actor, params):
             row.recorded_at,
             DISPOSAL_STATE_LABELS[state],
             row.specimen.accession,
+            row.category_label,
             row.method,
             row.destination,
             row.requested_by.get_full_name() or row.requested_by.get_username(),
@@ -214,12 +251,18 @@ def export_catalogue(*, actor, kind, filters, sort="code"):
     require_role(actor, *READ_ROLES)
     queryset = catalogue_queryset(kind, filters, sort)
     fields = CATALOGUE_FIELDS[kind]
+    if kind == "collection":
+        fields = (*fields, "last_reviewed_on", "review_outcome", "next_review_on")
     rows = []
     for obj in _bounded_rows(queryset):
         row = []
         for name in fields:
             value = getattr(obj, name)
-            if hasattr(value, "code"):
+            if name in ("last_reviewed_on", "next_review_on") and value:
+                value = value.isoformat()
+            elif name == "review_outcome" and value:
+                value = RetentionReview.Outcome(value).label
+            elif hasattr(value, "code"):
                 value = value.code
             elif isinstance(value, bool):
                 value = "yes" if value else "no"

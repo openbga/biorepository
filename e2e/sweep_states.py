@@ -28,7 +28,7 @@ from distribution.models import Consent, SpecimenRequest
 from equipment import services as equipment_services
 from equipment.models import Equipment
 from specimens import services as specimen_services
-from specimens.models import Hold, QuantityEntry, Specimen
+from specimens.models import Hold, QuantityEntry, RetentionReview, Specimen, SpecimenIdentifier
 from specimens.queries import specimen_queryset
 
 # Accounts the sweep signs in with besides the demo ones (all synthetic, example.invalid).
@@ -295,6 +295,12 @@ def _waiting_aliquot(parent):
 def _specimens():
     """Specimen states the full demo already has, past the crawl's records-per-shape limit."""
     openers = {}
+    review = RetentionReview.objects.first()
+    if review:
+        for action in ("create", "correct"):
+            openers[f"specimens:retention-{action}"] = reverse(
+                "specimens:retention-list", args=[review.collection_id]
+            )
     out = (
         Specimen.objects.filter(open_checkout__isnull=False, status="available")
         .exclude(
@@ -333,6 +339,11 @@ def _specimens():
     if hold:
         openers["specimens:hold-release"] = reverse(
             "specimens:specimen-detail", args=[hold.specimen_id]
+        )
+    identifier = SpecimenIdentifier.objects.filter(ended__isnull=True).first()
+    if identifier:
+        openers["specimens:identifier-end"] = reverse(
+            "specimens:specimen-detail", args=[identifier.specimen_id]
         )
     entry = (
         QuantityEntry.objects.filter(kind__in=("consume", "adjust"), reversed_by__isnull=True)

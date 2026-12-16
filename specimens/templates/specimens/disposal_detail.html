@@ -35,6 +35,7 @@ execution, requester, can_decide, can_cancel, can_execute, held_reason, timeline
     {% fact label="State" %}{% request_status state plain=True %}{% endfact %}
     {% fact label="Method" %}{{ req.method }}{% endfact %}
     {% fact label="Destination" %}{{ req.destination }}{% endfact %}
+    {% fact label="Reason category" class="vr-wrap" %}{{ req.category_label|default:"None" }}{% endfact %}
     {% fact label="Reason" class="vr-wrap" %}{{ req.reason|linebreaksbr }}{% endfact %}
     {% fact label="Requested" %}<time datetime="{{ req.recorded_at|date:'c' }}">{{ req.recorded_at|date:"Y-m-d H:i" }}</time> by {{ req.requested_by.get_full_name|default:req.requested_by.get_username }}{% endfact %}
     {% fact label="Decision" %}{% if decision %}{{ decision.get_decision_display }} <time datetime="{{ decision.recorded_at|date:'c' }}">{{ decision.recorded_at|date:"Y-m-d H:i" }}</time> by {{ decision.actor.get_full_name|default:decision.actor.get_username }}: {{ decision.reason }}{% else %}<span class="vr-muted">Not decided</span>{% endif %}{% endfact %}

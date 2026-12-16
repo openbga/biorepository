@@ -231,10 +231,22 @@ def test_forms_and_current_versions_only_in_filtered_register_and_export(
     assert len(rows(received_to=(TODAY() - timedelta(days=1)).isoformat())) == 1
     assert len(rows(received_from=TODAY().isoformat())) == 1
     assert rows(q="v1") == [] and len(rows(q="half")) == 1
-    assert client.get(export, {"sort": "retired"}).status_code == 302
-    for invalid in ({"sort": "retired"}, {"missing": "value"}, {"received_from": "2026-02-30"}):
+    before = AuditEvent.objects.filter(action="distribution.exported").count()
+    for invalid in (
+        {"sort": "retired"},
+        {"missing": "value"},
+        {"received_from": "2026-02-30"},
+        {"agreement": [agreement.pk, ""]},
+        {"kind": ["publication", ""]},
+        {"received_from": [TODAY(), ""]},
+        {"sort": ["received", "-received"]},
+        {"q": ["half", ""]},
+    ):
         invalid_page = client.get(url("list"), invalid)
         assert invalid_page.context["filter_form"].errors and not invalid_page.context["export_url"]
+        assert not invalid_page.context["page_obj"].paginator.count
+        assert client.get(export, invalid).status_code == (400 if "missing" in invalid else 302)
+    assert AuditEvent.objects.filter(action="distribution.exported").count() == before
     data = governance_views.export_rows(
         actor=actor, slug="recipient-reports", filters={"kind": "data"}
     )

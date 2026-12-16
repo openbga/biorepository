@@ -18,6 +18,7 @@ ROOT = Path(settings.BASE_DIR)
 
 # Print documents rendered to PDF carry their own stylesheet; they are not workspace pages.
 DOCUMENTS = {
+    "distribution/templates/distribution/pdf/incoming_verification_report.html",
     "distribution/templates/distribution/pdf/manifest.html",
     "distribution/templates/distribution/pdf/pick_list.html",
     "quality/templates/quality/pdf/location_check.html",

@@ -74,7 +74,7 @@ DROP FUNCTION distribution_preserve_dispatch_agreement();
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("distribution", "0008_end_of_use"),
+        ("distribution", "0011_end_of_use"),
     ]
 
     operations = [

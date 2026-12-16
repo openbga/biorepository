@@ -31,8 +31,8 @@
       "title": "Navigation and appearance",
       "items": [
         {
-          "label": "OpenBGA Biorepository / Find specimen ID",
-          "description": "The brand (the mark and OpenBGA Biorepository) returns to the workspace home. On staff pages, Find specimen ID opens the specimen with the ID you enter; when no specimen has that ID, the specimen list opens searched for it, with a warning. Press Enter to search. The field is hidden on very narrow screens. On wide screens the repository name beside the brand identifies this deployment."
+          "label": "OpenBGA Biorepository / ID or code",
+          "description": "Select the brand to return home. On wide screens the repository name identifies this deployment. Type or scan a value and press Enter. The search checks the specimen ID, then current other identifiers, then location codes. If several records match, choose one from the list. A box opens at its grid. If nothing matches, the Specimens list opens with your search. The field is hidden on very narrow screens."
         },
         {
           "label": "Menus and section tabs",
@@ -119,6 +119,8 @@
     "accounts/adapter.py",
     "accounts/tests/test_locked_credentials.py",
     "templates/includes/storage_path.html",
-    "storage/pathbar.py"
+    "storage/pathbar.py",
+    "templates/includes/specimen_lookup.html",
+    "specimens/views.py"
   ]
 }

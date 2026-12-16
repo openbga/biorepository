@@ -1,0 +1,73 @@
+<!doctype html>
+{% comment %}
+Incoming shipment verification report PDF for WeasyPrint (distribution/incoming_documents.py
+render_verification_report), for the sender: the current receipt version, the verification and who
+made it, discrepancies and resolutions. Specimens appear only by the sender's reference and the
+opaque specimen ID; no participant codes. The stylesheet (distribution/documents.css) is passed by
+the renderer, so this document links nothing. Context: shipment, receipt, received_at,
+verification, verified_at, verified_by, verified_version, discrepancies (label, kind, subject,
+note, recorded, recorded_by, reason, resolved, resolved_by), corrections (version, recorded,
+recorded_by, reason), specimens_registered, repository_name, generated_at, generated_by.
+{% endcomment %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Verification report {{ shipment.number }}</title>
+</head>
+<body class="verification-report">
+<h1>Shipment verification report {{ shipment.number }}</h1>
+<p class="sub">{{ repository_name }}{% if repository_name %} · {% endif %}Incoming shipment {{ shipment.number }} · Receipt version {{ receipt.version }}</p>
+<h2>Delivery</h2>
+<dl class="facts">
+  <dt>Sent by</dt><dd>{{ sender }}</dd>
+  <dt>Sender's reference</dt><dd class="mono">{{ receipt.sender_reference }}</dd>
+  <dt>Received at</dt><dd class="mono">{{ received_at }}</dd>
+  <dt>Received by</dt><dd>{{ receipt.received_by_name }}</dd>
+  <dt>Courier</dt><dd>{{ receipt.courier|default:"Not recorded" }}</dd>
+  <dt>Tracking number</dt><dd class="mono">{{ receipt.tracking|default:"Not recorded" }}</dd>
+</dl>
+<h2>Counts</h2>
+<table>
+  <thead><tr><th>Count</th><th class="num">On the sender's manifest</th><th class="num">Received</th></tr></thead>
+  <tbody>
+  <tr><td>Packages</td><td class="num">{{ receipt.packages_expected }}</td><td class="num">{{ receipt.packages_received }}</td></tr>
+  <tr><td>Specimens</td><td class="num">{{ receipt.specimens_expected }}</td><td class="num">{{ receipt.specimens_received }}</td></tr>
+  </tbody>
+</table>
+<p class="small">Specimens registered into the repository from this shipment: <span class="mono">{{ specimens_registered }}</span>.</p>
+<h2>Condition on arrival</h2>
+<dl class="facts">
+  <dt>Package</dt><dd>{{ receipt.get_package_condition_display }}</dd>
+  <dt>Container</dt><dd>{{ receipt.get_container_condition_display }}</dd>
+  <dt>Refrigerant</dt><dd>{{ receipt.get_refrigerant_on_arrival_display }}</dd>
+  <dt>Temperature or logger note</dt><dd>{{ receipt.temperature_note|default:"None recorded" }}</dd>
+</dl>
+<h2>Verification</h2>
+<p>The containers and specimen labels were checked against the sender's manifest.</p>
+<dl class="facts">
+  <dt>Verified at</dt><dd class="mono">{{ verified_at }}</dd>
+  <dt>Verified by</dt><dd>{{ verified_by }}</dd>
+  {% if verification.note %}<dt>Note</dt><dd>{{ verification.note }}</dd>{% endif %}
+  {% if verified_version != receipt.version %}<dt>Receipt version verified</dt><dd>{{ verified_version }}; later corrections changed nothing that was verified</dd>{% endif %}
+</dl>
+<h2>Discrepancies and resolutions ({{ discrepancies|length }})</h2>
+{% for d in discrepancies %}
+<h3>{{ d.label }} · {{ d.kind }}</h3>
+<p class="id">{{ d.subject }}</p>
+<p><strong>Found</strong> · {{ d.note }}</p>
+<p class="small">{{ d.recorded }} · {{ d.recorded_by }}</p>
+<p><strong>Resolution</strong> · {{ d.reason }}</p>
+<p class="small">{{ d.resolved }} · {{ d.resolved_by }}</p>
+{% empty %}
+<p>No discrepancies were recorded.</p>
+{% endfor %}
+{% if corrections %}
+<h2>Corrections to the receipt</h2>
+{% for c in corrections %}
+<h3>Version {{ c.version }} · {{ c.recorded }} · {{ c.recorded_by }}</h3>
+<p>{{ c.reason }}</p>
+{% endfor %}
+{% endif %}
+<p class="foot">Generated {{ generated_at }} by {{ generated_by }} from the repository's record of {{ shipment.number }}. Specimens are named by the sender's reference or the repository's specimen ID. Participant fields are omitted. Times are repository time with their UTC offset.</p>
+</body>
+</html>

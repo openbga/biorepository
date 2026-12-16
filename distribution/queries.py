@@ -404,11 +404,27 @@ class Candidate:
 
 
 def candidate_queryset(request, item, filters=None):
-    """Available specimens of the line's type (and study, when the line or request names one)."""
+    """Available specimens of the line's type and study, excluding whole-form refusals."""
     filters = filters or {}
+    # A refusal follows material from that study's collections across a relink (_past_stops).
+    # A refusal for a different collection must not exclude the participant's other material.
+    refused = Consent.objects.filter(
+        participant_id=OuterRef("participant_id"),
+        study__collection_links__collection_id=OuterRef("collection_id"),
+        status=Consent.Status.REFUSED,
+    )
     queryset = Specimen.objects.select_related(
-        "specimen_type", "container_type", "unit", "participant", "collection"
-    ).filter(specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE)
+        "specimen_type",
+        "container_type",
+        "unit",
+        "participant",
+        "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
+    ).filter(
+        ~Exists(refused), specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE
+    )
     study_ids = [item.study_id] if item.study_id else [s.pk for s in request.studies.all()]
     if study_ids:
         queryset = queryset.filter(

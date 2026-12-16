@@ -136,7 +136,8 @@ def grid_response(request, spec, template, *, extra=None):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
-    data["q"] = grid.query
+    if len(data.getlist("q")) <= 1:
+        data["q"] = grid.query
     form, queryset = lists.filtered(spec, data, request.user)
     page_obj = Paginator(lists.ordered(spec, queryset, grid.sort), grid.per_page).get_page(
         grid.page_number
@@ -273,7 +274,8 @@ def export_rows(*, actor, slug, filters, sort=""):
     if not isinstance(filters, QueryDict):
         data.update(filters or {})
     sort = sort or spec.default_sort
-    data["sort"] = sort
+    if len(data.getlist("sort")) <= 1:
+        data["sort"] = sort
     allowed = set(spec.form_class(user=actor).fields) | set(PAGING)
     unknown = sorted(key for key in data if key not in allowed)
     if unknown:
@@ -307,7 +309,7 @@ def catalogue_export(request, kind):
     if kind not in lists.BY_SLUG:
         raise Http404
     params = request.GET.copy()
-    sort = params.pop("sort", [""])[-1]
+    sort = params.get("sort", "")
     try:
         content = export_rows(actor=request.user, slug=kind, filters=params, sort=sort)
     except ValidationError as exc:
@@ -650,7 +652,11 @@ def _answers_text(record):
 def _record_rows(consent):
     """Records oldest first, each with a title and, for corrections, (label, before, after)."""
     records = list(
-        consent.records.select_related("form", "recorded_by", "corrects").prefetch_related(
+        consent.records.select_related(
+            "form", "recorded_by", "corrects", "import_source__commit__batch"
+        )
+        .defer("import_source__commit__batch__rows", "import_source__commit__batch__errors")
+        .prefetch_related(
             Prefetch("answers", queryset=ConsentAnswer.objects.select_related("category"))
         )
     )

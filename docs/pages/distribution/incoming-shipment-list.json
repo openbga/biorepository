@@ -34,7 +34,7 @@
     {
       "title": "Filters and sorting",
       "items": [
-        {"label": "Status", "description": "Choose Open or Closed to show receipts in that status. Any status includes all receipts. A receipt starts Open and becomes Closed when staff close it from its page."},
+        {"label": "Status", "description": "Choose Open or Closed to show receipts in that status. Any status includes all receipts. A receipt starts Open and becomes Closed when staff close it from its page; a manager's correction to something staff verified sets a closed one back to Open."},
         {"label": "Sending institution", "description": "Filter by an Institutions catalogue entry. Inactive institutions remain available for finding past receipts."},
         {"label": "Received from and Received to", "description": "Enter either or both dates under More filters. The range includes the first and last days, based on arrival time in the repository's time zone. The end must be on or after the start."},
         {"label": "Apply and Clear all", "description": "Apply runs the filters. Remove a single filter with its chip or clear the whole selection. An invalid filter highlights the field and suppresses results and export."},
@@ -44,8 +44,8 @@
     {
       "title": "Register columns",
       "items": [
-        {"label": "Incoming shipment", "description": "The repository's shipment number. Select it to open the receipt."},
-        {"label": "Status", "description": "The shipment starts Open when staff record its receipt. Only an Open shipment can be named when registering specimens or committing an import."},
+        {"label": "Incoming shipment", "description": "The repository's shipment number. Select it to open the receipt. Every column shows the current receipt version, so a manager's correction changes what is listed here."},
+        {"label": "Status", "description": "The shipment starts Open when staff record its receipt and becomes Closed when staff close it; a correction to something staff verified reopens it. Only an Open shipment can be named when registering specimens or committing an import."},
         {"label": "Sending institution and Sender's reference", "description": "The sender's Institutions catalogue entry and its own reference for the delivery."},
         {"label": "Received at", "description": "The arrival time in the repository's time zone, including its UTC offset and any fractional seconds."},
         {"label": "Tracking number", "description": "The courier's tracking reference, when recorded."},

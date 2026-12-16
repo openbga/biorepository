@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load ui %}
+{% block page_kind %}record{% endblock %}
+{% block breadcrumbs %}{% url 'specimens:collection-list' as list_url %}{% breadcrumbs section="Collections" section_url=list_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% meta_item label="Collection" value=collection.name %}
+  {% meta_item label="Latest review" value=collection.last_reviewed_on|date:"Y-m-d"|default:"None" %}
+  {% meta_item label="Outcome" value=collection.outcome_label|default:"None" %}
+  {% meta_item label="Next review" value=collection.next_review_on|date:"Y-m-d"|default:"None" %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'specimens:specimen-list' %}?collection={{ collection.pk }}">Specimens in collection</a>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'specimens:retention-create' collection.pk %}">Record retention review</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% panel title="Retention reviews" heading_id="reviews-heading" table=True %}
+  {% list_results items=page_obj paginate=False noun="reviews" empty_title="No retention reviews" empty_body="A manager can record a review with the repository’s decision and the date of the next review, if known." %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="reviews-heading">
+        <thead><tr>
+          <th scope="col">Review date</th><th scope="col">Outcome</th><th scope="col">Next review</th>
+          <th scope="col">Note</th><th scope="col">Recorded</th><th scope="col">Version</th>
+          {% if can_manage %}<th scope="col">Actions</th>{% endif %}
+        </tr></thead>
+        <tbody>{% for row in page_obj %}
+          <tr>
+            <th scope="row" class="vr-id">{{ row.reviewed_on|date:"Y-m-d" }}</th>
+            <td>{{ row.get_outcome_display }}</td>
+            <td class="vr-id">{{ row.next_review_on|date:"Y-m-d"|default:"—" }}</td>
+            <td class="vr-wrap text-break">{{ row.note|linebreaksbr }}{% if row.corrects_id %}<div class="small"><strong>Reason for the correction</strong> {{ row.reason|linebreaksbr }}</div>{% endif %}</td>
+            <td><time class="vr-id" datetime="{{ row.recorded_at|date:'c' }}">{{ row.recorded_at|date:"Y-m-d H:i" }}</time><br>{{ row.actor.get_full_name|default:row.actor.get_username }}</td>
+            <td>Review {{ row.sequence }} · v{{ row.version }}{% if row.replacement %}<br>{% status label="Superseded" tone="neutral" plain=True %}{% endif %}</td>
+            {% if can_manage %}<td>{% if not row.replacement %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:retention-correct' collection.pk row.pk %}">Correct review<span class="visually-hidden"> {{ row.sequence }}</span></a>{% endif %}</td>{% endif %}
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    {% pagination page_obj=page_obj noun="reviews" fixed_per_page=True %}
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=collection.code %}{% endblock %}

@@ -22,7 +22,8 @@
     {
       "title": "Record what the recipient reported",
       "steps": [
-        "Select [[Record receipt]]. Record a specimen that came back with [[Record return]] on its item."
+        "Select [[Record receipt]]. Record a specimen that came back with [[Record return]] on its item.",
+        "For items the recipient has finished using, select [[Record end of use]]. Group only items with the same answer, date, reference and evidence."
       ]
     },
     {

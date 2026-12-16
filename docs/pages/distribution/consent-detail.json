@@ -109,7 +109,8 @@
     {
       "title": "Records",
       "paragraphs": [
-        "Every record of this consent, oldest first: Consent recorded, New consent recorded (re-consent) or Record corrected, with who, when, the reason and the answers. A correction lists each changed value with the earlier value struck through."
+        "Every record of this consent, oldest first: Consent recorded, New consent recorded (re-consent) or Record corrected, with who, when, the reason and the answers. A correction lists each changed value with the earlier value struck through.",
+        "For a decision recorded from a file, managers and administrators see the original file name and row beside its reason. Select the file to open the source row. Later records leave this link on the original decision."
       ]
     },
     {
@@ -178,6 +179,7 @@
     "templates/includes/history_panel.html",
     "core/audit.py",
     "templates/core/_record_history.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "distribution/templates/distribution/governance/_consent_file_source.html"
   ]
 }

@@ -169,7 +169,9 @@ class RecipientReportFilter(ListFilter):
     def clean(self):
         data = super().clean()
         validate_date_range(self, "received_from", "received_to")
-        if set(self.data) - (self.fields.keys() | {"page"}):
+        if set(self.data) - (self.fields.keys() | {"page"}) or any(
+            hasattr(self.data, "getlist") and len(self.data.getlist(key)) > 1 for key in self.data
+        ):
             self.add_error(None, "This filter is unavailable. Clear the filters and try again.")
         sort = self.data.get("sort")
         if sort and sort.removeprefix("-") not in SPECS["recipient_report"].columns:

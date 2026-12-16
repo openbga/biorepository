@@ -87,7 +87,12 @@ def _status(obj):
 
 def grid_response(request, spec, template, *, list_url, export_url=None, extra=None):
     try:
-        grid = GridRequest.parse(request.GET, spec.columns or {"": ""}, spec.default_sort)
+        grid = GridRequest.parse(
+            request.GET,
+            spec.columns or {"": ""},
+            spec.default_sort,
+            view_name=request.resolver_match.view_name,
+        )
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
