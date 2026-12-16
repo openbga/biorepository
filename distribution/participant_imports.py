@@ -1,4 +1,4 @@
-"""Validate coded participant files, then commit the reviewed rows under the catalogue lock."""
+"""Validate participant and consent files, then commit under the single-entry lock."""
 
 import csv
 import hashlib
@@ -16,7 +16,8 @@ from specimens import services as specimen_services
 from specimens.models import Participant
 from storage import services as storage
 
-from .models import ImportedParticipant, ParticipantImport, ParticipantImportCommit
+from . import consent_imports, services
+from .models import ImportedConsent, ImportedParticipant, ParticipantImport, ParticipantImportCommit
 from .services import MANAGE_ROLES
 
 MAX_BYTES = 2 * 1024 * 1024
@@ -29,7 +30,7 @@ def _file_error(message):
     return ValidationError({"file": ValidationError(message, code="invalid_import")})
 
 
-def _read(content):
+def _read(content, kind):
     if not isinstance(content, bytes) or len(content) > MAX_BYTES:
         raise _file_error("Upload a CSV file up to 2 MiB.")
     try:
@@ -41,7 +42,9 @@ def _read(content):
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     try:
         header = next(reader, None)
-        if header != [PARTICIPANT_CODE]:
+        if kind == ParticipantImport.Kind.CONSENT:
+            consent_imports.check_header(header or [])
+        elif header != [PARTICIPANT_CODE]:
             raise _file_error("Use just one column with the heading participant_code.")
         records = []
         while True:
@@ -58,7 +61,7 @@ def _read(content):
         raise _file_error(f"Check the CSV format near row {reader.line_num}.") from None
     if not records:
         raise _file_error("Include at least one data row after the header.")
-    return records
+    return header, records
 
 
 def _participants(records):
@@ -87,17 +90,23 @@ def _participants(records):
     return rows, errors
 
 
-def validate_file(*, actor, content, filename):
+def validate_file(*, actor, content, filename, kind=ParticipantImport.Kind.PARTICIPANTS):
     require_role(actor, *MANAGE_ROLES)
+    if kind not in ParticipantImport.Kind.values:
+        raise _file_error("Choose Participants or Consent records.")
     name = PurePath(str(filename).replace("\\", "/")).name
     if not name.lower().endswith(".csv") or not name.isprintable() or len(name) > 255:
         raise _file_error("Choose a .csv file with a printable name of up to 255 characters.")
-    rows, errors = _participants(_read(content))
+    header, records = _read(content, kind)
+    if kind == ParticipantImport.Kind.CONSENT:
+        rows, errors = consent_imports.validate_rows(actor, header, records)
+    else:
+        rows, errors = _participants(records)
     now = timezone.now()
     digest = hashlib.sha256(content).hexdigest()
     with transaction.atomic():
         batch = ParticipantImport.objects.create(
-            kind=ParticipantImport.Kind.PARTICIPANTS,
+            kind=kind,
             filename=name,
             sha256=digest,
             actor=actor,
@@ -155,13 +164,25 @@ def _commit_participants(actor, batch, commit):
     return sum(not link.present for link in links)
 
 
+def _commit_consents(actor, batch, commit):
+    entries = list(consent_imports.records_to_create(actor, batch.rows))
+    records = services._record_first_consents(actor, entries, commit.reason)
+    ImportedConsent.objects.bulk_create(
+        [
+            ImportedConsent(commit=commit, row=row["line"], record=record)
+            for row, record in zip(batch.rows, records, strict=True)
+        ]
+    )
+    return len(records)
+
+
 @storage.operation()
 def commit_file(*, actor, batch_id, expected_sha256, reason):
     require_role(actor, *MANAGE_ROLES)
     reason = storage.need_reason(reason)
     storage.lock_gate()
     batch = ParticipantImport.objects.select_for_update().get(pk=batch_id)
-    if batch.kind != ParticipantImport.Kind.PARTICIPANTS:
+    if batch.kind not in ParticipantImport.Kind.values:
         raise ValidationError("This file kind is not supported.", code="invalid_import")
     if expected_sha256 != batch.sha256:
         raise ValidationError("Check which file you validated.", code="invalid_import")
@@ -180,7 +201,10 @@ def commit_file(*, actor, batch_id, expected_sha256, reason):
         reason=reason,
         recorded_at=now,
     )
-    created = _commit_participants(actor, batch, commit)
+    if batch.kind == ParticipantImport.Kind.CONSENT:
+        created = _commit_consents(actor, batch, commit)
+    else:
+        created = _commit_participants(actor, batch, commit)
     record_event(
         actor=actor,
         action="distribution.participant_import_committed",

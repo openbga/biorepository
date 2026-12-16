@@ -51,6 +51,7 @@ HISTORY_TABLES = (
     "distribution_participantimport",
     "distribution_participantimportcommit",
     "distribution_importedparticipant",
+    "distribution_importedconsent",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -104,6 +105,23 @@ def history(people, dist, world):
         batch_id=batch.pk,
         expected_sha256=batch.sha256,
         reason="Synthetic intake",
+    )
+    decisions = participant_imports.validate_file(
+        actor=manager,
+        kind="consent",
+        filename="decisions.csv",
+        content=(
+            b"participant_code,study_code,form_code,form_version,decision,consented_on,expires_on,"
+            b"signer,documentation,source_reference,restrictions,scope_GENERAL,scope_GENETIC,"
+            b"scope_COMMERCIAL,scope_RECONTACT\n"
+            b"SYN-HISTORY,DEMO-STUDY,DEMO-BROAD,1,refused,2026-01-01,,participant,signed,,,,,,\n"
+        ),
+    )
+    participant_imports.commit_file(
+        actor=manager,
+        batch_id=decisions.pk,
+        expected_sha256=decisions.sha256,
+        reason="Synthetic file history",
     )
     services.add_agreement_document(
         actor=manager,

@@ -4,7 +4,7 @@
 {% panel title="Participant files" hidden_title=True heading_id="files-heading" table=True %}
   {% grid_toolbar label="Filter participant files" q=q placeholder="File name" grid="distribution.participant_files" %}
   {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
-  {% list_results items=page_obj noun="participant files" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No participant files yet" empty_body="Upload a CSV file to check participant codes before creating them." %}
+  {% list_results items=page_obj noun="participant files" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No participant files yet" empty_body="Upload a CSV file to check participant codes or first consent decisions." %}
     <div class="vr-table-wrap">
       <table class="table table-hover vr-table" data-vr-grid="distribution.participant_files" data-vr-grid-version="1" aria-labelledby="files-heading">
         <thead><tr>

@@ -19,7 +19,7 @@ from core.audit import record_event
 from core.grids import GridRequest, active_filters, export_error_response
 from specimens.models import NO_IDENTIFYING_TEXT
 
-from . import participant_imports
+from . import consent_imports, participant_imports
 from .exports import MAX_ROWS, register_csv
 from .models import OutputRecord, ParticipantImport
 from .services import MANAGE_ROLES
@@ -39,6 +39,12 @@ class FileFilter(forms.Form):
 
 
 class Upload(forms.Form):
+    kind = forms.ChoiceField(
+        label="File kind",
+        choices=ParticipantImport.Kind.choices,
+        widget=forms.RadioSelect,
+        initial=ParticipantImport.Kind.PARTICIPANTS,
+    )
     file = forms.FileField(
         label="CSV file",
         help_text="A UTF-8 CSV with a header and up to 1,000 data rows, at most 2 MiB.",
@@ -188,18 +194,32 @@ def export(request):
 @staff_role_required(*MANAGE_ROLES)
 @require_GET
 def template(request):
+    kind = request.GET.get("kind", ParticipantImport.Kind.PARTICIPANTS)
+    if kind == ParticipantImport.Kind.CONSENT:
+        return _csv(consent_imports.template(request.user), "consent-records.csv")
+    if kind != ParticipantImport.Kind.PARTICIPANTS:
+        return HttpResponseBadRequest("Choose Participants or Consent records.")
     return _csv("participant_code\r\n", "participants.csv")
 
 
 @staff_role_required(*MANAGE_ROLES)
 @require_http_methods(["GET", "POST"])
 def upload(request):
-    form = Upload(request.POST, request.FILES) if request.method == "POST" else Upload()
+    if request.method == "POST":
+        data = request.POST.copy()
+        # A page opened before consent files were added posts the original one-column format.
+        data.setdefault("kind", ParticipantImport.Kind.PARTICIPANTS)
+        form = Upload(data, request.FILES)
+    else:
+        form = Upload()
     if form.is_bound and form.is_valid():
         uploaded = form.cleaned_data["file"]
         try:
             batch = participant_imports.validate_file(
-                actor=request.user, filename=uploaded.name, content=uploaded.read()
+                actor=request.user,
+                filename=uploaded.name,
+                content=uploaded.read(),
+                kind=form.cleaned_data["kind"],
             )
         except ValidationError as exc:
             form.add_error(None, exc)
@@ -222,6 +242,7 @@ def upload(request):
 @require_http_methods(["GET", "POST"])
 def detail(request, pk):
     batch = get_object_or_404(_readable_files(), pk=pk)
+    consent_file = batch.kind == ParticipantImport.Kind.CONSENT
     form = Commit(
         request.POST if request.method == "POST" else None,
         initial={"expected_sha256": batch.sha256},
@@ -233,26 +254,42 @@ def detail(request, pk):
             form.add_error(None, exc)
             batch.refresh_from_db()
         else:
-            messages.success(request, "Participant file committed.")
+            messages.success(
+                request,
+                "Consent file committed." if consent_file else "Participant file committed.",
+            )
             return redirect(DETAIL, pk=pk)
     state = batch.state_at(timezone.now())
     errors = defaultdict(list)
     for error in batch.errors:
         errors[error["line"]].append(error)
     commit = getattr(batch, "commit", None)
-    links = (
-        {link.row: link for link in commit.participants.select_related("participant")}
-        if commit
-        else {}
-    )
+    links = {}
+    if commit:
+        sources = (
+            commit.consent_records.select_related("record")
+            if consent_file
+            else commit.participants.select_related("participant")
+        )
+        links = {link.row: link for link in sources}
     rows = [
         {**row, "errors": errors[row["line"]], "link": links.get(row["line"])} for row in batch.rows
     ]
-    present = (
-        sum(link.present for link in links.values())
-        if commit
-        else sum(bool(row.get("present_id")) and not row["errors"] for row in rows)
-    )
+    paginator = Paginator(rows, 100)
+    page = request.GET.get("page")
+    if consent_file and not page and (line := request.GET.get("row")):
+        # Row numbers are file lines. Quoted newlines and empty lines count too.
+        for index, row in enumerate(rows):
+            if str(row["line"]) == line:
+                page = index // paginator.per_page + 1
+                break
+    present = None
+    if not consent_file:
+        present = (
+            sum(link.present for link in links.values())
+            if commit
+            else sum(bool(row.get("present_id")) and not row["errors"] for row in rows)
+        )
     return render(
         request,
         "distribution/participant_files/detail.html",
@@ -263,7 +300,9 @@ def detail(request, pk):
             "commit": commit,
             "form": form,
             "present": present,
-            "rows": Paginator(rows, 100).get_page(request.GET.get("page")),
+            "consent_file": consent_file,
+            "commit_title": "Commit consent file" if consent_file else "Commit participant file",
+            "rows": paginator.get_page(page),
         },
         status=422 if form.errors else 200,
     )

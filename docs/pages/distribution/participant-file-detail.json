@@ -17,7 +17,7 @@
     {
       "title": "Commit the file",
       "steps": [
-        "Check the new and existing codes. Select [[Commit file]].",
+        "Check codes or decisions, including the form and each answer. Select [[Commit file]].",
         "Give a [[Reason]] for the import and confirm. Check the result beside each row."
       ]
     },
@@ -26,6 +26,13 @@
       "steps": [
         "After commit, follow a participant code to its history or open [[Participants]] for the catalogue.",
         "Active codes can now be used in the specimen import."
+      ]
+    },
+    {
+      "title": "Find a consent record",
+      "steps": [
+        "After commit, select [[Consent record]] on the row you need. Open Records to check the original file, row and reason.",
+        "Use [[Consents]] to return to the register. Record any later change on the individual record."
       ]
     }
   ],
@@ -49,7 +56,7 @@
         },
         {
           "label": "Rows, Present and Errors",
-          "description": "Total data rows, codes found in the catalogue and validation problems. A blank line is ignored."
+          "description": "Total rows and validation problems. For participant files, Present counts codes found in the catalogue. A blank line is ignored."
         },
         {
           "label": "Ready, Errors and Expired",
@@ -75,18 +82,31 @@
         {
           "label": "Participant",
           "description": "After commit, open the linked participant history. A later change to its code leaves the original file row intact."
+        },
+        {
+          "label": "Study and form, Decision",
+          "description": "Consent files show the study, form and version with the decision date and any expiry."
+        },
+        {
+          "label": "Scope and documentation",
+          "description": "Review each category answer. Open Decision details for who decided, documentation, the filing reference and restrictions. A whole-form refusal has no category answers."
+        },
+        {
+          "label": "Consent record",
+          "description": "After commit, the link opens the record for that participant and study. Records keeps the original import details through corrections."
         }
       ]
     },
     {
       "title": "Commit file",
       "paragraphs": [
-        "The catalogue is checked again before saving. A new code entered in the meantime is marked Present. If a previously matched code changed, validate the file again."
+        "The catalogue is checked again before saving. A new code entered in the meantime is marked Present. If a previously matched code changed, validate the file again.",
+        "A changed form, a changed scope category or a new record for the same participant and study stops the entire consent file. Correct the source and validate again. No decision in that file replaces another."
       ],
       "items": [
         {
           "label": "Reason",
-          "description": "Required, up to 2,000 characters. Recorded with the file and each new participant."
+          "description": "Required, up to 2,000 characters. One reason applies to the whole file and each new participant or consent record."
         },
         {
           "label": "Committed",
@@ -103,6 +123,8 @@
     "distribution/tests/test_participant_imports.py",
     "e2e/test_participant_files.py",
     "distribution/templates/distribution/participant_files/detail.html",
-    "specimens/services.py"
+    "specimens/services.py",
+    "distribution/consent_imports.py",
+    "distribution/templates/distribution/participant_files/_consent_rows.html"
   ]
 }

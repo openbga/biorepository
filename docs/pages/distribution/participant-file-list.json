@@ -4,8 +4,8 @@
     "distribution:participant-file-list"
   ],
   "title": "Participant files",
-  "purpose": "Find a participant file and check whether it has errors, is ready, has expired or was committed.",
-  "summary": "Find a participant file and check whether it has errors, is ready, has expired or was committed.",
+  "purpose": "Find a participant or consent file, check its validation and see who committed it.",
+  "summary": "Find a participant or consent file, check its validation and see who committed it.",
   "tasks": [
     {
       "title": "Find an earlier file",
@@ -20,12 +20,19 @@
         "Select [[Upload file]] and download the template.",
         "Add your coded participants and validate the file. Check the results before committing."
       ]
+    },
+    {
+      "title": "Record first consent decisions",
+      "steps": [
+        "Select [[Upload file]] and choose [[Consent records]].",
+        "Download the consent template. Enter decisions for existing participant codes, then validate and review each row."
+      ]
     }
   ],
   "good_to_know": [
     "If a link repeats a filter, the register shows no files and export is unavailable. Reopen Participant files and apply the filters again.",
     "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit.",
-    "Export CSV includes the matching files across all pages. It does not include their participant codes.",
+    "Export CSV includes matching files across all pages. The export contains file details only. Open one file to inspect codes or decisions.",
     "Each validation stays in the register, including expired files and files with errors. The original upload cannot be downloaded."
   ],
   "sections": [
@@ -38,7 +45,7 @@
         },
         {
           "label": "Kind",
-          "description": "Choose Participants for files of participant codes. Clear the selection to see all kinds."
+          "description": "Choose Participants for coded participants or Consent records for initial decisions. Clear the filter to see both."
         },
         {
           "label": "Export CSV",
@@ -80,6 +87,7 @@
     "distribution/tests/test_participant_imports.py",
     "e2e/test_participant_files.py",
     "distribution/templates/distribution/participant_files/list.html",
-    "distribution/exports.py"
+    "distribution/exports.py",
+    "distribution/consent_imports.py"
   ]
 }

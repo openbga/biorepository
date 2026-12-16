@@ -37,7 +37,7 @@ it grants no role. There are no client or portal accounts.
 | --- | :-: | :-: | :-: | :-: |
 | Read storage, specimens and their history, lists, exports, labels | yes | yes | yes | yes |
 | Read change history for specimen and distribution catalogue entries | yes | yes | no | no |
-| Register, place, relocate, check out and in, hand over, split, record use and thaws, place holds, request and record disposal, import, move a box or rack | yes | yes | yes | no |
+| Register, place, relocate, check out and in, hand over, split, record use and thaws, place holds, request and record disposal, import specimens, move a box or rack | yes | yes | yes | no |
 | Define storage (sites, units, racks, boxes, templates, grids), block positions, retire storage, manage specimen catalogues | yes | yes | no | no |
 | Correct a specimen, a custody record, a thaw record or a recorded move; adjust or reverse an amount; release a hold | yes | yes | no | no |
 | Register equipment, change its status, close, return or reopen an excursion | yes | yes | no | no |
@@ -490,6 +490,13 @@ are the repository's own data; a category the form does not ask is "not addresse
 nothing. The current record governs all of a participant's material in the study, including
 material collected under an earlier form. A change of scope is a new record; a mistake is corrected
 with a reasoned correction that keeps the original.
+
+**Participant files.** A manager or administrator can validate coded participants and first
+consent decisions in separate CSV files. A participant code already present needs no new entry.
+An existing consent for the participant and study blocks the entire consent file. Changes,
+corrections and withdrawals each need their own record. A file can be committed once within
+24 hours, with one reason for the whole file. The file register links the row to the decision
+and managers can follow the decision back to the source row.
 
 **Withdrawal.** A manager records a withdrawal as no further contact, no further use or destroy,
 with the date it takes effect and how it was received. No further use and destroy place a use hold,

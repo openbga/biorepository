@@ -9,17 +9,19 @@ from django.urls import reverse
 from helpers import field, sign_out
 from playwright.sync_api import Page, expect
 
-from distribution.models import ParticipantImport
+from distribution.models import ConsentForm, ParticipantImport, SpecimenRequest
 from specimens import importing
 from specimens.models import Participant, Specimen
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def upload(page, label, name, content):
+def upload(page, label, name, content, *, consent=False):
     page.get_by_role("link", name=label, exact=True).first.click()
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
+    if consent:
+        dialog.get_by_role("radio", name="Consent records", exact=True).check()
     field(dialog, "CSV file").set_input_files(
         {"name": name, "mimeType": "text/csv", "buffer": content.encode()}
     )
@@ -82,7 +84,7 @@ def test_new_participants_then_specimens(page: Page, sign_in_as):
                 "unit": "mL",
                 "collected_at": "2026-01-01T09:00:00Z",
                 "participant_code": code,
-                "collection_code": "DEMO",
+                "collection_code": "COH-A",
                 "baseline_thaws": "0",
             }
         )
@@ -90,3 +92,74 @@ def test_new_participants_then_specimens(page: Page, sign_in_as):
     commit(page, "Register 20 specimens", "Synthetic shipment")
     expect(page.locator("main")).to_contain_text("Committed")
     assert Specimen.objects.filter(participant__code__in=codes).count() == 20
+    sign_out(page)
+
+    sign_in_as("manager")
+    page.goto(reverse("distribution:participant-file-list"))
+    version = ConsentForm.objects.get(study__code="STUDY-A", code="STUDY-A-MAIN", version="1")
+    scopes = [f"scope_{c.code}" for c in version.categories.order_by("code")]
+    rows = io.StringIO()
+    writer = csv.writer(rows)
+    writer.writerow(
+        [
+            "participant_code",
+            "study_code",
+            "form_code",
+            "form_version",
+            "decision",
+            "consented_on",
+            "expires_on",
+            "signer",
+            "documentation",
+            "source_reference",
+            "restrictions",
+            *scopes,
+        ]
+    )
+    for code in codes:
+        refusal = code == codes[-1]
+        writer.writerow(
+            [
+                code,
+                "STUDY-A",
+                version.code,
+                version.version,
+                "refused" if refusal else "consented",
+                "2026-01-01",
+                "",
+                "participant",
+                "signed",
+                "Synthetic register",
+                "",
+                *(["" if refusal else "permitted"] * len(scopes)),
+            ]
+        )
+    upload(page, "Upload file", "synthetic-consent.csv", rows.getvalue(), consent=True)
+    expect(page.locator("main")).to_contain_text("Consent records")
+    expect(page.locator("tbody tr")).to_have_count(20)
+    reason = "Synthetic initial consent file"
+    commit(page, "Commit file", reason)
+    links = page.locator("tbody a")
+    expect(links).to_have_count(20)
+    links.first.click()
+    expect(page.locator("main")).to_contain_text(reason)
+    expect(page.locator("main")).to_contain_text("synthetic-consent.csv")
+
+    request = SpecimenRequest.objects.get(title="Cohort A reference specimens (synthetic)")
+    line = request.items.get()
+    for code in (codes[0], codes[-1]):
+        specimen = Specimen.objects.get(participant__code=code)
+        page.goto(
+            reverse(
+                "distribution:allocate", args=[request.pk, line.pk], query={"participant": code}
+            )
+        )
+        dialog = page.locator("#vr-form-dialog")
+        expect(dialog).to_be_visible()
+        if code == codes[0]:
+            expect(
+                dialog.get_by_label(f"Allocate {specimen.accession}", exact=True)
+            ).to_be_enabled()
+        else:
+            expect(dialog).to_contain_text("No candidates match")
+            expect(dialog).not_to_contain_text(specimen.accession)

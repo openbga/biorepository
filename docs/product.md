@@ -338,15 +338,15 @@ rule" means no source read states it; it is a design choice.
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
-| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | 9.1, 9.2 and 9.3 built. 9.4 next. |
+| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 The development branch includes role dashboards and monthly indicators (6) and all of milestone
 8, including bulk actions, incoming shipment checks, location checks and quality control
-results. Staff also have identifier lookup, collection and processing details and box and rack
-labels. Planned work includes participant and consent imports, retention reviews and disposal
+results. Staff also have identifier lookup, collection and processing details, box and rack
+labels and participant and consent imports. Planned work includes retention reviews and disposal
 categories, recipient reports and end of use and emergency storage transfers. Later and
 exploring items depend on a demonstrated repository need or the dependencies described below.
 
@@ -763,8 +763,9 @@ specimen's latest result per test beside its stock, without changing which can b
 A tube can arrive with a barcode or the sending site's own number. Staff can record those
 values at registration or import and use them to find the specimen. Staff can also record
 collection and processing details, search by method, additive or visit and check the details
-when allocating specimens. The other items cover labels for storage locations and importing
-coded participants and consent decisions from files.
+when allocating specimens. A location label opens the storage record when staff scan its code.
+Managers can import coded participants before registering specimens, then import the first
+consent decisions for a study with a record of each decision's source.
 
 Rules for every item in this milestone:
 
@@ -914,11 +915,10 @@ Rules for every item in this milestone:
 #### 9.4 Participants and consent records from a file
 
 - **Who and why.** Managers taking in a cohort from a collection site receive a list of coded
-  participants and their consent decisions. Today each code is typed on New participant and each
-  decision on Record consent, and the specimen import refuses a row whose participant code does
-  not exist. Under a study whose basis is individual records, material without a consent record
-  cannot be requested, allocated or sent, so the typing stands between a delivery and its first
-  request.
+  participants and their consent decisions. The specimen import requires existing participant
+  codes. Under a study whose basis is individual records, material without a consent record
+  cannot be requested, allocated or sent. Two files let managers check the cohort before
+  recording codes and decisions.
 - **Participants file.** An administrator or manager uploads a CSV with one column,
   `participant_code`. Validation creates nothing and reports every row that is not a valid code;
   a code that already exists is reported as present and is not an error. Committing creates the

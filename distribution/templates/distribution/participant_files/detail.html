@@ -4,12 +4,12 @@
   {% meta_item %}{% include "distribution/participant_files/_status.html" with state=state only %}{% endmeta_item %}
   {% meta_item label="Kind" value=batch.get_kind_display %}
   {% meta_item label="Rows" value=batch.row_count class="vr-id" %}
-  {% meta_item label="Present" value=present class="vr-id" %}
+  {% if not consent_file %}{% meta_item label="Present" value=present class="vr-id" %}{% endif %}
   {% meta_item label="Errors" value=batch.errors|length class="vr-id" %}
   {% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}
-  {% if commit %}<a class="btn btn-outline-secondary" href="{% url 'specimens:participant-list' %}">Participants</a>{% endif %}
+  {% if commit %}{% if consent_file %}<a class="btn btn-outline-secondary" href="{% url 'distribution:consent-list' %}">Consents</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'specimens:participant-list' %}">Participants</a>{% endif %}{% endif %}
   <a class="btn btn-outline-secondary" href="{% url 'distribution:participant-file-upload' %}">Upload file</a>
 {% endblock %}
 {% block content %}
@@ -30,6 +30,9 @@
 {% endif %}
 {% if form.errors and state != "Ready" %}{% form_errors form=form %}{% endif %}
 {% panel title="File rows" heading_id="rows-heading" table=True class="mb-3" %}
+  {% if consent_file %}
+    {% include "distribution/participant_files/_consent_rows.html" %}
+  {% else %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="rows-heading">
     <thead><tr>
       <th scope="col" class="text-end">Row</th><th scope="col">Participant code</th><th scope="col">Result</th>
@@ -44,13 +47,14 @@
       {% if commit %}<td><a class="vr-id" href="{% url 'specimens:catalogue-history' 'participant' row.link.participant_id %}">{{ row.link.participant.code }}</a></td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table></div>
+  {% endif %}
   {% pagination page_obj=rows noun="rows" fixed_per_page=True %}
 {% endpanel %}
 {% if state == "Ready" %}
   {% panel title="Commit file" heading_id="commit-heading" class="mb-3" %}
     {% url 'distribution:participant-file-detail' batch.pk as action %}
-    {% form_page form=form action=action local=True submit_label="Commit file" title="Commit participant file" %}
-      {% fill note %}New codes are created together. Existing codes stay unchanged. Validation expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
+    {% form_page form=form action=action local=True submit_label="Commit file" title=commit_title %}
+      {% fill note %}{% if consent_file %}This records all decisions together. Check each form, date and scope before committing. Existing consents cannot be replaced here.{% else %}New codes are created together. Existing codes stay unchanged.{% endif %} Validation expires <time datetime="{{ batch.expires_at|date:'c' }}">{{ batch.expires_at|date:"Y-m-d H:i" }}</time>.{% endfill %}
       <fieldset class="vr-form-section">{{ form.reason.as_field_group }}{{ form.expected_sha256 }}</fieldset>
     {% endform_page %}
   {% endpanel %}

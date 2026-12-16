@@ -1,0 +1,38 @@
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-labelledby="rows-heading">
+    <thead><tr>
+      <th scope="col" class="text-end">Row</th>
+      <th scope="col">Participant</th>
+      <th scope="col">Study and form</th>
+      <th scope="col">Decision</th>
+      <th scope="col">Scope and documentation</th>
+      <th scope="col">Result</th>
+    </tr></thead>
+    <tbody>{% for row in rows %}
+      <tr id="file-row-{{ row.line }}">
+        <th scope="row" class="text-end vr-id">{{ row.line }}</th>
+        <td class="vr-id text-break">{{ row.code|default:"—" }}</td>
+        <td class="text-break"><div class="vr-id">{{ row.study_code|default:"—" }}</div>{% if row.form_code %}{{ row.form_code }} v{{ row.form_version }}{% endif %}</td>
+        <td class="text-break">
+          <div>{{ row.decision|capfirst|default:"—" }} · <span class="vr-id">{{ row.consented_on|default:"—" }}</span></div>
+          {% if row.expires_on %}<div>Expires <span class="vr-id">{{ row.expires_on }}</span></div>{% endif %}
+        </td>
+        <td class="vr-wrap">
+          {% for code, answer in row.scope.items %}<div class="text-break"><span class="vr-id">{{ code }}</span> · {{ answer }}</div>{% endfor %}
+          {% if not row.errors %}<details>
+            <summary>Decision details<span class="visually-hidden"> for row {{ row.line }}</span></summary>
+            <div class="text-break">Signer · {{ row.signer|default:"—" }}</div>
+            <div class="text-break">Documentation · {{ row.documentation|default:"—" }}</div>
+            {% if row.source_reference %}<div class="text-break">Original · {{ row.source_reference }}</div>{% endif %}
+            {% if row.restrictions %}<div class="text-break">Restrictions · {{ row.restrictions|linebreaksbr }}</div>{% endif %}
+          </details>{% else %}—{% endif %}
+        </td>
+        <td class="vr-wrap">
+          {% if row.errors %}{% for error in row.errors %}<div class="text-break"><code>{{ error.column }}</code> · {{ error.message }}</div>{% endfor %}
+          {% elif row.link %}<a href="{% url 'distribution:consent-detail' row.link.record.consent_id %}#records-heading">Consent record<span class="visually-hidden"> for {{ row.code }} in {{ row.study_code }}</span></a>
+          {% else %}New{% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
