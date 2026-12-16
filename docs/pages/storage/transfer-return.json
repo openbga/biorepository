@@ -1,0 +1,76 @@
+{
+  "id": "storage-transfer-return",
+  "routes": [
+    "storage:transfer-return"
+  ],
+  "title": "Return contents",
+  "purpose": "Return all or part of a transfer to its original unit. Check which original slots are still free and choose another slot wherever needed.",
+  "summary": "Return all or part of a transfer to its original unit. Check which original slots are still free and choose another slot wherever needed.",
+  "tasks": [
+    {
+      "title": "Return some racks now",
+      "steps": [
+        "Clear [[Move]] for each rack you are leaving at the destination.",
+        "Check the proposed slots. Where [[Original slot]] names a new occupant, enter another free [[Destination slot]]."
+      ]
+    },
+    {
+      "title": "Finish a return",
+      "steps": [
+        "Enter [[Moved at]] and [[Reason for the move]]. Select [[Return contents]].",
+        "Check [[Returned]] on the transfer. Return the rest later from the same record."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only outstanding top-level racks or shelves still in the destination unit are offered.",
+    "The original unit must be active. Check its capacity and storage conditions before returning anything.",
+    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
+    "Every rack moves with its shelves, boxes and specimens, including specimens on hold. A hold stays in force."
+  ],
+  "sections": [
+    {
+      "title": "Returning to the original unit",
+      "paragraphs": [
+        "If a slot is taken, the rack or its contents have changed, or any move fails, nothing is saved. Check the named rack. Reopen the form if storage has changed."
+      ],
+      "items": [
+        {
+          "label": "Move",
+          "description": "One row per eligible rack or shelf. Select at least one. A recorded return cannot be repeated."
+        },
+        {
+          "label": "Current slot",
+          "description": "Where the rack or shelf sits now."
+        },
+        {
+          "label": "Original slot",
+          "description": "The slot before the transfer, with the current occupant when someone has taken it."
+        },
+        {
+          "label": "Destination slot",
+          "description": "Defaults to the original slot if free. Otherwise choose a free slot in the original unit for this row."
+        },
+        {
+          "label": "Moved at",
+          "description": "When the move happened, in repository time or with an explicit UTC offset. The time must cover the latest movement of each selected rack and its contents and cannot be in the future."
+        },
+        {
+          "label": "Reason for the move",
+          "description": "Required for all selected rows. For an incident, include its reference here. The reason, recorder and time stay with each move."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "storage/urls.py",
+    "storage/views.py",
+    "storage/transfers.py",
+    "storage/models.py",
+    "storage/tests/test_transfers.py",
+    "storage/forms.py",
+    "storage/services.py",
+    "storage/templates/storage/transfer_form.html",
+    "e2e/test_storage_transfers.py"
+  ]
+}

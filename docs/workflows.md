@@ -117,6 +117,12 @@ move can be corrected, once, and only by admin or manager, by a new compensating
 wrong one; the wrong record stays. A move is a location update, not a check-out: material that
 leaves storage is checked out.
 
+**Emergency transfers.** An operating role can move up to 200 top-level racks or shelves
+between units in one save. Each keeps a movement record for its contents. Holds leave this
+protective move available. The transfer shows what is still away. A return proposes the
+original slots and identifies any that are occupied. If any selected move is invalid, none
+of those moves is saved.
+
 **Retiring.** An empty box, a node with no active children or a unit with no active nodes can be
 retired, with a reason and attribution. Retired storage stays on record and cannot receive anything.
 Storage is retired, never deleted, in the application.

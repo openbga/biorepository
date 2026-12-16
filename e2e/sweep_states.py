@@ -394,6 +394,40 @@ def _specimens():
     return openers
 
 
+def _transfer(manager):
+    from storage import services, transfers
+    from storage.models import StorageGate, StorageUnit
+
+    source, destination = StorageUnit.objects.filter(is_active=True).order_by("code")[:2]
+    used = set(transfers.top_level(source).values_list("slot", flat=True))
+    used.update(transfers.top_level(destination).values_list("slot", flat=True))
+    slot = max(used, default=0) + 1
+    rack = services.create_node(
+        actor=manager,
+        unit_id=source.pk,
+        parent_id=None,
+        code="SWEEP-RACK",
+        name="Synthetic transfer rack",
+        kind="rack",
+        slot=slot,
+        child_slots=0,
+        box_slots=2,
+    )
+    transfer = transfers.transfer_contents(
+        actor=manager,
+        source_id=source.pk,
+        destination_id=destination.pk,
+        placements=[transfers.Placement(rack.pk, rack.revision, slot)],
+        expected_gate_revision=StorageGate.objects.get(pk=1).revision,
+        occurred_at=timezone.now(),
+        reason="Synthetic form sweep",
+    )
+    return {
+        "storage:transfer-create": reverse("storage:unit-detail", args=[destination.pk]),
+        "storage:transfer-return": reverse("storage:transfer-detail", args=[transfer.pk]),
+    }
+
+
 def prepare(password):
     """Make the missing states; return ({route: (account, opener)}, the authenticator secret)."""
     manager = User.objects.get(username="demo_manager")
@@ -413,6 +447,7 @@ def prepare(password):
     }
     openers.update({r: ("demo_manager", p) for r, p in _equipment(technician).items()})
     openers.update({r: ("demo_manager", p) for r, p in _specimens().items()})
+    openers.update({r: ("demo_manager", p) for r, p in _transfer(manager).items()})
     openers["announcement-edit"] = ("demo_admin", reverse("announcement-list"))
     openers["account_set_password"] = (NO_PASSWORD, reverse("account_password"))
     openers["mfa_activate_totp"] = (WITHOUT_APP, reverse("mfa_index"))

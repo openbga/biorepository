@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% url 'storage:transfer-list' as list_url %}{% firstof transfer.number source.code as record %}{% breadcrumbs section="Storage transfers" section_url=list_url record=record record_url=back current=page_title %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=back submit_label=submit_label times=destination no_submit=form.no_destinations %}
+  {% fill note %}From <span class="vr-id">{{ source.code }}</span> · {{ source.storage_class.name }} · <span class="vr-id">{{ source.nominal_temperature }} {{ source.temperature_unit }}</span>.{% endfill %}
+  {% if not destination %}
+  <fieldset class="vr-form-section">
+    {{ form.destination.as_field_group }}
+    {% if form.no_destinations %}{% notice tone="warning" label="No destination" blocking=True %}Another active unit is required to transfer contents.{% endnotice %}{% endif %}
+    {% if batch.has_other_pages %}
+    <p class="vr-form-note">Showing {{ batch.start_index }} to {{ batch.end_index }} of {{ batch.paginator.count }}. Choose one group at a time.
+      {% if batch.has_previous %}<a href="{{ request.path }}?batch={{ batch.previous_page_number }}">Previous group</a>{% endif %}
+      {% if batch.has_next %}<a href="{{ request.path }}?batch={{ batch.next_page_number }}">Next group</a>{% endif %}</p>
+    {% endif %}
+    {{ form.nodes.as_field_group }}
+    {{ form.expected_gate_revision }}
+  </fieldset>
+  {% else %}
+  <fieldset class="vr-form-section">
+    <legend>To {{ destination.code }} · {{ destination.storage_class.name }} · {{ destination.nominal_temperature }} {{ destination.temperature_unit }}</legend>
+    <p class="vr-form-note">Check temperature, capacity and slots. No slot is reserved until you save. Clear any rack or shelf you are leaving in place.</p>
+    {{ form.destination_id }}{{ form.expected_gate_revision }}
+    <div class="vr-table-wrap">
+      <table class="table vr-table">
+        <thead><tr><th scope="col">Move</th><th scope="col">Kind</th><th scope="col">Current slot</th>{% if transfer %}<th scope="col">Original slot</th>{% endif %}<th scope="col">Destination slot</th></tr></thead>
+        <tbody>{% for node, selected, slot, revision, original, occupant in form.rows %}
+          <tr>
+            <th scope="row">{{ selected.as_field_group }}{{ revision }}</th>
+            <td>{{ node.get_kind_display }}</td><td class="vr-id">{{ node.slot }}</td>
+            {% if transfer %}<td>{{ original }}{% if occupant %} · Taken by <span class="vr-id">{{ occupant }}</span>. Choose another slot.{% endif %}</td>{% endif %}
+            <td>{{ slot.as_field_group }}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Move record</legend>
+    {{ form.occurred_at.as_field_group }}
+    {{ form.reason.as_field_group }}
+  </fieldset>
+  {% endif %}
+{% endform_page %}
+{% endblock %}

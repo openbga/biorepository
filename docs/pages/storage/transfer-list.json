@@ -1,0 +1,94 @@
+{
+  "id": "storage-transfer-list",
+  "routes": [
+    "storage:transfer-list"
+  ],
+  "title": "Storage transfers",
+  "purpose": "Find groups of racks or shelves moved between storage units, check outstanding returns and export matching transfers.",
+  "summary": "Find groups of racks or shelves moved between storage units, check outstanding returns and export matching transfers.",
+  "tasks": [
+    {
+      "title": "Find outstanding returns",
+      "steps": [
+        "Choose [[Storage unit]] for either end of the move. Set [[All returned]] to No and apply the filters.",
+        "Open the transfer number to see each rack, original slot and current location."
+      ]
+    },
+    {
+      "title": "Export a period",
+      "steps": [
+        "Under the additional filters, set [[Moved from]] and [[Moved through]]. Apply the dates.",
+        "Choose [[Export CSV]] to download all matching rows in the selected order."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If a link repeats a filter, the register shows no transfers and export is unavailable. Clear the filters and apply one value per filter.",
+    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
+    "Start a transfer on the source storage unit. Return its contents from the transfer record.",
+    "Dates refer to the original move, even if a return happened later."
+  ],
+  "sections": [
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter a transfer number or part of either unit code."
+        },
+        {
+          "label": "Storage unit",
+          "description": "Matches both transfers out of this unit and transfers into it."
+        },
+        {
+          "label": "All returned",
+          "description": "Yes requires a recorded return for every rack or shelf. No includes transfers with no returns and partial returns."
+        },
+        {
+          "label": "Moved from and Moved through",
+          "description": "Inclusive dates in repository time. Either date may be left open."
+        }
+      ]
+    },
+    {
+      "title": "Results",
+      "items": [
+        {
+          "label": "Transfer and Status",
+          "description": "Open the number to see the original slots and returns. Each transfer is Transferred, Partly returned or All returned."
+        },
+        {
+          "label": "From and To",
+          "description": "The original source and destination units."
+        },
+        {
+          "label": "Moved at",
+          "description": "Original move time in repository time, newest first by default."
+        },
+        {
+          "label": "Moved and Returned",
+          "description": "Number of top-level containers moved and number returned through this transfer."
+        },
+        {
+          "label": "By and Reason",
+          "description": "Original recorder and shared reason. Use Columns to show the reason."
+        },
+        {
+          "label": "Export CSV",
+          "description": "Includes all matching transfers across pages with UTC times, recorder username, reason and return status. Narrow the filters if the export limit is exceeded."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "storage/urls.py",
+    "storage/views.py",
+    "storage/transfers.py",
+    "storage/models.py",
+    "storage/tests/test_transfers.py",
+    "storage/lists.py",
+    "storage/exports.py",
+    "storage/templates/storage/transfer_list.html",
+    "storage/templates/storage/_transfer_status.html"
+  ]
+}

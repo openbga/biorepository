@@ -339,16 +339,15 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.1 and 10.2 built. 10.3 next. |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
-The development branch includes role dashboards and monthly indicators (6) and all of milestone
-8, including bulk actions, incoming shipment checks, location checks and quality control
-results. Staff also have identifier lookup, collection and processing details, box and rack
-labels, participant and consent imports, retention reviews and disposal categories and recipient
-reports and end of use. Planned work includes emergency storage transfers. Later and exploring
-items depend on a demonstrated repository need or the dependencies described below.
+The development branch includes role dashboards and monthly indicators (6) and the complete
+intake, inventory and specimen identification work (8 and 9). Milestone 10 adds retention
+reviews, disposal reason categories, recipient reports, end-of-use records and emergency
+storage transfers. Later and exploring items depend on a demonstrated repository need or the
+dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -538,15 +537,10 @@ count opens the matching register. The dashboard has no workflow actions.
 
 ### Milestone 8: intake and inventory checks
 
-Material arrives in batches, is pulled for processing in batches and is checked against the
-inventory by sampling. Today each placement, check-out, check-in and relocation is recorded on
-one specimen's record; nothing records the arrival of a shipment from a collection site, its
-condition or its discrepancies; inventory audits check one box at a time; and a specimen has
-nowhere to keep a quality control result. The order follows daily use: storing and retrieving
-several specimens is bench work every day, receipts come with every delivery, location checks
-are periodic, and quality control results add a catalogue of their own. The items do not depend
-on each other or on 6.4, so they can be built in parallel; 8.2 stores its specimens with the
-existing placement forms, and with 8.1 once both exist.
+Staff can verify a delivery against its manifest, link registered specimens and keep a record
+of discrepancies and their resolution. They can store, check out, check in and move batches of
+specimens, check a random selection against the inventory and see a specimen’s recorded quality
+control results during allocation.
 
 Rules for every item in this milestone:
 
@@ -579,10 +573,9 @@ back in and relocate stored specimens to another box, up to 200 at a time with o
 specimen gets its own ordinary event.
 
 - **Who and why.** Technicians storing a delivery or the aliquots of a split, pulling specimens
-  for processing, putting them back and consolidating part-empty boxes. Staff can already give
-  positions to the children of a split or the rows of a CSV import, and a specimen request's pick
-  and put-back cover its allocated specimens together. Otherwise, placing a registered specimen,
-  checking it out or in and moving it to another position are actions on one specimen at a time.
+  for processing, putting them back and consolidating part-empty boxes. Staff can assign
+  positions to the children of a split or the rows of a CSV import. Picking and putting back
+  allocated specimens stays with the specimen request.
 - **Store.** From the Specimens register (In storage: No), a committed import or a split's
   children, select up to 200 specimens without a position and choose an active box and an
   optional starting position. The form proposes the free, unblocked positions in the box's fill
@@ -625,8 +618,8 @@ institution and received date, and exports to CSV.
 
 - **Who and why.** Technicians receiving material from a collection site or another repository
   record what arrived, in what state and how it differs from the sender's list, and can send the
-  sender a copy. Today an import keeps its file name and each row's key, but nothing records the
-  delivery itself, its condition or its verification.
+  sender a copy. The receipt describes the delivery and its verification. A linked import
+  retains the original file name and each row's key.
 - **Receipt.** An operating role records an incoming shipment: the sending institution (from the
   Institutions catalogue), the sender's reference, when it was received (exact time with UTC
   offset) and by whom, courier and tracking number, packages expected and received, specimens
@@ -957,10 +950,10 @@ Rules for every item in this milestone:
 ### Milestone 10: retention, use after shipment and emergencies
 
 Managers can record collection reviews and follow up on the next date they set. Staff can
-group disposal requests by reason while keeping the written explanation for each specimen.
-An agreement shows reports received and the next reporting date. Shipment records show what
-the recipient reported for each item and which items still need an answer. An emergency
-transfer of racks and their return are planned.
+group disposal requests by reason while keeping each written explanation. An agreement shows
+reports received and the next reporting date. Shipment records show what the recipient
+reported for each item and which items still need an answer. A storage transfer records the
+racks and shelves moved out of a unit and the return of each one.
 
 Rules for every item in this milestone:
 
@@ -1082,10 +1075,9 @@ Rules for every item in this milestone:
 
 #### 10.3 Moving a storage unit's contents in an emergency
 
-- **Who and why.** Technicians and managers when a freezer or tank fails, or has to be emptied
-  for a defrost or a repair: everything goes to another unit, and usually comes back. Today a
-  rack or shelf moves with its boxes and specimens in one recorded event, but each rack is a form
-  of its own, and bringing them back means finding each move in the history.
+**Built.** When a freezer or tank fails, or has to be emptied for a defrost or a repair, staff
+can move its contents together and bring them back from the same transfer record.
+
 - **Transfer.** From a storage unit record, an operating role starts a transfer: the unit's
   top-level racks and shelves are listed, all selected, up to 200; staff choose the destination
   unit, the time and one reason. The form proposes a top-level slot number in the destination
