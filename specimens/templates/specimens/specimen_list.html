@@ -16,7 +16,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
 {% endblock %}
 {% block content %}
 {% panel title="Specimens" heading_id="specimens-heading" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter specimens" q=q placeholder="ID, identifier, participant or collection" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
+  {% grid_toolbar label="Filter specimens" q=q placeholder="Part of an ID or code" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
   {% include "core/_invalid_cutoffs.html" with items=invalid_cutoffs only %}
   {% if can_operate %}{% url 'specimens:specimen-create' as create_url %}{% endif %}
   {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}

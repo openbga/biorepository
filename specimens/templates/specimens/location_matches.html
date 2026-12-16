@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+{% panel title="Matching locations" heading_id="matches-heading" table=True hidden_title=True %}
+  <p class="m-3">Several locations have the code <span class="vr-id text-break">{{ code }}</span>. Select the kind of location to open its record.</p>
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-labelledby="matches-heading">
+      <thead><tr><th scope="col">Kind</th><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for match in matches %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{{ match.url }}">{{ match.label }}</a></th>
+          <td class="vr-id">{{ match.item.code }}</td>
+          <td>{{ match.item.name }}</td>
+          <td>{% include "storage/_status.html" with obj=match.item plain=True only %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+{% endpanel %}
+{% endblock %}

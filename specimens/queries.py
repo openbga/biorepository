@@ -16,7 +16,7 @@ from accounts.roles import require_role
 from core.register_dates import on_local_dates
 from core.timezones import format_recorded_time
 from storage import queries as storage_queries
-from storage.models import LayoutNode
+from storage.models import CODE_PATTERN, Box, LayoutNode, StorageUnit
 
 from .models import (
     ACCESSION_PATTERN,
@@ -254,6 +254,22 @@ def lookup_specimens(*, actor, text):
         return []
     carriers = current_identifiers().filter(value=value).values("specimen_id")
     return list(Specimen.objects.filter(pk__in=carriers).order_by("accession")[:2])
+
+
+LOCATION_MODELS = {"unit": StorageUnit, "node": LayoutNode, "box": Box}
+
+
+def lookup_locations(*, actor, text):
+    """Each kind has its own unique codes. Include retired records, just as on their labels."""
+    require_role(actor, *READ_ROLES)
+    code = normalize_accession(text)
+    if len(code) > 40 or not re.fullmatch(CODE_PATTERN, code):
+        return []
+    return [
+        (kind, item)
+        for kind, model in LOCATION_MODELS.items()
+        if (item := model.objects.filter(code=code).first()) is not None
+    ]
 
 
 # --- clocks and counts ---------------------------------------------------------------------

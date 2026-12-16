@@ -136,7 +136,7 @@ correct for one repository; it serializes writes.
 
 **Identity.** The system assigns each specimen an ID such as `VP-000001` from a database sequence.
 It is unique, never reused, and carries no meaning: no location, participant, study or date. Gaps
-are normal. The ID is the only thing printed on a label.
+are normal. The ID is the only thing printed on a specimen label.
 
 **Catalogues.** Specimen types, container types (with an optional nominal capacity), quantity units
 (case-sensitive codes such as `mL`, `uL`, `count`), participants, collections, identifier kinds,
@@ -350,15 +350,22 @@ a link for each range, with up to 200 labels per PDF.
 
 ## Labels, lookup and exports
 
-**Labels** are a PDF with one label per page: the specimen ID in text and as a Code 128 barcode,
-nothing else (no participant, no location). Any role prints up to 200 at a time. The stock is
+**Specimen labels** print one per PDF page. Each shows only the specimen ID in text and as a
+Code 128 barcode. Any role prints up to 200 at a time. The stock is
 50.8 × 25.4 mm by default, a working assumption; the Django setting `SPECIMEN_LABEL_STOCK` (not
 read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
 is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
 
+**Location labels.** Any staff role can preview and print up to 200 codes of one kind at a
+time for units, racks or shelves, or boxes. Each label shows its code in text and as a Code 128
+barcode. A code longer than 32 characters or too wide for the stock blocks the entire PDF.
+The preview identifies the affected codes. The audit trail records downloads.
+
 **Lookup.** The top bar trims surrounding spaces and first checks the specimen ID regardless
 of case. It then checks current identifiers for an exact match, including case. A single match
 opens the specimen. Several matches open the filtered Specimens register.
+If no specimen matches, the top bar checks location codes. A box opens at its grid. If several
+kinds of location share a code, choose the record from the matches.
 
 **Lists and exports.** Specimen and storage lists search, filter, sort and paginate on the server.
 The specimen, unit, rack, box, position, site and room lists and the catalogues export to CSV with

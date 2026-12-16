@@ -10,7 +10,7 @@
     {
       "title": "Open a specimen you have in hand",
       "steps": [
-        "Scan or type its whole ID, or a barcode or sender's number recorded on it, in Find specimen ID in the top bar. The record opens; ended identifiers are not found."
+        "In the top bar, type or scan the complete specimen ID or a current identifier such as a container barcode into [[ID or code]]. For a shared identifier, choose the specimen from the list."
       ]
     },
     {
@@ -64,8 +64,9 @@
     {
       "title": "Finding a specimen",
       "paragraphs": [
-        "Find specimen ID in the top bar is the quickest way to open one specimen, for example after scanning a label or a barcode already on the tube. It first tries the specimen ID: it trims spaces, ignores capitals and needs the whole ID (VP-000123). If no specimen has that ID, it tries the current other identifiers of every kind (container barcodes, senders' identifiers and any kind defined under Specimen catalogues): the whole value with spaces at either end trimmed, compared exactly, capitals included. One match opens that specimen's record. When several specimens carry the value, this list opens with them, filtered by Other identifier, and the message “Several specimens carry the identifier …”. An identifier that equals another specimen's ID never hides that specimen: the ID wins. If nothing matches, you return to this list with the message “No specimen has the ID or identifier …” and the text you typed placed in Search, so part of an ID or identifier can still match. Ended identifiers are not found. An empty entry just opens this list.",
-        "Search on this page matches part of the specimen ID, a current other identifier, the participant code or the collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
+        "The ID or code field in the top bar ignores spaces at either end. It tries the whole specimen ID first (VP-000123, any capitals), then the current other identifiers of every kind (exact text, including capitals). An ended identifier no longer matches. One match opens the specimen. If several specimens carry the value, this list opens with them, filtered by Other identifier.",
+        "If no specimen matches, the top bar checks location codes, ignoring capitals. One match opens the location and several open Matching locations. With no match, this list opens with a warning and the text in Search. An empty entry opens this list.",
+        "Search on this page matches all or part of the specimen ID, a current other identifier, the participant code or the collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
       ]
     },
     {

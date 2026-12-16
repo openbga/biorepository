@@ -7,7 +7,7 @@ area: Specimens
 pr: 174
 link: specimens:specimen-list
 ---
-Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. Find specimen ID in the top bar now tries the specimen ID first and then these identifiers: one match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
+Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. The top bar now tries the specimen ID first and then these identifiers. One match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
 
 ## Technical notes
 

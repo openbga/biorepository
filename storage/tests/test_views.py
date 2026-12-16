@@ -768,11 +768,15 @@ def test_node_register_locations_match_full_paths_in_the_sorted_csv(client, tree
     content = register.content.decode()
     headers = re.findall(r'<th\b[^>]*data-vr-col="([^"]+)"', content)
     location_column = headers.index("path")
-    rows = re.findall(r'<tr>(\s*<th scope="row".*?)</tr>', content, re.S)
+    code_column = headers.index("code")
+    body = re.search(r"<tbody>(.*?)</tbody>", content, re.S).group(1)
+    rows = re.findall(r"<tr>(.*?)</tr>", body, re.S)
     displayed = []
     for row in rows:
         cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.S)
-        displayed.append((strip_tags(cells[0]).strip(), displayed_path(cells[location_column])))
+        displayed.append(
+            (strip_tags(cells[code_column]).strip(), displayed_path(cells[location_column]))
+        )
 
     assert displayed == [
         (tree.shelf2.code, f"{tree.tower.code}/{tree.shelf2.code}"),

@@ -28,7 +28,7 @@ The same list is shown in the application under What's new.
 
 - **Added:** Find a specimen by a barcode or sender's number it already carries (2026-12-15, Specimens, [#174](https://github.com/openbga/biorepository/pull/174))
 
-  Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. Find specimen ID in the top bar now tries the specimen ID first and then these identifiers: one match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
+  Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. The top bar now tries the specimen ID first and then these identifiers. One match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
 
   Technical notes:
 
@@ -57,6 +57,14 @@ The same list is shown in the application under What's new.
   Technical notes:
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
+
+- **Added:** Print location labels and open a box grid by its code (2026-12-15, Storage, [#179](https://github.com/openbga/biorepository/pull/179))
+
+  All staff can preview and print location codes from a storage unit, rack, shelf or box. Select several rows in Boxes or Racks and shelves to print up to 200 labels in one PDF. Type or scan the full value in ID or code in the top bar. The search checks specimen IDs, then current identifiers, then location codes. A box opens at its grid. If several locations match, choose one from the list. The search and tools now wrap before they cover a menu.
+
+  Technical notes:
+
+  > No migration or new dependency. Location labels use the configured specimen label stock and Code 128 renderer. A code over 32 characters or too wide for the stock blocks the whole download. Each successful PDF records its codes, count, stock and template version in the print history. Physical scanning has not been tested.
 
 - **Added:** Record collection and processing details (2026-12-15, Specimens, [#184](https://github.com/openbga/biorepository/pull/184))
 
