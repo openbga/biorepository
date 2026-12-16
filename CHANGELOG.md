@@ -206,6 +206,14 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Changed:** Save large batches into a box faster (2026-12-15, Specimens, [#186](https://github.com/openbga/biorepository/pull/186))
+
+  Store, check in or relocate up to 200 specimens into one box with fewer waits for the database. Each specimen keeps its own movement, custody and audit entries. If any row fails, the entire batch stays unchanged.
+
+  Technical notes:
+
+  > The application locks the destination hierarchy and reads its latest move once per batch. Each row still locks its positions and claims, verifies the target box and checks the recorded times. No migration or setting change is needed.
+
 - **Added:** Review monthly excursion, deviation and inventory accuracy figures (2026-12-14, Dashboard, [#144](https://github.com/openbga/biorepository/pull/144))
 
   Repository indicators now also shows, month by month, the temperature excursions opened and closed and the deviations created and closed, with the median and 90th percentile time to their latest close and how many were still open at month end. Inventory accuracy shows the box audits completed, the boxes and positions they covered, the share of positions that did not match the inventory and the allocations marked not found during picking. The counts of excursions, deviations and audits open their registers for that month, and Temperature excursions can now be filtered by the day a record was opened, under More filters.

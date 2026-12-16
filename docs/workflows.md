@@ -205,6 +205,12 @@ and for the event named by a custody correction. When recording a specimen actio
 form opened or enter the observed time with up to six fractional digits. Include the source UTC
 offset when clocks repeat a local time.
 
+**Several specimens at once.** An operating role can store, check out, check in or relocate
+up to 200 specimens together. The pull list records a print. Check-out needs confirmation
+of the selected specimens. Storage, check-in and relocation propose positions in one box.
+A proposal reserves no position. A failed row stops the entire save. Each successful save
+adds a separate history entry for each specimen.
+
 **Time out of storage** is computed from the events and never typed: the sum of closed check-out
 periods plus the running one, with a disposal or a dispatch closing an open period. A returned
 specimen opens a period again until it is checked in. The time between registration
@@ -635,6 +641,18 @@ each change and when. Use Next page for older entries. Each page shows up to 50 
 chronological order. Admin and manager can also select **Change history** while editing a scope
 category, consent form version, institution or investigator. Requests, allocation, shipments,
 consent and returns take the same single lock as storage and specimens; catalogue saves do not.
+
+## Location checks and quality control
+
+A location check freezes a random selection of up to 200 stored specimens and their expected
+locations. Staff explain each discrepancy. Completion checks for intervening movements,
+including moves of a containing rack or box. The check leaves inventory unchanged.
+
+Managers and administrators define quality control tests. Operating staff record a numeric
+result or one of the listed values. Managers and administrators can correct or withdraw
+a result with a reason. The original unit or listed value stays with its version. Results
+belong to the individual specimen. Allocation shows the latest result for information and
+does not change eligibility based on it. All staff roles can filter and export the register.
 
 ## Inventory audits
 

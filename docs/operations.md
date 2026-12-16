@@ -204,6 +204,11 @@ Batch pages (labels, pull list, Store, check-out, check-in, relocate) carry a se
 option, and a proxy in front must accept request lines of that length. Their forms post up to
 about 1,200 fields, within the application's `DATA_UPLOAD_MAX_NUMBER_FIELDS` of 2,000.
 
+Allow time for the whole batch to commit. The container starts Gunicorn with a 60-second worker
+timeout. Check the 200-row case on the intended infrastructure under representative load, including
+the proxy timeout. If a response times out, check the specimens’ current locations and history
+before trying again. A lost response alone cannot tell you whether the transaction committed.
+
 ## HTTPS policy
 
 With `DEBUG=false` the application redirects HTTP to HTTPS, marks its cookies secure and sends

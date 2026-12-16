@@ -1313,18 +1313,24 @@ def _into_box(*, actor, box_id, rows, occurred_at, reason, verb, act):
             )
 
     done = []
-    for pk, row in zip(specimen_ids, rows, strict=True):
-        if any(key.split(":")[0] == str(pk) for key in errors):
-            continue
-        try:
-            # A nested operation is a savepoint: a refused row leaves nothing behind, and the
-            # remaining rows are still checked so the form can name every specimen at once.
-            done.append(act(pk, row, _uuid(row.position_id)))
-        except ValidationError as exc:
-            fields = getattr(exc, "error_dict", {})
-            for name, items in fields.items() or [(None, exc.error_list)]:
-                for item in items:
-                    fail(pk, " ".join(item.messages), item.code, on_position=name == "position_id")
+    with storage.batch_target(box.pk):
+        for pk, row in zip(specimen_ids, rows, strict=True):
+            if any(key.split(":")[0] == str(pk) for key in errors):
+                continue
+            try:
+                # A nested operation is a savepoint: a refused row leaves nothing behind, and the
+                # remaining rows are still checked so the form can name every specimen at once.
+                done.append(act(pk, row, _uuid(row.position_id)))
+            except ValidationError as exc:
+                fields = getattr(exc, "error_dict", {})
+                for name, items in fields.items() or [(None, exc.error_list)]:
+                    for item in items:
+                        fail(
+                            pk,
+                            " ".join(item.messages),
+                            item.code,
+                            on_position=name == "position_id",
+                        )
     if errors:
         raise ValidationError(errors)
     return done
