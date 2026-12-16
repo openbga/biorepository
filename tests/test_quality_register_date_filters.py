@@ -198,8 +198,9 @@ def test_excursion_register_and_csv_show_opened_and_closed_in_local_time(client,
     opened_at = datetime(2026, 11, 1, 13, 30, tzinfo=ZONE)
     closed_at = datetime(2026, 11, 1, 22, 15, tzinfo=ZONE)  # 2026-11-02 in UTC.
     with patch("django.utils.timezone.now", return_value=opened_at):
-        closed = in_review(people, tank)
         reopened = close(people["manager"], in_review(people, tank))
+    with patch("django.utils.timezone.now", return_value=opened_at + timedelta(minutes=10)):
+        closed = in_review(people, tank)
     with patch("django.utils.timezone.now", return_value=closed_at):
         closed = close(people["manager"], closed)
         reopened = reopen(people["manager"], reopened)
@@ -207,17 +208,17 @@ def test_excursion_register_and_csv_show_opened_and_closed_in_local_time(client,
     params = {**range_params("opened", LAST, LAST), "sort": "opened"}
 
     response = client.get(list_url("excursion"), params)
-    assert row_numbers(response) == [closed.number, reopened.number]
+    assert row_numbers(response) == [reopened.number, closed.number]
     html = response.text
     for col, label in (("opened", "Opened"), ("closed", "Closed")):
         assert f'data-vr-col="{col}" data-vr-col-priority="low" data-vr-col-label="{label}"' in html
     rows = re.findall(r"<tr>\s*<th scope=\"row\">.*?</tr>", html, re.S)
     # Started and Ended come first.
     assert [re.findall(r"<time [^>]*>([^<]+)</time>", row)[2:] for row in rows] == [
-        ["2026-11-01 13:30", "2026-11-01 22:15"],
         ["2026-11-01 13:30"],
+        ["2026-11-01 13:40", "2026-11-01 22:15"],
     ]
-    assert '<span class="vr-muted">—</span></td>' in rows[1]
+    assert '<span class="vr-muted">—</span></td>' in rows[0]
     assert row_numbers(client.get(list_url("excursion"), {**params, "sort": "-closed"})) == [
         reopened.number,  # No close sorts first, newest first, as Ended does.
         closed.number,
@@ -229,8 +230,8 @@ def test_excursion_register_and_csv_show_opened_and_closed_in_local_time(client,
     opened_column, closed_column = header.index("Opened"), header.index("Closed")
     assert header[opened_column - 1] == "Ended" and closed_column == opened_column + 1
     assert [(line[0], line[opened_column], line[closed_column]) for line in lines] == [
-        (closed.number, "2026-11-01 13:30:00", "2026-11-01 22:15:00"),
         (reopened.number, "2026-11-01 13:30:00", ""),
+        (closed.number, "2026-11-01 13:40:00", "2026-11-01 22:15:00"),
     ]
 
 

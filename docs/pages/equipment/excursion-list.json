@@ -89,7 +89,7 @@
         },
         {
           "label": "Opened up to, Closed up to",
-          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Opened up to includes excursions opened at or before that moment (shown with its time zone), and Closed up to those whose latest close is at or before it, so the list holds the excursions the figure counted and not those opened or closed later. Remove the chip to include later ones; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a link that drops only this limit and keeps the other filters."
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Opened up to includes excursions opened at or before that moment (shown with its time zone), and Closed up to those whose latest close is at or before it, so the list holds the excursions the figure counted and not those opened or closed later. Remove the chip to include later ones; the toolbar and Export CSV keep it until then. The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. If the value is invalid, an error names it above the list, with a link that drops only this limit and keeps the other filters."
         }
       ]
     },

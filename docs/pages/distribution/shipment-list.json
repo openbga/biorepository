@@ -50,7 +50,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the shipment number (SH-000003 or 3), the request number (RQ-000012), part of the tracking number or of the ship-to institution. The default sort is Shipment, newest first. Sortable columns are Shipment, State, Request, Ship to, Packed and Dispatched. Shipments not yet packed or dispatched come last whichever way you sort."
+        "Search matches the shipment number (SH-000003 or 3), the request number (RQ-000012), part of the tracking number or of the ship-to institution. The default sort is Shipment, newest first. Sortable columns are Shipment, State, Request, Ship to, Packed and Dispatched. When you sort by Packed or Dispatched, shipments without that date come last in both directions."
       ],
       "items": [
         {
@@ -71,7 +71,7 @@
         },
         {
           "label": "Dispatch up to",
-          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes shipments dispatched at or before that moment (shown with its time zone) and never a cancelled one, so the list holds the shipments the figure counted and not those dispatched later. Remove the chip to include later dispatches; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a Remove dispatch up to link that drops only this limit and keeps the other filters."
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes shipments dispatched at or before that moment (shown with its time zone) and never a cancelled one, so the list holds the shipments the figure counted and not those dispatched later. Remove the chip to include later dispatches; the toolbar and Export CSV keep it until then. The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. If the value is invalid, an error names it above the list, with a Remove dispatch up to link that drops only this limit and keeps the other filters."
         },
         {
           "label": "Specimen",
@@ -129,7 +129,7 @@
       "items": [
         {
           "label": "Export CSV",
-          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. The file uses the current search and filters. Amounts are exact and times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
+          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. A direct download link with no sort uses the register's default order. The file uses the current search and filters. Amounts are exact and times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         }
       ]
     },
@@ -152,6 +152,7 @@
     }
   ],
   "sources": [
+    "core/register_dates.py",
     "distribution/export_views.py",
     "distribution/urls.py",
     "accounts/roles.py",

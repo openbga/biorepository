@@ -58,7 +58,7 @@
     {
       "title": "Search, filters and sorting",
       "paragraphs": [
-        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by, Decided and Created. Requests with no Needed by date or no decision come last whichever way you sort."
+        "Search matches the request number (RQ-000012, RQ12 or 12) or part of the title. The default sort is Request, newest first. Sortable columns are Request, Status, Title, Investigator, Needed by, Decided and Created. When you sort by Needed by or Decided, requests without that date come last in both directions."
       ],
       "items": [
         {
@@ -83,7 +83,7 @@
         },
         {
           "label": "Decision up to",
-          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes requests with a decision recorded at or before that moment (shown with its time zone), so the list holds the requests the figure counted and not those decided later. The same decision must also meet the decision dates. Remove the chip to include later decisions; the toolbar and Export CSV keep it until then. If the link's value is not a valid date and time, an error names it above the list, with a Remove decision up to link that drops only this limit and keeps the other filters."
+          "description": "Has no control of its own: it appears as a chip when you open the current month's count from Repository indicators. Includes requests with a decision recorded at or before that moment (shown with its time zone), so the list holds the requests the figure counted and not those decided later. The same decision must also meet the decision dates. Remove the chip to include later decisions; the toolbar and Export CSV keep it until then. The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. If the value is invalid, an error names it above the list, with a Remove decision up to link that drops only this limit and keeps the other filters."
         },
         {
           "label": "Specimen",
@@ -161,7 +161,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. The file uses the current search and filters. Creation and decision times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
+          "description": "Any staff role can download all matching rows across pages as UTF-8 CSV in the selected order. A direct download link with no sort uses the register's default order. The file uses the current search and filters. Creation and decision times use the repository's time zone. Export CSV appears when the filters are valid and up to 10,000 rows match. Correct any filter errors before exporting. For a larger selection, the list shows the row limit. If the selection grows past the limit before you download, you return to this list with the same filters and sort. Narrow the selection and try again. Text that starts like a spreadsheet formula gets a leading apostrophe. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         }
       ]
     },
@@ -184,6 +184,7 @@
     }
   ],
   "sources": [
+    "core/register_dates.py",
     "distribution/export_views.py",
     "distribution/urls.py",
     "accounts/roles.py",

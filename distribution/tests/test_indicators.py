@@ -415,20 +415,21 @@ def test_the_current_month_stops_when_the_figures_are_calculated(world, client, 
         ("/distribution/shipments/", "dispatched", "Dispatch up to"),
     ],
 )
+@pytest.mark.parametrize("cutoff", ["not-a-time", "2026-12-13T12:00:00"])
 def test_an_invalid_carried_cutoff_shows_its_error_and_can_be_removed_alone(
-    world, client, path, prefix, label
+    world, client, path, prefix, label, cutoff
 ):
     """The cutoff has no control, so its error is shown in words with a link that drops only
     it; the list stays empty until then."""
     request = world.decided(local(2026, 12, 1, 9), local(2026, 12, 2, 9))
     world.ship(request, local(2026, 12, 3, 9))
     client.force_login(world.manager)
-    query = f"{prefix}_from=2026-12-01&{prefix}_to=2026-12-13&{prefix}_until=not-a-time"
+    query = f"{prefix}_from=2026-12-01&{prefix}_to=2026-12-13&{prefix}_until={cutoff}"
     response = client.get(f"{path}?{query}")
     assert response.status_code == 200
     assert response.context["page_obj"].paginator.count == 0
     page = response.content.decode()
-    assert f"{label}: Enter a valid date/time." in page
+    assert f"{label}: Use a date and time with a UTC offset" in page
     assert "Remove the invalid limit above, or clear the filters." in page
     remove = f"?{prefix}_from=2026-12-01&amp;{prefix}_to=2026-12-13"
     assert f'<a href="{remove}">Remove {label.lower()}</a>' in page

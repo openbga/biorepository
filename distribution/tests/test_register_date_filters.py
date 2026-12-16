@@ -596,6 +596,26 @@ def test_decided_column_honours_the_decision_cutoff(client, people, make_request
     assert request.number in export.text
 
 
+@pytest.mark.parametrize("register", ["request", "shipment"])
+@pytest.mark.parametrize("params", [{}, {"sort": ""}])
+def test_csv_without_a_sort_uses_register_default(client, people, register, params, request):
+    if register == "request":
+        make_request = request.getfixturevalue("make_request")
+        older = make_request(("approve", FIRST))
+        newer = make_request(("approve", LAST))
+    else:
+        make_shipment = request.getfixturevalue("make_shipment")
+        older = make_shipment(FIRST)
+        newer = make_shipment(LAST)
+    client.force_login(people["viewer"])
+    listing = client.get(reverse(f"distribution:{register}-list"))
+    export = client.get(reverse("distribution:export", args=[f"{register}s"]), params)
+    assert row_numbers(listing) == [newer.number, older.number]
+    assert [row[register] for row in csv.DictReader(io.StringIO(export.text))] == row_numbers(
+        listing
+    )
+
+
 def test_request_csv_appends_decided_at_after_the_existing_columns(client, people, make_request):
     make_request(("approve", FIRST))
     client.force_login(people["manager"])
@@ -651,15 +671,17 @@ def test_empty_dates_sort_last_in_both_directions(client, people, make_request, 
 
 
 @pytest.mark.parametrize(
-    ("register", "label"), [("request", "Decision from"), ("shipment", "Dispatch from")]
+    ("register", "column_names"),
+    [("request", "Needed by or Decided"), ("shipment", "Packed or Dispatched")],
 )
-def test_help_says_which_date_forms_are_refused(client, people, register, label):
+def test_help_says_which_date_forms_are_refused(client, people, register, column_names):
     client.force_login(people["viewer"])
     text = unescape(client.get(reverse(f"distribution:{register}-list")).text)
     assert "as the date picker does; any other form shows an error" not in text
     assert "A date in a link or address must be YYYY-MM-DD; any other form shows an error." in text
     assert "rewrites it as YYYY-MM-DD" in text
-    assert "come last whichever way you sort" in text
+    assert f"When you sort by {column_names}," in text
+    assert "without that date come last in both directions." in text
 
 
 def test_decided_column_changelog_entry_says_what_the_date_fields_refuse():
