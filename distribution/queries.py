@@ -10,7 +10,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from django.db.models import Q
+from django.db.models import Exists, F, OuterRef, Q, Subquery
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
@@ -19,16 +19,20 @@ from storage import queries as storage_queries
 from storage import services as storage
 
 from .models import (
+    Agreement,
     Allocation,
     AllocationEvent,
     Consent,
     ConsentAnswer,
     ConsentHold,
     ConsentWithdrawal,
+    EndOfUse,
+    Shipment,
     ShipmentItem,
     SpecimenRequest,
     Study,
     StudyCollection,
+    WithdrawalFollowUp,
 )
 
 READ_ROLES = storage.READ_ROLES
@@ -400,11 +404,27 @@ class Candidate:
 
 
 def candidate_queryset(request, item, filters=None):
-    """Available specimens of the line's type (and study, when the line or request names one)."""
+    """Available specimens of the line's type and study, excluding whole-form refusals."""
     filters = filters or {}
+    # A refusal follows material from that study's collections across a relink (_past_stops).
+    # A refusal for a different collection must not exclude the participant's other material.
+    refused = Consent.objects.filter(
+        participant_id=OuterRef("participant_id"),
+        study__collection_links__collection_id=OuterRef("collection_id"),
+        status=Consent.Status.REFUSED,
+    )
     queryset = Specimen.objects.select_related(
-        "specimen_type", "container_type", "unit", "participant", "collection"
-    ).filter(specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE)
+        "specimen_type",
+        "container_type",
+        "unit",
+        "participant",
+        "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
+    ).filter(
+        ~Exists(refused), specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE
+    )
     study_ids = [item.study_id] if item.study_id else [s.pk for s in request.studies.all()]
     if study_ids:
         queryset = queryset.filter(
@@ -554,7 +574,7 @@ def consent_impact(*, actor, consent_id):
                 study_id=consent.study_id
             ).values("collection_id"),
         )
-        .select_related("shipment", "shipment__request", "shipment__request__agreement")
+        .select_related("shipment", "shipment__request", "shipment__dispatched_under")
         .order_by("shipment_id", "line")
     )
     return Impact(
@@ -569,3 +589,52 @@ def agreement_horizon(today=None, days=60):
     """The display horizon for expiring agreements and reporting dates (not a rule)."""
     today = today or tz.localdate()
     return today, date.fromordinal(today.toordinal() + days)
+
+
+def _destruction():
+    """Match the participant and all collections governed by the withdrawn study,
+    including former links but never links first made after the confirmation.
+    """
+    return WithdrawalFollowUp.objects.filter(
+        action=WithdrawalFollowUp.Action.DESTRUCTION_CONFIRMED,
+        withdrawal__consent__study__collection_links__linked_at__lte=F("recorded_at"),
+        shipment_id=OuterRef("shipment_id"),
+        withdrawal__consent__participant_id=OuterRef("specimen__participant_id"),
+        withdrawal__consent__study__collection_links__collection_id=OuterRef(
+            "specimen__collection_id"
+        ),
+    ).order_by("recorded_at", "id")
+
+
+def with_end_of_use(items):
+    """Resolve effective sources without copying a return or a withdrawal follow-up."""
+    follow_up = _destruction()
+    latest = EndOfUse.objects.filter(item_id=OuterRef("pk")).order_by("-version")
+    return items.annotate(
+        returned_id=F("specimen_return__pk"),
+        destruction_id=Subquery(follow_up.values("pk")[:1]),
+        destruction_consent_id=Subquery(follow_up.values("withdrawal__consent_id")[:1]),
+        reported_outcome=Subquery(latest.values("outcome")[:1]),
+    )
+
+
+def end_of_use_label(item):
+    if item.returned_id:
+        return "Returned"
+    if item.destruction_id:
+        return EndOfUse.Outcome.DESTROYED.label
+    return EndOfUse.Outcome(item.reported_outcome).label if item.reported_outcome else ""
+
+
+def awaiting_end_of_use(shipments, *, today=None):
+    """One row per shipment, however many items are outstanding under its ended agreement."""
+    today = today or tz.localdate()
+    pending = ShipmentItem.objects.filter(
+        shipment_id=OuterRef("pk"), specimen_return__isnull=True, end_of_use__isnull=True
+    ).exclude(Exists(_destruction()))
+    return shipments.filter(
+        Q(dispatched_under__expires_on__lt=today) | Q(dispatched_under__terminated_on__lte=today),
+        Exists(pending),
+        dispatched_under__status__in=(Agreement.Status.EXECUTED, Agreement.Status.TERMINATED),
+        state__in=(Shipment.State.DISPATCHED, Shipment.State.RECEIVED),
+    )

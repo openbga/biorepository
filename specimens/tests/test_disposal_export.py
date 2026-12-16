@@ -17,7 +17,16 @@ from .conftest import ask_disposal, decide, execute, hold, register
 
 pytestmark = pytest.mark.django_db
 
-HEADINGS = ["Request", "State", "Specimen", "Method", "Destination", "Requested by", "Decided by"]
+HEADINGS = [
+    "Request",
+    "State",
+    "Specimen",
+    "Reason category",
+    "Method",
+    "Destination",
+    "Requested by",
+    "Decided by",
+]
 
 
 def download(client, params=None, *, url=None):
@@ -105,6 +114,7 @@ def test_current_states_names_and_csv_formatting(client, people, world):
             "Request": request.recorded_at.astimezone(UTC).isoformat(),
             "State": state,
             "Specimen": request.specimen.accession,
+            "Reason category": "",
             "Method": "'" + method,
             "Destination": "'" + destination,
             "Requested by": "'@Synthetic Éxample",
@@ -162,6 +172,9 @@ def test_access_and_invalid_selections_leave_no_export_record(client, people):
     client.force_login(people["viewer"])
     for params in (
         {"state": "invalid"},
+        {"category": ["1", ""]},
+        {"q": ["SYN-ONE", ""]},
+        {"sort": ["specimen", "-recorded_at"]},
         {"sort": "unknown"},
         {"per_page": "10"},
         {"actor": people["approver"].pk},
@@ -171,8 +184,9 @@ def test_access_and_invalid_selections_leave_no_export_record(client, people):
         assert response.status_code == 400
         assert "Content-Disposition" not in response
     # A bookmarked approver queue opened by a viewer must not offer a wider download.
-    register = client.get(reverse("specimens:disposal-list"), {"awaiting_me": "on"})
-    assert register.context["filter_form"].errors and not register.context["export_url"]
+    for query in ({"awaiting_me": "on"}, {"category": ["1", ""]}):
+        register = client.get(reverse("specimens:disposal-list"), query)
+        assert register.context["filter_form"].errors and not register.context["export_url"]
     assert client.post(url).status_code == 405
     assert not OutputRecord.objects.exists()
     assert not AuditEvent.objects.filter(action="specimens.export").exists()

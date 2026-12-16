@@ -21,6 +21,7 @@ from .models import (
     UPLOAD_TEXT,
     Agreement,
     ConsentScopeCategory,
+    EndOfUse,
     Investigator,
     ReceiptException,
     ReturnReview,
@@ -913,6 +914,48 @@ class ShipmentNoteForm(GroupedForm):
 
 
 # --- returns --------------------------------------------------------------------------------
+
+
+class EndOfUseForm(GroupedForm):
+    items = forms.MultipleChoiceField(
+        label="Shipped specimens",
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Choose up to 200 with the same answer, report details and attachment.",
+    )
+    outcome = forms.ChoiceField(
+        label="End of use", choices=[("", "Choose an answer"), *EndOfUse.Outcome.choices]
+    )
+    reported_on = forms.DateField(label="Date reported", widget=DATE)
+    reported_by = line_field("Reported by", required=True)
+    reference = line_field("Reference", required=True, max_length=500)
+    attachment = attachment_field(help_text="Optional, for example a destruction attestation.")
+    remove_attachment = forms.BooleanField(
+        label="Leave the earlier attachment off this version", required=False
+    )
+    reason = reason_field("Reason for correction")
+    expected_revision = revision_field()
+    groups = (
+        ("Shipment items", ["items"]),
+        ("Recipient report", ["outcome", ("reported_on", "reported_by"), "reference"]),
+        ("Evidence", ["attachment", "remove_attachment", "reason"]),
+    )
+
+    def __init__(self, *args, choices=(), previous=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if previous:
+            del self.fields["items"]
+        else:
+            self.fields["items"].choices = choices
+            self.fields["items"].error_messages["invalid_choice"] = (
+                "Choose only items still awaiting an answer. Check the recorded items below."
+            )
+            del self.fields["reason"]
+        if not previous or not previous.attachment_id:
+            del self.fields["remove_attachment"]
+        else:
+            self.fields[
+                "attachment"
+            ].help_text += " Leave blank to keep the existing file. Upload a new one to replace it."
 
 
 class ReturnForm(GroupedForm):

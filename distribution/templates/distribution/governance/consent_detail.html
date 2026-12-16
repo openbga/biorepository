@@ -96,7 +96,7 @@ can_manage.
   {% list_results items=distributed empty_title="Nothing distributed" empty_body="No shipment has carried this participant's material in this study." %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Shipment</th><th scope="col">Recipient</th><th scope="col">Specimens</th><th scope="col">Agreement</th><th scope="col">At the end of use</th><th scope="col">Onward transfer</th><th scope="col">Follow-up</th>{% if can_manage and open_withdrawal %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
-    <tbody>{% for group in distributed %}{% with shipment=group.shipment agreement=group.shipment.request.agreement %}
+    <tbody>{% for group in distributed %}{% with shipment=group.shipment agreement=group.shipment.dispatched_under %}
       <tr>
         <th scope="row"><a class="vr-row-link vr-id" href="{% url 'distribution:shipment-detail' shipment.pk %}">{{ shipment.number }}</a></th>
         <td>{{ shipment.ship_to_institution }}<span class="d-block vr-muted small">{{ shipment.ship_to_name }}</span></td>
@@ -104,7 +104,7 @@ can_manage.
         <td>{% if agreement %}<a class="vr-id" href="{% url 'distribution:agreement-detail' agreement.pk %}">{{ agreement.number }}</a>{% else %}<span class="vr-muted">None linked</span>{% endif %}</td>
         <td>{{ agreement.get_end_disposition_display|default:"—" }}</td>
         <td>{{ agreement.get_onward_transfer_display|default:"—" }}</td>
-        <td class="vr-wrap">{% for f in group.follow_ups %}<div>{{ f.get_action_display }}, <time datetime="{{ f.occurred_at|date:'c' }}">{{ f.occurred_at|date:"Y-m-d H:i" }}</time>, {{ f.actor|person }}: {{ f.note }}{% if f.attachment_id %} {% include "distribution/governance/_attachment.html" with item=f kind="follow-up" %}{% endif %}</div>{% empty %}<span class="vr-muted">None recorded</span>{% endfor %}</td>
+        <td class="vr-wrap">{% for f in group.follow_ups %}<div id="follow-up-{{ f.pk }}">{{ f.get_action_display }}, <time datetime="{{ f.occurred_at|date:'c' }}">{{ f.occurred_at|date:"Y-m-d H:i" }}</time>, {{ f.actor|person }}: {{ f.note }}{% if f.attachment_id %} {% include "distribution/governance/_attachment.html" with item=f kind="follow-up" %}{% endif %}</div>{% empty %}<span class="vr-muted">None recorded</span>{% endfor %}</td>
         {% if can_manage and open_withdrawal %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:withdrawal-follow-up' open_withdrawal.pk %}?shipment={{ shipment.pk }}">Record follow-up</a></td>{% endif %}
       </tr>{% endwith %}{% endfor %}
     </tbody>
@@ -114,7 +114,7 @@ can_manage.
 {% endpanel %}
 
 {% history_panel events=records title="Records" heading_id="records-heading" class="mb-3" empty_title="No records" collapsible=True %}{% fill count %}{{ records|length }}, oldest first{% endfill %}
-    {% for r in records %}{% with summary=r.get_decision_display|add:" on "|add:r.form.code|add:" v"|add:r.form.version %}{% history_item title=r.title at=r.recorded_at actor=r.recorded_by by="Recorded by" reason=r.reason changes=r.change_rows detail=r.answer_text|default:summary %}{% endwith %}{% endfor %}
+    {% for r in records %}{% with summary=r.get_decision_display|add:" on "|add:r.form.code|add:" v"|add:r.form.version %}{% history_item title=r.title at=r.recorded_at actor=r.recorded_by by="Recorded by" reason=r.reason changes=r.change_rows detail=r.answer_text|default:summary extra="distribution/governance/_consent_file_source.html" %}{% endwith %}{% endfor %}
 {% endhistory_panel %}
 
 {% panel title="Withdrawals and reinstatements" heading_id="withdrawals-heading" table=True class="mb-3" %}{% fill count %}{{ withdrawals|length }}{% endfill %}

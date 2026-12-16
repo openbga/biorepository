@@ -190,6 +190,19 @@
         "History shows the latest changes first, with up to 50 entries per page. Within each page, entries run from oldest to newest. If there are more than 50 changes, the heading shows the total. Next page shows older changes and Previous page shows newer ones. First page returns to the latest changes and Last page opens the oldest.",
         "On opening the record, History starts collapsed if it has more than five entries. Select the heading to open or close it. Using a History page link keeps History open."
       ]
+    },
+    {
+      "title": "Location label",
+      "items": [
+        {
+          "label": "Print label",
+          "description": "All staff can preview this storage unit code as text and a Code 128 barcode. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
+        },
+        {
+          "label": "ID or code",
+          "description": "Enter the full code in the top bar. Specimen IDs and current other identifiers take priority. If several locations have this code, choose the storage unit from the matches."
+        }
+      ]
     }
   ],
   "sources": [
@@ -213,6 +226,7 @@
     "specimens/list_forms.py",
     "specimens/queries.py",
     "specimens/views.py",
+    "specimens/labels.py",
     "storage/transfers.py",
     "storage/tests/test_transfers.py"
   ]

@@ -6,7 +6,7 @@ submit_label and in_use_note.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs section="Specimen catalogues" tab=tab tab_url=list_url %}{% endblock %}
 {% block content %}
-{% if obj %}<p class="vr-form-note"><a href="{% url 'specimens:catalogue-history' kind obj.pk %}">Change history</a></p>{% endif %}
+{% if obj %}<p class="vr-form-note"><a href="{% url 'specimens:catalogue-history' kind obj.pk %}">Change history</a>{% if kind == "collection" %} · <a href="{% url 'specimens:retention-list' obj.pk %}">Retention reviews</a>{% endif %}</p>{% endif %}
 {% form_page form=form cancel_url=list_url submit_label=submit_label %}
   {% fill note %}Changes are recorded in the history with the reason.{% if in_use_note %} {{ in_use_note }}{% endif %}{% endfill %}
   {% for legend, fields in form.grouped %}

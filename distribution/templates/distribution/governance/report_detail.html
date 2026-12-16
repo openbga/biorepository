@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% url 'distribution:recipient-report-list' as list_url %}{% breadcrumbs section="Recipient reports" section_url=list_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% meta_item label="Received on" value=report.received_on|date:"Y-m-d" class="vr-id" %}
+  {% meta_item label="Version" value=report.version class="vr-id" %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'distribution:agreement-detail' report.agreement_id %}">Agreement {{ report.agreement.number }}</a>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'distribution:recipient-report-correct' report.pk %}">Correct recipient report</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% for record in versions %}
+  {% with number=record.version|stringformat:"s" %}
+    {% panel title="Version "|add:number heading_id="version-"|add:number class="mb-3" %}
+      {% fill count %}{% if forloop.first %}{% status label="Current" tone="success" %}{% else %}{% status label="Superseded" tone="neutral" %}{% endif %}{% endfill %}
+      <dl class="vr-facts">
+        {% fact label="Kind" %}{{ record.get_kind_display }}{% endfact %}
+        {% fact label="Received on" class="vr-id" %}{{ record.received_on|date:"Y-m-d" }}{% endfact %}
+        {% fact label="Period covered" class="text-break" %}{{ record.period|default:"Not recorded" }}{% endfact %}
+        {% fact label="Reference" class="text-break" %}{{ record.reference|linebreaksbr }}{% endfact %}
+        {% fact label="Note" class="text-break" %}{{ record.note|default:"Not recorded"|linebreaksbr }}{% endfact %}
+        {% fact label="Attachments" %}{% for file in record.files.all %}<a class="d-block text-break" href="{% url 'distribution:attachment' 'recipient-report' file.pk %}">{% icon name="download" %}{{ file.attachment.name }}</a>{% empty %}None{% endfor %}{% endfact %}
+        {% fact label="Recorded" %}<time datetime="{{ record.recorded_at|date:'c' }}">{{ record.recorded_at|date:"Y-m-d H:i" }}</time> by {{ record.actor.get_full_name|default:record.actor.get_username }}{% endfact %}
+        {% if record.corrects_id %}{% fact label="Reason for the correction" class="text-break" %}{{ record.reason|linebreaksbr }}{% endfact %}{% endif %}
+      </dl>
+    {% endpanel %}
+  {% endwith %}
+{% endfor %}
+{% endblock %}
+{% block page_kind %}record{% endblock %}
+{% block record_foot %}{% record_foot identifier=report.agreement.number %}{% endblock %}

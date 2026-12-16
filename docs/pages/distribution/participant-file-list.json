@@ -1,0 +1,93 @@
+{
+  "id": "distribution-participant-file-list",
+  "routes": [
+    "distribution:participant-file-list"
+  ],
+  "title": "Participant files",
+  "purpose": "Find a participant or consent file, check its validation and see who committed it.",
+  "summary": "Find a participant or consent file, check its validation and see who committed it.",
+  "tasks": [
+    {
+      "title": "Find an earlier file",
+      "steps": [
+        "Type part of its file name in [[Search]]. Choose [[Kind]] if needed and apply the filters.",
+        "Open the file name to check the rows or commit a ready file."
+      ]
+    },
+    {
+      "title": "Add participants",
+      "steps": [
+        "Select [[Upload file]] and download the template.",
+        "Add your coded participants and validate the file. Check the results before committing."
+      ]
+    },
+    {
+      "title": "Record first consent decisions",
+      "steps": [
+        "Select [[Upload file]] and choose [[Consent records]].",
+        "Download the consent template. Enter decisions for existing participant codes, then validate and review each row."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If a link repeats a filter, the register shows no files and export is unavailable. Reopen Participant files and apply the filters again.",
+    "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit.",
+    "Export CSV includes matching files across all pages. The export contains file details only. Open one file to inspect codes or decisions.",
+    "Each validation stays in the register, including expired files and files with errors. The original upload cannot be downloaded."
+  ],
+  "sections": [
+    {
+      "title": "Search and export",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a file name, ignoring case."
+        },
+        {
+          "label": "Kind",
+          "description": "Choose Participants for coded participants or Consent records for initial decisions. Clear the filter to see both."
+        },
+        {
+          "label": "Export CSV",
+          "description": "Downloads all matching files in the selected order, including hidden columns. Times in the export are UTC. Narrow the selection if the limit is exceeded."
+        }
+      ]
+    },
+    {
+      "title": "Files",
+      "items": [
+        {
+          "label": "File name and Kind",
+          "description": "Open the name to check that validation. The same file name can be used more than once."
+        },
+        {
+          "label": "Status",
+          "description": "Ready files can be committed once within 24 hours. Correct files with Errors and upload them again. Upload Expired files again. Committed files link to the resulting records."
+        },
+        {
+          "label": "Rows and Errors",
+          "description": "Data rows and the number of validation problems."
+        },
+        {
+          "label": "Validated at and Validated by",
+          "description": "The time and person who uploaded the file, newest first by default."
+        },
+        {
+          "label": "Committed at and Committed by",
+          "description": "When and by whom the commit was made. Choose Columns to show these fields."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/participant_views.py",
+    "distribution/participant_imports.py",
+    "distribution/models.py",
+    "distribution/tests/test_participant_imports.py",
+    "e2e/test_participant_files.py",
+    "distribution/templates/distribution/participant_files/list.html",
+    "distribution/exports.py",
+    "distribution/consent_imports.py"
+  ]
+}

@@ -23,6 +23,7 @@
     }
   ],
   "good_to_know": [
+    "If a link repeats a filter, the register shows no transfers and export is unavailable. Clear the filters and apply one value per filter.",
     "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
     "Start a transfer on the source storage unit. Return its contents from the transfer record.",
     "Dates refer to the original move, even if a return happened later."

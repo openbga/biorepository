@@ -89,11 +89,17 @@ def _status(obj):
 
 def grid_response(request, spec, template, *, list_url, export_url=None, extra=None):
     try:
-        grid = GridRequest.parse(request.GET, spec.columns or {"": ""}, spec.default_sort)
+        grid = GridRequest.parse(
+            request.GET,
+            spec.columns or {"": ""},
+            spec.default_sort,
+            view_name=request.resolver_match.view_name,
+        )
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
-    data["q"] = grid.query
+    if len(data.getlist("q")) <= 1:
+        data["q"] = grid.query
     form, queryset = lists.filtered(spec, data)
     page_obj = Paginator(lists.ordered(spec, queryset, grid.sort), grid.per_page).get_page(
         grid.page_number
@@ -246,7 +252,7 @@ def export(request, kind):
     if kind not in lists.SPECS:
         raise Http404
     params = request.GET.copy()
-    sort = params.pop("sort", [""])[-1]
+    sort = params.get("sort", "")
     try:
         content = exports.export_storage(actor=request.user, kind=kind, filters=params, sort=sort)
     except ValidationError as exc:

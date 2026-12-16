@@ -1,44 +1,18 @@
 """Forms for receiving an incoming delivery and filtering the register."""
 
-import math
-
 from django import forms
-from django.conf import settings
 from django.utils import timezone
 
-from core.attachments import HELP, AttachmentField
+from core.attachments import HELP
 from core.form_fields import RepositoryDateTimeField
 from core.register_dates import RegisterDateField, validate_date_range
 from specimens.models import Specimen
 
+from .attachment_forms import AttachmentListField, combined_upload_limit, mebibytes
 from .incoming_models import ARRIVAL_CONDITIONS, IncomingDiscrepancy, IncomingShipment
 from .incoming_services import registered_specimens
 from .models import UPLOAD_TEXT, Institution, ShipmentReceipt
-from .request_forms import GroupedForm, line_field, text_field
-
-# Room left in the request body for the other fields and the multipart boundaries.
-FORM_OVERHEAD_BYTES = 512 * 1024
-
-
-def combined_upload_limit():
-    """The largest total of files one save can send (RequestBodyLimitMiddleware refuses more)."""
-    return settings.MAX_REQUEST_BODY_BYTES - FORM_OVERHEAD_BYTES
-
-
-def mebibytes(size):
-    return f"{math.floor(size * 10 / 1024 / 1024) / 10:g} MiB"
-
-
-class FilesInput(forms.FileInput):
-    allow_multiple_selected = True
-
-
-class ReceiptFilesField(AttachmentField):
-    widget = FilesInput
-
-    def clean(self, data, initial=None):
-        clean_one = super().clean
-        return [clean_one(upload, initial) for upload in data or []]
+from .request_forms import GroupedForm, _keep, line_field, reason_field, text_field
 
 
 def arrival_choice(label, choices):
@@ -66,7 +40,7 @@ class IncomingReceiptForm(GroupedForm):
     temperature_note = line_field(
         "Temperature or logger note", help_text="Include the unit for any reading you enter."
     )
-    attachments = ReceiptFilesField(
+    attachments = AttachmentListField(
         label="Attachments",
         help_text=f"Select the sender's manifest, photographs or other receipt files. {HELP}",
     )
@@ -116,6 +90,47 @@ class IncomingReceiptForm(GroupedForm):
         )
 
 
+class IncomingCorrectionForm(IncomingReceiptForm):
+    """The receipt's facts as they stand, to correct with a reason; saved as a new version."""
+
+    reason = reason_field(
+        "Reason for the correction",
+        help_text="Why the receipt was wrong, for example the sender sent a corrected manifest. "
+        "Kept in the history; the earlier version stays.",
+    )
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+
+    groups = (
+        *IncomingReceiptForm.groups,
+        (
+            "Correction",
+            ["reason"],
+            "Changing the sender, the sender's reference, a count or the files leaves the "
+            "corrected version unverified and reopens a closed shipment.",
+        ),
+    )
+
+    def __init__(self, *args, receipt, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["institution"].queryset = _keep(
+            Institution.objects.filter(is_active=True), Institution, [receipt.institution_id]
+        )
+        for name in self.fields:
+            if name not in ("attachments", "reason", "expected_revision"):
+                self.initial[name] = getattr(receipt, name)
+        self.initial["institution"] = receipt.institution_id
+        self.initial["received_at"] = timezone.localtime(receipt.received_at)
+        self.initial["expected_revision"] = receipt.version
+        attachments = self.fields["attachments"]
+        attachments.label = "Add attachments"
+        attachments.help_text = (
+            "Optional. Files already attached stay attached to the corrected version. "
+            + attachments.help_text.removeprefix(
+                "Select the sender's manifest, photographs or other receipt files. "
+            )
+        )
+
+
 class IncomingRegisterFilter(forms.Form):
     status = forms.ChoiceField(
         choices=[("", "Any status"), *IncomingShipment.Status.choices], required=False
@@ -143,6 +158,7 @@ def _repository_time_help():
 
 
 class IncomingVerificationForm(GroupedForm):
+    expected_version = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     verified_at = RepositoryDateTimeField(label="Verified at")
     note = text_field(
         "Note",
@@ -162,6 +178,7 @@ class IncomingVerificationForm(GroupedForm):
 
 
 class IncomingDiscrepancyForm(GroupedForm):
+    expected_version = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     kind = forms.ChoiceField(
         label="Kind", choices=[("", "Select…"), *IncomingDiscrepancy.Kind.choices]
     )

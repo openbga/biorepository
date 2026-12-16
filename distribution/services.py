@@ -27,6 +27,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
+from django.db.models import Prefetch
 from django.utils import timezone as tz
 
 from accounts.models import User
@@ -61,9 +62,12 @@ from .models import (
     ConsentScopeCategory,
     ConsentWithdrawal,
     ConsentWithdrawalEscalation,
+    EndOfUse,
     Institution,
     Investigator,
     ReceiptException,
+    RecipientReport,
+    RecipientReportFile,
     RequestDecision,
     RequestEvent,
     RequestItem,
@@ -686,10 +690,23 @@ RECORD_FIELDS = (
 )
 
 
+def _locked_consent_forms(forms):
+    # Catalogue edits do not take the storage gate. Lock forms and then categories
+    # in the same order for single entry, correction and files, through the audit.
+    categories = ConsentScopeCategory.objects.order_by("pk").select_for_update(of=("self",))
+    return (
+        forms.order_by("pk")
+        .select_for_update(of=("self",))
+        .prefetch_related(Prefetch("categories", queryset=categories))
+    )
+
+
 def _record_values(consent_study, values):
     form_value = values.get("form")
     form_id = getattr(form_value, "pk", form_value)
-    form = ConsentForm.objects.select_for_update().filter(pk=form_id).first() if form_id else None
+    form = (
+        _locked_consent_forms(ConsentForm.objects.filter(pk=form_id)).first() if form_id else None
+    )
     if form is None:
         raise _error("Choose the consent form.", "required", "form")
     if form.study_id != consent_study.pk:
@@ -698,6 +715,11 @@ def _record_values(consent_study, values):
             "invalid",
             "form",
         )
+    return _decision_values(form, values)
+
+
+def _decision_values(form, values):
+    """Validate the fields shared by a file preview and a locked consent record."""
     decision = _choice(
         values.get("decision"), ConsentRecord.Decision.choices, "decision", "the decision"
     )
@@ -751,19 +773,52 @@ def _answers(form, decision, answers):
     return result
 
 
-def _record_snapshot(record):
+def _record_snapshot(record, *, answers=None):
+    if answers is None:
+        answers = {a.category.code: a.answer for a in record.answers.select_related("category")}
     return _json(
         {
             **{
                 name: getattr(record, record._meta.get_field(name).attname)
                 for name in RECORD_FIELDS
             },
-            "answers": {
-                a.category.code: a.answer for a in record.answers.select_related("category")
-            },
+            "answers": answers,
             "corrects": record.corrects_id,
         }
     )
+
+
+def _record_first_consents(actor, entries, reason):
+    """Save validated first decisions under the gate, for a single entry or a whole file.
+    Build the audit from the same category answers that are inserted, without re-reading
+    each answer set. Each participant and study still gets its own attributed event.
+    """
+    consents, records, answers = [], [], []
+    for participant, study, data, choices in entries:
+        consent = Consent(participant=participant, study=study, status=data["decision"])
+        record = ConsentRecord(consent=consent, recorded_by=actor, reason=reason, **data)
+        consents.append(consent)
+        records.append(record)
+        answers.extend(
+            ConsentAnswer(record=record, category=category, answer=value)
+            for category, value in choices
+        )
+    Consent.objects.bulk_create(consents)
+    ConsentRecord.objects.bulk_create(records)
+    ConsentAnswer.objects.bulk_create(answers)
+    for record in records:
+        record.consent.current_record = record
+    Consent.objects.bulk_update(consents, ["current_record"], batch_size=250)
+    for record, (_, _, _, choices) in zip(records, entries, strict=True):
+        snapshot = _record_snapshot(record, answers={c.code: value for c, value in choices})
+        _audit(
+            actor,
+            "distribution.consent_recorded",
+            record.consent,
+            after={"status": record.consent.status, "record": snapshot},
+            reason=reason,
+        )
+    return records
 
 
 def _write_record(actor, consent, data, answers, reason, corrects=None):
@@ -847,21 +902,14 @@ def record_consent(
     if not data["form"].is_active:
         raise _error("This form version is inactive. Choose the current one.", "invalid", "form")
     answer_rows = _answers(data["form"], data["decision"], answers)
-    before = {}
     if consent is None:
-        consent = Consent.objects.create(
-            participant=participant, study=study, status=data["decision"]
-        )
-    else:
-        before = {"status": consent.status, "current_record": str(consent.current_record_id)}
+        return _record_first_consents(actor, [(participant, study, data, answer_rows)], reason)[0]
+    before = {"status": consent.status, "current_record": str(consent.current_record_id)}
     record = _write_record(actor, consent, data, answer_rows, reason)
     consent.current_record = record
     if consent.status != Consent.Status.WITHDRAWN:
         consent.status = data["decision"]
-    if before:
-        _bump(consent, "current_record", "status")
-    else:
-        consent.save(update_fields=["current_record", "status"])
+    _bump(consent, "current_record", "status")
     _audit(
         actor,
         "distribution.consent_recorded",
@@ -2325,6 +2373,7 @@ SHIPMENT_STATE = (
     "checked_by",
     "dispatched_by",
     "dispatched_at",
+    "dispatched_under",
 )
 SHIPMENT_LIMITS = {
     "ship_to_name": (160, "the recipient"),
@@ -2805,6 +2854,7 @@ def dispatch_shipment(
     shipment.state = Shipment.State.DISPATCHED
     shipment.dispatched_by = actor
     shipment.dispatched_at = occurred_at
+    shipment.dispatched_under_id = request.agreement_id
     _bump(shipment)
     _shipment_event(shipment, actor, ShipmentEvent.Kind.DISPATCHED, occurred_at, note=reason)
     _bump(request)
@@ -3473,9 +3523,220 @@ def add_agreement_document(*, actor, agreement_id, kind, title, note, upload, su
     return document
 
 
+def _report_state(report):
+    return {
+        "report": str(report.pk),
+        "version": report.version,
+        "report_kind": report.get_kind_display(),
+        "received_on": report.received_on,
+        "reporting_period": report.period,
+        "reference": report.reference,
+        "note": report.note,
+        "attachments": [
+            _attachment_audit(link)
+            for link in report.files.select_related("attachment").defer("attachment__data")
+        ],
+    }
+
+
+@storage.operation()
+def record_recipient_report(
+    *,
+    actor,
+    agreement_id,
+    expected_revision,
+    received_on,
+    kind,
+    period,
+    reference,
+    note,
+    reporting_due_on=None,
+    attachments=(),
+    corrects_id=None,
+    reason="",
+    keep_files=True,
+):
+    """Record the next date with a new report. Correcting a report never rewinds the schedule."""
+    require_role(actor, *MANAGE_ROLES)
+    storage.lock_gate()
+    agreement = _lock_agreement(agreement_id, expected_revision)
+    previous = None
+    if corrects_id:
+        reason = need_reason(reason)
+        previous = agreement.reports.filter(pk=corrects_id, replacement__isnull=True).first()
+        if previous is None:
+            raise _error(
+                "Only the current report on this agreement can be corrected.", "stale_revision"
+            )
+        if reporting_due_on is not None:
+            raise _error("Change the reporting date on the agreement.", "invalid")
+    else:
+        if agreement.status != Agreement.Status.EXECUTED:
+            raise _error("Only an executed agreement can receive a report.", "invalid_transition")
+        reason = "Recipient report recorded"
+        reporting_due_on = _day(reporting_due_on, "reporting_due_on", required=False, past=False)
+    report = RecipientReport(
+        agreement=agreement,
+        actor=actor,
+        reason=reason,
+        corrects=previous,
+        received_on=_day(received_on, "received_on", label="the date received"),
+        kind=_choice(kind, RecipientReport.Kind.choices, "kind", "the kind of report"),
+        period=_text(period, "period", 160),
+        reference=_text(reference, "reference", 500, required=True, label="a reference"),
+        note=_text(note, "note"),
+    )
+    before = {}
+    if previous:
+        report.series_id = previous.series_id
+        report.version = previous.version + 1
+        before = _report_state(previous)
+    report.save(force_insert=True)
+    if previous and keep_files:
+        RecipientReportFile.objects.bulk_create(
+            [
+                RecipientReportFile(report=report, attachment_id=key)
+                for key in previous.files.values_list("attachment_id", flat=True)
+            ]
+        )
+    for upload in attachments:
+        RecipientReportFile.objects.create(
+            report=report, attachment=store_attachment(upload, actor=actor, field="attachments")
+        )
+    after = _report_state(report)
+    if not previous:
+        before["reporting_due_on"] = agreement.reporting_due_on
+        agreement.reporting_due_on = reporting_due_on
+        after["reporting_due_on"] = reporting_due_on
+        _bump(agreement, "reporting_due_on")
+    else:
+        _bump(agreement)
+    changes = {
+        name: pair
+        for name, pair in _changes(before, after).items()
+        if name not in {"attachments", "report"}
+    }
+    _agreement_event(agreement, actor, AgreementEvent.Kind.REPORT, reason, changes)
+    action = (
+        "distribution.recipient_report_corrected"
+        if previous
+        else "distribution.recipient_report_recorded"
+    )
+    _audit(actor, action, agreement, before=before, after=after, reason=reason)
+    return report
+
+
 def require_read(actor):
     require_role(actor, *READ_ROLES)
 
 
 def can_operate(actor):
     return has_role(actor, *OPERATE_ROLES)
+
+
+def _use_state(row):
+    return {
+        "accession": row.item.accession,
+        "item": str(row.item_id),
+        "version": row.version,
+        "outcome": row.get_outcome_display(),
+        "reported_on": row.reported_on,
+        "reported_by": row.reported_by,
+        "reference": row.reference,
+        **_attachment_audit(row),
+    }
+
+
+@storage.operation()
+def record_end_of_use(
+    *,
+    actor,
+    shipment_id,
+    expected_revision,
+    item_ids,
+    outcome,
+    reported_on,
+    reported_by,
+    reference,
+    upload=None,
+    corrects_id=None,
+    reason="",
+    keep_attachment=True,
+):
+    """One answer for selected lines, or a reasoned correction of one previous answer.
+    The shipment, never the specimen, changes revision. Returns and withdrawal follow-ups
+    use the same gate and remain the source of truth if they arrive after a report.
+    """
+    require_role(actor, *OPERATE_ROLES)
+    ids = [_uuid(value, "items", "shipment item") for value in item_ids]
+    if not 1 <= len(ids) <= MAX_LINES:
+        raise _error(f"Choose from 1 to {MAX_LINES} items.", "required", "items")
+    if len(set(ids)) != len(ids):
+        raise _error("Choose each item only once.", "invalid", "items")
+    outcome = _choice(outcome, EndOfUse.Outcome.choices, "outcome", "the end of use")
+    reported_on = _day(reported_on, "reported_on", label="the report date")
+    reported_by = _text(reported_by, "reported_by", 160, required=True, label="who reported it")
+    reference = _text(reference, "reference", 500, required=True, label="a reference")
+    reason = need_reason(reason) if corrects_id is not None else "Recipient reported end of use"
+    storage.lock_gate()
+    _, shipment = _lock_shipment(shipment_id, expected_revision)
+    if not shipment.is_sent:
+        raise _error("Only a dispatched shipment can have an end of use.", "invalid_transition")
+    if reported_on < tz.localdate(shipment.dispatched_at):
+        raise _error("The report date cannot precede dispatch.", "invalid_time", "reported_on")
+    # Dispatch lines cannot change. Re-read every source under the gate before
+    # storing even the attachment, including sources that do not bump the shipment.
+    items = list(queries.with_end_of_use(shipment.items.filter(pk__in=ids)).order_by("line"))
+    if len(items) != len(ids):
+        raise _error("Choose items from this shipment only.", "invalid", "items")
+    previous = None
+    if corrects_id is not None:
+        if len(items) != 1:
+            raise _error("Correct one answer at a time.", "invalid", "items")
+        previous = (
+            items[0]
+            .end_of_use.select_related("attachment")
+            .defer("attachment__data")
+            .filter(pk=_uuid(corrects_id), replacement__isnull=True)
+            .first()
+        )
+        if previous is None:
+            raise _error("Check the latest end of use and try again.", "stale_revision")
+    errors = []
+    for item in items:
+        if item.returned_id or item.destruction_id or (item.reported_outcome and not previous):
+            errors.append(
+                f"{item.accession} already has an end of use ({queries.end_of_use_label(item)})."
+            )
+    if errors:
+        raise ValidationError({"items": errors})
+    attachment = store_attachment(upload, actor=actor)
+    if previous and upload is None and keep_attachment:
+        attachment = previous.attachment
+    rows = [
+        EndOfUse(
+            item=item,
+            actor=actor,
+            version=previous.version + 1 if previous else 1,
+            corrects=previous,
+            outcome=outcome,
+            reported_on=reported_on,
+            reported_by=reported_by,
+            reference=reference,
+            attachment=attachment,
+            reason=reason,
+        )
+        for item in items
+    ]
+    EndOfUse.objects.bulk_create(rows)
+    _bump(shipment)
+    for row in rows:
+        _audit(
+            actor,
+            "distribution.end_of_use_corrected" if previous else "distribution.end_of_use_recorded",
+            shipment,
+            before=_use_state(previous) if previous else None,
+            after=_use_state(row),
+            reason=reason,
+        )
+    return rows

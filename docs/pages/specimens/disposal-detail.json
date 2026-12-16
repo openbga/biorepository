@@ -36,6 +36,12 @@
       "title": "What the page shows",
       "paragraphs": [
         "The header shows the state, specimen ID, specimen type and when the request was made. Notices explain your position: if you made the request you are told another person with disposal approval must approve it; an Out of date request explains that the specimen changed and a new request is needed from the specimen's record; a Disposed request says the record and history are kept. The facts list the specimen with its amount, the state, method, destination, the reason given, who requested it and when, the decision (who, when and why) and the recorded disposal. History repeats these steps in order."
+      ],
+      "items": [
+        {
+          "label": "Reason category",
+          "description": "The code and name selected when disposal was requested, even if the catalogue entry has since changed. None means no category was chosen. The free-text reason is recorded separately."
+        }
       ]
     },
     {
@@ -78,6 +84,8 @@
     "specimens/templates/specimens/disposal_detail.html",
     "specimens/tests/test_disposal.py",
     "specimens/tests/test_views_actions.py",
-    "docs/workflows.md"
+    "docs/workflows.md",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py"
   ]
 }

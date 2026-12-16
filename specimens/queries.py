@@ -9,28 +9,35 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
 from core.register_dates import on_local_dates
 from core.timezones import format_recorded_time
 from storage import queries as storage_queries
-from storage.models import LayoutNode
+from storage.models import CODE_PATTERN, Box, LayoutNode, StorageUnit
 
 from .models import (
     ACCESSION_PATTERN,
+    Additive,
     Collection,
+    CollectionMethod,
     Correction,
     CustodyEvent,
     Derivation,
+    DisposalCategory,
     DisposalRequest,
     Hold,
+    IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityEntry,
     QuantityUnit,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -44,6 +51,10 @@ SPECIMEN_FILTERS = {
     "status",
     "participant",
     "collection",
+    "collection_method",
+    "additive",
+    "processing_method",
+    "visit_label",
     "unit",
     "storage_unit",
     "node",
@@ -56,6 +67,7 @@ SPECIMEN_FILTERS = {
     "event_from",
     "event_to",
     "event_until",
+    "identifier",
 }
 # The custody events the register's event filter offers: every kind a specimen's History lists as
 # an event of its own. A custody correction is not one: it amends the event it corrects, which
@@ -85,6 +97,24 @@ SPECIMEN_SORTS = {
 def normalize_accession(value):
     """Scanner input: outer whitespace trimmed, upper-cased; inner text is never guessed."""
     return value.strip().upper() if isinstance(value, str) else ""
+
+
+def current_identifiers():
+    """Identifiers not ended: the ones the lookup, search, list column and export use."""
+    return SpecimenIdentifier.objects.filter(ended__isnull=True)
+
+
+def with_identifiers(specimens):
+    """Attach `current_identifiers` (kind code order) to each specimen: one query."""
+    prefetch_related_objects(
+        list(specimens),
+        Prefetch(
+            "identifiers",
+            queryset=current_identifiers().select_related("kind").order_by("kind__code", "pk"),
+            to_attr="current_identifiers",
+        ),
+    )
+    return specimens
 
 
 def with_flags(queryset):
@@ -138,6 +168,9 @@ def specimen_queryset(filters, sort="accession"):
             "unit",
             "participant",
             "collection",
+            "collection_method",
+            "additive",
+            "processing_method",
             "custodian",
             "occupancy__position__box__node__unit",
         )
@@ -149,14 +182,26 @@ def specimen_queryset(filters, sort="accession"):
             Q(accession__icontains=text)
             | Q(participant__code__icontains=text)
             | Q(collection__code__icontains=text)
+            | Exists(current_identifiers().filter(specimen=OuterRef("pk"), value__icontains=text))
         )
     if accession := values.get("accession"):
         queryset = queryset.filter(accession=normalize_accession(accession))
+    if identifier := values.get("identifier"):
+        # Exact, as the top-bar lookup compares: trimmed, case kept, current only.
+        queryset = queryset.filter(
+            Exists(
+                current_identifiers().filter(specimen=OuterRef("pk"), value=str(identifier).strip())
+            )
+        )
     for name, lookup in (
         ("type", "specimen_type"),
         ("container", "container_type"),
         ("participant", "participant"),
         ("collection", "collection"),
+        ("collection_method", "collection_method"),
+        ("additive", "additive"),
+        ("processing_method", "processing_method"),
+        ("visit_label", "visit_label__iexact"),
         ("unit", "unit"),
         ("storage_unit", "occupancy__position__box__node__unit"),
     ):
@@ -196,13 +241,37 @@ def specimen_queryset(filters, sort="accession"):
     return queryset.order_by(*order, "pk")
 
 
-def lookup_specimen(*, actor, accession):
-    """Exact match on the normalized accession; raises Specimen.DoesNotExist otherwise."""
+def lookup_specimens(*, actor, text):
+    """The top bar's lookup. The specimen whose ID this is (trimmed, any capitals), else the
+    specimens carrying it as a current identifier of any kind (trimmed, compared exactly).
+    At most two, by specimen ID: one opens its record, two mean several matched."""
     require_role(actor, *READ_ROLES)
-    code = normalize_accession(accession)
-    if not re.match(ACCESSION_PATTERN, code):
-        raise Specimen.DoesNotExist(code)
-    return Specimen.objects.get(accession=code)
+    code = normalize_accession(text)
+    if re.match(ACCESSION_PATTERN, code):
+        found = list(Specimen.objects.filter(accession=code))
+        if found:
+            return found
+    value = text.strip() if isinstance(text, str) else ""
+    if not value or not value.isprintable():
+        return []
+    carriers = current_identifiers().filter(value=value).values("specimen_id")
+    return list(Specimen.objects.filter(pk__in=carriers).order_by("accession")[:2])
+
+
+LOCATION_MODELS = {"unit": StorageUnit, "node": LayoutNode, "box": Box}
+
+
+def lookup_locations(*, actor, text):
+    """Each kind has its own unique codes. Include retired records, just as on their labels."""
+    require_role(actor, *READ_ROLES)
+    code = normalize_accession(text)
+    if len(code) > 40 or not re.fullmatch(CODE_PATTERN, code):
+        return []
+    return [
+        (kind, item)
+        for kind, model in LOCATION_MODELS.items()
+        if (item := model.objects.filter(code=code).first()) is not None
+    ]
 
 
 # --- clocks and counts ---------------------------------------------------------------------
@@ -698,6 +767,36 @@ def specimen_history(*, actor, specimen_id):
                 sort_id=str(correction.pk),
             )
         )
+    for identifier in SpecimenIdentifier.objects.filter(specimen=specimen).select_related(
+        "kind", "recorded_by", "ended__actor"
+    ):
+        detail = f"{identifier.kind.name} {identifier.kind.code}: {identifier.value}"
+        items.append(
+            HistoryItem(
+                identifier.recorded_at,
+                identifier.recorded_at,
+                "identifier_added",
+                "Identifier added",
+                identifier.recorded_by,
+                "",
+                detail,
+                sort_id=str(identifier.pk),
+            )
+        )
+        if identifier.ended_id:
+            end = identifier.ended
+            items.append(
+                HistoryItem(
+                    end.recorded_at,
+                    end.recorded_at,
+                    "identifier_ended",
+                    "Identifier ended",
+                    end.actor,
+                    end.reason,
+                    detail,
+                    sort_id=str(end.pk),
+                )
+            )
     items.sort(key=lambda item: (item.at, item.recorded_at, item.sort_id))
     return tuple(items)
 
@@ -717,7 +816,7 @@ def disposal_requests(specimen):
     return rows
 
 
-DISPOSAL_FILTERS = {"q", "state", "mine", "actor", "awaiting_me"}
+DISPOSAL_FILTERS = {"q", "state", "category", "mine", "actor", "awaiting_me"}
 DISPOSAL_STATES = ("pending", "approved", "stale", "rejected", "cancelled", "executed")
 _CURRENT_REQUEST = Q(
     specimen_revision=F("specimen__revision"),
@@ -755,6 +854,8 @@ def disposal_queryset(filters):
         "recorded_at",
         "method",
         "destination",
+        "category_code",
+        "category_name",
         "specimen_revision",
         "occupancy_revision",
         "specimen__accession",
@@ -771,6 +872,8 @@ def disposal_queryset(filters):
         "decision__actor__last_name",
         "execution__id",
     )
+    if filters.get("category"):
+        queryset = queryset.filter(category_id=filters["category"])
     if text := (filters.get("q") or "").strip():
         queryset = queryset.filter(specimen__accession__icontains=text)
     if state := filters.get("state"):
@@ -800,23 +903,50 @@ CATALOGUE_SORTS = {"code": ("code",), "name": ("name",)}
 CATALOGUE_MODELS = {
     "participant": Participant,
     "collection": Collection,
+    "disposal_category": DisposalCategory,
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
+    "identifier_kind": IdentifierKind,
+    "collection_method": CollectionMethod,
+    "additive": Additive,
+    "processing_method": ProcessingMethod,
 }
 assert set(CATALOGUE_MODELS) == set(CATALOGUES)
+
+
+REVIEW_HORIZON_DAYS = 60
+
+
+def with_latest_review(collections):
+    # A backdated review or a correction of an earlier one must not move a later deadline.
+    latest = RetentionReview.objects.filter(
+        collection=OuterRef("pk"), replacement__isnull=True
+    ).order_by("-reviewed_on", "-sequence")
+    return collections.annotate(
+        last_reviewed_on=Subquery(latest.values("reviewed_on")[:1]),
+        next_review_on=Subquery(latest.values("next_review_on")[:1]),
+        review_outcome=Subquery(latest.values("outcome")[:1]),
+    )
 
 
 def catalogue_queryset(kind, filters, sort="code"):
     if kind not in CATALOGUE_MODELS:
         raise ValidationError("Unknown catalogue.", code="invalid")
-    if not isinstance(filters, dict) or set(filters) - CATALOGUE_FILTERS:
+    allowed = CATALOGUE_FILTERS | ({"review_due"} if kind == "collection" else set())
+    if not isinstance(filters, dict) or set(filters) - allowed:
         raise ValidationError("Unknown filter.", code="invalid")
     descending = isinstance(sort, str) and sort.startswith("-")
     key = sort.removeprefix("-") if isinstance(sort, str) else None
     if key not in CATALOGUE_SORTS or (key == "name" and kind == "participant"):
         raise ValidationError("Unknown sort.", code="invalid")
     queryset = CATALOGUE_MODELS[kind].objects.all()
+    if kind == "collection":
+        queryset = with_latest_review(queryset)
+        if filters.get("review_due"):
+            queryset = queryset.filter(
+                next_review_on__lte=tz.localdate() + timedelta(days=REVIEW_HORIZON_DAYS)
+            )
     active = filters.get("active")
     if active not in (None, ""):
         if active not in (True, False, "true", "false"):

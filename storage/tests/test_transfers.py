@@ -191,6 +191,26 @@ def test_transfer_pages_and_csv_are_authorized_and_filtered(tree, people, client
     assert detail not in client.get(register, {"returned": "no"}).text
 
 
+def test_invalid_transfer_filters_cannot_broaden_the_register_or_download(tree, people, client):
+    record(people["technician"], tree.unit, tree.other_unit, (tree.tower, 2))
+    client.force_login(people["viewer"])
+    for invalid in (
+        {"unit": [tree.unit.pk, ""]},
+        {"returned": ["yes", ""]},
+        {"date_to": ["2001-01-01", ""]},
+        {"sort": ["time", "-time"]},
+        {"q": ["SYN-ONE", ""]},
+        {"missing": "value"},
+    ):
+        page = client.get(reverse("storage:transfer-list"), invalid)
+        assert page.context["filter_form"].errors and not page.context["export_url"]
+        assert not page.context["page_obj"].paginator.count
+        assert "Clear the filters" in page.text
+        download = client.get(reverse("storage:export", args=["transfer"]), invalid)
+        assert download.status_code == 400
+    assert not AuditEvent.objects.filter(action="storage.exported").exists()
+
+
 def test_review_slots_then_submit_once(client, tree, people):
     client.force_login(people["technician"])
     url = reverse("storage:transfer-create", args=[tree.unit.pk])

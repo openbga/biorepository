@@ -26,6 +26,13 @@
       "steps": [
         "Admin and manager: select [[New box]], or use Add box on a rack or shelf page."
       ]
+    },
+    {
+      "title": "Print labels",
+      "steps": [
+        "Select rows or choose all on this page. Select [[Print labels]].",
+        "Check each code and the stock in the preview. Select [[Download PDF]] and print at actual size."
+      ]
     }
   ],
   "good_to_know": [
@@ -40,7 +47,7 @@
       "paragraphs": [
         "Search matches part of the box code or name, ignoring capitals.",
         "Without a status filter only active boxes are listed.",
-        "Click a sortable column heading to sort by it; click again to reverse. Ties keep a stable order. Choose 25, 50 or 100 rows per page; the default is 25."
+        "Click a sortable column heading to sort by it; click again to reverse. Ties keep a stable order. Choose 25, 50, 100 or 200 rows per page; the default is 25."
       ],
       "items": [
         {
@@ -135,6 +142,19 @@
           "description": "A filter value was not valid. The list shows no rows rather than all rows; correct the highlighted filter."
         }
       ]
+    },
+    {
+      "title": "Location labels",
+      "items": [
+        {
+          "label": "Select",
+          "description": "Choose rows on the current page. When you change pages or apply filters, start a new selection."
+        },
+        {
+          "label": "Print labels",
+          "description": "All staff can print up to 200 labels per PDF. Each carries only the location code as text and a Code 128 barcode. If any code does not fit, the preview explains why and the whole download is withheld."
+        }
+      ]
     }
   ],
   "sources": [
@@ -153,6 +173,8 @@
     "storage/templates/storage/_list_actions.html",
     "templates/includes/list_results.html",
     "storage/tests/test_views.py",
-    "storage/tests/test_concurrency.py"
+    "storage/tests/test_concurrency.py",
+    "specimens/labels.py",
+    "specimens/views.py"
   ]
 }

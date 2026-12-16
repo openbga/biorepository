@@ -68,7 +68,7 @@ def _export(*, actor, spec, filters, sort, label):
                 code="export_limit",
             )
         writer.writerow([safe_cell(getter(row)) for _, getter in spec.export_columns])
-    selection = {k: data.get(k) for k in sorted(data) if data.get(k) and k != "page"}
+    selection = {k: data.get(k) for k in sorted(data) if data.get(k) and k not in {"page", "sort"}}
     with transaction.atomic():
         AuditEvent.objects.create(
             actor=actor,

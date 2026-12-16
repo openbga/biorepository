@@ -1,0 +1,38 @@
+{% load history ui %}
+{% panel title="End of use" heading_id="end-of-use-heading" table=True class="mb-3" %}
+  {% fill count %}{{ outstanding }} awaiting an answer{% endfill %}
+  {% fill actions %}{% if can_operate and outstanding %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:end-of-use' shipment.pk %}">Record end of use</a>{% endif %}{% endfill %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="end-of-use-heading">
+      <thead><tr>
+        <th scope="col">Specimen</th>
+        <th scope="col">End of use</th>
+        <th scope="col">Source and evidence</th>
+        {% if can_operate %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr id="end-of-use-{{ item.pk }}">
+          <th scope="row"><a class="vr-id" href="{% url 'specimens:specimen-detail' item.specimen_id %}">{{ item.accession }}</a></th>
+          <td class="vr-wrap">{{ item.use_label|default:"Awaiting an answer" }}</td>
+          <td class="vr-wrap text-break">
+            {% if item.use_source %}
+              <a href="{{ item.use_source }}">{% if item.returned_id %}Recorded return{% else %}Withdrawal follow-up{% endif %}</a>
+            {% elif not item.use_versions %}<span class="vr-muted">—</span>{% endif %}
+            {% for answer in item.use_versions %}
+              {% if not forloop.first or item.use_source %}<details><summary>Earlier answer · Version {{ answer.version }}</summary><p class="mb-1">{{ answer.get_outcome_display }}</p>{% endif %}
+              <div>{{ answer.reported_by }} · <time datetime="{{ answer.reported_on|date:'Y-m-d' }}">{{ answer.reported_on|date:"Y-m-d" }}</time></div>
+              <div>{{ answer.reference }}</div>
+              {% if answer.attachment_id %}{% include "distribution/shipments/_attachment.html" with item=answer kind="end-of-use" %}{% endif %}
+              <div class="small vr-muted">Version {{ answer.version }} recorded by {{ answer.actor|person }} · {{ answer.recorded_at|date:"Y-m-d H:i" }}</div>
+              {% if answer.corrects_id %}<div class="small">{{ answer.reason|linebreaksbr }}</div>{% endif %}
+              {% if not forloop.first or item.use_source %}</details>{% endif %}
+            {% endfor %}
+          </td>
+          {% if can_operate %}<td>{% if item.use_versions and not item.use_source %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:end-of-use-correct' item.use_versions.0.pk %}">Correct end of use<span class="visually-hidden"> for {{ item.accession }}</span></a>{% endif %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}
