@@ -1,6 +1,6 @@
 # OpenBGA Biorepository: free, open-source biorepository management
 
-[![checks](https://github.com/openbga/biorepository/actions/workflows/checks.yml/badge.svg)](https://github.com/openbga/biorepository/actions/workflows/checks.yml)
+[![secret scan](https://github.com/openbga/biorepository/actions/workflows/secrets.yml/badge.svg)](https://github.com/openbga/biorepository/actions/workflows/secrets.yml)
 
 OpenBGA Biorepository is a biorepository management system for one repository organization per deployment,
 and an open-source project of BGASoft Inc. It records where every specimen is, what it is, who
