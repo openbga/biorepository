@@ -5,6 +5,7 @@
 {% block page_heading %}<span class="vr-id">{{ box.code }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}{% meta_item %}{% status label=status_label tone=status_tone size="lg" %}{% endmeta_item %}{% meta_item label="Container type" %}{{ box.container_type.name }} <span class="vr-muted vr-id">{{ box.container_type }}</span>{% endmeta_item %}{% meta_item label="Unit" value=box.node.unit.code class="vr-id" %}{% if box.is_active %}{% meta_item label="Occupied" %}{{ box.occupied }} of {{ box.installed }}{% endmeta_item %}{% else %}{% meta_item label="Grid positions" value=box.container_type.capacity %}{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% if "specimens"|app_installed %}<a class="btn btn-outline-secondary" href="{% url 'specimens:location-label-preview' 'box' %}?id={{ box.pk }}">{% icon name="printer" %}Print label</a>{% endif %}
 {% if box.is_active %}
 {% if can_manage %}
 {% if retire_blocked %}<button class="btn btn-outline-danger" type="button" disabled aria-describedby="retire-why">Retire box</button><span class="vr-action-note" id="retire-why">{{ retire_blocked }}</span>{% else %}<a class="btn btn-outline-danger" href="{% url 'storage:retire' 'box' box.pk %}">Retire box</a>{% endif %}

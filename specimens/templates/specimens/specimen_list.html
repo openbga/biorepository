@@ -2,7 +2,7 @@
 {% load specimens ui %}
 {% comment %}
 Specimens list: server search, filters, sort and pagination over specimens.queries.specimen_queryset.
-Context: page_obj (rows include current occupancy paths and .held), filter_form, q, sort,
+Context: page_obj (rows include current occupancy paths, .held and .current_identifiers), filter_form, q, sort,
 inline, more, more_open, carried (an indicators link's cutoff), invalid_cutoffs, error_body, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
 Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
 opens Store specimens in a box for them (specimens:store, which disables rows it cannot store),
@@ -16,7 +16,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
 {% endblock %}
 {% block content %}
 {% panel title="Specimens" heading_id="specimens-heading" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter specimens" q=q placeholder="Specimen ID, participant or collection code" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
+  {% grid_toolbar label="Filter specimens" q=q placeholder="Part of an ID or code" inline=inline more=more more_open=more_open grid="specimens.specimens" hidden=carried %}
   {% include "core/_invalid_cutoffs.html" with items=invalid_cutoffs only %}
   {% if can_operate %}{% url 'specimens:specimen-create' as create_url %}{% endif %}
   {% if exceeded_export_limit %}<p class="vr-muted">Narrow the filters to export CSV. The row limit is {{ exceeded_export_limit }}.</p>{% endif %}
@@ -33,15 +33,21 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
       <span class="vr-muted small">Select up to {{ max_labels }} specimens on this page.</span>
     </div>
     <div class="vr-table-wrap">
-      <table class="table table-hover vr-table" data-vr-grid="specimens.specimens" data-vr-grid-version="1" aria-labelledby="specimens-heading">
+      <table class="table table-hover vr-table" data-vr-grid="specimens.specimens" data-vr-grid-version="2" aria-labelledby="specimens-heading">
         <thead><tr>
           <th scope="col" data-vr-col="select" data-vr-col-label="Select" data-vr-col-locked>{% select_all name="id" label="Select all specimens on this page" %}</th>
           {% sort_header label="Specimen ID" asc="accession" desc="-accession" col="accession" locked=True %}
+          <th scope="col" data-vr-col="identifiers" data-vr-col-label="Other identifiers" data-vr-col-hidden>Other identifiers</th>
           {% sort_header label="Status" asc="status" desc="-status" col="status" %}
           {% sort_header label="Type" asc="type" desc="-type" col="type" %}
           {% sort_header label="Amount" asc="quantity" desc="-quantity" col="quantity" class="text-end" %}
           <th scope="col" data-vr-col="participant" data-vr-col-label="Participant">Participant</th>
           <th scope="col" data-vr-col="collection" data-vr-col-label="Collection" data-vr-col-hidden>Collection</th>
+          <th scope="col" class="text-wrap" data-vr-col="collection_method" data-vr-col-label="Collection method" data-vr-col-hidden>Collection method</th>
+          <th scope="col" class="text-wrap" data-vr-col="additive" data-vr-col-label="Additive or preservative" data-vr-col-hidden>Additive or preservative</th>
+          <th scope="col" class="text-wrap" data-vr-col="processing_method" data-vr-col-label="Processing method" data-vr-col-hidden>Processing method</th>
+          <th scope="col" class="text-wrap" data-vr-col="procedure_reference" data-vr-col-label="Procedure reference" data-vr-col-hidden>Procedure reference</th>
+          <th scope="col" class="text-wrap" data-vr-col="visit_label" data-vr-col-label="Visit label" data-vr-col-hidden>Visit label</th>
           <th scope="col" data-vr-col="location" data-vr-col-label="Location">Location</th>
           <th scope="col" data-vr-col="custodian" data-vr-col-label="Custodian">Custodian</th>
           {% sort_header label="Collected" asc="collected_at" desc="-collected_at" first="desc" col="collected_at" %}
@@ -52,11 +58,17 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           <tr>
             <td>{% row_select name="id" value=row.pk label="Select "|add:row.accession %}</td>
             <th scope="row"><a class="vr-row-link vr-id" href="{% url 'specimens:specimen-detail' row.pk %}">{{ row.accession }}</a></th>
+            <td>{% for item in row.current_identifiers %}<span class="d-block"><span class="vr-id vr-identifier-value">{{ item.value }}</span> <span class="vr-muted">{{ item.kind.name }}</span></span>{% empty %}—{% endfor %}</td>
             <td class="vr-nowrap">{% specimen_status row plain=True held=True %}</td>
             <td>{{ row.specimen_type.name }}</td>
             <td class="text-end vr-id vr-nowrap">{{ row.quantity_on_hand|amount:row.unit }}</td>
             <td class="vr-id">{{ row.participant.code|default:"—" }}</td>
             <td class="vr-id">{{ row.collection.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.collection_method.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.additive.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.processing_method.code|default:"—" }}</td>
+            <td class="text-wrap text-break">{{ row.procedure_reference|default:"—" }}</td>
+            <td class="text-wrap">{{ row.visit_label|default:"—" }}</td>
             <td class="vr-id vr-path">{% if row.occupancy.position_id %}<a href="{% url 'storage:box-detail' row.occupancy.position.box_id %}#position-{{ row.occupancy.position_id }}">{% include "storage/_path.html" with node_path=row.occupancy.position.code_path only %}</a>{% elif row.open_checkout_id %}<span class="vr-nowrap"><span class="vr-muted">{% if row.returned %}Returned, in hand{% else %}Checked out{% endif %}</span> · {% clock value=row.out_for running=True label="Out of storage for" %}</span>{% elif row.status == "distributed" %}<span class="vr-muted">Distributed: outside the repository</span>{% else %}<span class="vr-muted">Not in storage</span>{% endif %}</td>
             <td>{% if row.custodian %}{{ row.custodian.get_full_name|default:row.custodian.get_username }}{% else %}<span class="vr-muted">Outside the repository</span>{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.collected_at|date:'c' }}">{{ row.collected_at|date:"Y-m-d H:i" }}</time></td>

@@ -9,9 +9,12 @@ available, without a position and not checked out: Store specimens in a box open
 form (ImportCommitForm), has_shipment_field (the form offers the optional incoming shipment: specimens.arrivals).
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
-{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
+{% block page_meta %}{% page_meta %}{% specimen_status_parts "import" state as st %}{% meta_item %}{% if newer_format %}{% status label="Newer format" tone="warning" size="lg" %}{% elif quantity_recheck %}{% status label="Upload again" tone="warning" size="lg" %}{% else %}{% status label=st.label tone=st.tone size="lg" %}{% endif %}{% endmeta_item %}{% meta_item label="Rows" value=batch.row_count class="vr-id" %}{% meta_item label="Validated" %}<time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time> by {{ batch.actor.get_full_name|default:batch.actor.get_username }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if label_groups|length == 1 %}<a class="btn btn-outline-secondary" href="{% url 'specimens:import-label-preview' batch.pk 1 %}">{% icon name="printer" %}Print labels</a>{% endif %}{% endblock %}
 {% block content %}
+{% if newer_format %}
+{% notice tone="warning" label="Newer format" blocking=True %}{{ newer_format }}{% endnotice %}
+{% else %}
 {% for warning in batch.warnings %}
 {% notice tone="warning" label="Check" %}{{ warning }}{% endnotice %}
 {% endfor %}
@@ -60,7 +63,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th></tr></thead>
+    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th>{% if has_details %}<th scope="col">Collection and processing</th>{% endif %}{% if has_identifiers %}<th scope="col">Other identifiers</th>{% endif %}</tr></thead>
     <tbody>{% for row in rows %}
       <tr>
         <th scope="row" class="vr-id vr-row-key">{{ row.row_key|default:"—" }}</th>
@@ -75,6 +78,8 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
         <td>{% if row.collection_code %}{{ row.collection_code.name|default:row.collection_code.code }}{% if row.collection_code.name %} <span class="vr-muted vr-id">{{ row.collection_code.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td class="vr-id">{% if row.position %}{{ row.position.box }} {{ row.position.label }}{% else %}<span class="vr-muted">Not placed</span>{% endif %}</td>
         <td class="text-end vr-id">{% if row.baseline_thaws is None %}Unknown{% else %}{{ row.baseline_thaws }}{% endif %}</td>
+        {% if has_details %}<td class="small text-wrap">{% include "specimens/_collection_details.html" with item=row only %}</td>{% endif %}
+        {% if has_identifiers %}<td>{% for item in row.identifiers %}<div><span class="vr-muted">{{ item.code }}</span> <span class="vr-id vr-identifier-value">{{ item.value }}</span></div>{% empty %}—{% endfor %}</td>{% endif %}
       </tr>
     {% endfor %}</tbody></table></div>
 {% endpanel %}
@@ -95,6 +100,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
     <p class="mb-0">Only the person who validated the file or a repository manager can commit it.</p>
     {% endif %}
 {% endpanel %}
+{% endif %}
 {% endif %}
 {% endblock %}
 {% block page_kind %}record{% endblock %}

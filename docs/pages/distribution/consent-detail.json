@@ -98,18 +98,19 @@
         },
         {
           "label": "Distributed material",
-          "description": "Dispatched shipments that carried the participant's material in the study: recipient, specimens, the agreement and what it says about the end of use and onward transfer, and the follow-ups recorded. The software sends nothing and recalls nothing."
+          "description": "Dispatched shipments that carried the participant's material in the study: recipient, specimens, the agreement at dispatch and what it says about the end of use and onward transfer, and the follow-ups recorded. The software sends nothing and recalls nothing."
         },
         {
           "label": "Record follow-up",
-          "description": "Admin and manager, while a withdrawal that stops use is in effect: records what was done about that shipment's material."
+          "description": "Admin and manager, while a withdrawal that stops use is in effect: records what was done about that shipment's material. Destruction confirmed by recipient counts as end of use for this participant’s items in the shipment from collections linked to this study by the time staff recorded the confirmation, including former links. Material returned counts only when staff record the return."
         }
       ]
     },
     {
       "title": "Records",
       "paragraphs": [
-        "Every record of this consent, oldest first: Consent recorded, New consent recorded (re-consent) or Record corrected, with who, when, the reason and the answers. A correction lists each changed value with the earlier value struck through."
+        "Every record of this consent, oldest first: Consent recorded, New consent recorded (re-consent) or Record corrected, with who, when, the reason and the answers. A correction lists each changed value with the earlier value struck through.",
+        "For a decision recorded from a file, managers and administrators see the original file name and row beside its reason. Select the file to open the source row. Later records leave this link on the original decision."
       ]
     },
     {
@@ -178,6 +179,7 @@
     "templates/includes/history_panel.html",
     "core/audit.py",
     "templates/core/_record_history.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "distribution/templates/distribution/governance/_consent_file_source.html"
   ]
 }

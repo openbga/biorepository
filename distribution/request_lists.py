@@ -17,7 +17,9 @@ from accounts.roles import can_decide_requests
 from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
 from specimens.queries import normalize_accession
 
+from . import queries
 from .models import (
+    Agreement,
     Allocation,
     Institution,
     Investigator,
@@ -154,6 +156,15 @@ SHIPMENT_STATES = [
 
 
 class ShipmentFilter(ListFilter):
+    agreement = forms.ModelChoiceField(
+        label="Agreement",
+        queryset=Agreement.objects.order_by("-pk"),
+        empty_label="Any agreement",
+        required=False,
+    )
+    end_use = _choice(
+        "End of use", [("pending", "Missing under an ended agreement")], "Any end of use"
+    )
     dispatched_from = RegisterDateField("Dispatch from")
     dispatched_to = RegisterDateField("Dispatch to")
     dispatched_until = _until_field("Dispatch up to", "Dispatches")
@@ -176,6 +187,11 @@ class ShipmentFilter(ListFilter):
 
     def clean(self):
         cleaned = super().clean()
+        for key in self.data:
+            if key not in self.fields and key != "page":
+                raise forms.ValidationError("Unknown shipment filter. Clear the filters and retry.")
+            if hasattr(self.data, "getlist") and len(self.data.getlist(key)) > 1:
+                raise forms.ValidationError("Choose only one value for each shipment filter.")
         validate_date_range(self, "dispatched_from", "dispatched_to")
         return cleaned
 
@@ -323,6 +339,13 @@ def shipment_rows(cleaned, user):
                 ).values("shipment_id")
             )
         )
+    if cleaned.get("agreement"):
+        queryset = queryset.filter(
+            Q(dispatched_under=cleaned["agreement"])
+            | Q(dispatched_at__isnull=True, request__agreement=cleaned["agreement"])
+        )
+    if cleaned.get("end_use") == "pending":
+        queryset = queries.awaiting_end_of_use(queryset)
     dispatched = [
         cleaned.get(name) for name in ("dispatched_from", "dispatched_to", "dispatched_until")
     ]
@@ -500,7 +523,7 @@ SPECS = {
         form_class=ShipmentFilter,
         search=search_shipments,
         inline=("state", "institution"),
-        more=("dispatched_from", "dispatched_to", "specimen"),
+        more=("dispatched_from", "dispatched_to", "specimen", "agreement", "end_use"),
         carried=("dispatched_until",),
         export_columns=EXPORT["shipment"],
         blank_last=("packed", "dispatched"),

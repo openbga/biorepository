@@ -112,7 +112,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - Shell (2026-11-18): a light top bar with section menus (`includes/nav_staff.html` renders the
   navigation groups as disclosure menus) and a storage path bar (`includes/storage_path.html`)
   replace Environmental LIMS's sidebar. The `<nav>` keeps the `vr-sidenav` and `vr-navlink` classes,
-  which tests address. There is no collapsed-navigation preference and no `static/js/sidebar.js`.
+  which tests address. The specimen and location lookup wraps with the tools. The storage path
+  and scroll padding use the same measured top bar height as page help, with the standard height
+  as a fallback. There is no collapsed-navigation preference and no `static/js/sidebar.js`.
 - Chart.js is not vendored, and `core/widgets.py` (the list-or-other and
   suggestion inputs) with its widget templates is not carried over: no OpenBGA Biorepository page uses them.
   `static/css/app.css` drops their styles and the Environmental LIMS domain styles (quote documents,
@@ -200,12 +202,12 @@ spread it across UI handlers.
 | App | Owns |
 |---|---|
 | `storage` | Sites, rooms, storage units and classes, container types and grids, racks, boxes, positions, occupancy, moves |
-| `specimens` | Participants (coded), collections, specimen types, specimens and aliquots, quantity ledger, placement, custody events, check-out/in, holds, disposal |
+| `specimens` | Participants (coded), collections, specimen types, identifier kinds, specimens and aliquots and their other identifiers, quantity ledger, placement, custody events, check-out/in, holds, disposal |
 | `equipment` | Equipment linked to storage units, service events, LN2 level and fill log, temperature readings and excursions |
 | `quality` | Box inventory audits with immutable snapshots and observations; random location checks (a frozen random draw of stored specimens with their expected locations, and its final result); deviation reports, investigation, corrective action and independent review; staff training assignments and completion evidence with append-only history; the quality control test catalogue and quality control results on specimens with their versions |
 | `distribution` | Studies and their collections, consent records and withdrawals, institutions, investigators, requests and decisions, allocations and pick lists, shipments and manifests, receipts, returns, agreements |
 
-Label PDFs live in `specimens`; pick lists and manifests in `distribution`. The `quality` app holds inventory audits, location checks, deviations, staff training records and quality control tests and results, and renders its own location check list PDF.
+Specimen and location labels share the PDF renderer, stock and print audit in `specimens`. It reads storage codes. Only the Boxes and Racks and shelves registers offer 200 rows per page so a whole label batch can be selected. The shared page size options, validation and preferences use the same route check. Storage templates offer the label links only when `specimens` is installed, so `storage` has no dependency on it. Pick lists and manifests live in `distribution`. The `quality` app holds inventory audits, location checks, deviations, staff training records and quality control tests and results, and renders its own location check list PDF.
 
 Integrity rules: append-only event tables protected by database triggers; one occupant per
 position by a unique constraint, allocation under row lock; state change, checks and audit event
@@ -253,6 +255,39 @@ record and other apps through `specimens.record_links`, filled in `QualityConfig
 `SECTION_SOURCES` (a section rendered from the owning app's partial) and `QC_RESULT_SOURCES`
 (`latest_qc_results(user, specimen_ids)`, the latest effective result per test for many specimens
 in a constant number of queries, empty for a user who may not read them).
+
+Other identifiers on a specimen (a container barcode, a sender's identifier; #153) belong to
+`specimens`. An `IdentifierKind` is a specimen catalogue entry whose code and `unique_values` are
+fixed once an identifier uses it. A `SpecimenIdentifier` row keeps the value as printed (outer
+whitespace trimmed, compared exactly) and a copy of the kind's `unique_values`; a trigger refuses
+its deletion and every update except setting `ended` once to an append-only `IdentifierEnd` (actor,
+time, reason). Partial unique indexes on current rows refuse a second current value of a unique
+kind and a second current identifier of one kind on one specimen, so concurrent saves are decided
+by the database. Adding and ending take the storage gate before the specimen lock so packed
+revision checks and disposal decisions cannot race a change. Neither alters the occupancy. Adds also
+take a shared lock on the kind before reading the current setting. An immediate composite
+foreign key enforces agreement between the copy and the kind even for the first identifier
+during a concurrent catalogue edit. The top-bar lookup tries the specimen ID first, then
+current identifiers, then location codes. CSV reads each current code and value in the same
+query that selects the specimens. Register filter chips keep literal text such as “True” and “all” distinct from
+a checked box and a choice that clears a filter.
+
+A split stores the collection and processing details on each child when it is created.
+The derivation link is inserted in the same transaction. A PostgreSQL trigger on that link
+rejects incomplete copies by older workers during deployment overlap or code rollback.
+The check runs only on insertion so staff can later correct one record independently.
+
+The Participant files register belongs to `distribution` so the same register can hold coded
+participant imports and consent imports. Only `specimens` creates and owns participant records.
+A validation retains normalized rows, the file digest and diagnostics. A single append-only
+commit and its row links identify exactly which records were created or already present.
+The storage gate serializes commit with catalogue edits and single entry. The specimen import
+still requires an existing code and has no dependency on `distribution`.
+
+An outgoing shipment keeps the agreement in force at dispatch. A request can be relinked for
+later shipments. A PostgreSQL trigger preserves the original agreement and fills it on dispatch
+by older workers during upgrades. The migration reconstructs earlier links from request and
+dispatch events in recording order. Missing or ambiguous links stop the migration for review.
 
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit

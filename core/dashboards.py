@@ -69,7 +69,7 @@ MANAGER = Dashboard(
         QueueSection(
             "followups",
             "Follow-ups",
-            ("distribution",),
+            ("distribution", "specimens"),
             "manager_followups",
             count_only=True,
         ),

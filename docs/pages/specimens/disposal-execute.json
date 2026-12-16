@@ -42,6 +42,10 @@
       "title": "Fields",
       "items": [
         {
+          "label": "Reason category",
+          "description": "The code and name selected when disposal was requested, even if the catalogue entry has since changed. None means no category was chosen. The free-text reason is recorded separately."
+        },
+        {
           "label": "When it happened",
           "description": "Required. Starts at the time the form opened, including the repository’s UTC offset. Use repository local time or include the source UTC offset, for example 2026-11-01T01:30:00.123456-04:00. Seconds are optional and can have up to six fractional digits."
         },
@@ -70,6 +74,8 @@
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",
-    "specimens/tests/test_views_actions.py"
+    "specimens/tests/test_views_actions.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py"
   ]
 }

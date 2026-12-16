@@ -1,0 +1,66 @@
+{
+  "id": "distribution-recipient-report-detail",
+  "routes": [
+    "distribution:recipient-report-detail"
+  ],
+  "title": "Recipient report",
+  "purpose": "Read one report and its earlier versions, including who recorded each one and why it changed.",
+  "summary": "Read one report and its earlier versions, including who recorded each one and why it changed.",
+  "tasks": [
+    {
+      "title": "Check the evidence",
+      "steps": [
+        "Read the version marked Current and open any file under [[Attachments]].",
+        "Compare earlier versions and the reason for each correction."
+      ]
+    },
+    {
+      "title": "Follow up",
+      "steps": [
+        "Open [[Agreement]] for the current reporting date, terms and timeline.",
+        "To fix a mistake, select [[Correct recipient report]] and save a new version."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Managers and administrators can record and correct reports. All staff can read them and download the attached files.",
+    "Keep participant identities and consent forms out of the report, filenames and attachments.",
+    "Recording a report sends no messages and makes no decision about whether the agreement has been satisfied."
+  ],
+  "sections": [
+    {
+      "title": "Versions",
+      "items": [
+        {
+          "label": "Current and Superseded",
+          "description": "Most recent first. Only the current version appears in the reports register."
+        },
+        {
+          "label": "Kind, Received on and Period covered",
+          "description": "The kind of report, the date received and the period it covers, if given."
+        },
+        {
+          "label": "Reference and Note",
+          "description": "The citation, DOI or filing reference with any supporting information."
+        },
+        {
+          "label": "Attachments",
+          "description": "Download evidence kept with this version. An earlier version can have different files."
+        },
+        {
+          "label": "Recorded and Reason for the correction",
+          "description": "Who recorded this version and when. Each correction includes the reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/governance_views.py",
+    "distribution/models.py",
+    "distribution/services.py",
+    "distribution/tests/test_recipient_reports.py",
+    "e2e/test_recipient_reports.py",
+    "distribution/templates/distribution/governance/report_detail.html"
+  ]
+}

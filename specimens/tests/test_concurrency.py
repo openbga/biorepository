@@ -18,7 +18,13 @@ from django.utils import timezone
 
 from core.models import AuditEvent
 from specimens import services
-from specimens.models import DisposalDecision, OutputRecord, Participant, Specimen
+from specimens.models import (
+    DisposalDecision,
+    OutputRecord,
+    Participant,
+    Specimen,
+    SpecimenIdentifier,
+)
 from storage import services as storage
 from storage.models import MoveEvent, Occupancy
 
@@ -393,6 +399,72 @@ def test_a_failed_concurrent_transaction_leaves_nothing_behind(people, world, mo
     assert Specimen.objects.count() == 1  # the loser registered nothing at all
 
 
+def test_two_saves_of_one_unique_identifier_value_leave_one(people, world, monkeypatch):
+    """Two specimens claim one value. After the gate opens the unique index refuses the second."""
+    t, m = people["technician"], people["manager"]
+    barcode = catalogue(m, "identifier_kind", code="BARCODE", name="Container barcode")
+    one, two = register(t, world), register(m, world)
+    revisions = {s.pk: fresh(s).revision for s in (one, two)}
+
+    def claim(actor, specimen):
+        return lambda: services.add_identifier(
+            actor=actor,
+            specimen_id=specimen.pk,
+            expected_revision=revisions[specimen.pk],
+            kind_id=barcode.pk,
+            value="BC-0001",
+        )
+
+    first, second = race(HoldFirst(monkeypatch), claim(t, one), claim(m, two))
+    assert isinstance(first, SpecimenIdentifier)
+    assert codes(second) == {"unique"}
+    assert one.accession in " ".join(second.messages)
+    assert list(SpecimenIdentifier.objects.values_list("specimen_id", flat=True)) == [one.pk]
+    assert fresh(two).revision == revisions[two.pk]  # the loser changed nothing
+
+
+@pytest.mark.parametrize("order", ["add first", "edit first", "retire first"])
+def test_first_identifier_and_kind_edit_serialize(people, world, monkeypatch, order):
+    t, m = people["technician"], people["manager"]
+    kind = catalogue(m, "identifier_kind", code="SITE", name="Site", unique_values=False)
+    specimen = register(t, world)
+    revision = fresh(specimen).revision
+
+    def add():
+        return services.add_identifier(
+            actor=t,
+            specimen_id=specimen.pk,
+            expected_revision=revision,
+            kind_id=kind.pk,
+            value="SITE-1",
+        )
+
+    def edit():
+        return services.save_specimen_catalogue(
+            actor=m,
+            kind="identifier_kind",
+            object_id=kind.pk,
+            expected_revision=kind.revision,
+            values={"is_active": False} if order == "retire first" else {"unique_values": True},
+            reason="Catalogue review",
+        )
+
+    if order == "add first":
+        added, changed = race(HoldFirst(monkeypatch), add, edit)
+        assert codes(changed) == {"invalid_transition"}
+    else:
+        changed, added = race(HoldFirst(monkeypatch), edit, add)
+        assert changed.pk == kind.pk
+    if order == "retire first":
+        assert codes(added) == {"invalid"}
+        assert not SpecimenIdentifier.objects.exists()
+        assert fresh(specimen).revision == revision
+    else:
+        kind.refresh_from_db()
+        assert added.unique_values == kind.unique_values == (order == "edit first")
+        assert SpecimenIdentifier.objects.get().unique_values == kind.unique_values
+
+
 @pytest.mark.parametrize("kind", ["specimen", "participant"])
 def test_export_refuses_rows_added_over_the_limit_before_download(
     client, people, world, monkeypatch, kind
@@ -504,3 +576,65 @@ def test_location_export_uses_one_storage_snapshot(client, people, world, move_f
     assert [(row["accession"], row["location"]) for row in rows] == [
         (specimen.accession, " / ".join(path))
     ]
+
+
+@pytest.mark.parametrize("rename_first", [True, False], ids=["rename-before", "end-after"])
+def test_export_reads_identifier_values_and_selection_together(people, world, rename_first):
+    from specimens.exports import export_specimens
+
+    actor = people["manager"]
+    specimen = register(actor, world)
+    kind = catalogue(actor, "identifier_kind", code="OLD", name="Site reference")
+
+    def add():
+        return services.add_identifier(
+            actor=actor,
+            specimen_id=specimen.pk,
+            expected_revision=fresh(specimen).revision,
+            kind_id=kind.pk,
+            value="SITE-1",
+        )
+
+    if not rename_first:
+        identifier = add()
+
+    def change():
+        if rename_first:
+            services.save_specimen_catalogue(
+                actor=actor,
+                kind="identifier_kind",
+                object_id=kind.pk,
+                expected_revision=kind.revision,
+                values={"code": "NEW"},
+                reason="Revised code",
+            )
+            return add()
+        return services.end_identifier(
+            actor=actor,
+            identifier_id=identifier.pk,
+            expected_revision=fresh(specimen).revision,
+            reason="Old label removed",
+        )
+
+    outcomes = {}
+
+    def commit_change():
+        writer = run("writer", change, outcomes, {})
+        writer.join(15)
+        assert isinstance(outcomes.get("writer"), SpecimenIdentifier), outcomes
+
+    def interleave(execute, sql, params, many, context):
+        if 'FROM "specimens_specimen"' not in sql or "ORDER BY" not in sql or outcomes:
+            return execute(sql, params, many, context)
+        if rename_first:
+            commit_change()
+        result = execute(sql, params, many, context)
+        if not rename_first:
+            commit_change()
+        return result
+
+    with connection.execute_wrapper(interleave):
+        data = export_specimens(actor=actor, filters={"identifier": "SITE-1"})
+    assert "writer" in outcomes
+    (row,) = csv.DictReader(io.StringIO(data.decode()))
+    assert row["identifier_NEW" if rename_first else "identifier_OLD"] == "SITE-1"

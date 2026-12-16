@@ -1,0 +1,85 @@
+{
+  "id": "distribution-recipient-report-create",
+  "routes": [
+    "distribution:recipient-report-create"
+  ],
+  "title": "Record recipient report",
+  "purpose": "Record a report received under an executed agreement and set the next reporting date in the same step.",
+  "summary": "Record a report received under an executed agreement and set the next reporting date in the same step.",
+  "tasks": [
+    {
+      "title": "Record a report",
+      "steps": [
+        "Check the agreement and choose the [[Kind]]. Enter [[Received on]] and a [[Reference]].",
+        "Add the period, note and supporting files if available."
+      ]
+    },
+    {
+      "title": "Update the schedule",
+      "steps": [
+        "Enter the [[Next reporting date]]. Clear the field if there is no next date.",
+        "Select [[Record recipient report]]. Check the date and the new report on the agreement."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Managers and administrators can record and correct reports. All staff can read them and download the attached files.",
+    "Keep participant identities and consent forms out of the report, filenames and attachments.",
+    "Recording a report sends no messages and makes no decision about whether the agreement has been satisfied."
+  ],
+  "sections": [
+    {
+      "title": "Report",
+      "items": [
+        {
+          "label": "Kind",
+          "description": "Choose Use report, Publication, Data returned or Other."
+        },
+        {
+          "label": "Received on",
+          "description": "Enter the day the repository received the report, today or earlier."
+        },
+        {
+          "label": "Period covered",
+          "description": "Optional description, up to 160 characters. Use the period stated by the recipient."
+        },
+        {
+          "label": "Reference",
+          "description": "Required. Enter the citation, DOI or filing location, up to 500 characters."
+        },
+        {
+          "label": "Note",
+          "description": "Optional context for the next person who opens the record."
+        },
+        {
+          "label": "Attachments",
+          "description": "Optional PDF, PNG, JPEG, TXT or CSV files, up to 10 MiB each. Check the combined limit on the form."
+        }
+      ]
+    },
+    {
+      "title": "Reporting schedule",
+      "items": [
+        {
+          "label": "Next reporting date",
+          "description": "The existing date is filled in. Set it, leave it unchanged or clear it. The agreement timeline retains the earlier date when you change it."
+        },
+        {
+          "label": "Dashboard",
+          "description": "The agreement appears if expiry is within 60 days or reporting is overdue or due within 60 days. A near expiry can keep it listed after you change the reporting date."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/governance_views.py",
+    "distribution/models.py",
+    "distribution/services.py",
+    "distribution/tests/test_recipient_reports.py",
+    "e2e/test_recipient_reports.py",
+    "distribution/governance_forms.py",
+    "distribution/attachment_forms.py",
+    "core/attachments.py"
+  ]
+}

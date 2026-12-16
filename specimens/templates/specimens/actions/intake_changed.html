@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% notice tone="warning" label="Reopen the form" blocking=True %}{{ change_notice }}{% endnotice %}
+  {% form_actions cancel_url=back_url no_submit=True %}{% endform_actions %}
+{% endblock %}

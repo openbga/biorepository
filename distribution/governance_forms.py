@@ -10,9 +10,10 @@ in the repository's time zone to the second.
 from django import forms
 from django.utils import timezone
 
-from core.attachments import AttachmentField
+from core.attachments import HELP, AttachmentField
 from specimens.models import Collection, Participant
 
+from .attachment_forms import AttachmentListField, combined_upload_limit, mebibytes
 from .models import (
     NO_PARTICIPANT_TEXT,
     UPLOAD_TEXT,
@@ -25,6 +26,7 @@ from .models import (
     ConsentWithdrawal,
     Institution,
     Investigator,
+    RecipientReport,
     Study,
     StudyCollection,
     WithdrawalFollowUp,
@@ -842,6 +844,68 @@ class TerminateForm(GroupedForm):
         super().__init__(*args, **kwargs)
         self.initial.setdefault("expected_revision", agreement.revision)
         self.initial.setdefault("terminated_on", timezone.localdate())
+
+
+class RecipientReportForm(GroupedForm):
+    expected_revision = revision_field()
+    kind = forms.ChoiceField(label="Kind", choices=[("", "Select…"), *RecipientReport.Kind.choices])
+    received_on = date_field("Received on")
+    period = forms.CharField(
+        label="Period covered",
+        required=False,
+        max_length=160,
+        help_text=f"For example, January to June 2026. {NO_PARTICIPANT_TEXT}",
+    )
+    reference = text_field(
+        "Reference",
+        max_length=500,
+        required=True,
+        rows=2,
+        help_text=f"A citation, DOI or where the report is filed. {NO_PARTICIPANT_TEXT}",
+    )
+    note = text_field("Note", help_text=NO_PARTICIPANT_TEXT)
+    attachments = AttachmentListField(label="Attachments", required=False)
+    keep_files = forms.BooleanField(
+        label="Keep previous attachments on this version",
+        initial=True,
+        required=False,
+        help_text="Earlier versions always retain their files.",
+    )
+    reporting_due_on = date_field(
+        "Next reporting date",
+        required=False,
+        help_text="Set the agreement’s next reporting date or clear it to leave none.",
+    )
+    reason = reason_field("Reason for the correction")
+    groups = (
+        ("Report", [("kind", "received_on"), "period", "reference", "note"]),
+        ("Files", ["keep_files", "attachments"]),
+        ("Reporting schedule", ["reporting_due_on"]),
+        ("Correction", ["reason"]),
+    )
+
+    def __init__(self, *args, agreement, report=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["expected_revision"] = agreement.revision
+        if report:
+            self.fields.pop("reporting_due_on")
+            for name in ("kind", "received_on", "period", "reference", "note"):
+                self.initial[name] = getattr(report, name)
+            if not report.files.exists():
+                self.fields.pop("keep_files")
+        else:
+            self.fields.pop("reason")
+            self.fields.pop("keep_files")
+            self.initial.update(
+                received_on=timezone.localdate(), reporting_due_on=agreement.reporting_due_on
+            )
+        limit = combined_upload_limit()
+        attachments = self.fields["attachments"]
+        attachments.widget.attrs["data-vr-max-total"] = str(limit)
+        attachments.help_text = (
+            f"{HELP} The limit applies to each file. Select up to {mebibytes(limit)} in total. "
+            f"{UPLOAD_TEXT} Use filenames free of donor identifiers."
+        )
 
 
 class DocumentChoice(forms.ModelChoiceField):

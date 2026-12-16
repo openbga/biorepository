@@ -1,0 +1,86 @@
+{
+  "id": "storage-transfer-detail",
+  "routes": [
+    "storage:transfer-detail"
+  ],
+  "title": "Storage transfer",
+  "purpose": "Check which racks and shelves moved, where they went and which have come back.",
+  "summary": "Check which racks and shelves moved, where they went and which have come back.",
+  "tasks": [
+    {
+      "title": "Trace a rack",
+      "steps": [
+        "Compare [[From]], [[To]] and [[Current location]] for its row.",
+        "Open the rack code for its full [[Moves]] history."
+      ]
+    },
+    {
+      "title": "Bring contents back",
+      "steps": [
+        "Select [[Return contents]] while the original unit is active and eligible racks remain.",
+        "Choose all or some of the outstanding racks. Check the original slots before saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
+    "The transfer keeps the original slots even if the racks move again.",
+    "A separate move does not count as a return on this record."
+  ],
+  "sections": [
+    {
+      "title": "Storage transfer",
+      "items": [
+        {
+          "label": "From and To",
+          "description": "Open the unit codes to see their contents and transfers."
+        },
+        {
+          "label": "Moved at, Recorded by and Reason",
+          "description": "The original move time, the person who recorded it and the shared reason."
+        },
+        {
+          "label": "Returned",
+          "description": "How many original rows have a recorded return. The state changes from Transferred to Partly returned or All returned."
+        }
+      ]
+    },
+    {
+      "title": "Racks and shelves",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The top-level rack or shelf. Its move includes everything inside it."
+        },
+        {
+          "label": "From and To",
+          "description": "The original unit and slot, then the unit and slot recorded on arrival."
+        },
+        {
+          "label": "Return",
+          "description": "The slot, time, recorder and reason for a return. An outstanding rack must be active at the top level of the destination to return it here."
+        },
+        {
+          "label": "Current location",
+          "description": "The present unit, path and slot. A rack that has moved again or been retired can differ from the original move."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "The original transfer and each group of returns are recorded with the person, time and reason."
+      ]
+    }
+  ],
+  "sources": [
+    "storage/urls.py",
+    "storage/views.py",
+    "storage/transfers.py",
+    "storage/models.py",
+    "storage/tests/test_transfers.py",
+    "storage/templates/storage/transfer_detail.html",
+    "storage/templates/storage/_transfer_status.html",
+    "storage/lists.py"
+  ]
+}

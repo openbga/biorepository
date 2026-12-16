@@ -105,6 +105,7 @@ def test_every_dashboard_count_equals_the_rows_its_link_shows(client, demo, staf
         "My training due",
         "Returns awaiting review",
         "Withdrawals needing follow-up",
+        "Collection reviews due within 60 days",
     } <= labels, sorted(labels)
     assert checked > 40
 
@@ -332,14 +333,22 @@ def test_role_dashboard_query_counts_stay_flat_from_minimal_to_full_demo(monkeyp
     manager, manager_after = measure(supervisor, "Manager dashboard")
     status, status_after = measure(observer, "Repository status")
     assert bench_before == bench_after == 44
-    assert manager_before == manager_after == 51
+    # Collection follow-ups check the manager role once and count the filtered register once.
+    # All ended agreements share one grouped end-of-use query.
+    assert manager_before == manager_after == 54
     assert status_before == status_after == 38
     assert all(not section.get("error") and not section["empty"] for section in status["sections"])
     assert status["capacity"] == manager["capacity"] and status["storage_census"]
     assert manager["capacity"] and manager["journey"] and not manager["journey_error"]
     assert all(not section.get("error") and not section["empty"] for section in manager["sections"])
     queues = {row["key"]: row for section in manager["sections"] for row in section["rows"]}
-    for key in ("request_unallocated", "deviation_review", "consent_expiring"):
+    assert any(k.startswith("shipment_end_use_") and q["count"] for k, q in queues.items())
+    for key in (
+        "request_unallocated",
+        "deviation_review",
+        "consent_expiring",
+        "collection_reviews",
+    ):
         assert queues[key]["count"] > 0
     assert all(not section.get("error") and not section["empty"] for section in full["sections"])
     assert len(full["recently_stored"]) == 5
@@ -391,7 +400,10 @@ def test_optional_domains_can_be_absent_at_dashboard_startup(staff):
             response = client.get(reverse("manager-dashboard"))
             assert response.status_code == 200
             assert b'id="decisions"' in response.content and b'id="capacity"' in response.content
-            assert b'id="followups"' not in response.content
+            assert b'id="followups"' in response.content
+            assert b'Collection reviews due' in response.content
+            main = response.content.split(b'</main>', 1)[0]
+            assert b'Approved requests with nothing allocated' not in main
             assert b"could not be calculated" not in response.content
     """)
     subprocess.run(
