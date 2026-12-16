@@ -30,10 +30,10 @@
       ]
     },
     {
-      "title": "Print labels, store, pull, check in or relocate selected specimens",
+      "title": "Print labels or work with selected specimens",
       "steps": [
         "Tick the specimens on this page, then select [[Print labels]] and check the preview.",
-        "Or select [[Store specimens in a box]] to give the ones without a position places in one box.",
+        "Choose [[Split specimens]] to apply one recipe to up to 50 selected parents, or [[Store specimens in a box]] to put waiting specimens away.",
         "Or select [[Print pull list]] to list stored ones in walking order before retrieval and then check them out.",
         "Or select [[Check in specimens to a box]] for checked-out ones, or [[Relocate specimens to a box]] for stored ones."
       ]
@@ -57,7 +57,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen, Store specimens in a box, Print pull list, Check in specimens to a box and Relocate specimens to a box appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
+        "Every role (admin, manager, technician, viewer) can open the list, search it, export it and print labels. Register specimen, Store specimens in a box, Print pull list, Check in specimens to a box, Relocate specimens to a box and Split specimens appear only for admin, manager and technician; a viewer sees a read-only list. Every specimen is shown to every role; there is no per-study or per-participant restriction.",
         "Specimen IDs are opaque numbers assigned by the system when a specimen is registered, such as VP-000123. They do not contain a location, participant, study or date, and they never change or get reused."
       ]
     },
@@ -242,6 +242,10 @@
         {
           "label": "Print labels",
           "description": "Tick the boxes of the specimens on this page (the box in the heading selects the whole page), then choose Print labels to open the label preview. The counter shows how many are selected. Selection applies to the current page only. Up to 200 labels can be previewed at a time."
+        },
+        {
+          "label": "Split specimens",
+          "description": "Admin, manager and technician. Select up to 50 parents on this page and apply one recipe for aliquots or derivatives. Review the amount taken and, optionally, propose one box’s free positions. Unavailable parents are disabled with a reason."
         },
         {
           "label": "Store specimens in a box",

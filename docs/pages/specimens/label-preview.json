@@ -29,6 +29,10 @@
   ],
   "sections": [
     {
+      "title": "New specimens from a batch split",
+      "paragraphs": ["After you record several splits, Labels lists only the new specimens in split order. Download PDF uses the same order."]
+    },
+    {
       "title": "What the page shows",
       "paragraphs": [
         "Each label shows the specimen ID as text and as a Code 128 barcode, and nothing else: no participant, collection, location or date. The ID is the only link between the physical tube and the record. The page header shows the number of labels and the label stock (name, version and size in millimetres) the PDF will use; print at actual size.",
@@ -54,6 +58,7 @@
     }
   ],
   "sources": [
+    "specimens/action_views.py",
     "specimens/urls.py",
     "specimens/views.py",
     "specimens/services.py",

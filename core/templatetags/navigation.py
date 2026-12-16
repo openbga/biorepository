@@ -182,6 +182,7 @@ STAFF_NAV = (
             "specimens:pull-list",
             "specimens:place",
             "specimens:store",
+            "specimens:split-specimens",
             "specimens:check-out-specimens",
             "specimens:check-in-specimens",
             "specimens:relocate-specimens",

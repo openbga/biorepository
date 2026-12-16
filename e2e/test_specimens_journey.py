@@ -823,3 +823,66 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
     field(form, "Reason").fill("Synthetic label replaced")
     submit(form, "End identifier")
     assert specimen.identifiers.get().ended_id is not None
+
+
+def test_split_waiting_specimens_from_bench_and_print_labels(page: Page, tmp_path):
+    manager = make_user("split_manager", PASSWORD, "manager")
+    tech = make_user("split_tech", PASSWORD, "technician")
+    box, _ = build_world(manager)
+    header = ",".join(importing.COLUMNS)
+    rows = [
+        f"R{n},PLASMA,CRYOVIAL-2ML,1.5,mL,2026-01-01T09:00:00Z,,,P-000123,DEMO,,,0" for n in (1, 2)
+    ]
+    batch = importing.validate_import(
+        actor=tech, csv_bytes=("\n".join([header, *rows]) + "\n").encode()
+    )
+    importing.commit_import(
+        actor=tech, batch_id=batch.pk, expected_sha256=batch.sha256, reason="Synthetic delivery"
+    )
+    sign_in(page, tech.username, PASSWORD)
+    queue = page.get_by_role("main").get_by_role("link", name="Registered, not stored", exact=True)
+    queue.focus()
+    queue.press("Enter")
+    page.get_by_label("Select all specimens on this page").check()
+    page.screenshot(path=tmp_path / "register-desktop.png", full_page=True)
+    page.get_by_role("button", name="Split specimens", exact=True).press("Enter")
+    form = dialog(page)
+    expect(form.get_by_role("heading", name="Split specimens", exact=True)).to_be_visible()
+    form.locator("[data-vr-documentation-toggle]").click()
+    help_panel = page.locator("#vr-documentation")
+    expect(help_panel).to_contain_text("Make aliquots or derivatives from up to 50 parents")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    field(form, "Children per parent").fill("2")
+    pick(field(form, "Child container"), label="CRYOVIAL-2ML · Cryovial 2 mL")
+    field(form, "Amount per child").fill("0.25")
+    pick(field(form, "Box"), label=str(box))
+    field(form, "Reason").fill("Synthetic processing")
+    form.get_by_role("button", name="Review splits", exact=True).press("Enter")
+    positions = form.locator("input[name^='positions-'][name$='-position_label']")
+    expect(positions).to_have_count(4)
+    for index, label in enumerate(("A1", "A2", "A3", "A4")):
+        expect(positions.nth(index)).to_have_value(label)
+    page.screenshot(path=tmp_path / "review-desktop.png", full_page=True)
+    page.set_viewport_size(NARROW)
+    page.emulate_media(color_scheme="dark")
+    expect(page.locator("html")).to_have_attribute("data-bs-theme", "dark")
+    expect(positions.first).to_be_visible()
+    positions.last.fill("B2")
+    page.screenshot(path=tmp_path / "review-narrow.png")
+    form.get_by_role("button", name="Record splits", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name="Labels", exact=True)).to_be_visible()
+    expect(page.locator(".alert-success")).to_contain_text("Made 4 specimens from 2 parents.")
+    children = list(Specimen.objects.filter(parent__isnull=False).order_by("accession"))
+    assert [child.occupancy.position.label for child in children] == ["A1", "A2", "A3", "B2"]
+    expect(page.locator("main li .vr-id a")).to_have_text([c.accession for c in children])
+    page.screenshot(path=tmp_path / "labels-narrow.png", full_page=True)
+    href = page.get_by_role("link", name="Download PDF", exact=True).get_attribute("href")
+    response = page.request.get(href)
+    assert response.ok and response.body().startswith(b"%PDF")
+    target = tmp_path / "split-labels.pdf"
+    target.write_bytes(response.body())
+    text = pdf_text(target)
+    assert [text.index(c.accession) for c in children] == sorted(
+        text.index(c.accession) for c in children
+    )
+    assert page.console_errors == []

@@ -1,0 +1,71 @@
+{
+  "id": "specimens-split-batch",
+  "routes": ["specimens:split-specimens"],
+  "title": "Split specimens",
+  "purpose": "Apply one recipe to several parent specimens and review the new specimens before you save.",
+  "summary": "Make aliquots or derivatives from up to 50 parents. Review the amount taken from each and place the new specimens in a box if they are ready for storage.",
+  "tasks": [
+    {
+      "title": "Use one recipe for several parents",
+      "steps": [
+        "Select specimens on the Specimens register and choose [[Split specimens]].",
+        "Choose aliquots or derivatives and enter the common recipe, the time and the reason.",
+        "Select [[Review splits]]. Check [[Taken]] for each parent. Clear [[Include]] for any parent you want to leave out."
+      ]
+    },
+    {
+      "title": "Put away and label the children",
+      "steps": [
+        "Choose a [[Box]] before reviewing to propose free positions in fill order.",
+        "Check the positions and change any you need. Leave [[Position]] blank for a child that will be stored later.",
+        "Select [[Record splits]]. Check the new specimens on Labels and select [[Download PDF]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The batch makes up to 200 children. Each has its own ID, its own history and one parent.",
+    "Check a parent out before splitting it if it is in storage. Use and all-use holds also prevent splits.",
+    "Positions are checked on save. If one parent or position stops a split, nothing in the batch is saved.",
+    "A child with a blank position appears in the Bench dashboard queue [[Registered, not stored]]."
+  ],
+  "sections": [
+    {
+      "title": "Parents and eligibility",
+      "items": [
+        {"label": "Parents", "description": "Administrators, managers and technicians can select up to 50 specimens on the register. The form shows each parent’s ID, type, amount on hand and own unit."},
+        {"label": "Include", "description": "Clear this to leave out a parent. Stored specimens that have not been checked out, exhausted specimens, those outside the repository or disposed, and those with use or all-use holds are unavailable and the form says why. Reopen the form if a parent changed since it opened."},
+        {"label": "Taken", "description": "The amount to be debited from each included parent in its own unit. Review splits identifies parents with insufficient amounts."}
+      ]
+    },
+    {
+      "title": "Recipe and record",
+      "items": [
+        {"label": "What are you making?", "description": "Aliquots keep their parent’s specimen type, unit and processing method. Derivatives use the selected type, unit and processing method."},
+        {"label": "Children per parent", "description": "Enter 1 to 50. The batch can create at most 200 children across all parents."},
+        {"label": "Child container", "description": "Choose the container used for every child."},
+        {"label": "Amount per child", "description": "Enter the exact amount. For aliquots this number applies in each parent’s own unit, and the sum is debited from the parent. Record process loss separately as consumption."},
+        {"label": "Procedure", "description": "Optional. This reference appears on each child. Leaving it blank copies each parent’s procedure reference."},
+        {"label": "Derivatives only", "description": "Choose Child type, Child unit and Processing method for derivatives. Taken from each parent is its debit in its own unit. Leave these fields blank for aliquots."},
+        {"label": "Made at", "description": "One event time for all splits. Use repository time or give an explicit UTC offset. The time cannot be in the future or before the latest recorded event of a parent or destination."},
+        {"label": "Reason", "description": "Required for the history. Keep donor-identifying information out of the reason and procedure."}
+      ]
+    },
+    {
+      "title": "Storage, review and labels",
+      "items": [
+        {"label": "Box", "description": "Optional. Choose one active box for the children that will be stored now."},
+        {"label": "Review splits", "description": "Checks the recipe against each parent and shows the planned debits. With a box selected, proposes free, unblocked positions in fill order, parent by parent. If only part of the batch fits, the notice shows how many positions are free. Review again after changing the recipe, parents or box."},
+        {"label": "Position", "description": "Change the position label for an individual child in the selected box, or clear it to leave the child unstored. A position is checked again on save. Two children cannot share a position."},
+        {"label": "Record splits", "description": "Saves the whole batch at once. Each parent gets a derivation and ledger entry. Each child gets its own registration, lineage and custody history, plus a placement if assigned a position. Labels opens in child order with Download PDF."},
+        {"label": "Cancel", "description": "Returns to the waiting specimens register. Cancelling before recording leaves the specimens as they were."}
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/services.py",
+    "specimens/templates/specimens/actions/split_batch.html",
+    "specimens/tests/test_batch_split.py"
+  ]
+}

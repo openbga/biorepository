@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% load specimens ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form formset=formset formset_label="positions" class="vr-form-wide" cancel_url=back_url submit_label=submit_label no_submit=blocked no_required_note=blocked %}
+  {% if blocked %}{% notice tone="warning" label="Not available" blocking=True %}{{ blocked }}{% endnotice %}{% endif %}
+  {% if entries %}
+  <fieldset class="vr-form-section">
+    <legend>Parents</legend>
+    {% if form.parents.errors %}<ul class="vr-field-errors" id="split_parents_error">{% for error in form.parents.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table">
+        <thead><tr><th scope="col">Include</th><th scope="col">Specimen ID</th><th scope="col">On hand</th><th scope="col">Taken</th></tr></thead>
+        <tbody>
+        {% for entry in entries %}{% with parent=entry.parent %}
+        <tr>
+          <td>
+            {% if entry.disabled %}
+            {% row_select value=parent.pk label="Unavailable "|add:parent.accession disabled=True describedby="refusal-"|add:parent.accession %}
+            {% elif entry.refusal %}
+            {% row_select name="parents" value=parent.pk label="Include "|add:parent.accession checked=entry.selected describedby="refusal-"|add:parent.accession %}
+            {% else %}
+            {% row_select name="parents" value=parent.pk label="Include "|add:parent.accession checked=entry.selected %}
+            {% endif %}
+          </td>
+          <th scope="row"><a class="vr-id" href="{% url 'specimens:specimen-detail' parent.pk %}">{{ parent.accession }}</a><div class="vr-muted">{{ parent.specimen_type.name }}</div></th>
+          <td class="vr-id vr-nowrap">{{ parent.quantity_on_hand|amount:parent.unit }}</td>
+          <td>{% if entry.refusal %}<span class="vr-muted" id="refusal-{{ parent.accession }}">{{ entry.refusal }}</span>{% elif entry.debit %}<span class="vr-id vr-nowrap">{{ entry.debit|amount:parent.unit }}</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+  {% endif %}
+  {% if not blocked %}
+  {% for legend, rows in form.grouped %}
+  <fieldset class="vr-form-section">
+    <legend>{{ legend }}</legend>
+    {% for row in rows %}
+      {% if row|length > 1 %}
+      <div class="row g-3 mb-4">
+        {% for field in row %}<div class="col-md">{% field field=field %}</div>{% endfor %}
+      </div>
+      {% else %}
+      {% field field=row.0 %}
+      {% endif %}
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% if reviewed and total %}
+  <fieldset class="vr-form-section">
+    <legend>New specimens</legend>
+    <p class="vr-form-note">{{ total }} new specimen{{ total|pluralize }}. Each split gets its own history. All splits save together.</p>
+    {% if proposal and proposal.free < total %}
+    {% notice tone="warning" label="Limited space" %}{{ proposal.box.code }} has {{ proposal.free }} free position{{ proposal.free|pluralize }}. Children with a blank position will wait to be stored.{% endnotice %}
+    {% endif %}
+    {% if formset %}
+    {{ formset.management_form }}
+    <p class="vr-form-note">Proposed positions follow the box’s fill order. Change any position or leave it blank. Positions are checked on save.</p>
+    <div class="vr-table-wrap">
+      <table class="table vr-table">
+        <thead><tr><th scope="col">Parent</th><th scope="col">Child</th><th scope="col">Position</th></tr></thead>
+        <tbody>
+        {% for child, row in planned %}
+        <tr>
+          <th scope="row" class="vr-id">{{ child.0.accession }}</th><td class="vr-id">{{ child.1 }}</td>
+          <td>
+            <label class="visually-hidden" for="{{ row.position_label.id_for_label }}">Position for {{ child.0.accession }}, child {{ child.1 }}</label>
+            {{ row.position_label }}
+            {% if row.position_label.errors %}<ul class="vr-field-errors mb-0" id="{{ row.position_label.auto_id }}_error">{% for error in row.position_label.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </fieldset>
+  {% endif %}
+  {% endif %}
+  {% fill actions %}
+    {% if reviewed %}<button type="submit" name="preview" value="1" class="btn btn-outline-secondary">Review splits</button>{% endif %}
+  {% endfill %}
+{% endform_page %}
+{% endblock %}
