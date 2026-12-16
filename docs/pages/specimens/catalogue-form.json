@@ -11,6 +11,14 @@
     "specimens:container-type-edit",
     "specimens:unit-create",
     "specimens:unit-edit",
+    "specimens:identifier-kind-create",
+    "specimens:identifier-kind-edit",
+    "specimens:collection-method-create",
+    "specimens:collection-method-edit",
+    "specimens:additive-create",
+    "specimens:additive-edit",
+    "specimens:processing-method-create",
+    "specimens:processing-method-edit",
     "specimens:disposal-category-create",
     "specimens:disposal-category-edit"
   ],
@@ -46,7 +54,7 @@
   ],
   "good_to_know": [
     "Codes are stored in capitals, except unit codes such as mL.",
-    "Once a specimen uses an entry, its code can no longer change.",
+    "An entry in use keeps its code. Method and additive codes stay fixed even after a correction removes the last reference. A used identifier kind keeps its uniqueness setting.",
     "Entries are never deleted.",
     "Never enter names, record numbers or other identifying text."
   ],
@@ -55,7 +63,7 @@
       "title": "Who can use it and how saving works",
       "paragraphs": [
         "Only admin and manager can open or submit this form. A new entry may carry an optional reason (blank reads “Initial definition”). Changing an entry needs a reason, which is kept in the history with the values before and after. If someone else changed the entry since you opened it, the save is refused with a message to reload, your entries stay on the page and you should check the current values first. A save with nothing changed is refused.",
-        "Entries are never deleted. Stop offering one by clearing Active. Once an entry is used by a specimen (or a unit by a container or amount entry) its code can no longer change, and for units neither can its dimension or whether fractions are allowed; the form says so and shows those fields read-only. Create a new entry instead.",
+        "Entries are never deleted. Stop offering one by clearing Active. Once an entry is used by a specimen (or a unit by a container or amount entry) its code can no longer change, for units neither can its dimension or whether fractions are allowed, and for an identifier kind used by any specimen identifier (current or ended) neither can Unique values; the form says so and shows those fields read-only. Create a new entry instead.",
         "A collection with a retention review or a disposal reason category already used on a request keeps its code. Renaming a category leaves earlier requests unchanged. Clear Active to stop offering it."
       ]
     },
@@ -68,7 +76,7 @@
         },
         {
           "label": "Name",
-          "description": "Required except for participants; up to 160 characters (units 80)."
+          "description": "Enter the wording staff will see, including for collection methods, additives and preservatives, and processing methods. Required except for participants. Use up to 160 characters, or 80 for units."
         },
         {
           "label": "Nominal capacity, Capacity unit",
@@ -81,6 +89,10 @@
         {
           "label": "Fractional amounts allowed",
           "description": "Units only. Clear for whole-number units. A count unit must be whole numbers."
+        },
+        {
+          "label": "Unique values",
+          "description": "Identifier kinds only. Ticked by default: two specimens can never carry the same current value of this kind (a container barcode, for example), and the database refuses a second one even when two people save at the same moment. Clear it when values may repeat, for example a sender's identifier shared by two tubes split from one sample. A specimen still carries at most one current identifier of each kind. Fixed once any specimen identifier uses the kind."
         },
         {
           "label": "Active",

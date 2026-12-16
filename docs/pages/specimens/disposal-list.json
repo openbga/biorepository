@@ -27,6 +27,7 @@
     }
   ],
   "good_to_know": [
+    "If a link repeats a filter, the register shows no requests and export is unavailable. Clear the filters and apply one value per filter.",
     "Out of date means the specimen changed after the request or approval. A new request is needed.",
     "Approval is a permission given to named people, not part of any role.",
     "Rejected and cancelled requests stay in the list and the specimen's history.",

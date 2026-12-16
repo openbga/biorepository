@@ -10,6 +10,7 @@ from core.models import AuditEvent
 from storage.exports import EXPORT_CAP, safe_cell
 
 from .qc_lists import ordered, result_selection, selection_params
+from .qc_services import NUMBER
 
 HEADINGS = (
     "Specimen",
@@ -37,10 +38,9 @@ def _person(user):
 
 
 def _row(result):
-    """The CSV cells of one result, each made safe for a spreadsheet. A numeric result's text
-    passed the strict number pattern when it was entered (`parse_value`), so it is written as
-    entered: the formula guard would turn a signed number such as -0.75 into text. A listed
-    value is free text from the catalogue and keeps the guard, as every other text cell."""
+    """Preserve signed decimals only when the exported text itself is a plain number.
+    Listed values and all other text retain the spreadsheet formula guard.
+    """
     version = result.current
     numeric = result.test.kind == "numeric"
     cells = [
@@ -64,7 +64,7 @@ def _row(result):
             _person(result.recorded_by),
         )
     ]
-    if version.value is not None:
+    if numeric and version.value is not None and NUMBER.fullmatch(version.value_text):
         cells[RESULT] = version.value_text
     return cells
 

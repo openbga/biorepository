@@ -5,6 +5,7 @@
 {% block page_heading %}<span class="vr-id">{{ unit.code }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}{% meta_item %}{% status label=status_label tone=status_tone size="lg" %}{% endmeta_item %}{% meta_item label="Name" value=unit.name %}{% meta_item label="Technology" value=unit.get_technology_display %}{% meta_item label="Nominal" class="vr-id" %}{{ unit.nominal_temperature }} {{ unit.temperature_unit }}{% endmeta_item %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% if "specimens"|app_installed %}<a class="btn btn-outline-secondary" href="{% url 'specimens:location-label-preview' 'unit' %}?id={{ unit.pk }}">{% icon name="printer" %}Print label</a>{% endif %}
 {% if can_manage and unit.is_active %}
 {% if retire_blocked %}<button class="btn btn-outline-danger" type="button" disabled aria-describedby="retire-why">Retire storage unit</button>{% else %}<a class="btn btn-outline-danger" href="{% url 'storage:retire' 'unit' unit.pk %}">Retire storage unit</a>{% endif %}
 <a class="btn btn-outline-secondary" href="{% url 'storage:template-create' %}?unit={{ unit.pk }}">Save layout as template</a>

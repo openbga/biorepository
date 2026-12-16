@@ -4,6 +4,7 @@
 {% block page_heading %}<span class="vr-id">{{ node.code }}</span>{% endblock %}
 {% block page_meta %}{% page_meta %}{% meta_item %}{% status label=status_label tone=status_tone size="lg" %}{% endmeta_item %}{% meta_item label="Kind" value=node.get_kind_display %}{% meta_item label="Name" value=node.name %}{% meta_item label="Unit" value=node.unit.code class="vr-id" %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}
+{% if "specimens"|app_installed %}<a class="btn btn-outline-secondary" href="{% url 'specimens:location-label-preview' 'node' %}?id={{ node.pk }}">{% icon name="printer" %}Print label</a>{% endif %}
 {% if node.is_active %}
 {% if can_manage %}
 {% if retire_blocked %}<button class="btn btn-outline-danger" type="button" disabled aria-describedby="retire-why">Retire {{ node.get_kind_display|lower }}</button>{% else %}<a class="btn btn-outline-danger" href="{% url 'storage:retire' 'node' node.pk %}">Retire {{ node.get_kind_display|lower }}</a>{% endif %}

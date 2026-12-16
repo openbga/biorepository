@@ -21,6 +21,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Concat
 
+from core.grids import LOCATION_PAGE_SIZES
 from core.lookups import RemoteSelect, box_location_label
 
 from .models import (
@@ -227,7 +228,16 @@ class UnitFilter(StorageFilter):
         self.fields["free"] = _free()
 
 
-class NodeFilter(StorageFilter):
+class LabelSelectionFilter(StorageFilter):
+    per_page = forms.TypedChoiceField(
+        label="Rows per page",
+        choices=[(size, f"{size} rows") for size in LOCATION_PAGE_SIZES],
+        coerce=int,
+        required=False,
+    )
+
+
+class NodeFilter(LabelSelectionFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["unit"] = storage_unit_filter()
@@ -240,7 +250,7 @@ class NodeFilter(StorageFilter):
         self.fields["free"] = _free()
 
 
-class BoxFilter(StorageFilter):
+class BoxFilter(LabelSelectionFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["unit"] = storage_unit_filter()

@@ -16,6 +16,7 @@ scanned consent forms.
 """
 
 import uuid
+from functools import cached_property
 
 from django.conf import settings
 from django.db import models
@@ -1331,6 +1332,7 @@ class OutputRecord(models.Model):
         PICK_LIST = "pick_list", "Pick list printed"
         MANIFEST = "manifest", "Manifest printed"
         EXPORT = "export", "List exported"
+        VERIFICATION = "verification", "Verification report generated"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=12, choices=Kind.choices)
@@ -1341,6 +1343,87 @@ class OutputRecord(models.Model):
 
     class Meta:
         ordering = ["-recorded_at", "id"]
+
+
+class ParticipantImport(models.Model):
+    """An immutable validation of participant codes or first consent records."""
+
+    class Kind(models.TextChoices):
+        PARTICIPANTS = "participants", "Participants"
+        CONSENT = "consent", "Consent records"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    filename = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    row_count = models.PositiveIntegerField()
+    rows = models.JSONField()
+    errors = models.JSONField()
+
+    class Meta:
+        ordering = ["-recorded_at", "id"]
+
+    @cached_property
+    def error_count(self):
+        # Registers annotate this count in PostgreSQL and leave diagnostics deferred.
+        return len(self.errors)
+
+    def state_at(self, at):
+        if hasattr(self, "commit"):
+            return "Committed"
+        if self.error_count:
+            return "Errors"
+        return "Expired" if at >= self.expires_at else "Ready"
+
+
+class ParticipantImportCommit(models.Model):
+    batch = models.OneToOneField(
+        ParticipantImport, primary_key=True, on_delete=models.PROTECT, related_name="commit"
+    )
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+
+class ImportedParticipant(models.Model):
+    """Link the file's original row and code to the record even after a catalogue edit."""
+
+    commit = models.ForeignKey(
+        ParticipantImportCommit, on_delete=models.PROTECT, related_name="participants"
+    )
+    row = models.PositiveIntegerField()
+    participant = models.ForeignKey("specimens.Participant", on_delete=models.PROTECT)
+    present = models.BooleanField()
+
+    class Meta:
+        ordering = ["row"]
+        constraints = [
+            models.UniqueConstraint(fields=("commit", "row"), name="dist_participant_file_row"),
+            models.UniqueConstraint(
+                fields=("commit", "participant"), name="dist_participant_file_code"
+            ),
+        ]
+
+
+class ImportedConsent(models.Model):
+    """Provenance belongs to the original decision, even after a correction or re-consent."""
+
+    commit = models.ForeignKey(
+        ParticipantImportCommit, on_delete=models.PROTECT, related_name="consent_records"
+    )
+    row = models.PositiveIntegerField()
+    record = models.OneToOneField(
+        ConsentRecord, primary_key=True, on_delete=models.PROTECT, related_name="import_source"
+    )
+
+    class Meta:
+        ordering = ["row"]
+        constraints = [
+            models.UniqueConstraint(fields=("commit", "row"), name="dist_consent_file_row")
+        ]
 
 
 # Register models defined separately from the outgoing shipment workflow.

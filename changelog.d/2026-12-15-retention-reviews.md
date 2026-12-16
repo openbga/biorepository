@@ -11,4 +11,4 @@ Managers and administrators can record and correct collection reviews. The manag
 
 ## Technical notes
 
-Apply specimens migration `0006_retention_reviews_disposal_categories` before starting the new code. Existing requests and those filed from a withdrawal have no category. Only the synthetic demonstration supplies example categories or a next review date. Retain the migrated tables when rolling application code back after recording reviews.
+Apply specimens migration `0008_retention_reviews_disposal_categories` before starting the new code. Existing requests and those filed from a withdrawal have no category. Only the synthetic demonstration supplies example categories or a next review date. Retain the migrated tables when rolling application code back after recording reviews.

@@ -14,6 +14,13 @@ ARRIVAL_CONDITIONS = tuple(
 
 
 class IncomingReceipt(models.Model):
+    """One version of what was observed on arrival. Append-only (UPDATE and DELETE refused).
+
+    The first version is recorded with the shipment. A manager's correction adds the next version
+    with a reason; it supersedes the one before, which stays with its verification. The shipment
+    points to its current version.
+    """
+
     institution = models.ForeignKey("distribution.Institution", on_delete=models.PROTECT)
     sender_reference = models.CharField(
         "Sender's reference", max_length=160, help_text=NO_PARTICIPANT_TEXT
@@ -38,12 +45,33 @@ class IncomingReceipt(models.Model):
     )
     recorded_by = _actor()
     recorded_at = models.DateTimeField(default=timezone.now)
+    version = models.PositiveIntegerField(default=1, db_default=1)
+    supersedes = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        related_name="superseded_by",
+        null=True,
+        blank=True,
+        help_text="The version this correction replaced; empty for the first version.",
+    )
+    reason = models.TextField(
+        "Reason for the correction",
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Empty for the first version.",
+    )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=~Q(sender_reference="") & ~Q(received_by_name=""),
                 name="dist_incoming_receipt_required_text",
+            ),
+            models.CheckConstraint(
+                condition=Q(version=1, supersedes__isnull=True, reason="")
+                | Q(version__gte=2, supersedes__isnull=False, reason__regex=r"\S"),
+                name="dist_incoming_receipt_version",
             ),
             *(
                 _choices(field, dict(ARRIVAL_CONDITIONS), f"dist_incoming_{field}")
@@ -129,7 +157,8 @@ class IncomingVerification(models.Model):
     """Staff checked the containers and specimen labels against the sender's manifest.
 
     Append-only. It verifies one receipt version (a correction adds a new receipt to verify), so
-    a shipment closes only once its current receipt is verified.
+    a shipment closes only once its current receipt is verified. A correction that changes
+    nothing staff verified carries the verification to the new version (`carried_from`).
     """
 
     shipment = models.ForeignKey(
@@ -140,6 +169,15 @@ class IncomingVerification(models.Model):
     note = models.CharField(max_length=500, blank=True, help_text=NO_PARTICIPANT_TEXT)
     verified_by = _actor()
     recorded_at = models.DateTimeField(default=timezone.now)
+    carried_from = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+        help_text="The earlier version's verification, carried to a correction that changed "
+        "nothing staff verified; empty for a verification staff recorded.",
+    )
 
     class Meta:
         ordering = ["recorded_at", "id"]

@@ -639,7 +639,11 @@ def _answers_text(record):
 def _record_rows(consent):
     """Records oldest first, each with a title and, for corrections, (label, before, after)."""
     records = list(
-        consent.records.select_related("form", "recorded_by", "corrects").prefetch_related(
+        consent.records.select_related(
+            "form", "recorded_by", "corrects", "import_source__commit__batch"
+        )
+        .defer("import_source__commit__batch__rows", "import_source__commit__batch__errors")
+        .prefetch_related(
             Prefetch("answers", queryset=ConsentAnswer.objects.select_related("category"))
         )
     )

@@ -17,7 +17,7 @@ delete_guard = import_module(
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("specimens", "0005_pull_list_output"),
+        ("specimens", "0007_specimen_details"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

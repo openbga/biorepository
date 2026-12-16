@@ -30,6 +30,7 @@ export_url, exceeded_export_limit, can_manage.
           <th scope="col" data-vr-col="next_review" data-vr-col-label="Next review">Next review</th>
         {% endif %}
         {% if kind == "container_type" %}<th scope="col" class="text-end" data-vr-col="capacity" data-vr-col-label="Nominal capacity">Nominal capacity</th>{% endif %}
+        {% if kind == "identifier_kind" %}<th scope="col" data-vr-col="unique" data-vr-col-label="Values">Values</th>{% endif %}
         {% if kind == "unit" %}<th scope="col" data-vr-col="dimension" data-vr-col-label="Dimension">Dimension</th><th scope="col" data-vr-col="fractional" data-vr-col-label="Amounts">Amounts</th>{% endif %}
         <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
       </tr></thead>
@@ -44,6 +45,7 @@ export_url, exceeded_export_limit, can_manage.
           <td class="vr-id">{{ row.next_review_on|date:"Y-m-d"|default:"—" }}</td>
           {% endif %}
           {% if kind == "container_type" %}<td class="text-end vr-id vr-nowrap">{% if row.nominal_capacity is not None %}{{ row.nominal_capacity|amount:row.capacity_unit }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>{% endif %}
+          {% if kind == "identifier_kind" %}<td>{% if row.unique_values %}Unique to one specimen{% else %}May repeat{% endif %}</td>{% endif %}
           {% if kind == "unit" %}<td>{{ row.get_dimension_display }}</td><td>{% if row.fractional %}Fractional{% else %}Whole numbers{% endif %}</td>{% endif %}
           <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
         </tr>

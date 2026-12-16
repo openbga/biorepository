@@ -6,11 +6,15 @@
     "specimens:specimen-type-list",
     "specimens:container-type-list",
     "specimens:unit-list",
+    "specimens:identifier-kind-list",
+    "specimens:collection-method-list",
+    "specimens:additive-list",
+    "specimens:processing-method-list",
     "specimens:disposal-category-list"
   ],
   "title": "Specimen catalogues",
-  "purpose": "Find and export participants, collections, specimen types, containers, units and disposal reason categories. Check which collections have a review due.",
-  "summary": "Find and export participants, collections, specimen types, containers, units and disposal reason categories. Check which collections have a review due.",
+  "purpose": "Review the entries used to register and identify specimens, describe collection and processing, and record disposal reasons.",
+  "summary": "Review and export specimen catalogues, check collection review dates and find disposal reason categories. Administrators and managers can add and edit entries.",
   "tasks": [
     {
       "title": "Find an entry",
@@ -47,7 +51,8 @@
   "good_to_know": [
     "Participants are codes only. No names or other identifying text are stored.",
     "Entries are never deleted. Inactive entries stay on existing specimens but are not offered for new ones.",
-    "Specimen containers are vessels such as cryovials, not the box grids under Storage."
+    "Specimen containers are vessels such as cryovials, not the box grids under Storage.",
+    "Identifier kinds say what other identifiers a specimen can carry, such as a container barcode, and whether two specimens may share a value."
   ],
   "sections": [
     {
@@ -72,6 +77,22 @@
         {
           "label": "Units",
           "description": "Units of amount with their dimension (volume, mass or count) and whether fractions are allowed."
+        },
+        {
+          "label": "Identifier kinds",
+          "description": "The kinds of other identifiers a specimen can carry besides its specimen ID, for example a container barcode already on the tube or a sending site's own number, by code and name, and whether values are unique to one specimen. Values themselves are added on the specimen record."
+        },
+        {
+          "label": "Collection methods",
+          "description": "How a specimen was collected, by code and name."
+        },
+        {
+          "label": "Additives and preservatives",
+          "description": "The additive or preservative recorded for a specimen. A catalogue can include an explicit None entry."
+        },
+        {
+          "label": "Processing methods",
+          "description": "How a specimen was processed. A derivative can have its own method."
         },
         {
           "label": "Disposal reasons",
@@ -111,6 +132,10 @@
         {
           "label": "Dimension, Amounts",
           "description": "Units only: Volume, Mass or Count, and Fractional or Whole numbers."
+        },
+        {
+          "label": "Values",
+          "description": "Identifier kinds only: Unique to one specimen (two specimens can never carry the same current value; the database refuses a second one) or May repeat (several specimens may carry the same value, for example tubes split from one sample at the sending site)."
         },
         {
           "label": "Status",

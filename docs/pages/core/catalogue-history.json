@@ -6,7 +6,7 @@
     "quality:qc-test-history"
   ],
   "title": "Catalogue entry history",
-  "purpose": "Review the recorded changes to one specimen or distribution catalogue entry or quality control test.",
+  "purpose": "Review changes to a specimen catalogue entry, including methods and additives, a distribution catalogue entry or a quality control test.",
   "summary": "Review who changed this catalogue entry, when and why. Admin and manager only.",
   "tasks": [
     {
