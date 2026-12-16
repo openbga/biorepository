@@ -2,14 +2,12 @@
 dialog over it and keeps allauth's checks (core/form_surfaces.py)."""
 
 import re
+from types import SimpleNamespace
 
 import pytest
+from allauth.mfa import app_settings as mfa_settings
 from allauth.mfa.models import Authenticator
-from allauth.mfa.totp.internal.auth import (
-    format_hotp_value,
-    hotp_value,
-    yield_hotp_counters_from_time,
-)
+from allauth.mfa.totp.internal import auth as totp_auth
 from django.contrib.auth.models import Group
 from helpers import field, sign_in, sign_out
 from playwright.sync_api import Page, expect
@@ -20,11 +18,6 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 PASSWORD = "Synthetic-account-dialog-2026!"
 NEW_PASSWORD = "Synthetic-account-changed-2026!"
-
-
-def current_code(secret: str) -> str:
-    counters = list(yield_hotp_counters_from_time())
-    return format_hotp_value(hotp_value(secret, counters[len(counters) // 2]))
 
 
 @pytest.fixture
@@ -41,7 +34,14 @@ def open_from_menu(page: Page, item: str):
     page.get_by_role("link", name=item, exact=True).click()
 
 
-def test_password_and_two_factor_change_in_the_dialog(page: Page, person):
+@pytest.mark.parametrize(
+    "step_offset",
+    [
+        pytest.param(-0.001, id="before-totp-rollover"),
+        pytest.param(0.001, id="after-totp-rollover"),
+    ],
+)
+def test_password_and_two_factor_change_in_the_dialog(page: Page, person, monkeypatch, step_offset):
     sign_in(page, person.username, PASSWORD)
     dialog = page.locator("#vr-form-dialog")
     title = page.locator("#vr-form-title")
@@ -85,12 +85,19 @@ def test_password_and_two_factor_change_in_the_dialog(page: Page, person):
     expect(title).to_have_text("Activate authenticator app")
     # allauth's own field markup (label text padded with whitespace): read it by its id.
     secret = dialog.locator("#authenticator_secret").input_value()
-    field(dialog, "Authenticator code").fill("000000")
-    dialog.get_by_role("button", name="Activate", exact=True).click()
-    expect(field(dialog, "Authenticator code")).to_have_attribute("aria-invalid", "true")
-    field(dialog, "Authenticator code").fill(current_code(secret))
-    dialog.get_by_role("button", name="Activate", exact=True).click()
-    expect(dialog).to_be_hidden()
+    period = mfa_settings.TOTP_PERIOD
+    timestamp = 1_000_000 * period + step_offset
+    code = totp_auth.format_hotp_value(totp_auth.hotp_value(secret, int(timestamp) // period))
+    wrong_code = code[:-1] + ("1" if code.endswith("0") else "0")
+    # The live-server thread uses this module's clock during real TOTP validation.
+    with monkeypatch.context() as clock:
+        clock.setattr(totp_auth, "time", SimpleNamespace(time=lambda: timestamp))
+        field(dialog, "Authenticator code").fill(wrong_code)
+        dialog.get_by_role("button", name="Activate", exact=True).click()
+        expect(field(dialog, "Authenticator code")).to_have_attribute("aria-invalid", "true")
+        field(dialog, "Authenticator code").fill(code)
+        dialog.get_by_role("button", name="Activate", exact=True).click()
+        expect(dialog).to_be_hidden()
     expect(page.get_by_role("heading", level=1, name="Recovery codes")).to_be_visible()
     assert Authenticator.objects.filter(user=person, type=Authenticator.Type.TOTP).exists()
 
