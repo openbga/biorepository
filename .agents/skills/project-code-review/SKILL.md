@@ -1,6 +1,6 @@
 ---
 name: project-code-review
-description: The pre-PR quality gate for OpenBGA Biorepository. It reviews the current diff against AGENTS.md (exact Decimal quantities with units, server-side authorization on every read, mutation and lookup, transitions committed with their audit events, no self-approval of disposal or self-decision of specimen requests, append-only custody, move and disposal events, position occupancy by database constraint rechecked under lock), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the CI checks plus the affected pytest and browser journeys, captures before/after screenshots for UI changes, and ends with a summary table and notes for reviewers. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
+description: The pre-PR quality gate for OpenBGA Biorepository. It reviews the current diff against AGENTS.md (exact Decimal quantities with units, server-side authorization on every read, mutation and lookup, transitions committed with their audit events, no self-approval of disposal or self-decision of specimen requests, append-only custody, move and disposal events, position occupancy by database constraint rechecked under lock), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs affected tests and browser journeys locally, captures before/after screenshots for UI changes, and ends with a summary table and notes for reviewers. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
 ---
 
 # Pre-PR review and gate
@@ -95,7 +95,10 @@ for the owner's approval in the notes for reviewers. Labels carry only the speci
   regenerated `CHANGELOG.md`: run the `changelog` skill. Nothing observable: the pull request
   says so.
 
-## 5. Run the gate
+## 5. Run affected checks locally
+
+For workflow-only changes, run `actionlint` and check which events start each job.
+Skip the application and browser commands below for those changes.
 
 From the repository root, with your own test database so parallel runs don't collide:
 

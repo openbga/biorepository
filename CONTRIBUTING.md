@@ -65,7 +65,7 @@ Follow [Local development](README.md#local-development) in the README. You need 
   `uv run python manage.py changelog`. Never edit `CHANGELOG.md` by hand. The
   [`changelog` skill](.agents/skills/changelog/SKILL.md) describes the format, how to rate impact and how
   to word the entry. A pull request with nothing observable (refactoring, tests, CI,
-  documentation) says so; a maintainer then adds the `no-changelog` label.
+  documentation) says so in the description.
 - Migrations must stay backward compatible with the previous release. Never edit a migration
   that has already been merged.
 - Match the existing style. Ruff formats and lints the code; there is no separate style guide.
@@ -77,20 +77,13 @@ Report the revision, commands and results in the pull request. Give shared contr
 authorization, migrations and release decisions full coverage. Reuse passing results
 until their inputs change.
 
-For CI-only edits, the quick job checks workflow YAML and the diff without installing
-the application or running its tests. Release candidates still receive full verification.
+Run application checks locally. For workflow-only changes, run `actionlint` and
+check the affected triggers instead of starting the application. Review the diff
+and verify the changelog locally before opening a PR.
 
-The `quick` job checks formatting, Django configuration, migration drift and the changelog.
-It runs focused tests for documentation, presentation and supported changes with matching
-tests. Drafts run a small baseline. Marking a PR ready re-evaluates the entire diff.
-Unknown paths and shared infrastructure trigger full verification on ready PRs. Wait for
-all selected jobs on the reviewed revision, including the changelog policy. Review can
-start while they run.
-
-PRs to `main` run the complete suites before promotion. A weekly run tests the integrated
-branch. Use manual dispatch for a coordinated integration candidate or investigation.
-Pushes to `develop` and `main` run the container smoke test. Investigate a failed
-integration before promoting another release.
+GitHub scans incoming commits for secrets on PRs and pushes to `develop` and `main`.
+Open a new promotion PR to `main`. When ready, it runs application, browser and container checks on
+the proposed merge. Use manual dispatch only for a specific candidate or investigation.
 
 Use the local development environment (`DEBUG=true` and your local `DATABASE_URL`).
 
@@ -175,7 +168,7 @@ files. `.claude/` itself stays a real directory for personal, untracked settings
 | Skill | [`build-page`](.agents/skills/build-page/SKILL.md) | Building or changing any page, form, dialog or template: page types, `{% load ui %}` components, the Cryo tokens, controls, lists, icons |
 | Skill | [`document-page`](.agents/skills/document-page/SKILL.md) | Writing or updating the in-app page help in `docs/pages/` |
 | Skill | [`changelog`](.agents/skills/changelog/SKILL.md) | Writing the `changelog.d/` entry of a change, rating its impact, regenerating `CHANGELOG.md` |
-| Skill | [`project-code-review`](.agents/skills/project-code-review/SKILL.md) | The pre-PR gate: diff review against `AGENTS.md` and the UI rules, fixes, the CI checks, browser journeys, before/after screenshots |
+| Skill | [`project-code-review`](.agents/skills/project-code-review/SKILL.md) | The pre-PR gate: diff review against `AGENTS.md` and the UI rules, fixes, affected local tests, browser journeys, before/after screenshots |
 | Rule | [`backend.md`](.agents/rules/backend.md) | The helpers behind the backend rules: roles and approval permissions, audited transitions, append-only events, position occupancy, exact quantities, migrations, tests |
 | Rule | [`frontend.md`](.agents/rules/frontend.md) | Short frontend rules: components, tokens, icons, controls, the form dialog, page help |
 
