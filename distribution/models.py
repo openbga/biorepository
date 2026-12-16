@@ -1304,6 +1304,7 @@ class AgreementEvent(models.Model):
         EXECUTED = "executed", "Executed"
         TERMINATED = "terminated", "Terminated"
         DOCUMENT = "document", "Document added"
+        REPORT = "report", "Recipient report"
         NOTE = "note", "Note"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1319,9 +1320,61 @@ class AgreementEvent(models.Model):
         constraints = [
             _choices(
                 "kind",
-                ["created", "edited", "executed", "terminated", "document", "note"],
+                ["created", "edited", "executed", "terminated", "document", "report", "note"],
                 "dist_agreementevent_kind",
             )
+        ]
+
+
+class RecipientReport(models.Model):
+    """One immutable version. A correction leaves the earlier report and its evidence in place."""
+
+    class Kind(models.TextChoices):
+        USE = "use", "Use report"
+        PUBLICATION = "publication", "Publication"
+        DATA = "data", "Data returned"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    series_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="replacement"
+    )
+    agreement = models.ForeignKey(Agreement, on_delete=models.PROTECT, related_name="reports")
+    received_on = models.DateField(db_index=True)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    period = models.CharField(max_length=160, blank=True)
+    reference = models.CharField(max_length=500)
+    note = models.TextField(blank=True)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["-received_on", "-recorded_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=("series_id", "version"), name="dist_report_version"),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="dist_report_chain",
+            ),
+            _choices("kind", ["use", "publication", "data", "other"], "dist_report_kind"),
+            _reason("dist_report_reason"),
+            _reason("dist_report_reference", "reference"),
+        ]
+
+
+class RecipientReportFile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(RecipientReport, on_delete=models.PROTECT, related_name="files")
+    attachment = models.ForeignKey("core.Attachment", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["attachment__name", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=("report", "attachment"), name="dist_report_attachment")
         ]
 
 

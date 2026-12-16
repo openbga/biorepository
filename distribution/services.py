@@ -65,6 +65,8 @@ from .models import (
     Institution,
     Investigator,
     ReceiptException,
+    RecipientReport,
+    RecipientReportFile,
     RequestDecision,
     RequestEvent,
     RequestItem,
@@ -3516,6 +3518,109 @@ def add_agreement_document(*, actor, agreement_id, kind, title, note, upload, su
         reason=title,
     )
     return document
+
+
+def _report_state(report):
+    return {
+        "report": str(report.pk),
+        "version": report.version,
+        "report_kind": report.get_kind_display(),
+        "received_on": report.received_on,
+        "reporting_period": report.period,
+        "reference": report.reference,
+        "note": report.note,
+        "attachments": [
+            _attachment_audit(link)
+            for link in report.files.select_related("attachment").defer("attachment__data")
+        ],
+    }
+
+
+@storage.operation()
+def record_recipient_report(
+    *,
+    actor,
+    agreement_id,
+    expected_revision,
+    received_on,
+    kind,
+    period,
+    reference,
+    note,
+    reporting_due_on=None,
+    attachments=(),
+    corrects_id=None,
+    reason="",
+    keep_files=True,
+):
+    """Record the next date with a new report. Correcting a report never rewinds the schedule."""
+    require_role(actor, *MANAGE_ROLES)
+    storage.lock_gate()
+    agreement = _lock_agreement(agreement_id, expected_revision)
+    previous = None
+    if corrects_id:
+        reason = need_reason(reason)
+        previous = agreement.reports.filter(pk=corrects_id, replacement__isnull=True).first()
+        if previous is None:
+            raise _error(
+                "Only the current report on this agreement can be corrected.", "stale_revision"
+            )
+        if reporting_due_on is not None:
+            raise _error("Change the reporting date on the agreement.", "invalid")
+    else:
+        if agreement.status != Agreement.Status.EXECUTED:
+            raise _error("Only an executed agreement can receive a report.", "invalid_transition")
+        reason = "Recipient report recorded"
+        reporting_due_on = _day(reporting_due_on, "reporting_due_on", required=False, past=False)
+    report = RecipientReport(
+        agreement=agreement,
+        actor=actor,
+        reason=reason,
+        corrects=previous,
+        received_on=_day(received_on, "received_on", label="the date received"),
+        kind=_choice(kind, RecipientReport.Kind.choices, "kind", "the kind of report"),
+        period=_text(period, "period", 160),
+        reference=_text(reference, "reference", 500, required=True, label="a reference"),
+        note=_text(note, "note"),
+    )
+    before = {}
+    if previous:
+        report.series_id = previous.series_id
+        report.version = previous.version + 1
+        before = _report_state(previous)
+    report.save(force_insert=True)
+    if previous and keep_files:
+        RecipientReportFile.objects.bulk_create(
+            [
+                RecipientReportFile(report=report, attachment_id=key)
+                for key in previous.files.values_list("attachment_id", flat=True)
+            ]
+        )
+    for upload in attachments:
+        RecipientReportFile.objects.create(
+            report=report, attachment=store_attachment(upload, actor=actor, field="attachments")
+        )
+    after = _report_state(report)
+    if not previous:
+        before["reporting_due_on"] = agreement.reporting_due_on
+        agreement.reporting_due_on = reporting_due_on
+        after["reporting_due_on"] = reporting_due_on
+        _bump(agreement, "reporting_due_on")
+    else:
+        _bump(agreement)
+    changes = {
+        name: pair
+        for name, pair in _changes(before, after).items()
+        if name not in {"attachments", "report"}
+    }
+    _agreement_event(agreement, actor, AgreementEvent.Kind.REPORT, reason, changes)
+    action = (
+        "distribution.recipient_report_corrected"
+        if previous
+        else "distribution.recipient_report_recorded"
+    )
+    _audit(actor, action, agreement, before=before, after=after, reason=reason)
+    return report
 
 
 def require_read(actor):

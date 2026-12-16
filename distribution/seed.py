@@ -270,6 +270,7 @@ def _agreement(
     title,
     *,
     expires_in_days,
+    reporting_in_days=180,
     data_level="coded",
     executed_days_ago=20,
     today=None,
@@ -292,7 +293,7 @@ def _agreement(
             "onward_transfer": "prohibited",
             "permitted_use": "Research use described in the linked requests (synthetic).",
             "provider_reference": "EX-MTA-PROVIDER (synthetic)",
-            "reporting_due_on": today + timedelta(days=min(expires_in_days, 180)),
+            "reporting_due_on": today + timedelta(days=min(expires_in_days, reporting_in_days)),
         },
         permitted_categories=(),
     )
@@ -679,6 +680,16 @@ def seed_full_distribution(*, manager, technician, admin):
             manager,
             institution,
             "Project MTA with Example Valley Institute",
+            expires_in_days=365,
+            reporting_in_days=45,
+            executed_days_ago=0,
+            today=today,
+        )
+        # Keep an expiry example separate so the project can leave the reporting queue.
+        _agreement(
+            manager,
+            institution,
+            "Pilot MTA with Example Valley Institute",
             expires_in_days=45,
             executed_days_ago=0,
             today=today,

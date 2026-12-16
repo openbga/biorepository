@@ -45,6 +45,7 @@ from .governance_forms import (
     ExecuteForm,
     FollowUpForm,
     ReasonForm,
+    RecipientReportForm,
     ReinstateForm,
     StudyForm,
     TerminateForm,
@@ -62,6 +63,8 @@ from .models import (
     Institution,
     Investigator,
     OutputRecord,
+    RecipientReport,
+    RecipientReportFile,
     Shipment,
     Study,
     StudyCollection,
@@ -76,7 +79,7 @@ EXPORT_CAP = 10000
 PAGING = ("page", "per_page", "sort")
 
 # Downloads dispatched by distribution.views; the request pages own the list exports.
-ATTACHMENT_KINDS = ("follow-up", "agreement-document")
+ATTACHMENT_KINDS = ("follow-up", "agreement-document", "recipient-report")
 EXPORT_KINDS = ()
 
 
@@ -133,7 +136,8 @@ def grid_response(request, spec, template, *, extra=None):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
-    data["q"] = grid.query
+    if len(data.getlist("q")) <= 1:
+        data["q"] = grid.query
     form, queryset = lists.filtered(spec, data, request.user)
     page_obj = Paginator(lists.ordered(spec, queryset, grid.sort), grid.per_page).get_page(
         grid.page_number
@@ -266,7 +270,12 @@ def export_rows(*, actor, slug, filters, sort=""):
     spec = lists.BY_SLUG.get(slug)
     if spec is None:
         raise ValidationError("Unknown list.", code="invalid")
-    data = filters if isinstance(filters, QueryDict) else QueryDict(mutable=True)
+    data = filters.copy() if isinstance(filters, QueryDict) else QueryDict(mutable=True)
+    if not isinstance(filters, QueryDict):
+        data.update(filters or {})
+    sort = sort or spec.default_sort
+    if len(data.getlist("sort")) <= 1:
+        data["sort"] = sort
     allowed = set(spec.form_class(user=actor).fields) | set(PAGING)
     unknown = sorted(key for key in data if key not in allowed)
     if unknown:
@@ -278,7 +287,7 @@ def export_rows(*, actor, slug, filters, sort=""):
         )
     queryset = lists.ordered(spec, queryset, sort)
     content, total = register_csv(queryset, spec.export_columns, limit=EXPORT_CAP)
-    selection = {k: data.get(k) for k in sorted(data) if data.get(k) and k != "page"}
+    selection = {k: data.get(k) for k in sorted(data) if data.get(k) and k not in {"page", "sort"}}
     details = {"list": slug, "filters": selection, "sort": sort}
     with transaction.atomic():
         record = OutputRecord.objects.create(
@@ -300,7 +309,7 @@ def catalogue_export(request, kind):
     if kind not in lists.BY_SLUG:
         raise Http404
     params = request.GET.copy()
-    sort = params.pop("sort", [""])[-1]
+    sort = params.get("sort", "")
     try:
         content = export_rows(actor=request.user, slug=kind, filters=params, sort=sort)
     except ValidationError as exc:
@@ -313,14 +322,18 @@ def catalogue_export(request, kind):
     return response
 
 
-ATTACHMENT_MODELS = {"follow-up": WithdrawalFollowUp, "agreement-document": AgreementDocument}
+ATTACHMENT_MODELS = {
+    "follow-up": WithdrawalFollowUp,
+    "agreement-document": AgreementDocument,
+    "recipient-report": RecipientReportFile,
+}
 
 
 @staff_role_required(*READ)
 @require_GET
 def attachment(request, kind, pk):
-    """A follow-up's or agreement document's file. Authorized through the referring record (every
-    staff role reads consent and agreement pages, owner default); always a download."""
+    """Download a file through a follow-up, agreement document or recipient report.
+    All staff roles read consent and agreement pages."""
     model = ATTACHMENT_MODELS.get(kind)
     if model is None:
         raise Http404
@@ -1320,6 +1333,12 @@ EVENT_LABELS = {
     "permitted_use": "Permitted use",
     "expires_on": "Expires",
     "reporting_due_on": "Reporting due",
+    "received_on": "Received on",
+    "reporting_period": "Period covered",
+    "report_kind": "Report kind",
+    "reference": "Reference",
+    "version": "Version",
+    "note": "Note",
     "document_reference": "Where filed",
     "status": "Status",
     "executed_on": "Signed on",
@@ -1382,11 +1401,13 @@ def agreement_detail(request, pk):
     )
     events = list(agreement.events.select_related("actor").order_by("recorded_at", "id"))
     _event_rows(events)
+    reports = lists.report_rows({"agreement": agreement}, request.user)
     linked = list(agreement.requests.select_related("investigator", "institution").order_by("-id"))
     toc = [
         ("facts-heading", "Agreement"),
         ("terms-heading", "Terms as recorded"),
         ("requests-heading", f"Requests ({len(linked)})"),
+        ("reports-heading", "Recipient reports"),
         ("documents-heading", f"Documents ({len(documents)})"),
         ("timeline-heading", "Timeline"),
         ("history-heading", "History"),
@@ -1400,6 +1421,7 @@ def agreement_detail(request, pk):
             "agreement": agreement,
             "categories": list(agreement.permitted_categories.order_by("code")),
             "documents": documents,
+            "reports": reports.order_by("-received_on", "-recorded_at")[:10],
             "events": events,
             "linked_requests": linked,
             "today": timezone.localdate(),
@@ -1455,7 +1477,7 @@ def agreement_edit(request, pk=None):
         run=run,
         success=lambda a: f"Saved {a.number}." if agreement else f"Recorded {a.number} as a draft.",
         done_url=_agreement_url,
-        revision=lambda: Agreement.objects.get(pk=agreement.pk).revision if agreement else None,
+        # A stale edit must be reopened so an intervening report date cannot be overwritten.
         blocked=blocked,
         notes=notes,
     )
@@ -1567,6 +1589,114 @@ def agreement_document(request, pk):
         notes=(
             "Documents are kept; a newer version supersedes an older one and both stay listed.",
         ),
+    )
+
+
+# --- recipient reports ----------------------------------------------------------------------
+
+
+@staff_role_required(*READ)
+@require_GET
+def report_list(request):
+    return grid_response(
+        request,
+        lists.SPECS["recipient_report"],
+        "distribution/governance/report_list.html",
+        extra={"page_title": "Recipient reports"},
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def report_detail(request, series):
+    versions = list(
+        RecipientReport.objects.filter(series_id=series)
+        .select_related("actor", "agreement")
+        .prefetch_related(
+            Prefetch(
+                "files",
+                queryset=RecipientReportFile.objects.select_related("attachment").defer(
+                    "attachment__data"
+                ),
+            )
+        )
+        .order_by("-version")
+    )
+    if not versions:
+        raise Http404
+    report = versions[0]
+    return render(
+        request,
+        "distribution/governance/report_detail.html",
+        {
+            "page_title": f"{report.agreement.number} · {report.get_kind_display()}",
+            "report": report,
+            "versions": versions,
+            **flags(request.user),
+        },
+    )
+
+
+@staff_role_required(*MANAGE)
+@ACTION_METHODS
+def report_create(request, pk):
+    agreement = get_object_or_404(Agreement, pk=pk)
+    return _report_form(request, agreement)
+
+
+@staff_role_required(*MANAGE)
+@ACTION_METHODS
+def report_correct(request, report_id):
+    report = get_object_or_404(RecipientReport.objects.select_related("agreement"), pk=report_id)
+    return _report_form(request, report.agreement, report)
+
+
+def _report_form(request, agreement, report=None):
+    form = RecipientReportForm(_post(request), _files(request), agreement=agreement, report=report)
+    facts = [
+        ("Agreement", str(agreement)),
+        (
+            "Reporting due",
+            agreement.reporting_due_on.isoformat()
+            if agreement.reporting_due_on
+            else "None recorded",
+        ),
+    ]
+    blocked = ""
+    if report:
+        title = "Correct recipient report"
+        submit = "Save correction"
+        back = reverse("distribution:recipient-report-detail", args=[report.series_id])
+        facts.append(("Version", report.version))
+        if hasattr(report, "replacement"):
+            blocked = "A later version exists. Open the current report to correct it."
+        note = "Earlier versions stay on file. Change the reporting schedule on the agreement."
+    else:
+        title = submit = "Record recipient report"
+        back = _agreement_url(agreement)
+        if agreement.status != Agreement.Status.EXECUTED:
+            blocked = "Only an executed agreement can receive a report."
+        note = "Check the reporting date for the agreement before saving. No message is sent."
+    return _action(
+        request,
+        form,
+        title=title,
+        submit=submit,
+        back_url=back,
+        crumbs=agreement_crumbs(agreement, (title, None)),
+        run=lambda data: services.record_recipient_report(
+            actor=request.user,
+            agreement_id=agreement.pk,
+            corrects_id=report.pk if report else None,
+            **data,
+        ),
+        success=lambda saved: (
+            f"Recorded {saved.get_kind_display().lower()} for {agreement.number}."
+        ),
+        done_url=back,
+        facts=facts,
+        blocked=blocked,
+        notes=(note,),
     )
 
 

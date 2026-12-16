@@ -90,6 +90,14 @@ The same list is shown in the application under What's new.
 
   > The optional `identifier_CODE` columns follow specimen export naming. Previously validated imports can still be committed. New previews keep each supplied identifier and kind revision so a changed kind blocks the whole import. The specimen and its identifiers commit together. Deploy the reader safeguards from #174 first. It rejects newer previews and forms during a rolling update. Before rolling back further, pause intake writes, close open intake forms and handle pending imports or let their 24-hour validation window expire.
 
+- **Added:** Record reports from recipients and update the next reporting date (2026-12-15, Agreements, [#178](https://github.com/openbga/biorepository/pull/178))
+
+  Managers and administrators can record a use report, publication, data return or other report on an executed agreement. Set or clear its next reporting date at the same time. Corrections preserve the earlier report and files. All staff can filter Recipient reports by agreement, kind and date received and export the current versions as CSV.
+
+  Technical notes:
+
+  > Apply distribution migration `0010_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.
+
 - **Added:** Review collection retention and group disposal requests by reason (2026-12-15, Collections and disposal, [#180](https://github.com/openbga/biorepository/pull/180))
 
   Managers and administrators can record and correct collection reviews. The manager dashboard links to reviews due within 60 days, including past dates. A review leaves the specimens unchanged. When requesting disposal, staff can now select a reason category alongside the required explanation. Filter or export requests by category, with the original code and name retained on each request.

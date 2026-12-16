@@ -346,6 +346,17 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "distribution-recipient-reports",
+        "Recipient reports",
+        "distribution:recipient-report-list",
+        "file-earmark-text",
+        (
+            "distribution:recipient-report-detail",
+            "distribution:recipient-report-create",
+            "distribution:recipient-report-correct",
+        ),
+    ),
+    NavItem(
         "distribution-studies",
         "Studies",
         "distribution:study-list",

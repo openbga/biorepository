@@ -14,6 +14,7 @@ from django import forms
 from django.db.models import Case, Count, Exists, OuterRef, Q, Value, When
 from django.utils import timezone
 
+from core.register_dates import RegisterDateField, validate_date_range
 from specimens.models import Specimen
 
 from .models import (
@@ -26,6 +27,7 @@ from .models import (
     ConsentWithdrawal,
     Institution,
     Investigator,
+    RecipientReport,
     ShipmentItem,
     Study,
     StudyCollection,
@@ -155,6 +157,26 @@ class WithdrawalFilter(ListFilter):
             help_text="In effect, with specimens in custody that have no hold from it, or with "
             "distributed material whose shipment has no recorded follow-up.",
         )
+
+
+class RecipientReportFilter(ListFilter):
+    placeholder = "Reference, period or note"
+    kind = _choice("Kind", RecipientReport.Kind.choices, "Any kind")
+    agreement = _model("Agreement", Agreement.objects.order_by("-pk"), "Any agreement")
+    received_from = RegisterDateField("Received from")
+    received_to = RegisterDateField("Received through")
+
+    def clean(self):
+        data = super().clean()
+        validate_date_range(self, "received_from", "received_to")
+        if set(self.data) - (self.fields.keys() | {"page"}) or any(
+            hasattr(self.data, "getlist") and len(self.data.getlist(key)) > 1 for key in self.data
+        ):
+            self.add_error(None, "This filter is unavailable. Clear the filters and try again.")
+        sort = self.data.get("sort")
+        if sort and sort.removeprefix("-") not in SPECS["recipient_report"].columns:
+            self.add_error(None, "This sort is unavailable. Clear the filters and try again.")
+        return data
 
 
 class AgreementFilter(ListFilter):
@@ -342,6 +364,23 @@ def within_horizon(queryset=None, today=None):
     return queryset.filter(status=Agreement.Status.EXECUTED).filter(
         Q(expires_on__gte=today, expires_on__lte=end) | Q(reporting_due_on__lte=end)
     )
+
+
+def report_rows(cleaned, user):
+    rows = (
+        RecipientReport.objects.filter(replacement__isnull=True)
+        .select_related("agreement", "actor")
+        .annotate(file_count=Count("files"))
+    )
+    if agreement := cleaned.get("agreement"):
+        rows = rows.filter(agreement=agreement)
+    if kind := cleaned.get("kind"):
+        rows = rows.filter(kind=kind)
+    if start := cleaned.get("received_from"):
+        rows = rows.filter(received_on__gte=start)
+    if end := cleaned.get("received_to"):
+        rows = rows.filter(received_on__lte=end)
+    return rows
 
 
 def agreement_rows(cleaned, user):
@@ -586,6 +625,36 @@ SPECS = {
         more=("attention",),
         export_columns=EXPORT["withdrawal"],
     ),
+    "recipient_report": ListSpec(
+        key="recipient_report",
+        slug="recipient-reports",
+        noun="recipient reports",
+        build=report_rows,
+        empty=RecipientReport.objects.none,
+        columns={
+            "received": "received_on",
+            "agreement": "agreement_id",
+            "kind": "kind",
+            "reference": "reference",
+            "version": "version",
+        },
+        default_sort="-received",
+        form_class=RecipientReportFilter,
+        search_fields=("reference", "period", "note"),
+        inline=("kind", "agreement"),
+        more=("received_from", "received_to"),
+        export_columns=(
+            ("Reference", lambda r: r.reference),
+            ("Agreement", lambda r: r.agreement.number),
+            ("Kind", lambda r: r.get_kind_display()),
+            ("Received on", lambda r: _day(r.received_on)),
+            ("Period covered", lambda r: r.period),
+            ("Version", lambda r: r.version),
+            ("Files", lambda r: r.file_count),
+            ("Recorded by", lambda r: person(r.actor)),
+            ("Note", lambda r: r.note),
+        ),
+    ),
     "agreement": ListSpec(
         key="agreement",
         slug="agreements",
@@ -679,7 +748,8 @@ def filtered(spec, data, user):
 
 def ordered(spec, queryset, sort):
     """Apply an allowlisted sort with the primary key as the stable tie-break."""
-    key = (sort or spec.default_sort).removeprefix("-")
+    sort = sort or spec.default_sort
+    key = sort.removeprefix("-")
     if key not in spec.columns:
         sort = spec.default_sort
         key = sort.removeprefix("-")

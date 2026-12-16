@@ -1,0 +1,82 @@
+{
+  "id": "distribution-recipient-report-list",
+  "routes": [
+    "distribution:recipient-report-list"
+  ],
+  "title": "Recipient reports",
+  "purpose": "Find the latest version of each report received under an agreement, including publications, and download the filtered register.",
+  "summary": "Find the latest version of each report received under an agreement, including publications, and download the filtered register.",
+  "tasks": [
+    {
+      "title": "Find a report",
+      "steps": [
+        "Search for part of a reference, reporting period or note. Choose a [[Kind]] or [[Agreement]] and select [[Apply]].",
+        "Open a reference to read every version. Open the agreement number for the reporting schedule."
+      ]
+    },
+    {
+      "title": "Count publications",
+      "steps": [
+        "Choose Publication under [[Kind]]. Set [[Received from]] and [[Received through]] under [[More filters]].",
+        "Select [[Apply]] and read the total. Select [[Export CSV]] to download the matching records."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If a link repeats a filter, the register shows no reports and export is unavailable. Clear the filters and apply one value per filter.",
+    "All staff can read and export the register. Managers and administrators record new reports from executed agreements.",
+    "Each report counts once. A correction replaces the earlier version in this list.",
+    "Exports are recorded in the audit trail. Narrow the filters if more than 10,000 reports match."
+  ],
+  "sections": [
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Kind and Agreement",
+          "description": "Use one kind of report, one agreement or both. Clear the filters to include all agreements and kinds."
+        },
+        {
+          "label": "Received from and Received through",
+          "description": "Both dates are inclusive. Either may be left blank. The end date must be on or after the start date."
+        }
+      ]
+    },
+    {
+      "title": "Columns and export",
+      "items": [
+        {
+          "label": "Reference, Agreement and Kind",
+          "description": "The citation, DOI or filing location, the agreement number and the kind of report."
+        },
+        {
+          "label": "Received on and Period covered",
+          "description": "When the repository received it and the reporting period, if recorded."
+        },
+        {
+          "label": "Version, Files and Recorded by",
+          "description": "The current version number, its attachment count and the person who recorded that version."
+        },
+        {
+          "label": "Note",
+          "description": "Optional supporting information. Use Columns to show it."
+        },
+        {
+          "label": "Export CSV",
+          "description": "Includes all matching rows in the selected order and all columns, including hidden ones."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/governance_views.py",
+    "distribution/models.py",
+    "distribution/services.py",
+    "distribution/tests/test_recipient_reports.py",
+    "e2e/test_recipient_reports.py",
+    "distribution/governance_lists.py",
+    "distribution/templates/distribution/governance/report_list.html",
+    "distribution/exports.py"
+  ]
+}
