@@ -148,6 +148,11 @@ code and dimension, for example). To review who made a change and why, admin and
 can open the entry’s edit form and select **Change history**. Page 1 contains the latest
 changes. Each page shows up to 50 entries in chronological order.
 
+**Other identifiers.** Staff with an operating role can record one current value per kind at
+registration, on the specimen or separately for each child of a split. Children inherit no
+identifiers. A kind may require unique current values. An administrator or manager can end a
+value with a reason. The history keeps it and the top bar stops matching it.
+
 **Registration.** Admin, manager and technician register a specimen with type, container, an exact
 amount with its unit, collection time, optional processing start and completion, an optional
 participant and collection, the thaw count before registration (a whole number, or unknown) and
@@ -290,11 +295,11 @@ repeated codes need correction before the file can be committed. A single commit
 codes and links the rows to their catalogue entries. The specimen import requires existing codes.
 
 **Specimens.** An operating role uploads a CSV with the required columns
-(`row_key`, specimen type, container type,
-amount, unit, collected, processing start and completion, participant code, collection code, box code,
-position label and prior thaws). Unknown columns are errors. **Validation** creates no specimen, ID
-or claim: it stores an immutable result with every row and column error and the rows as understood
-(at most 1000 rows and 2 MiB). When file contents match an earlier upload, the warning shows
+(`row_key`, specimen type, container type, amount, unit, collected, processing start and
+completion, participant code, collection code, box code, position label and prior thaws).
+Unknown columns are errors. **Validation** stores the rows as read, the total number of
+errors and details of the first 200 errors. It creates no specimen or ID and reserves no
+position. The limits are 1,000 rows and 2 MiB. For a repeat upload, the warning shows
 when specimens from those contents were last registered, even if someone validated the file again
 afterward. If it has only been validated, the warning gives the latest validation time.
 **Commit** revalidates every row
@@ -302,6 +307,10 @@ against the current catalogues and positions and registers and places all rows i
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
+Optional `identifier_CODE` columns use the exact code of an active identifier kind. The
+specimen import template includes these columns. Values keep their case and punctuation.
+Use the row and column named in the validation result to correct the file.
+
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
 pending validation reached the 80-character cutoff, upload the original file for a fresh check.
@@ -325,8 +334,9 @@ nothing else (no participant, no location). Any role prints up to 200 at a time.
 read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
 is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
 
-**Lookup.** The top bar takes a typed or scanned ID (outer whitespace trimmed, matched exactly after
-normalizing) and opens the record; no search by participant identity exists because none is stored.
+**Lookup.** The top bar trims surrounding spaces and first checks the specimen ID regardless
+of case. It then checks current identifiers for an exact match, including case. A single match
+opens the specimen. Several matches open the filtered Specimens register.
 
 **Lists and exports.** Specimen and storage lists search, filter, sort and paginate on the server.
 The specimen, unit, rack, box, position, site and room lists and the catalogues export to CSV with

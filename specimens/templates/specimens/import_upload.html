@@ -24,7 +24,9 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required.
       <li><code>participant_code</code> is a coded identifier only, never a name or record number.</li>
       <li><code>box_code</code> and <code>position_label</code> together store the specimen in a free position; leave both blank to register it unplaced.</li>
       <li><code>baseline_thaws</code> is the number of thaws before registration; leave it blank if unknown.</li>
-      <li>All columns: {% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
+      <li>Keep these headers, even for empty columns: {% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
+      <li>Optional columns use <code>identifier_CODE</code> with the exact identifier kind code. Enter up to 80 characters as printed, with no donor details. Spaces at either end are dropped. Leave unused values blank or omit the column.</li>
+      {% for column, kind in identifier_columns.items %}<li><code>{{ column }}</code> · {{ kind.name }}. {% if kind.unique_values %}Use each value on only one specimen.{% else %}Values may repeat.{% endif %}</li>{% empty %}<li>No active identifier kinds. A manager can add them in Specimen catalogues.</li>{% endfor %}
     </ul>
   </details>
 {% endform_page %}

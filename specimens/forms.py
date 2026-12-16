@@ -32,7 +32,7 @@ from .models import (
     SpecimenType,
 )
 from .queries import movement_label, movement_reference
-from .services import MAX_BASELINE_THAWS, MAX_BATCH, MAX_CHILDREN, TEXT_LIMIT
+from .services import MAX_BASELINE_THAWS, MAX_BATCH, MAX_CHILDREN, TEXT_LIMIT, IdentifierInput
 
 SUGGESTIONS = 12
 
@@ -260,7 +260,7 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-INTAKE_FORM_VERSION = 1
+INTAKE_FORM_VERSION = 2
 
 
 class IntakeForm(ActionForm):
@@ -365,12 +365,46 @@ class RegisterForm(IntakeForm):
         self.fields["custodian"].queryset = staff_queryset()
         self.initial.setdefault("custodian", self.actor.pk)
         arrivals.add_field(self, self.actor)
+        self.identifier_kinds = {
+            IdentifierInput.field_name(kind.pk, kind.revision): kind
+            for kind in catalogue(IdentifierKind)
+        }
+        names = list(self.identifier_kinds)
+        for name, kind in self.identifier_kinds.items():
+            rule = "Unique to one specimen." if kind.unique_values else "Values may repeat."
+            self.fields[name] = IdentifierValueField(
+                label=f"{kind.name} ({kind.code})",
+                required=False,
+                help_text=f"{rule} As printed, up to 80 characters. No donor details.",
+            )
+        # Never silently drop a scan if a manager changed or deactivated its kind.
+        self.stale_fields = [
+            key
+            for key in self.data
+            if key.startswith("identifier_")
+            and key not in self.identifier_kinds
+            and self.data.get(key, "").strip()
+        ]
+        for name in self.stale_fields:
+            self.fields[name] = IdentifierValueField(label="Previous identifier", required=False)
+        self.groups = (
+            self.groups[0],
+            ("Other identifiers (optional)", [*names, *self.stale_fields]),
+            *self.groups[1:],
+        )
         self.fields["position_label"].help_text = (
             "Optional: store it now. " + self.fields["position_label"].help_text
         )
 
     def clean(self):
         data = super().clean()
+        for name in self.stale_fields:
+            self.add_error(name, "This kind changed. Clear this field and check the current kinds.")
+        data["identifiers"] = tuple(
+            IdentifierInput(kind.pk, kind.revision, data[name])
+            for name, kind in self.identifier_kinds.items()
+            if data.get(name)
+        )
         if data.get("baseline_unknown"):
             if data.get("baseline_thaws") is not None:
                 self.add_error(
@@ -1040,10 +1074,23 @@ class ChildForm(forms.Form):
     )
     quantity = amount_field("Amount")
     unit = forms.ModelChoiceField(label="Unit", queryset=QuantityUnit.objects)
+    identifier_kind = forms.ChoiceField(
+        label="Identifier kind",
+        required=False,
+        error_messages={
+            "invalid_choice": "This kind changed. Check the current kinds and choose again."
+        },
+    )
+    identifier_value = IdentifierValueField(label="Identifier", required=False)
 
     def __init__(self, *args, actor=None, choices=(), catalogues=None, **kwargs):
         super().__init__(*args, **kwargs)
         catalogues = catalogues or {}
+        self.identifier_kinds = catalogues.get("identifier_kinds", {})
+        self.fields["identifier_kind"].choices = [
+            ("", "No identifier"),
+            *((key, str(kind)) for key, kind in self.identifier_kinds.items()),
+        ]
         for name, model in (
             ("specimen_type", SpecimenType),
             ("container_type", SpecimenContainerType),
@@ -1057,6 +1104,14 @@ class ChildForm(forms.Form):
     def clean(self):
         data = super().clean()
         resolve_position(self, data)
+        key, value = data.get("identifier_kind"), data.get("identifier_value")
+        if key and value:
+            kind = self.identifier_kinds[key]
+            data["identifier"] = IdentifierInput(kind.pk, kind.revision, value)
+        elif key and "identifier_value" not in self.errors:
+            self.add_error("identifier_value", "Enter the identifier or clear the kind.")
+        elif value and "identifier_kind" not in self.errors:
+            self.add_error("identifier_kind", "Choose a kind for this identifier.")
         return data
 
 
@@ -1068,4 +1123,4 @@ ChildFormSet = forms.formset_factory(
     max_num=MAX_CHILDREN,
     validate_max=True,
 )
-CHILD_FIELDS = ("specimen_type", "container_type", "quantity", "unit", "box", "position_label")
+CHILD_FIELDS = (*ChildForm.base_fields, "box", "position_label")

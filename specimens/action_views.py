@@ -328,6 +328,7 @@ def register(request):
             baseline_thaws=data.get("baseline_thaws"),
             custodian_id=data["custodian"].pk,
             position_id=_position_id(data),
+            identifiers=data["identifiers"],
         )
         try:
             specimen = services.register_specimen(
@@ -1235,6 +1236,9 @@ def derive(request, pk):
         "specimen_type": catalogue(SpecimenType),
         "container_type": catalogue(SpecimenContainerType),
         "unit": catalogue(QuantityUnit),
+        "identifier_kinds": {
+            f"{kind.pk}:{kind.revision}": kind for kind in catalogue(IdentifierKind)
+        },
     }
     row_kwargs = {"actor": request.user, "choices": choices, "catalogues": catalogues}
     post = request.POST if request.method == "POST" else None
@@ -1277,6 +1281,7 @@ def derive(request, pk):
                 supplied_text=row["quantity"],
                 unit_id=row["unit"].pk,
                 position_id=row["position"].pk if row.get("position") else None,
+                identifier=row.get("identifier"),
             )
             for row in formset.cleaned_data
         )

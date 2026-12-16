@@ -743,6 +743,7 @@ def import_upload(request):
             "page_title": "Upload CSV",
             "form": form,
             "columns": importing.COLUMNS,
+            "identifier_columns": importing.identifier_columns(),
             "required": importing.REQUIRED,
         },
         status=422 if request.method == "POST" and form.errors else 200,
@@ -807,6 +808,7 @@ def import_detail(request, pk):
             "quantity_recheck": quantity_recheck,
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
+            "has_identifiers": any(row.get("identifiers") for row in batch.normalized_rows),
             "rows": _with_names(
                 [
                     dict(

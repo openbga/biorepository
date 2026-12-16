@@ -64,6 +64,10 @@
           "description": "Required. Amount is an exact decimal as measured, for example 1.5, typed as text so that nothing is rounded and the text you typed is kept; it must suit the unit (whole numbers for count units, at most six decimals). It becomes the specimen's initial entry in the amount ledger."
         },
         {
+          "label": "Other identifiers (optional)",
+          "description": "For each active kind, enter or scan one value as printed, up to 80 characters. Outer spaces are removed. Capitals and interior spaces count. A unique value may belong to only one specimen. Never use a donor name, record number or birth date."
+        },
+        {
           "label": "Participant",
           "description": "Optional. A coded participant identifier chosen from the catalogue, such as P-000123. Only codes exist; no names or other identifying text may be entered anywhere."
         },
@@ -113,6 +117,7 @@
       "title": "Saving and rules",
       "paragraphs": [
         "Register specimen saves the specimen, its initial amount, its registration custody event and any placement together or not at all, then opens the new record. Errors appear beside the field and your entries are kept. Cancel returns to the specimen list. If the position was taken since you opened the form, the save is refused for that position.",
+        "The specimen and its other identifiers are saved together. If a kind changed while the form was open, check the new choices and clear the previous field. Managers define kinds in Specimen catalogues.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }

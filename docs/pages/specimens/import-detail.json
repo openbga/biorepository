@@ -10,7 +10,7 @@
     {
       "title": "Register the specimens",
       "steps": [
-        "When the state is [[Ready to commit]], check each row’s quantity, position, collection time and processing times under [[Rows as read]].",
+        "When the state is [[Ready to commit]], check each row’s quantity, position, other identifiers, collection time and processing times under [[Rows as read]].",
         "If the specimens arrived in a recorded delivery, choose it in [[Incoming shipment]].",
         "Give the reason and select the Register button, which shows the number of specimens."
       ]
@@ -58,7 +58,8 @@
         "File line is the line where the row starts in the original text file. A quoted field can span several lines. If a quoted field is unfinished or has text after its closing quote, the CSV reading error identifies the starting line of that record. Earlier imports use CSV record. Their error messages and tables count a multiline row once. Both counts start at 1 for the header and include blank records.",
         "Collected, Processing started and Processing completed show the times recorded for that row in repository time, with seconds, any fractional seconds and the UTC offset. If converting a date would put it outside the supported calendar, the preview shows the offset saved with that time. A dash means there is no validated time for that field.",
         "A quantity longer than 80 characters after trimming surrounding whitespace blocks the file. Check the amount against the source and upload a corrected CSV. If an earlier validation asks you to upload the original CSV, its saved quantity text reached the old cutoff and may be incomplete.",
-        "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check."
+        "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check.",
+        "When the file includes other identifiers, Rows as read shows their exact values with the kind codes from validation. Each error names the file line and column. A value of a unique kind must be available both at validation and when you register the file."
       ]
     },
     {
@@ -94,7 +95,8 @@
       "title": "Committing",
       "paragraphs": [
         "The Register form is shown to the person who validated the file and to admin and manager. Others see who may commit it. The Reason is required (up to 2,000 characters) and is saved in each specimen's history; use it for the shipment or batch and do not enter names or other identifying text.",
-        "Register n specimens revalidates every row against the current catalogues and positions and registers and places all of them in one transaction. If anything changed since validation (an inactive code, a position taken), nothing is registered and the problems are listed. Registration checks the file fingerprint against the saved validation. Each validation can be committed once. Uploading identical contents again creates a separate validation that can register additional specimens."
+        "Register n specimens revalidates every row against the current catalogues and positions and registers and places all of them in one transaction. If anything changed since validation (an inactive code, a position taken), nothing is registered and the problems are listed. Registration checks the file fingerprint against the saved validation. Each validation can be committed once. Uploading identical contents again creates a separate validation that can register additional specimens.",
+        "If an identifier kind changes or a unique value is taken after validation, no row is registered. Check the current kinds and the affected row, then upload again. Each specimen can be found by its current identifiers from the top bar."
       ],
       "items": [
         {

@@ -98,6 +98,23 @@ INHERITED_FIELDS = ("participant", "collection", "collected_at")
 
 
 @dataclass(frozen=True)
+class IdentifierInput:
+    """One value and the kind version shown on the form or in the import preview."""
+
+    kind_id: object
+    revision: int
+    value: str
+
+    @staticmethod
+    def field_name(kind_id, revision):
+        return f"identifier_{kind_id}_{revision}"
+
+    @property
+    def field(self):
+        return self.field_name(self.kind_id, self.revision)
+
+
+@dataclass(frozen=True)
 class Registration:
     """Input for one new primary specimen (registration form, import row)."""
 
@@ -114,6 +131,7 @@ class Registration:
     baseline_thaws: int | None = None
     custodian_id: object = None  # defaults to the registering actor
     position_id: object = None  # optional placement in the same transaction
+    identifiers: tuple[IdentifierInput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,6 +144,7 @@ class ChildSpec:
     supplied_text: str
     unit_id: object
     position_id: object = None
+    identifier: IdentifierInput | None = None
 
 
 @dataclass(frozen=True)
@@ -933,6 +952,8 @@ def register_in_operation(*, actor, data, occurred_at, reason):
         collection=collection,
         baseline_count=baseline,
     )
+    for item in data.identifiers:
+        _record_initial_identifier(actor, specimen, item, item.field)
     if data.position_id:
         _place_new(actor, specimen, occupancy, data.position_id, occurred_at, reason)
     return specimen
@@ -1790,9 +1811,24 @@ def derive_specimens(
             baseline_reason=baseline_reason,
             derivation=derivation,
         )
-        DerivationChild.objects.create(
-            derivation=derivation, child=specimen, quantity=quantity, unit=unit
-        )
+        try:
+            DerivationChild.objects.create(
+                derivation=derivation, child=specimen, quantity=quantity, unit=unit
+            )
+        except IntegrityError as exc:
+            # The next schema checks the inherited details at this link. During rolling
+            # upgrades an older worker must unwind the debit and explain how to retry.
+            if _constraint(exc) != "specimens_split_details":
+                raise
+            raise _error(
+                "The specimen has details this version cannot carry over. Nothing was saved. "
+                "Reopen the split on the current version.",
+                "stale_revision",
+            ) from exc
+        if child.identifier is not None:
+            _record_initial_identifier(
+                actor, specimen, child.identifier, f"children-{len(created)}"
+            )
         if child.position_id:
             _place_new(actor, specimen, child_occupancy, child.position_id, occurred_at, reason)
         created.append(specimen)
@@ -2159,6 +2195,25 @@ def _add_identifier(actor, specimen, kind, value, field="value"):
             ) from exc
         raise
     return identifier
+
+
+def _record_initial_identifier(actor, specimen, item, field):
+    """Registration and split hold the storage gate, also taken by catalogue changes."""
+    try:
+        kind = _required(
+            _active(IdentifierKind, item.kind_id, "kind", "identifier kind"),
+            "kind",
+            "identifier kind",
+        )
+        if kind.revision != item.revision:
+            raise _error(
+                "The identifier kind changed. Check its current definition and try again.",
+                "stale_revision",
+            )
+        identifier = _add_identifier(actor, specimen, kind, normalize_identifier(item.value))
+    except ValidationError as exc:
+        raise ValidationError({field: _flat_errors(exc)}) from exc
+    _audit(actor, "specimens.identifier_added", specimen, after=_identifier_state(identifier))
 
 
 def _identifier_state(identifier):
