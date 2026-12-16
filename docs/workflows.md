@@ -549,9 +549,19 @@ request is resubmitted and rejected). A manager links the agreement the request 
 permitted use, categories, end-of-use and onward-transfer terms and reporting date, attaches the
 documents (PDF, image, text or CSV up to 10 MiB each, always downloaded, never displayed inline), executes it with its dates and
 may terminate it. One agreement can cover many requests; a request links one. An agreement is valid
-from its effective date through the day before it expires or is terminated. Nothing expires or
-terminates by itself: the dashboard queue lists agreements ending soon or with a report due within a set window. The software does
-not draft or interpret agreements.
+from its effective date through its expiry date, unless terminated earlier. It is no longer
+valid on its termination date. The reporting queue includes near expiries and reports due soon
+or already due. Recording a report can set or clear the next date. Corrections keep earlier
+versions and leave the current schedule unchanged.
+
+**End of use.** An operating role records a recipient’s answer for up to 200 items of one
+dispatched shipment. Each item keeps the evidence and any reasoned corrections. A return counts
+when recorded. A recipient’s confirmation of destruction on a withdrawal counts for the
+participant’s items in that shipment only if their collection was linked to the study by
+the time staff recorded the confirmation. Former links count. A later first link does not.
+These sources stay on their original records. End-of-use reports leave custody and specimen
+status unchanged. Managers can open the shipments awaiting an answer under each expired or
+terminated agreement.
 
 **The gate.** One check decides whether a specimen can be allocated, picked, packed and dispatched:
 the specimen is available and carries no use or all-use hold (a disposal hold, including the

@@ -17,7 +17,7 @@ from datetime import datetime
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -41,6 +41,7 @@ from .export_views import export_action
 from .models import (
     Allocation,
     AllocationEvent,
+    EndOfUse,
     RequestDecision,
     RequestItem,
     Shipment,
@@ -58,6 +59,7 @@ from .request_forms import (
     ContentsForm,
     DecideForm,
     DispatchForm,
+    EndOfUseForm,
     ItemFormSet,
     ItemsForm,
     NotifyForm,
@@ -87,12 +89,13 @@ FORM_TEMPLATE = "distribution/requests/form.html"
 CANDIDATE_PAGE_SIZES = (25, 50, 100)
 SHOWN = 200  # rows of a related table on a record page before "first N shown"
 
-ATTACHMENT_KINDS = ("shipment-event", "receipt", "return")
+ATTACHMENT_KINDS = ("shipment-event", "receipt", "return", "end-of-use")
 EXPORT_KINDS = tuple(request_lists.EXPORT_KINDS)
 ATTACHMENT_MODELS = {
     "shipment-event": ShipmentEvent,
     "receipt": ShipmentReceipt,
     "return": SpecimenReturn,
+    "end-of-use": EndOfUse,
 }
 
 
@@ -276,7 +279,8 @@ def grid_response(request, key, template, *, export_kind, extra=None):
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     data = request.GET.copy()
-    data["q"] = grid.query
+    if len(data.getlist("q")) <= 1:
+        data["q"] = grid.query
     form, queryset = request_lists.filtered(spec, data, request.user)
     page_obj = Paginator(request_lists.ordered(spec, queryset, grid.sort), grid.per_page).get_page(
         grid.page_number
@@ -366,7 +370,7 @@ def export(request, kind):
     if kind not in EXPORT_KINDS:
         raise Http404
     params = request.GET.copy()
-    sort = params.pop("sort", [""])[-1]
+    sort = params.get("sort", "")
     try:
         content = exports.export_list(actor=request.user, kind=kind, filters=params, sort=sort)
     except ValidationError as exc:
@@ -1621,6 +1625,7 @@ def _shipment(pk):
             "request__investigator",
             "request__institution",
             "request__agreement",
+            "dispatched_under",
             "packed_by",
             "checked_by",
             "dispatched_by",
@@ -1652,6 +1657,31 @@ def _shipment_facts(shipment):
         ("Request", f"{shipment.request.number} · {shipment.request.title}"),
         ("Ship to", f"{shipment.ship_to_name}, {shipment.ship_to_institution}"),
     )
+
+
+def _end_items(shipment, *, history=False):
+    items = queries.with_end_of_use(shipment.items).order_by("line")
+    if history:
+        answers = (
+            EndOfUse.objects.select_related("actor", "attachment")
+            .defer("attachment__data")
+            .order_by("-version")
+        )
+        items = items.prefetch_related(
+            Prefetch("end_of_use", queryset=answers, to_attr="use_versions")
+        )
+    rows = list(items)
+    for item in rows:
+        item.use_label = queries.end_of_use_label(item)
+        item.use_source = ""
+        if item.returned_id:
+            item.use_source = _shipment_url(shipment) + "#returns-heading"
+        elif item.destruction_id:
+            item.use_source = (
+                reverse("distribution:consent-detail", args=[item.destruction_consent_id])
+                + f"#follow-up-{item.destruction_id}"
+            )
+    return rows
 
 
 def shipment_actions(shipment, allowed):
@@ -1736,7 +1766,7 @@ def shipment_detail(request, pk):
                 "specimen", "specimen__specimen_type", "specimen__unit", "item"
             ).order_by("specimen__accession")
         )
-    items = list(shipment.items.order_by("line")) if shipment.is_sent else []
+    items = _end_items(shipment, history=True) if shipment.is_sent else []
     returns = {
         r.item_id: r
         for r in request_lists.with_review_state(
@@ -1773,7 +1803,11 @@ def shipment_detail(request, pk):
         ("contents-heading", "Contents"),
     ]
     if shipment.is_sent:
-        toc += [("receipt-heading", "Receipt"), ("returns-heading", "Returns")]
+        toc += [
+            ("receipt-heading", "Receipt"),
+            ("end-of-use-heading", "End of use"),
+            ("returns-heading", "Returns"),
+        ]
     toc += [("timeline-heading", "Timeline"), ("history-heading", "History")]
     return render(
         request,
@@ -1785,6 +1819,7 @@ def shipment_detail(request, pk):
             "planned": planned,
             "items": items,
             "returned_count": len(returns),
+            "outstanding": sum(not item.use_label for item in items),
             "receipts": receipts,
             "effective": effective,
             "dispatch_blockers": blockers,
@@ -2437,4 +2472,77 @@ def return_review(request, pk):
             "Releasing removes the hold placed when it came back, so it can be used again. "
             "Keeping it on hold can be reviewed again later. Disposal is a separate request.",
         ),
+    )
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def end_of_use(request, pk):
+    return _end_of_use_form(request, _shipment(pk))
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def correct_end_of_use(request, pk):
+    previous = get_object_or_404(
+        EndOfUse.objects.select_related("item", "attachment").defer("attachment__data"), pk=pk
+    )
+    return _end_of_use_form(request, _shipment(previous.item.shipment_id), previous)
+
+
+def _end_of_use_form(request, shipment, previous=None):
+    title = "Correct end of use" if previous else "Record end of use"
+    items = _end_items(shipment) if shipment.is_sent else []
+    recorded = [i for i in items if i.use_label]
+    choices = [(str(i.pk), f"{i.accession} · {i.specimen_type}") for i in items if not i.use_label]
+    blocked = ""
+    initial = {"expected_revision": shipment.revision}
+    facts = _shipment_facts(shipment)
+    if not shipment.is_sent:
+        blocked = "Only a dispatched shipment can have an end of use."
+    elif previous:
+        item = next(i for i in items if i.pk == previous.item_id)
+        if item.use_source or hasattr(previous, "replacement"):
+            blocked = "This answer is no longer current. Check End of use on the shipment."
+        facts += (("Specimen", item.accession), ("Correcting version", str(previous.version)))
+        if previous.attachment_id:
+            facts += (("Current attachment", previous.attachment.name),)
+        for name in ("outcome", "reported_on", "reported_by", "reference"):
+            initial[name] = getattr(previous, name)
+    elif not choices:
+        blocked = "Every item in this shipment already has an end of use."
+    form = EndOfUseForm(
+        _post(request), _files(request), choices=choices, previous=previous, initial=initial
+    )
+    return _action(
+        request,
+        form,
+        title=title,
+        submit=title,
+        back_url=_shipment_url(shipment),
+        crumbs=shipment_crumbs(shipment, (title, None)),
+        run=lambda d: services.record_end_of_use(
+            actor=request.user,
+            shipment_id=shipment.pk,
+            expected_revision=d["expected_revision"],
+            item_ids=[previous.item_id] if previous else d["items"],
+            outcome=d["outcome"],
+            reported_on=d["reported_on"],
+            reported_by=d["reported_by"],
+            reference=d["reference"],
+            upload=d.get("attachment"),
+            corrects_id=previous.pk if previous else None,
+            reason=d.get("reason", ""),
+            keep_attachment=not d.get("remove_attachment", False),
+        ),
+        success=lambda rows: (
+            f"Corrected end of use for {rows[0].item.accession}."
+            if previous
+            else f"Recorded end of use for {len(rows)} item(s) in {shipment.number}."
+        ),
+        revision=_shipment_revision(shipment),
+        blocked=blocked,
+        facts=facts,
+        notes=("Recording the recipient’s answer leaves the specimen status unchanged.",),
+        extra={"recorded_items": recorded if not previous else []},
     )

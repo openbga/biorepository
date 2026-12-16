@@ -62,6 +62,7 @@ from .models import (
     ConsentScopeCategory,
     ConsentWithdrawal,
     ConsentWithdrawalEscalation,
+    EndOfUse,
     Institution,
     Investigator,
     ReceiptException,
@@ -2372,6 +2373,7 @@ SHIPMENT_STATE = (
     "checked_by",
     "dispatched_by",
     "dispatched_at",
+    "dispatched_under",
 )
 SHIPMENT_LIMITS = {
     "ship_to_name": (160, "the recipient"),
@@ -2852,6 +2854,7 @@ def dispatch_shipment(
     shipment.state = Shipment.State.DISPATCHED
     shipment.dispatched_by = actor
     shipment.dispatched_at = occurred_at
+    shipment.dispatched_under_id = request.agreement_id
     _bump(shipment)
     _shipment_event(shipment, actor, ShipmentEvent.Kind.DISPATCHED, occurred_at, note=reason)
     _bump(request)
@@ -3629,3 +3632,111 @@ def require_read(actor):
 
 def can_operate(actor):
     return has_role(actor, *OPERATE_ROLES)
+
+
+def _use_state(row):
+    return {
+        "accession": row.item.accession,
+        "item": str(row.item_id),
+        "version": row.version,
+        "outcome": row.get_outcome_display(),
+        "reported_on": row.reported_on,
+        "reported_by": row.reported_by,
+        "reference": row.reference,
+        **_attachment_audit(row),
+    }
+
+
+@storage.operation()
+def record_end_of_use(
+    *,
+    actor,
+    shipment_id,
+    expected_revision,
+    item_ids,
+    outcome,
+    reported_on,
+    reported_by,
+    reference,
+    upload=None,
+    corrects_id=None,
+    reason="",
+    keep_attachment=True,
+):
+    """One answer for selected lines, or a reasoned correction of one previous answer.
+    The shipment, never the specimen, changes revision. Returns and withdrawal follow-ups
+    use the same gate and remain the source of truth if they arrive after a report.
+    """
+    require_role(actor, *OPERATE_ROLES)
+    ids = [_uuid(value, "items", "shipment item") for value in item_ids]
+    if not 1 <= len(ids) <= MAX_LINES:
+        raise _error(f"Choose from 1 to {MAX_LINES} items.", "required", "items")
+    if len(set(ids)) != len(ids):
+        raise _error("Choose each item only once.", "invalid", "items")
+    outcome = _choice(outcome, EndOfUse.Outcome.choices, "outcome", "the end of use")
+    reported_on = _day(reported_on, "reported_on", label="the report date")
+    reported_by = _text(reported_by, "reported_by", 160, required=True, label="who reported it")
+    reference = _text(reference, "reference", 500, required=True, label="a reference")
+    reason = need_reason(reason) if corrects_id is not None else "Recipient reported end of use"
+    storage.lock_gate()
+    _, shipment = _lock_shipment(shipment_id, expected_revision)
+    if not shipment.is_sent:
+        raise _error("Only a dispatched shipment can have an end of use.", "invalid_transition")
+    if reported_on < tz.localdate(shipment.dispatched_at):
+        raise _error("The report date cannot precede dispatch.", "invalid_time", "reported_on")
+    # Dispatch lines cannot change. Re-read every source under the gate before
+    # storing even the attachment, including sources that do not bump the shipment.
+    items = list(queries.with_end_of_use(shipment.items.filter(pk__in=ids)).order_by("line"))
+    if len(items) != len(ids):
+        raise _error("Choose items from this shipment only.", "invalid", "items")
+    previous = None
+    if corrects_id is not None:
+        if len(items) != 1:
+            raise _error("Correct one answer at a time.", "invalid", "items")
+        previous = (
+            items[0]
+            .end_of_use.select_related("attachment")
+            .defer("attachment__data")
+            .filter(pk=_uuid(corrects_id), replacement__isnull=True)
+            .first()
+        )
+        if previous is None:
+            raise _error("Check the latest end of use and try again.", "stale_revision")
+    errors = []
+    for item in items:
+        if item.returned_id or item.destruction_id or (item.reported_outcome and not previous):
+            errors.append(
+                f"{item.accession} already has an end of use ({queries.end_of_use_label(item)})."
+            )
+    if errors:
+        raise ValidationError({"items": errors})
+    attachment = store_attachment(upload, actor=actor)
+    if previous and upload is None and keep_attachment:
+        attachment = previous.attachment
+    rows = [
+        EndOfUse(
+            item=item,
+            actor=actor,
+            version=previous.version + 1 if previous else 1,
+            corrects=previous,
+            outcome=outcome,
+            reported_on=reported_on,
+            reported_by=reported_by,
+            reference=reference,
+            attachment=attachment,
+            reason=reason,
+        )
+        for item in items
+    ]
+    EndOfUse.objects.bulk_create(rows)
+    _bump(shipment)
+    for row in rows:
+        _audit(
+            actor,
+            "distribution.end_of_use_corrected" if previous else "distribution.end_of_use_recorded",
+            shipment,
+            before=_use_state(previous) if previous else None,
+            after=_use_state(row),
+            reason=reason,
+        )
+    return rows

@@ -339,16 +339,16 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.1 built. 10.2 and 10.3 next. |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.1 and 10.2 built. 10.3 next. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 The development branch includes role dashboards and monthly indicators (6) and all of milestone
 8, including bulk actions, incoming shipment checks, location checks and quality control
 results. Staff also have identifier lookup, collection and processing details, box and rack
-labels, participant and consent imports and retention reviews and disposal categories. Planned
-work includes recipient reports and end of use and emergency storage transfers. Later and
-exploring items depend on a demonstrated repository need or the dependencies described below.
+labels, participant and consent imports, retention reviews and disposal categories and recipient
+reports and end of use. Planned work includes emergency storage transfers. Later and exploring
+items depend on a demonstrated repository need or the dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -958,8 +958,9 @@ Rules for every item in this milestone:
 
 Managers can record collection reviews and follow up on the next date they set. Staff can
 group disposal requests by reason while keeping the written explanation for each specimen.
-The other items cover reports from recipients, what became of the specimens sent and moving
-racks together during a freezer emergency.
+An agreement shows reports received and the next reporting date. Shipment records show what
+the recipient reported for each item and which items still need an answer. An emergency
+transfer of racks and their return are planned.
 
 Rules for every item in this milestone:
 
@@ -1031,12 +1032,8 @@ Rules for every item in this milestone:
 
 - **Who and why.** Managers following up what an agreement asks of the recipient: reports on
   use, publications that acknowledge the repository, and the return or destruction of surplus
-  material. Today an agreement has one reporting date and an end-of-use term. The dashboards list
-  the date when it is near or past, and the only way to clear it is to edit the date. Nothing
-  records a report received. What became of the specimens sent is recorded only after a consent
-  withdrawal: a manager records follow-ups per shipment for the withdrawn participant's material,
-  such as "Destruction confirmed by recipient" or "Material returned", and a return is recorded
-  when the material arrives. Other shipped specimens have no record of their end of use.
+  material. The report belongs with the agreement. Each shipped item needs its own outcome,
+  even when one answer from the recipient covers several items.
 - **Reports received.** On an executed agreement, a manager records a report: the date received,
   its kind (use report, publication, data returned, other), the period it covers, a reference (a
   citation, a DOI or where it is filed), a note and attachments. In the same step the manager
@@ -1050,14 +1047,15 @@ Rules for every item in this milestone:
 - **What already counts.** Nothing is entered twice. A recorded return counts as the end of use
   for that item. A withdrawal follow-up "Destruction confirmed by recipient" counts as destroyed
   by the recipient for the withdrawn participant's items in that shipment from the collections
-  linked to the withdrawn consent's study: those items show the
-  follow-up as their end of use, with a link to it, and the End of use form lists them as
+  linked to the withdrawn consent's study by the time the confirmation was recorded, including
+  former links. Those items link to the follow-up as their end of use. The form lists them as
   already recorded rather than offering them. A follow-up "Material returned" ends use only once
   the return itself is recorded, and the other follow-up actions end nothing. Follow-ups stay
   where they are recorded today and are not copied.
 - **Follow-up.** The manager dashboard lists agreements that have expired or been terminated
-  with shipped specimens that have no end of use recorded, and links to those shipments. A
-  register of reports filters by kind, agreement and date received and exports its columns, so
+  with shipped specimens that have no end of use recorded, and links to those shipments. Each
+  shipment stays with the agreement in force at dispatch even if staff subsequently link the
+  request to another agreement. A register of reports filters by kind, agreement and date received and exports its columns, so
   publications can be counted.
 - **Basis.** ISBER Best Practices, 5th ed., K2.3, p. 169 (repositories may require reports on
   use and set a date for returned data, and should have a mechanism to follow up when the

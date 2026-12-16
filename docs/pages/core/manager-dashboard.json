@@ -93,6 +93,10 @@
         {
           "label": "Collection reviews due within 60 days",
           "description": "Collections with a next review date in the past or within the next 60 days. Open the filtered list and select the latest review. A review alone never disposes of specimens."
+        },
+        {
+          "label": "Shipments missing end of use",
+          "description": "Each ended agreement shows the number of shipments with at least one item awaiting an answer. Open the count to see those shipments. A recorded return or applicable destruction confirmation also counts as an answer."
         }
       ]
     },
@@ -160,6 +164,7 @@
     "storage/dashboard.py",
     "storage/lists.py",
     "storage/pathbar.py",
-    "specimens/tests/test_retention.py"
+    "specimens/tests/test_retention.py",
+    "distribution/queries.py"
   ]
 }

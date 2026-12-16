@@ -284,6 +284,11 @@ commit and its row links identify exactly which records were created or already 
 The storage gate serializes commit with catalogue edits and single entry. The specimen import
 still requires an existing code and has no dependency on `distribution`.
 
+An outgoing shipment keeps the agreement in force at dispatch. A request can be relinked for
+later shipments. A PostgreSQL trigger preserves the original agreement and fills it on dispatch
+by older workers during upgrades. The migration reconstructs earlier links from request and
+dispatch events in recording order. Missing or ambiguous links stop the migration for review.
+
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row

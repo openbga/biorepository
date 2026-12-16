@@ -178,6 +178,10 @@
         {
           "label": "Location",
           "description": "While the specimen occupies a position, select its full storage path to open the box grid with that well highlighted. While it is checked out: since when and to whom (and the destination); after a return from outside the repository: Returned, in hand of whom since when, with a reminder to record a check-in. Otherwise Not in storage, Disposed, or Distributed: outside the repository (with where it was sent)."
+        },
+        {
+          "label": "End of use",
+          "description": "Under Distribution, follow the shipment number to the recipient’s answer or a recorded return. An applicable destruction confirmation links to the withdrawal follow-up. A recipient report leaves the specimen status unchanged."
         }
       ]
     },

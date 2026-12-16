@@ -311,6 +311,8 @@ STAFF_NAV = (
             "distribution:receipt-correct",
             "distribution:shipment-cancel",
             "distribution:shipment-note",
+            "distribution:end-of-use",
+            "distribution:end-of-use-correct",
             "distribution:manifest",
             "distribution:return-list",
             "distribution:return-record",

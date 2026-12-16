@@ -76,6 +76,14 @@
         {
           "label": "Specimen",
           "description": "Under More filters. A specimen ID; lists shipments that contain it (draft or packed) or sent it. The specimen record links here with this filter set."
+        },
+        {
+          "label": "Agreement",
+          "description": "Under More filters, choose the agreement in force at dispatch. For shipments still being prepared the filter uses the request’s current agreement."
+        },
+        {
+          "label": "End of use",
+          "description": "Choose Missing under an ended agreement to find dispatched or received shipments with at least one item still awaiting an answer. The agreement must have passed its expiry date or reached its termination date."
         }
       ]
     },
@@ -154,6 +162,7 @@
     "core/templatetags/navigation.py",
     "distribution/templates/distribution/shipments/shipment_list.html",
     "distribution/tests/test_register_date_filters.py",
-    "distribution/tests/test_views_requests.py"
+    "distribution/tests/test_views_requests.py",
+    "distribution/queries.py"
   ]
 }

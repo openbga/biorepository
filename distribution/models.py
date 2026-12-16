@@ -805,6 +805,14 @@ class Shipment(models.Model):
         OTHER = "other", "Other"
 
     request = models.ForeignKey(SpecimenRequest, on_delete=models.PROTECT, related_name="shipments")
+    dispatched_under = models.ForeignKey(
+        "Agreement",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="dispatches",
+    )
     state = models.CharField(max_length=10, choices=State.choices, default=State.DRAFT)
     ship_to_name = models.CharField("Recipient", max_length=160)
     ship_to_institution = models.CharField("Institution", max_length=160)
@@ -1481,3 +1489,41 @@ class ImportedConsent(models.Model):
 
 # Register models defined separately from the outgoing shipment workflow.
 from . import incoming_models  # noqa: E402, F401
+
+
+class EndOfUse(AttachmentMixin):
+    """One recipient answer per shipped item. A correction adds the next version."""
+
+    class Outcome(models.TextChoices):
+        USED = "used", "Used up"
+        DESTROYED = "destroyed", "Destroyed by the recipient"
+        RETAINED = "retained", "Retained under the agreement"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    item = models.ForeignKey(ShipmentItem, on_delete=models.PROTECT, related_name="end_of_use")
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="replacement"
+    )
+    outcome = models.CharField(max_length=12, choices=Outcome.choices)
+    reported_on = models.DateField()
+    reported_by = models.CharField(max_length=160)
+    reference = models.CharField(max_length=500)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["item_id", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=("item", "version"), name="dist_use_version"),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="dist_use_chain",
+            ),
+            _choices("outcome", ["used", "destroyed", "retained"], "dist_use_outcome"),
+            _reason("dist_use_reporter", "reported_by"),
+            _reason("dist_use_reference", "reference"),
+            _reason("dist_use_reason"),
+        ]

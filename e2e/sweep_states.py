@@ -60,7 +60,7 @@ def _accounts(password):
 def _request_parts():
     """Investigator, specimen type, use categories and agreement of an approved demo request."""
     request = (
-        SpecimenRequest.objects.filter(status="approved", agreement__isnull=False)
+        SpecimenRequest.objects.filter(status="approved", agreement__status="executed")
         .order_by("pk")
         .first()
     )
@@ -166,10 +166,10 @@ def _distribution(manager, technician):
         specimen_type,
         "Sweep: dispatched shipment (synthetic)",
         categories,
-        count=1,
+        count=2,
     )
     sent = distribution_seed._approve(manager, sent, agreement)
-    allocations = distribution_seed._allocate(manager, sent, 1)
+    allocations = distribution_seed._allocate(manager, sent, 2)
     distribution_seed._pick(technician, sent, allocations)
     sent.refresh_from_db()
     packed = distribution_seed._pack(technician, manager, sent, allocations)
@@ -183,9 +183,19 @@ def _distribution(manager, technician):
         occurred_at=timezone.now(),
         reason="Collected by the courier (synthetic)",
     )
-    openers["distribution:shipment-receipt"] = reverse(
-        "distribution:shipment-detail", args=[packed.pk]
+    packed.refresh_from_db()
+    distribution_services.record_end_of_use(
+        actor=manager,
+        shipment_id=packed.pk,
+        expected_revision=packed.revision,
+        item_ids=[packed.items.first().pk],
+        outcome="used",
+        reported_on=timezone.localdate(),
+        reported_by="Synthetic recipient",
+        reference="SYN-SWEEP",
     )
+    for route in ("shipment-receipt", "end-of-use", "end-of-use-correct"):
+        openers[f"distribution:{route}"] = reverse("distribution:shipment-detail", args=[packed.pk])
     # A withdrawal asking for destruction of a participant whose material was distributed, and a
     # specimen registered after it: Hold withdrawn specimens, Request disposal of held
     # specimens, Record follow-up.

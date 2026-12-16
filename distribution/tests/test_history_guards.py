@@ -52,6 +52,7 @@ HISTORY_TABLES = (
     "distribution_participantimportcommit",
     "distribution_importedparticipant",
     "distribution_importedconsent",
+    "distribution_endofuse",
     "distribution_recipientreport",
     "distribution_recipientreportfile",
 )
@@ -201,6 +202,17 @@ def history(people, dist, world):
         ),
         upload=csv_file("receipt,1\n", "receipt.csv"),
         reason="Recipient's email of today",
+    )
+    shipment.refresh_from_db()
+    services.record_end_of_use(
+        actor=tech,
+        shipment_id=shipment.pk,
+        expected_revision=shipment.revision,
+        item_ids=[items[0].pk],
+        outcome="retained",
+        reported_on=timezone.localdate(),
+        reported_by="Synthetic recipient",
+        reference="SYN-RETENTION",
     )
     returned = services.record_return(
         actor=tech,
