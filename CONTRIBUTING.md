@@ -117,6 +117,9 @@ Notes:
 Browser tests are opt-in. They use a separate pytest PostgreSQL database, an ephemeral server
 port and one headless Chromium worker, not your development server.
 
+The account-dialog journey controls only allauth's TOTP clock so it can exercise authenticator
+activation just before and just after a code changes, regardless of the wall clock.
+
 ```sh
 uv sync --frozen --group e2e
 uv run --group e2e playwright install --only-shell chromium
