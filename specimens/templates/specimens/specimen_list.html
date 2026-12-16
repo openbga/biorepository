@@ -43,6 +43,11 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           {% sort_header label="Amount" asc="quantity" desc="-quantity" col="quantity" class="text-end" %}
           <th scope="col" data-vr-col="participant" data-vr-col-label="Participant">Participant</th>
           <th scope="col" data-vr-col="collection" data-vr-col-label="Collection" data-vr-col-hidden>Collection</th>
+          <th scope="col" class="text-wrap" data-vr-col="collection_method" data-vr-col-label="Collection method" data-vr-col-hidden>Collection method</th>
+          <th scope="col" class="text-wrap" data-vr-col="additive" data-vr-col-label="Additive or preservative" data-vr-col-hidden>Additive or preservative</th>
+          <th scope="col" class="text-wrap" data-vr-col="processing_method" data-vr-col-label="Processing method" data-vr-col-hidden>Processing method</th>
+          <th scope="col" class="text-wrap" data-vr-col="procedure_reference" data-vr-col-label="Procedure reference" data-vr-col-hidden>Procedure reference</th>
+          <th scope="col" class="text-wrap" data-vr-col="visit_label" data-vr-col-label="Visit label" data-vr-col-hidden>Visit label</th>
           <th scope="col" data-vr-col="location" data-vr-col-label="Location">Location</th>
           <th scope="col" data-vr-col="custodian" data-vr-col-label="Custodian">Custodian</th>
           {% sort_header label="Collected" asc="collected_at" desc="-collected_at" first="desc" col="collected_at" %}
@@ -59,6 +64,11 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
             <td class="text-end vr-id vr-nowrap">{{ row.quantity_on_hand|amount:row.unit }}</td>
             <td class="vr-id">{{ row.participant.code|default:"—" }}</td>
             <td class="vr-id">{{ row.collection.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.collection_method.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.additive.code|default:"—" }}</td>
+            <td class="vr-id text-wrap text-break">{{ row.processing_method.code|default:"—" }}</td>
+            <td class="text-wrap text-break">{{ row.procedure_reference|default:"—" }}</td>
+            <td class="text-wrap">{{ row.visit_label|default:"—" }}</td>
             <td class="vr-id vr-path">{% if row.occupancy.position_id %}<a href="{% url 'storage:box-detail' row.occupancy.position.box_id %}#position-{{ row.occupancy.position_id }}">{% include "storage/_path.html" with node_path=row.occupancy.position.code_path only %}</a>{% elif row.open_checkout_id %}<span class="vr-nowrap"><span class="vr-muted">{% if row.returned %}Returned, in hand{% else %}Checked out{% endif %}</span> · {% clock value=row.out_for running=True label="Out of storage for" %}</span>{% elif row.status == "distributed" %}<span class="vr-muted">Distributed: outside the repository</span>{% else %}<span class="vr-muted">Not in storage</span>{% endif %}</td>
             <td>{% if row.custodian %}{{ row.custodian.get_full_name|default:row.custodian.get_username }}{% else %}<span class="vr-muted">Outside the repository</span>{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.collected_at|date:'c' }}">{{ row.collected_at|date:"Y-m-d H:i" }}</time></td>

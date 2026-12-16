@@ -293,12 +293,15 @@ def _audit(actor, action, obj, *, before=None, after=None, reason=""):
     )
 
 
-def _active(model, pk, field, noun, expected_revision=None):
+def _active(model, pk, field, noun, expected_revision=None, *, prefetched=None):
     if pk in (None, ""):
         return None
     try:
-        obj = model.objects.get(pk=pk)
-    except model.DoesNotExist, ValidationError, ValueError:
+        if prefetched is None:
+            obj = model.objects.get(pk=pk)
+        else:
+            obj = prefetched[model, str(pk)]
+    except model.DoesNotExist, ValidationError, ValueError, KeyError:
         raise _error(f"Choose an existing {noun}.", "invalid", field) from None
     if expected_revision is not None and obj.revision != expected_revision:
         raise _error(
@@ -966,8 +969,8 @@ def _place_new(actor, specimen, occupancy, position_id, occurred_at, reason):
     return move
 
 
-def register_in_operation(*, actor, data, occurred_at, reason):
-    """Registration body for callers already inside an operation holding the gate (import)."""
+def register_in_operation(*, actor, data, occurred_at, reason, detail_entries=None):
+    """Register under the gate. Imports may reuse entries loaded under this same gate."""
     now = tz.now()
     reason = need_reason(reason)
     specimen_type = _required(
@@ -1016,6 +1019,7 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "collection_method",
             "collection method",
             data.detail_revisions.get("collection_method"),
+            prefetched=detail_entries,
         ),
         additive=_active(
             Additive,
@@ -1023,6 +1027,7 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "additive",
             "additive or preservative",
             data.detail_revisions.get("additive"),
+            prefetched=detail_entries,
         ),
         processing_method=_active(
             ProcessingMethod,
@@ -1030,6 +1035,7 @@ def register_in_operation(*, actor, data, occurred_at, reason):
             "processing_method",
             "processing method",
             data.detail_revisions.get("processing_method"),
+            prefetched=detail_entries,
         ),
         procedure_reference=detail_text(data.procedure_reference, "procedure_reference"),
         visit_label=detail_text(data.visit_label, "visit_label"),

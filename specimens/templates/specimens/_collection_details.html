@@ -1,0 +1,10 @@
+{% comment %}One validated import row or specimen. Each catalogue reference has a code and name.{% endcomment %}
+{% if item.collection_method or item.additive or item.processing_method or item.procedure_reference or item.visit_label %}
+  {% if item.collection_method %}<div><span class="vr-muted">Method</span> {{ item.collection_method.code }}</div>{% endif %}
+  {% if item.additive %}<div><span class="vr-muted">Additive</span> {{ item.additive.code }}</div>{% endif %}
+  {% if item.processing_method %}<div><span class="vr-muted">Processing</span> {{ item.processing_method.code }}</div>{% endif %}
+  {% if item.procedure_reference %}<div><span class="vr-muted">Procedure</span> {{ item.procedure_reference }}</div>{% endif %}
+  {% if item.visit_label %}<div><span class="vr-muted">Visit</span> {{ item.visit_label }}</div>{% endif %}
+{% else %}
+  <span class="vr-muted">None recorded</span>
+{% endif %}

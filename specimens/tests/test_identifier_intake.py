@@ -155,7 +155,12 @@ def test_import_template_preview_and_replay_with_repeated_sender(
     client.force_login(tech)
     template = client.get(reverse("specimens:import-template"))
     header, sample = csv.reader(io.StringIO(template.content.decode("utf-8-sig")))
-    assert header == [*importing.COLUMNS, "identifier_BAR", "identifier_SEND"]
+    assert header == [
+        *importing.COLUMNS,
+        *importing.DETAIL_COLUMNS,
+        "identifier_BAR",
+        "identifier_SEND",
+    ]
     assert len(sample) == len(header)
     batch = validate(tech, (" SYN-A ", "SYN  P"), ("syn-a", "SYN  P"), ("", ""))
     assert not batch.errors

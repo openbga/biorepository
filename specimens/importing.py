@@ -35,11 +35,14 @@ from storage.models import Position
 from . import arrivals
 from .models import (
     IDENTIFIER_MAX_LENGTH,
+    Additive,
     Collection,
+    CollectionMethod,
     IdentifierKind,
     ImportBatch,
     ImportCommit,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
     SpecimenContainerType,
     SpecimenIdentifier,
@@ -53,6 +56,7 @@ from .services import (
     IdentifierInput,
     Registration,
     _error,
+    detail_text,
     need_reason,
     normalize_identifier,
     parse_quantity,
@@ -74,6 +78,13 @@ COLUMNS = (
     "position_label",
     "baseline_thaws",
 )
+DETAIL_CATALOGUES = {
+    "collection_method": CollectionMethod,
+    "additive": Additive,
+    "processing_method": ProcessingMethod,
+}
+DETAIL_TEXT = ("procedure_reference", "visit_label")
+DETAIL_COLUMNS = (*DETAIL_CATALOGUES, *DETAIL_TEXT)
 REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit", "collected_at")
 IDENTIFIER_PREFIX = "identifier_"
 MAX_ROWS = 1000
@@ -83,7 +94,8 @@ MAX_BYTES = 2 * 1024 * 1024
 EXPIRY = timedelta(hours=24)
 # v2 introduced starting file lines. v3 keeps the complete supplied quantity.
 # v4 stores optional identifier values and kind revisions. Older rows have no identifiers.
-SCHEMA_VERSION = 4
+# v5 adds optional specimen details. The original thirteen headers are still sufficient.
+SCHEMA_VERSION = 5
 NEWER_FORMAT = (
     "A newer application version validated this file. Open it in that version before "
     "registering specimens. This version cannot read all its columns."
@@ -101,11 +113,11 @@ def template_csv():
     """Header plus one obviously synthetic example row (for the upload page download)."""
     columns = identifier_columns()
     return (
-        ",".join((*COLUMNS, *columns))
+        ",".join((*COLUMNS, *DETAIL_COLUMNS, *columns))
         + "\n"
         + "ROW-1,PLASMA,CRYOVIAL-2ML,1.000000,mL,2026-11-01T09:30:00-05:00,"
         + "2026-11-01T10:00:00-05:00,2026-11-01T10:40:00-05:00,P-000123,DEMO,,,0"
-        + "," * len(columns)
+        + "," * (len(DETAIL_COLUMNS) + len(columns))
         + "\n"
     )
 
@@ -165,7 +177,7 @@ def _identifier_checks(rows):
     return checks
 
 
-def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks):
+def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks, catalogues):
     """Return (normalized dict, [errors]) for one CSV row."""
     errors = []
     out = {"line": number}
@@ -221,6 +233,21 @@ def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks
                 "value": value,
             }
         )
+    for column, entries in catalogues.items():
+        if code := row.get(column):
+            entry = entries.get(code.upper())
+            if entry is None:
+                fail(column, f"Unknown catalogue code {_shown(code)}.")
+            elif not entry.is_active:
+                fail(column, f"{entry.code} is inactive.")
+            else:
+                out[column] = {"id": str(entry.pk), "code": entry.code}
+    for column in DETAIL_TEXT:
+        if value := row.get(column):
+            try:
+                out[column] = detail_text(value, column)
+            except ValidationError as exc:
+                fail(column, exc.messages[0])
     for column, model in (
         ("specimen_type", SpecimenType),
         ("container_type", SpecimenContainerType),
@@ -346,6 +373,7 @@ def parse(csv_bytes):
         h
         for h in header
         if h not in COLUMNS
+        and h not in DETAIL_COLUMNS
         and not (h.startswith(IDENTIFIER_PREFIX) and len(h) <= len(IDENTIFIER_PREFIX) + 40)
     ]
     missing = [c for c in COLUMNS if c not in header]
@@ -399,8 +427,15 @@ def validate_import(*, actor, csv_bytes, filename=""):
     )
     seen_keys, seen_positions = {}, {}
     identifiers = _identifier_checks(rows)
+    catalogues = {}
+    for column, model in DETAIL_CATALOGUES.items():
+        codes = {row[column].upper() for _, row in rows if row.get(column)}
+        if codes:
+            catalogues[column] = model.objects.in_bulk(codes, field_name="code")
     for line, row in rows:
-        out, row_errors = _validate_row(line, row, now, seen_keys, seen_positions, identifiers)
+        out, row_errors = _validate_row(
+            line, row, now, seen_keys, seen_positions, identifiers, catalogues
+        )
         normalized.append(out)
         errors.extend(row_errors)
     warnings = []
@@ -457,6 +492,11 @@ def _registration(row, actor):
         else None,
         participant_id=(row.get("participant_code") or {}).get("id"),
         collection_id=(row.get("collection_code") or {}).get("id"),
+        collection_method_id=row.get("collection_method", {}).get("id"),
+        additive_id=row.get("additive", {}).get("id"),
+        processing_method_id=row.get("processing_method", {}).get("id"),
+        procedure_reference=row.get("procedure_reference", ""),
+        visit_label=row.get("visit_label", ""),
         baseline_thaws=row.get("baseline_thaws"),
         custodian_id=actor.pk,
         position_id=(row.get("position") or {}).get("id"),
@@ -511,13 +551,43 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
     recheck = quantity_recheck_message(batch)
     if recheck:
         raise _error(recheck, "invalid_import")
-    created, problems = [], []
+    # The gate also serializes catalogue edits. An unused code can have changed hands
+    # since validation. Refuse the entire file before creating any specimens in that case.
+    problems = []
+    details = {}
+    for column, model in DETAIL_CATALOGUES.items():
+        references = [row for row in batch.normalized_rows if row.get(column)]
+        if not references:
+            continue
+        codes = {row[column]["code"] for row in references}
+        current = model.objects.filter(is_active=True).in_bulk(codes, field_name="code")
+        details.update({(model, str(entry.pk)): entry for entry in current.values()})
+        for row in references:
+            ref = row[column]
+            entry = current.get(ref["code"])
+            if entry is None or str(entry.pk) != ref["id"]:
+                problems.append(
+                    f"{batch.line_label} {row['line']} ({row['row_key']}): "
+                    f"{column}: {ref['code']} changed or is inactive."
+                )
+    if problems:
+        raise ValidationError(
+            [
+                ValidationError(message, code="invalid_import")
+                for message in (
+                    "Nothing was registered. Validate the file again.",
+                    *problems[:MAX_ERRORS],
+                )
+            ]
+        )
+    created = []
     for row in batch.normalized_rows:
         try:
             with transaction.atomic():
                 specimen = register_in_operation(
                     actor=actor,
                     data=_registration(row, actor),
+                    detail_entries=details,
                     occurred_at=now,
                     reason=f"{reason} (import row {row['row_key']})",
                 )

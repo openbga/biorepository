@@ -42,6 +42,14 @@ The same list is shown in the application under What's new.
 
   > No migration. CSV exports are audited as `quality.control_results_exported`. On a fresh `seed_demo --full`, the approved request awaiting allocation asks for Cohort A plasma, and its first candidate that can be allocated carries a hemolysis grade; an existing demonstration gets them at its next reset.
 
+- **Added:** Import and find specimens by collection and processing details (2026-12-15, Specimens, [#185](https://github.com/openbga/biorepository/pull/185))
+
+  Include method codes, additive, procedure reference and visit label in a specimen file. Filter the register by method, additive or visit and export the matching details. When choosing specimens for a request, managers can see the details beside the stock count. The eligibility checks stay the same.
+
+  Technical notes:
+
+  > The original thirteen headers still work. The specimen CSV adds five fixed columns after registration_occurred_at_utc, before any identifier columns. Import previews use version 5. Older workers refuse a newer preview. Return to the current version to review and register it.
+
 - **Added:** Link specimens to the incoming shipment they arrived in (2026-12-15, Incoming shipments, [#169](https://github.com/openbga/biorepository/pull/169))
 
   When you register a specimen or commit an import, you can name the open incoming shipment the specimens arrived in. The shipment's record lists the specimens registered from it beside the expected and received counts and has a Register specimen button, and each specimen record links back to its shipment.
