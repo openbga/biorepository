@@ -4,7 +4,7 @@
 One validated CSV import: warnings, file and row errors, a preview of the normalized rows, then
 either the commit form (valid, unexpired, not committed) or the specimens it registered.
 Context: batch (errors keeps the first importing.MAX_ERRORS; total_errors, errors_truncated),
-state, file_errors, row_errors, rows, commit, created (specimen, source row), label_groups (number, first, last), unplaced (committed specimens
+state, file_errors, row_errors, rows, totals, has_lineage, commit, created (specimen, source row), label_groups (number, first, last), unplaced (committed specimens
 available, without a position and not checked out: Store specimens in a box opens for them), may_commit,
 form (ImportCommitForm), has_shipment_field (the form offers the optional incoming shipment: specimens.arrivals).
 {% endcomment %}
@@ -60,14 +60,27 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 {% endpanel %}
 {% endif %}
 
+{% if totals %}
+{% panel title="Inventory totals" heading_id="totals-heading" table=True class="mb-3" %}
+{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:import-totals' batch.pk %}">{% icon name="download" %}Download totals CSV</a>{% endfill %}
+<div class="vr-table-wrap"><table class="table vr-table">
+  <thead><tr><th scope="col">Group</th><th scope="col">Code or kind</th><th scope="col" class="text-end">Total</th></tr></thead>
+  <tbody>{% for group, key, unit, count, total in totals %}
+    <tr><th scope="row" class="text-wrap">{{ group }}</th><td class="vr-id">{{ key|default:"—" }}</td><td class="text-end vr-id vr-nowrap">{% if total %}{{ total }} {{ unit }}{% else %}{{ count }}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endpanel %}
+{% endif %}
+
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
-    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th><th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th>{% if has_details %}<th scope="col">Collection and processing</th>{% endif %}{% if has_identifiers %}<th scope="col">Other identifiers</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th>{% if has_lineage %}<th scope="col">Parent row key</th><th scope="col">Lineage</th>{% endif %}<th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th>{% if has_details %}<th scope="col">Collection and processing</th>{% endif %}{% if has_identifiers %}<th scope="col">Other identifiers</th>{% endif %}</tr></thead>
     <tbody>{% for row in rows %}
       <tr>
         <th scope="row" class="vr-id vr-row-key">{{ row.row_key|default:"—" }}</th>
         <td class="text-end vr-id">{{ row.line }}</td>
+        {% if has_lineage %}<td class="vr-id vr-row-key">{{ row.parent_row_key|default:"—" }}</td><td>{{ row.lineage_label }}</td>{% endif %}
         <td>{% if row.specimen_type %}{{ row.specimen_type.name|default:row.specimen_type.code }}{% if row.specimen_type.name %} <span class="vr-muted vr-id">{{ row.specimen_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td>{% if row.container_type %}{{ row.container_type.name|default:row.container_type.code }}{% if row.container_type.name %} <span class="vr-muted vr-id">{{ row.container_type.code }}</span>{% endif %}{% else %}—{% endif %}</td>
         <td class="text-end vr-id">{% if row.quantity %}<span class="vr-nowrap">{{ row.quantity|amount:row.unit.code }}</span>{% else %}—{% endif %}</td>

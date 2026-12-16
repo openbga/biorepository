@@ -158,6 +158,8 @@ def test_import_template_preview_and_replay_with_repeated_sender(
     assert header == [
         *importing.COLUMNS,
         *importing.DETAIL_COLUMNS,
+        "parent_row_key",
+        "derivation",
         "identifier_BAR",
         "identifier_SEND",
     ]

@@ -340,7 +340,7 @@ rule" means no source read states it; it is a design choice.
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
-| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Batch splits on development branch. Inventory import next |
+| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -350,8 +350,8 @@ reviews, disposal reason categories, recipient reports, end-of-use records and e
 storage transfers. Later and exploring items depend on a demonstrated repository need or the
 dependencies described below.
 
-The development branch includes batch splits (11.1). Milestone 11.2 would let staff import an
-existing inventory with links between specimens and their parents.
+The development branch includes batch splits (11.1) and imports of existing inventories with
+links between specimens and their parents (11.2).
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -1120,9 +1120,8 @@ can move its contents together and bring them back from the same transfer record
 Batch splits let staff apply one recipe to a tray of specimens. Bringing in existing stock
 also needs a way to record its lineage. A repository that moves its existing inventory into the product,
 or takes in a collection from another custodian, brings specimens that are already divided; the
-specimen import registers every row as a primary specimen, so an imported aliquot loses its
-parent. The order follows daily use: processing happens with every delivery, migration once per
-inventory. The items do not depend on each other. Item 11.1 changes the split and the Specimens
+specimen import records links between those rows. The order follows daily use: processing happens
+with every delivery, migration once per inventory. Item 11.1 changes the split and the Specimens
 register. Item 11.2 builds on the import columns added in 9.1 and 9.2.
 
 Rules for every item in this milestone:
@@ -1196,11 +1195,9 @@ Rules for every item in this milestone:
 
 - **Who and why.** A repository that starts using the product with specimens already in its
   freezers, or that takes in a collection from another custodian. Such an inventory is already
-  divided: parents, aliquots and extracts. The specimen import registers every row as a primary
-  specimen and has no column for a parent, so an imported aliquot loses its parent and its
-  family. Milestone 9.1 keeps the earlier system's number as an identifier. Staff can check the
-  row count and follow each registered row to its specimen, but lack grouped totals to compare
-  with the earlier inventory.
+  divided into parents, aliquots and extracts. Parent links keep each specimen traceable to its
+  family. Milestone 9.1 keeps the earlier system's number as an identifier. Staff compare
+  grouped totals with the earlier inventory and follow each registered row to its specimen.
 - **Columns.** Two new optional columns in the specimen import: `parent_row_key`, the row key of
   the parent in the same file, and `derivation`, aliquot or derivative, required when a parent is
   named. Files without them import as today.
@@ -1212,10 +1209,9 @@ Rules for every item in this milestone:
   derivative names its own. The details of 9.2 follow the rules 9.2 sets for children.
 - **Amounts.** Each row's quantity is what the container holds today, as recorded in the earlier
   system. A child row takes nothing from its parent's ledger: the parent's derivation is recorded
-  as imported, with no amount taken, and its history names the import. Today a derivation must
-  take an amount (a database check that the amount consumed is above zero), so the derivation
-  record needs an imported marker and a check that allows no amount only for an imported
-  derivation; this schema change belongs to 11.2.
+  as imported, with no amount taken, and its history names the import. The derivation links to
+  the validated import. A database constraint requires zero consumption for imported derivations
+  and positive consumption for splits performed in the repository.
 - **Validation and commit.** As today, validation saves the batch without registering specimens.
   It counts all errors and retains the first 200, with the row and column for field errors.
   An error in a parent row would also block its children and name them. Committing registers
@@ -1223,8 +1219,8 @@ Rules for every item in this milestone:
 - **Totals to compare.** The validation result and the committed import show totals that staff
   compare with the earlier system before they commit: rows by specimen type and by lineage
   (primary, aliquot, derivative), the total amount per type and unit as exact decimals, rows per
-  collection and per box, and the number of families. They download as CSV. The product makes
-  no comparison of its own.
+  collection and per box, and the number of families (primaries with at least one child in the
+  file). They download as CSV for staff to compare with the source.
 - **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (the inventory system should facilitate
   bulk upload, for example from a spreadsheet), I3.7.1, pp. 137–138 (in legacy data migration the
   identifiers and associated data should be integrated fully; re-entering data by hand introduces

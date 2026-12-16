@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import re
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -44,6 +45,7 @@ from .models import (
     Participant,
     ProcessingMethod,
     QuantityUnit,
+    Specimen,
     SpecimenContainerType,
     SpecimenIdentifier,
     SpecimenType,
@@ -85,7 +87,19 @@ DETAIL_CATALOGUES = {
 }
 DETAIL_TEXT = ("procedure_reference", "visit_label")
 DETAIL_COLUMNS = (*DETAIL_CATALOGUES, *DETAIL_TEXT)
-REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit", "collected_at")
+LINEAGE_COLUMNS = ("parent_row_key", "derivation")
+INHERITED_COLUMNS = (
+    "collected_at",
+    "processing_started_at",
+    "processing_completed_at",
+    "participant_code",
+    "collection_code",
+    "baseline_thaws",
+    "collection_method",
+    "additive",
+    "visit_label",
+)
+REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit")
 IDENTIFIER_PREFIX = "identifier_"
 MAX_ROWS = 1000
 MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were found
@@ -95,7 +109,9 @@ EXPIRY = timedelta(hours=24)
 # v2 introduced starting file lines. v3 keeps the complete supplied quantity.
 # v4 stores optional identifier values and kind revisions. Older rows have no identifiers.
 # v5 adds optional specimen details. The original thirteen headers are still sufficient.
-SCHEMA_VERSION = 5
+# v6 adds optional lineage. Only new workers can commit a lineage preview.
+LINEAGE_SCHEMA = 6
+SCHEMA_VERSION = LINEAGE_SCHEMA
 NEWER_FORMAT = (
     "A newer application version validated this file. Open it in that version before "
     "registering specimens. This version cannot read all its columns."
@@ -113,11 +129,11 @@ def template_csv():
     """Header plus one obviously synthetic example row (for the upload page download)."""
     columns = identifier_columns()
     return (
-        ",".join((*COLUMNS, *DETAIL_COLUMNS, *columns))
+        ",".join((*COLUMNS, *DETAIL_COLUMNS, *LINEAGE_COLUMNS, *columns))
         + "\n"
         + "ROW-1,PLASMA,CRYOVIAL-2ML,1.000000,mL,2026-11-01T09:30:00-05:00,"
         + "2026-11-01T10:00:00-05:00,2026-11-01T10:40:00-05:00,P-000123,DEMO,,,0"
-        + "," * (len(DETAIL_COLUMNS) + len(columns))
+        + "," * (len(DETAIL_COLUMNS) + len(LINEAGE_COLUMNS) + len(columns))
         + "\n"
     )
 
@@ -192,7 +208,27 @@ def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks
             }
         )
 
-    for column in REQUIRED:
+    parent_key = row.get("parent_row_key", "")
+    kind = row.get("derivation", "")
+    required = REQUIRED
+    if parent_key:
+        out.update(parent_row_key=_shown(parent_key), derivation=_shown(kind))
+        if len(parent_key) > 40:
+            fail("parent_row_key", "Use at most 40 characters.")
+        if kind not in (Specimen.Kind.ALIQUOT, Specimen.Kind.DERIVATIVE):
+            fail("derivation", "Enter aliquot or derivative for a child row.")
+        inherited = INHERITED_COLUMNS
+        if kind == Specimen.Kind.ALIQUOT:
+            inherited = (*inherited, "processing_method")
+        row = row.copy()
+        for column in inherited:
+            if row.pop(column, ""):
+                fail(column, "Leave blank. This value comes from the parent row.")
+    else:
+        required = (*required, "collected_at")
+        if kind:
+            fail("derivation", "Give a parent row key when you name a derivation.")
+    for column in required:
         if not row.get(column):
             fail(column, "Required.")
     key = row.get("row_key", "")
@@ -374,6 +410,7 @@ def parse(csv_bytes):
         for h in header
         if h not in COLUMNS
         and h not in DETAIL_COLUMNS
+        and h not in LINEAGE_COLUMNS
         and not (h.startswith(IDENTIFIER_PREFIX) and len(h) <= len(IDENTIFIER_PREFIX) + 40)
     ]
     missing = [c for c in COLUMNS if c not in header]
@@ -413,6 +450,116 @@ def parse(csv_bytes):
     return rows, problems
 
 
+def _lineage_order(rows, parent_lines):
+    """Return parents before children, and any rows whose ancestry contains a cycle."""
+    children = defaultdict(list)
+    ready = deque()
+    for row in rows:
+        parent_line = parent_lines.get(row["line"])
+        if parent_line is None:
+            ready.append(row)
+        else:
+            children[parent_line].append(row)
+    ordered = []
+    while ready:
+        row = ready.popleft()
+        ordered.append(row)
+        ready.extend(children.pop(row["line"], ()))
+    return ordered, children.values()
+
+
+def _resolve_lineage(raw, normalized, errors, first_lines):
+    """Validate links and copy the inherited fields into each usable child preview."""
+    invalid = {error["line"] for error in errors}
+    duplicate_keys = {
+        key for key, count in Counter(row.get("row_key", "") for _, row in raw).items() if count > 1
+    }
+    by_line = {row["line"]: row for row in normalized}
+    parent_lines = {}
+
+    def fail(row, column, message):
+        invalid.add(row["line"])
+        errors.append(
+            {"line": row["line"], "row_key": row["row_key"], "column": column, "message": message}
+        )
+
+    for line, row in raw:
+        key = row.get("parent_row_key")
+        if not key or len(key) > 40:
+            continue
+        child = by_line[line]
+        if key in duplicate_keys:
+            fail(child, "parent_row_key", f"Parent row key {key} is ambiguous.")
+        elif key not in first_lines:
+            fail(child, "parent_row_key", f"No row in this file has key {key}.")
+        else:
+            parent_lines[line] = first_lines[key]
+
+    ordered, cyclic = _lineage_order(normalized, parent_lines)
+    for row in ordered:
+        if row["line"] not in parent_lines:
+            continue
+        parent = by_line[parent_lines[row["line"]]]
+        if parent["line"] in invalid:
+            fail(row, "parent_row_key", f"Parent row {parent['row_key']} has errors.")
+        if row["line"] in invalid:
+            continue
+        if row["derivation"] == Specimen.Kind.ALIQUOT:
+            for column in ("specimen_type", "unit"):
+                if row[column] != parent[column]:
+                    fail(row, column, "An aliquot uses its parent's specimen type and unit.")
+        for column in INHERITED_COLUMNS:
+            if column in parent:
+                row[column] = parent[column]
+        if row["derivation"] == Specimen.Kind.ALIQUOT and "processing_method" in parent:
+            row["processing_method"] = parent["processing_method"]
+        if "procedure_reference" in row:
+            row["derivation_procedure"] = row["procedure_reference"]
+        elif "procedure_reference" in parent:
+            row["procedure_reference"] = parent["procedure_reference"]
+    for group in cyclic:
+        for row in group:
+            fail(row, "parent_row_key", "This row's ancestry contains a cycle.")
+
+
+def reconciliation_rows(batch):
+    """Compare the exact validated amounts, including after registration."""
+    if not batch.is_valid or not LINEAGE_SCHEMA <= batch.schema_version <= SCHEMA_VERSION:
+        return []
+    counts = Counter()
+    amounts = defaultdict(lambda: Decimal(0))
+    families = set()
+    roots = {row["row_key"]: row.get("parent_row_key") for row in batch.normalized_rows}
+    # Collapse paths once so deeply nested families stay cheap to count.
+    for row in batch.normalized_rows:
+        key = row["row_key"]
+        parent = row.get("parent_row_key")
+        if parent:
+            path = [key]
+            while roots[parent]:
+                path.append(parent)
+                parent = roots[parent]
+            for member in path:
+                roots[member] = parent
+            families.add(parent)
+
+        specimen_type, unit = row["specimen_type"]["code"], row["unit"]["code"]
+        counts["Specimen type", specimen_type] += 1
+        counts["Lineage", Specimen.Kind(row.get("derivation", Specimen.Kind.PRIMARY)).label] += 1
+        counts["Collection", row.get("collection_code", {}).get("code", "")] += 1
+        counts["Box", row.get("position", {}).get("box", "")] += 1
+        amounts[specimen_type, unit] += Decimal(row["quantity"])
+
+    return [
+        ("Families", "", "", len(families), ""),
+        *((group, key, "", count, "") for (group, key), count in sorted(counts.items())),
+        *(
+            ("Amount by type and unit", key, unit, "", format(amount, "f"))
+            for (key, unit), amount in sorted(amounts.items())
+        ),
+    ]
+
+
 def validate_import(*, actor, csv_bytes, filename=""):
     """Validate an upload and keep the normalized result; nothing is registered."""
     require_role(actor, *OPERATE_ROLES)
@@ -438,6 +585,8 @@ def validate_import(*, actor, csv_bytes, filename=""):
         )
         normalized.append(out)
         errors.extend(row_errors)
+    _resolve_lineage(rows, normalized, errors, seen_keys)
+    errors.sort(key=lambda error: error["line"] or 0)
     warnings = []
     prior = ImportBatch.objects.filter(sha256=digest).aggregate(
         validated_at=Max("recorded_at"), registered_at=Max("commit__recorded_at")
@@ -580,14 +729,40 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                 )
             ]
         )
-    created = []
-    for row in batch.normalized_rows:
+    lines = {row["row_key"]: row["line"] for row in batch.normalized_rows}
+    ordered, _ = _lineage_order(
+        batch.normalized_rows,
+        {
+            row["line"]: lines[row["parent_row_key"]]
+            for row in batch.normalized_rows
+            if row.get("parent_row_key")
+        },
+    )
+    created_by_key = {}
+    for row in ordered:
+        key = row["row_key"]
+        parent_key = row.get("parent_row_key")
+        imported_origin = None
+        if parent_key:
+            parent = created_by_key.get(parent_key)
+            if parent is None:
+                problems.append(
+                    f"{batch.line_label} {row['line']} ({key}): Parent row {parent_key} failed."
+                )
+                continue
+            imported_origin = (
+                batch,
+                parent,
+                row["derivation"],
+                row.get("derivation_procedure", ""),
+            )
         try:
             with transaction.atomic():
                 specimen = register_in_operation(
                     actor=actor,
                     data=_registration(row, actor),
                     detail_entries=details,
+                    imported_origin=imported_origin,
                     occurred_at=now,
                     reason=f"{reason} (import row {row['row_key']})",
                 )
@@ -606,7 +781,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                 f"{column}{' '.join(exc.messages)}"
             )
             continue
-        created.append(specimen)
+        created_by_key[key] = specimen
     if problems:
         raise ValidationError(
             [
@@ -617,6 +792,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                 )
             ]
         )
+    created = [created_by_key[row["row_key"]] for row in batch.normalized_rows]
     shipment = arrivals.link(actor, incoming_shipment_id, created, import_batch_id=batch.pk)
     commit = ImportCommit.objects.create(
         batch=batch,

@@ -739,7 +739,7 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
     )
     row = (
         "SYN-11,PLASMA,CRYOVIAL-2ML,1.50,mL,2026-01-02T09:00:00Z,,,,,,,0,"
-        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6," + ",".join(values)
+        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6,,," + ",".join(values)
     )
     filename = "synthetic-identifiers.csv"
     field(form, "CSV file").set_input_files(
@@ -885,4 +885,63 @@ def test_split_waiting_specimens_from_bench_and_print_labels(page: Page, tmp_pat
     assert [text.index(c.accession) for c in children] == sorted(
         text.index(c.accession) for c in children
     )
+    assert page.console_errors == []
+
+
+def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
+    manager = make_user("lineage_manager", PASSWORD, "manager")
+    technician = make_user("lineage_tech", PASSWORD, "technician")
+    build_world(manager)
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, (*importing.COLUMNS, *importing.LINEAGE_COLUMNS))
+    writer.writeheader()
+    common = {
+        "specimen_type": "PLASMA",
+        "container_type": "CRYOVIAL-2ML",
+        "quantity": "1.125001",
+        "unit": "mL",
+    }
+    writer.writerow(dict(common, row_key="CHILD", parent_row_key="ROOT", derivation="aliquot"))
+    writer.writerow(
+        dict(common, row_key="ROOT", collected_at="2026-01-01T09:00:00Z", collection_code="DEMO")
+    )
+
+    sign_in(page, technician.username, PASSWORD)
+    page.goto("/specimens/imports/")
+    page.get_by_role("link", name="Upload CSV", exact=True).first.click()
+    form = dialog(page)
+    form.get_by_text("Column guide", exact=True).click()
+    expect(form.get_by_text("parent_row_key", exact=True)).to_be_visible()
+    form.locator("[data-vr-documentation-toggle]").click()
+    help_panel = page.locator("#vr-documentation")
+    expect(help_panel).to_contain_text("Upload CSV")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    filename = "Synthetic existing inventory.csv"
+    field(form, "CSV file").set_input_files(
+        {"name": filename, "mimeType": "text/csv", "buffer": buffer.getvalue().encode()}
+    )
+    form.get_by_role("button", name="Validate file", exact=True).click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(filename)
+    expect(page.get_by_role("row", name=re.compile("CHILD.*ROOT.*Aliquot"))).to_be_visible()
+    expect(
+        page.get_by_role("row", name=re.compile("Amount by type and unit.*2.250002"))
+    ).to_be_visible()
+    page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+    expect(help_panel).to_contain_text("Compare")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    totals = page.get_by_role("link", name="Download totals CSV")
+    saved = save_download(page, totals.click, tmp_path / "inventory-totals.csv")
+    assert b"Amount by type and unit,PLASMA,mL,,2.250002" in saved
+
+    page.get_by_role("button", name="Register 2 specimens", exact=True).click()
+    form = dialog(page)
+    field(form, "Reason").fill("Synthetic inventory transfer")
+    submit(form, "Register 2 specimens")
+    expect(totals).to_be_visible()
+    child_row = page.get_by_role("row", name=re.compile(r"^VP-\d+ CHILD"))
+    child_row.get_by_role("link").click()
+    parent = page.get_by_text("Derived from", exact=True).locator("..").get_by_role("link")
+    expect(parent).to_have_text(re.compile(r"^VP-\d+$"))
+    parent.click()
+    expect(page.locator(".vr-specimen-history")).to_contain_text("No amount taken")
     assert page.console_errors == []

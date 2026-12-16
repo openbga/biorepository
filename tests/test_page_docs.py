@@ -52,6 +52,7 @@ NON_PAGE_ROUTES = {
     "distribution:participant-file-template": "CSV template from Upload participant file",
     "specimens:import-commit": "POST action on the import page",
     "specimens:import-export": "CSV download from the specimen import register",
+    "specimens:import-totals": "CSV totals download from the validated import record",
     "specimens:import-template": "CSV template download from the import upload form",
     "equipment:attachment": "File download from the equipment and excursion pages",
     "quality:audit-export": "CSV download from the inventory audit register",

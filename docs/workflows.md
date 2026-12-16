@@ -356,6 +356,13 @@ or becomes inactive before registration, check the file against the catalogue an
 it again. The Specimens register filters by method, additive and whole visit label, ignoring
 case for the visit. Its CSV includes the five details regardless of the columns shown.
 
+**Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
+to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
+the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each
+container holds now. Registration adds the lineage without taking an amount from the parent.
+Use **Inventory totals** or **Download totals CSV** to compare the validated counts and exact
+amounts with the earlier inventory. A family is a primary with at least one child in the file.
+
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
 pending validation reached the 80-character cutoff, upload the original file for a fresh check.

@@ -226,7 +226,7 @@
         },
         {
           "label": "History",
-          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details. Adding an identifier and ending one are listed as Identifier added and Identifier ended, with the kind and value (and, when ended, the reason)."
+          "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details. Adding an identifier and ending one are listed as Identifier added and Identifier ended, with the kind and value (and, when ended, the reason). For children registered together with their parent from a CSV, the parent’s history names the import and records that no amount was taken."
         }
       ]
     },

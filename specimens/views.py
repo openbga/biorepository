@@ -826,6 +826,8 @@ def import_detail(request, pk):
             "quantity_recheck": quantity_recheck,
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
+            "totals": importing.reconciliation_rows(batch),
+            "has_lineage": any(row.get("parent_row_key") for row in batch.normalized_rows),
             "has_identifiers": any(row.get("identifiers") for row in batch.normalized_rows),
             "has_details": any(
                 row.get(key) for row in batch.normalized_rows for key in importing.DETAIL_COLUMNS
@@ -834,6 +836,9 @@ def import_detail(request, pk):
                 [
                     dict(
                         row,
+                        lineage_label=Specimen.Kind(row["derivation"]).label
+                        if row.get("derivation") in Specimen.Kind.values
+                        else row.get("derivation", "Primary"),
                         times=(
                             format_recorded_time(row.get("collected_at")),
                             format_recorded_time(row.get("processing_started_at")),
@@ -853,6 +858,17 @@ def import_detail(request, pk):
             **flags(request.user),
         },
     )
+
+
+@staff_role_required(*OPERATE)
+@require_GET
+def import_totals(request, pk):
+    batch = get_object_or_404(ImportBatch, pk=pk)
+    try:
+        content = exports.export_import_totals(actor=request.user, batch=batch)
+    except ValidationError as exc:
+        return HttpResponseBadRequest(exc.messages[0])
+    return _csv(content, "specimen-import-totals.csv")
 
 
 @staff_role_required(*OPERATE)

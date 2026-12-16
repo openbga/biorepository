@@ -129,7 +129,7 @@ class IdentifierInput:
 
 @dataclass(frozen=True)
 class Registration:
-    """Input for one new primary specimen (registration form, import row)."""
+    """Input for one newly registered specimen."""
 
     specimen_type_id: object
     container_type_id: object
@@ -1057,8 +1057,13 @@ def _place_new(actor, specimen, occupancy, position_id, occurred_at, reason):
     return move
 
 
-def register_in_operation(*, actor, data, occurred_at, reason, detail_entries=None):
-    """Register under the gate. Imports may reuse entries loaded under this same gate."""
+def register_in_operation(
+    *, actor, data, occurred_at, reason, detail_entries=None, imported_origin=None
+):
+    """Register under the gate. Imports can pass a parent created earlier in the same batch."""
+    parent = None
+    derivation = None
+    kind = Specimen.Kind.PRIMARY
     now = tz.now()
     reason = need_reason(reason)
     specimen_type = _required(
@@ -1088,6 +1093,19 @@ def register_in_operation(*, actor, data, occurred_at, reason, detail_entries=No
             "occurred_at",
         )
     baseline = _baseline(data.baseline_thaws)
+    if imported_origin is not None:
+        batch, parent, kind, procedure = imported_origin
+        derivation = Derivation.objects.create(
+            parent=parent,
+            kind=kind,
+            consumed=Decimal(0),
+            imported_from=batch,
+            unit_id=parent.unit_id,
+            procedure=procedure,
+            occurred_at=occurred_at,
+            actor=actor,
+            reason=reason,
+        )
     specimen, occupancy = _create_specimen(
         actor=actor,
         occurred_at=occurred_at,
@@ -1130,7 +1148,26 @@ def register_in_operation(*, actor, data, occurred_at, reason, detail_entries=No
         participant=participant,
         collection=collection,
         baseline_count=baseline,
+        parent=parent,
+        derivation_kind=kind,
+        derivation=derivation,
     )
+    if derivation is not None:
+        DerivationChild.objects.create(
+            derivation=derivation, child=specimen, quantity=quantity, unit=unit
+        )
+        _audit(
+            actor,
+            "specimens.lineage_imported",
+            parent,
+            after={
+                "import_batch": str(batch.pk),
+                "derivation": str(derivation.pk),
+                "child": specimen.accession,
+                "kind": kind,
+            },
+            reason=reason,
+        )
     for item in data.identifiers:
         _record_initial_identifier(actor, specimen, item, item.field)
     if data.position_id:

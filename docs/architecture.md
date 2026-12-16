@@ -276,6 +276,10 @@ A split stores the collection and processing details on each child when it is cr
 The derivation link is inserted in the same transaction. A PostgreSQL trigger on that link
 rejects incomplete copies by older workers during deployment overlap or code rollback.
 The check runs only on insertion so staff can later correct one record independently.
+A CSV import uses the same derivation link for lineage it records from an earlier inventory.
+The link to the immutable validation identifies an imported derivation. Only imported derivations
+have zero consumption, so registration creates no parent debit. An older worker refuses previews
+validated with the new schema version.
 
 The Participant files register belongs to `distribution` so the same register can hold coded
 participant imports and consent imports. Only `specimens` creates and owns participant records.

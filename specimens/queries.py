@@ -640,7 +640,7 @@ def specimen_history(*, actor, specimen_id):
     for derivation in (
         Derivation.objects.filter(parent=specimen)
         .prefetch_related("children__child")
-        .select_related("actor", "unit")
+        .select_related("actor", "unit", "imported_from")
     ):
         names = ", ".join(c.child.accession for c in derivation.children.all())
         items.append(
@@ -648,10 +648,16 @@ def specimen_history(*, actor, specimen_id):
                 derivation.occurred_at,
                 derivation.recorded_at,
                 "derivation",
-                f"{derivation.get_kind_display()} made",
+                f"{derivation.get_kind_display()} imported"
+                if derivation.imported_from_id
+                else f"{derivation.get_kind_display()} made",
                 derivation.actor,
                 derivation.reason,
-                f"Used {_q(derivation.consumed, derivation.unit)} for {names}"
+                (
+                    f"{names} · Import {derivation.imported_from.name} · No amount taken"
+                    if derivation.imported_from_id
+                    else f"Used {_q(derivation.consumed, derivation.unit)} for {names}"
+                )
                 + (f" · Procedure: {derivation.procedure}" if derivation.procedure else ""),
                 sort_id=str(derivation.pk),
             )
