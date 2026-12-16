@@ -9,6 +9,7 @@ CATALOGUE_ROUTES = (
     # (URL segment, route prefix, kind)
     ("participants", "participant", "participant"),
     ("collections", "collection", "collection"),
+    ("disposal-reasons", "disposal-category", "disposal_category"),
     ("specimen-types", "specimen-type", "specimen_type"),
     ("container-types", "container-type", "container_type"),
     ("units", "unit", "unit"),
@@ -33,6 +34,13 @@ urlpatterns = [
     path("pull-list/", views.pull_list_page, name="pull-list"),
     path("pull-list/pdf/", views.pull_list_pdf, name="pull-list-pdf"),
     path("<uuid:pk>/", views.specimen_detail, name="specimen-detail"),
+    path("collections/<uuid:pk>/reviews/", views.retention_reviews, name="retention-list"),
+    path("collections/<uuid:pk>/reviews/new/", views.retention_form, name="retention-create"),
+    path(
+        "collections/<uuid:pk>/reviews/<uuid:review_id>/correct/",
+        views.retention_form,
+        name="retention-correct",
+    ),
     path("disposals/", views.disposal_list, name="disposal-list"),
     path("disposals/export/", views.disposal_export, name="disposal-export"),
     path("disposals/<uuid:pk>/", views.disposal_detail, name="disposal-detail"),

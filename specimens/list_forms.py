@@ -10,6 +10,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Func, IntegerField
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from accounts.roles import can_approve_disposal
 from core.grids import GridRequest
@@ -19,7 +20,7 @@ from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
 
 from . import arrivals
-from .forms import IdentifierValueField
+from .forms import IdentifierValueField, reason_field
 from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
@@ -27,16 +28,18 @@ from .models import (
     Additive,
     Collection,
     CollectionMethod,
+    DisposalCategory,
     DisposalRequest,
     ImportBatch,
     Participant,
     ProcessingMethod,
     QuantityUnit,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenType,
 )
-from .queries import DISPOSAL_STATES, EVENT_KINDS, disposal_queryset
+from .queries import DISPOSAL_STATES, EVENT_KINDS, REVIEW_HORIZON_DAYS, disposal_queryset
 from .services import CATALOGUE_FROZEN
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
@@ -218,6 +221,12 @@ class SpecimenFilter(ListFilter):
 
 
 class DisposalFilter(ListFilter):
+    category = forms.ModelChoiceField(
+        label="Reason category",
+        queryset=DisposalCategory.objects.all(),
+        empty_label="Any category",
+        required=False,
+    )
     state = forms.ChoiceField(
         label="State",
         choices=[("", "Any state"), *((s, DISPOSAL_STATE_LABELS[s]) for s in DISPOSAL_STATES)],
@@ -240,6 +249,8 @@ class DisposalFilter(ListFilter):
     def filters(self):
         data = self.cleaned_data
         filters = {}
+        if data.get("category"):
+            filters["category"] = str(data["category"].pk)
         for name in ("q", "state", "mine", "awaiting_me"):
             if data.get(name):
                 filters[name] = data[name]
@@ -253,7 +264,9 @@ def disposal_selection(actor, params):
     """Bind the register and download to the same actor, filters and total ordering."""
     grid = GridRequest.parse(params, DISPOSAL_COLUMNS, "-recorded_at")
     form = DisposalFilter(params, approver=can_approve_disposal(actor))
-    if set(params) - (form.fields.keys() | {"page"}):
+    if set(params) - (form.fields.keys() | {"page"}) or any(
+        hasattr(params, "getlist") and len(params.getlist(key)) > 1 for key in params
+    ):
         form.add_error(None, "This filter is unavailable. Clear the filters and try again.")
     if params.get("sort", grid.sort) != grid.sort:
         form.add_error(None, "Choose Request or Specimen to sort.")
@@ -304,6 +317,38 @@ def import_selection(params):
     return grid, form, grid.ordered(rows, IMPORT_COLUMNS)
 
 
+class RetentionReviewForm(GroupedForm, forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reviewed_on = forms.DateField(
+        label="Review date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    outcome = forms.ChoiceField(
+        label="Outcome", choices=[("", "Choose an outcome"), *RetentionReview.Outcome.choices]
+    )
+    next_review_on = forms.DateField(
+        label="Next review date",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="Optional. Leave blank if the collection has no next review date.",
+    )
+    note = reason_field("Note", "Record the decision for this collection.")
+    reason = reason_field("Reason for the correction")
+    groups = (
+        ("Review", ("reviewed_on", "outcome", "note", "next_review_on")),
+        ("Correction", ("reason",)),
+    )
+
+    def __init__(self, *args, collection, review=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["expected_revision"] = collection.revision
+        if review:
+            for name in ("reviewed_on", "outcome", "note", "next_review_on"):
+                self.initial[name] = getattr(review, name)
+        else:
+            self.fields.pop("reason")
+            self.initial["reviewed_on"] = timezone.localdate()
+
+
 class CatalogueFilter(ListFilter):
     active = forms.ChoiceField(
         label="Status",
@@ -313,12 +358,20 @@ class CatalogueFilter(ListFilter):
 
     def __init__(self, *args, kind="participant", **kwargs):
         super().__init__(*args, **kwargs)
+        if kind == "collection":
+            self.fields["review_due"] = forms.BooleanField(
+                label=f"Review due within {REVIEW_HORIZON_DAYS} days",
+                required=False,
+                help_text="Includes past dates.",
+            )
         self.fields["q"].widget = forms.TextInput(
             attrs={"placeholder": "Code" if kind == "participant" else "Code or name"}
         )
 
     def filters(self):
-        return {k: v for k, v in self.cleaned_data.items() if k in ("q", "active") and v}
+        return {
+            k: v for k, v in self.cleaned_data.items() if k in ("q", "active", "review_due") and v
+        }
 
 
 # --- catalogue edit form --------------------------------------------------------------------

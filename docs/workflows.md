@@ -46,7 +46,8 @@ it grants no role. There are no client or portal accounts.
 | Record incoming shipments, link specimens, verify, resolve discrepancies and close a shipment | yes | yes | yes | no |
 | Correct incoming receipts and manage participant files | yes | yes | no | no |
 | Create, edit and submit a request, pick, put back, build, pack and dispatch a shipment, record notifications, receipts and returns, add notes | yes | yes | yes | no |
-| Approve or reject a disposal | explicit permission, any role | | | |
+| Record and correct collection retention reviews and manage disposal reason categories | yes | yes | no | no |
+| Approve or reject a disposal | explicit permission and an operating role | | | |
 | Approve, reject or return a specimen request | explicit permission and an operating role | | | |
 | Announcements, record retention statement | admin (the statement also needs superuser) | no | no | no |
 
@@ -260,15 +261,24 @@ thawed or disposed; it can still be held, corrected and annotated, and a disposa
 already open can still be rejected or cancelled. Its record reads "Outside the repository" with
 where it was sent. The only way back is a recorded return (see [Distribution](#distribution)).
 
+## Retention reviews
+
+The dashboard links to collections whose next review is overdue or due within 60 days.
+An administrator or manager records the outcome, a note and an optional next date. Corrections
+keep the earlier version and a reason. A review leaves the specimens unchanged. A decision
+to dispose of material still needs a separate disposal request for each specimen.
+
 ## Disposal
 
 Disposal is a request, a decision by a different person, and a recorded act, each its own event.
 
 1. **Request.** Any operating role requests disposal of a specimen, with a method, a destination
-   and a reason. A specimen with an active disposal or all-use hold (a use hold does not count), a
+   and a reason. An optional reason category keeps its label as recorded even if the catalogue
+   changes. A specimen with an active disposal or all-use hold (a use hold does not count), a
    specimen already carrying an open request, or one outside the repository cannot be requested. The request is an immutable snapshot of the specimen's revision and location state.
-2. **Decision.** Someone holding the approval permission, who is not the requester, approves or
-   rejects, with a reason. Admin or superuser status does not substitute. A hold blocks approval.
+2. **Decision.** A second person with an operating role and the explicit approval permission
+   approves or rejects with a reason. Admin or superuser status does not substitute.
+   Disposal and all-use holds block approval and execution. A use-only hold allows both.
    The requester, or a manager, can cancel a request that has no decision yet. Rejection and
    cancellation end it; an approved request is not cancelled but recorded or left out of date.
 3. **Out-of-date request or approval.** A request or approval is valid only while the specimen is
@@ -285,8 +295,9 @@ returned, moved or used again; only an annotation can be added.
 
 In **Disposal requests**, all four staff roles can use **Export CSV** to download up to 10,000
 matching requests across pages in the selected order. The file includes the request time in
-UTC, current state, specimen ID, method, destination, requester and decision maker. The
-personal filters use the signed-in account. The export records the account, filters, sort and
+UTC, current state, specimen ID, method, destination, reason category, requester and decision
+maker. Filter by reason category to export one group of requests. The personal filters use
+the signed-in account. The export records the account, filters, sort and
 number of rows in the audit trail.
 
 ## Corrections
@@ -727,7 +738,7 @@ visitor can try a request with two accounts: the technician creates and submits 
 manager, who did not, decides it; the technician is refused. `seed_demo --full` adds a working repository: about 350 specimens from 70 coded
 participants in seven storage units and some thirty boxes (from empty to full, with blocked
 positions and one retired box), aliquot and derivative families, check-outs returned and check-outs
-still out for hours to a month, observed thaws, holds in both scopes, disposal requests in every
+still out for hours to a month, observed thaws, disposal and all-use holds, disposal requests in every
 state, bulk imports (two committed, one waiting, one with errors) and reasoned corrections. It
 also gives every unit its equipment record with about three months of history: quarterly
 maintenance, a mapping, an overdue calibration, a repair with out-of-service and back-in-service

@@ -33,6 +33,7 @@ from .list_forms import (
     CatalogueForm,
     ImportCommitForm,
     ImportUploadForm,
+    RetentionReviewForm,
     SpecimenFilter,
     disposal_selection,
     import_selection,
@@ -46,6 +47,7 @@ from .models import (
     ImportBatch,
     ImportCommit,
     QuantityEntry,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenIdentifier,
@@ -568,7 +570,7 @@ def disposal_list(request):
     page_obj = _page(rows, grid)
     page_obj.object_list = queries.with_states(page_obj.object_list)
     chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
-    inline = [form["state"], form["mine"]]
+    inline = [form["state"], form["category"], form["mine"]]
     if "awaiting_me" in form.fields:
         inline.append(form["awaiting_me"])
     over_limit = page_obj.paginator.count > exports.MAX_ROWS
@@ -1159,6 +1161,7 @@ CATALOGUE_TABS = {
     # kind: (route prefix, tab label, New-button noun)
     "participant": ("participant", "Participants", "participant"),
     "collection": ("collection", "Collections", "collection"),
+    "disposal_category": ("disposal-category", "Disposal reasons", "disposal reason category"),
     "specimen_type": ("specimen-type", "Specimen types", "specimen type"),
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
@@ -1173,6 +1176,27 @@ def _catalogue_sorts(kind):
     return {"code": "code"} if kind == "participant" else {"code": "code", "name": "name"}
 
 
+def _catalogue_filter(kind, params):
+    form = CatalogueFilter(params, kind=kind)
+    if kind in {"collection", "disposal_category"}:
+        if set(params) - (form.fields.keys() | {"page"}) or any(
+            len(params.getlist(key)) != 1 for key in params
+        ):
+            form.add_error(
+                None, "Clear the filters. This selection has unknown or repeated fields."
+            )
+        if params.get("sort", "code").removeprefix("-") not in _catalogue_sorts(kind):
+            form.add_error(None, "Clear the filters and choose Code or Name to sort.")
+        if kind == "collection" and params.get("review_due", "") not in {
+            "",
+            "on",
+            "true",
+            "false",
+        }:
+            form.add_error(None, "Clear the filters and select Review due again.")
+    return form
+
+
 @staff_role_required(*READ)
 def catalogue_list(request, kind):
     if kind not in CATALOGUE_TABS:
@@ -1181,13 +1205,19 @@ def catalogue_list(request, kind):
     grid = _grid(request, _catalogue_sorts(kind), "code")
     if grid is None:
         return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     if form.is_valid():
         queryset = queries.catalogue_queryset(kind, form.filters(), grid.sort)
         chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = CATALOGUES[kind].objects.none(), []
     page_obj = _page(queryset, grid)
+    inline = [form["active"]]
+    if kind == "collection":
+        inline.append(form["review_due"])
+        for collection in page_obj:
+            if collection.review_outcome:
+                collection.outcome_label = RetentionReview.Outcome(collection.review_outcome).label
     return render(
         request,
         "specimens/catalogue_list.html",
@@ -1205,7 +1235,7 @@ def catalogue_list(request, kind):
             "sort": grid.sort,
             "active_filters": chips,
             "filtered": bool(chips),
-            "inline": [form["active"]],
+            "inline": inline,
             **_export_action(form, page_obj, grid.sort, "specimens:catalogue-export", args=[kind]),
             **flags(request.user),
         },
@@ -1217,7 +1247,7 @@ def catalogue_list(request, kind):
 def catalogue_export(request, kind):
     if kind not in CATALOGUES:
         raise Http404
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     back = _list_url(request, f"specimens:{CATALOGUE_TABS[kind][0]}-list")
     if not form.is_valid():
         messages.error(request, "These filters cannot be applied. Correct them, then export.")
@@ -1232,7 +1262,8 @@ def catalogue_export(request, kind):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
         return redirect(back)
-    return _csv(content, f"specimen-{kind.replace('_', '-')}s-{_stamp()}.csv")
+    plural = "disposal-categories" if kind == "disposal_category" else kind.replace("_", "-") + "s"
+    return _csv(content, f"specimen-{plural}-{_stamp()}.csv")
 
 
 @staff_role_required(*MANAGE)
@@ -1301,4 +1332,59 @@ def catalogue_edit(request, kind, pk=None):
             "kind": kind,
         },
         status=422 if request.method == "POST" and form.errors else 200,
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def retention_reviews(request, pk):
+    collection = get_object_or_404(queries.with_latest_review(Collection.objects.all()), pk=pk)
+    reviews = collection.reviews.select_related("actor", "replacement")
+    if collection.review_outcome:
+        collection.outcome_label = RetentionReview.Outcome(collection.review_outcome).label
+    return render(
+        request,
+        "specimens/retention_reviews.html",
+        {
+            "page_title": f"{collection.code} retention reviews",
+            "collection": collection,
+            "page_obj": Paginator(reviews, 25).get_page(request.GET.get("page")),
+            **flags(request.user),
+        },
+    )
+
+
+@staff_role_required(*MANAGE)
+@require_http_methods(["GET", "POST"])
+def retention_form(request, pk, review_id=None):
+    collection = get_object_or_404(Collection, pk=pk)
+    review = get_object_or_404(collection.reviews, pk=review_id) if review_id else None
+    back = reverse("specimens:retention-list", args=[pk])
+    if review and hasattr(review, "replacement"):
+        messages.error(request, "A newer version exists. Open the current review to correct it.")
+        return redirect(back)
+    form = RetentionReviewForm(
+        request.POST if request.method == "POST" else None, collection=collection, review=review
+    )
+    if form.is_bound and form.is_valid():
+        try:
+            services.record_retention_review(
+                actor=request.user, collection_id=pk, corrects_id=review_id, **form.cleaned_data
+            )
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, f"Recorded the retention review for {collection.code}.")
+            return redirect(back)
+    return render(
+        request,
+        "specimens/retention_form.html",
+        {
+            "page_title": "Correct retention review" if review else "Record retention review",
+            "back_url": back,
+            "collection": collection,
+            "form": form,
+            "submit_label": "Save correction" if review else "Record review",
+        },
+        status=422 if form.errors else 200,
     )

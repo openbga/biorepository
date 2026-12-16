@@ -90,6 +90,67 @@ class Collection(Definition):
         return self.code
 
 
+class RetentionReview(models.Model):
+    """A recorded decision about a collection, independent of any specimen action."""
+
+    class Outcome(models.TextChoices):
+        RETAIN = "retain", "Retain"
+        DISPOSE = "dispose", "Dispose of some or all"
+        TRANSFER = "transfer", "Transfer some or all"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    collection = models.ForeignKey(Collection, on_delete=models.PROTECT, related_name="reviews")
+    reviewed_on = models.DateField()
+    outcome = models.CharField(max_length=12, choices=Outcome.choices)
+    note = models.TextField()
+    next_review_on = models.DateField(null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(default=timezone.now)
+    sequence = models.PositiveIntegerField()
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="replacement"
+    )
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["-reviewed_on", "-sequence", "-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("collection", "sequence", "version"), name="sp_retention_version"
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome__in=["retain", "dispose", "transfer"]),
+                name="sp_retention_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="sp_retention_chain",
+            ),
+            _reason_check("sp_retention_reason"),
+            _reason_check("sp_retention_note", "note"),
+        ]
+        indexes = [
+            models.Index(
+                fields=["collection", "-reviewed_on", "-sequence"], name="sp_retention_latest"
+            )
+        ]
+
+
+class DisposalCategory(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_disposalcategory_code")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
 class CollectionMethod(Definition):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=40, unique=True)
@@ -672,6 +733,11 @@ class DisposalRequest(models.Model):
     method = models.CharField(max_length=160)
     destination = models.CharField(max_length=160)
     reason = models.TextField()
+    category = models.ForeignKey(
+        DisposalCategory, null=True, blank=True, on_delete=models.PROTECT, related_name="requests"
+    )
+    category_code = models.CharField(max_length=40, null=True, blank=True)
+    category_name = models.CharField(max_length=160, null=True, blank=True)
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
@@ -682,11 +748,30 @@ class DisposalRequest(models.Model):
     class Meta:
         ordering = ["recorded_at", "id"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    category__isnull=True, category_code__isnull=True, category_name__isnull=True
+                )
+                | (
+                    Q(
+                        category__isnull=False,
+                        category_code__isnull=False,
+                        category_name__isnull=False,
+                    )
+                    & ~Q(category_code="")
+                    & ~Q(category_name="")
+                ),
+                name="sp_disposal_category_snapshot",
+            ),
             _reason_check("specimens_disposalrequest_reason"),
             _reason_check("specimens_disposalrequest_method", "method"),
             _reason_check("specimens_disposalrequest_destination", "destination"),
         ]
         indexes = [models.Index(fields=["specimen", "recorded_at"], name="specimens_disposal_req")]
+
+    @property
+    def category_label(self):
+        return f"{self.category_code} · {self.category_name}" if self.category_code else ""
 
 
 class DisposalDecision(models.Model):

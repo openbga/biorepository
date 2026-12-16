@@ -1011,6 +1011,8 @@ def disposal_request(request, pk):
             expected_revision=d["expected_revision"],
             method=d["method"],
             destination=d["destination"],
+            category_id=d["category"][0],
+            category_revision=d["category"][1],
             reason=d["reason"],
         ),
         success=f"Requested disposal of {specimen.accession}.",
@@ -1043,6 +1045,7 @@ def _request_facts(item):
         ("Method", item.method),
         ("Destination", item.destination),
         ("Requested", f"{_when(item.recorded_at)} by {_who(item.requested_by)}"),
+        ("Reason category", item.category_label or "None"),
         ("Reason", item.reason),
     ]
     decision = getattr(item, "decision", None)

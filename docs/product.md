@@ -339,15 +339,15 @@ rule" means no source read states it; it is a design choice.
 | 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Next |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | 10.1 built. 10.2 and 10.3 next. |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages | Later. Monitoring and access items each when a repository needs it; languages planned without a date |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
 The development branch includes role dashboards and monthly indicators (6) and all of milestone
 8, including bulk actions, incoming shipment checks, location checks and quality control
 results. Staff also have identifier lookup, collection and processing details, box and rack
-labels and participant and consent imports. Planned work includes retention reviews and disposal
-categories, recipient reports and end of use and emergency storage transfers. Later and
+labels, participant and consent imports and retention reviews and disposal categories. Planned
+work includes recipient reports and end of use and emergency storage transfers. Later and
 exploring items depend on a demonstrated repository need or the dependencies described below.
 
 The application is in English today. Multiple languages are planned without a date: the
@@ -956,13 +956,10 @@ Rules for every item in this milestone:
 
 ### Milestone 10: retention, use after shipment and emergencies
 
-Three kinds of work are recorded one piece at a time or not at all. Nothing records that a
-collection was reviewed for continued retention or shows that a review is due, and a disposal
-request's reason is free text that cannot be counted. An agreement holds one reporting date and
-a term for what the recipient does with surplus material, but nothing records that a report
-arrived or what became of the specimens sent. When a freezer fails, every rack is a move form of
-its own, and so is its way back. The items do not depend on each other or on milestones 8 and 9,
-so they can be built in parallel.
+Managers can record collection reviews and follow up on the next date they set. Staff can
+group disposal requests by reason while keeping the written explanation for each specimen.
+The other items cover reports from recipients, what became of the specimens sent and moving
+racks together during a freezer emergency.
 
 Rules for every item in this milestone:
 
@@ -989,14 +986,15 @@ Rules for every item in this milestone:
 #### 10.1 Retention reviews and disposal reasons
 
 - **Who and why.** Managers reviewing whether a collection still meets the repository's criteria
-  for keeping it, and anyone who later needs to know why specimens were disposed of. Today
-  Record retention is a statement about electronic records, not specimens; nothing records a
-  review of a collection or when the next one is due. A disposal request keeps its reason as free
-  text, so disposals cannot be counted by reason.
+  for keeping it, and anyone who later needs to know why specimens were disposed of. The
+  Record retention page describes electronic records. Staff review specimen retention from
+  Collections. Disposal requests keep the original category alongside the free-text reason.
 - **Retention review.** On a collection, a manager records a review: its date, the outcome as
   the repository decided it (retain; dispose of some or all; transfer some or all), a note and an
   optional date for the next review. Reviews are appended, and the collection shows the latest
-  one and the next date. The Collections register filters by a review due, and the manager
+  one and the next date. The latest review date governs. For ties, the last review entered
+  governs and a correction retains its original order. The Collections register filters by a
+  review due, and the manager
   dashboard lists collections whose next review falls within 60 days or has passed. A review
   changes no specimen and files no request; staff dispose of selected specimens through the
   existing disposal workflow, one specimen at a time.

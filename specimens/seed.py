@@ -30,6 +30,7 @@ from .models import (
     Additive,
     Collection,
     CollectionMethod,
+    DisposalCategory,
     IdentifierKind,
     Participant,
     ProcessingMethod,
@@ -398,6 +399,24 @@ def seed_full_catalogues(*, actor):
     collections = {"DEMO": collection}
     for code, name in FULL_COLLECTIONS:
         collections[code] = _get_or_create(actor, "collection", Collection, code, name=name)
+    for code, name in (
+        ("RETENTION", "Retention period ended"),
+        ("QUALITY", "Quality compromised"),
+        ("CONTAINER", "Container empty or damaged"),
+    ):
+        _get_or_create(actor, "disposal_category", DisposalCategory, code, name=name)
+    due = collections["COH-A"]
+    if not due.reviews.exists():
+        services.record_retention_review(
+            actor=actor,
+            collection_id=due.pk,
+            expected_revision=due.revision,
+            reviewed_on=timezone.localdate(),
+            outcome="retain",
+            note="Synthetic review of the demonstration collection.",
+            next_review_on=timezone.localdate() + timedelta(days=30),
+        )
+        due.refresh_from_db()
     for code in (*COHORT_A, *COHORT_B, *PILOT, *SHIPMENT):
         participants[code] = _get_or_create(actor, "participant", Participant, code)
     return units, types, containers, participants, collections
