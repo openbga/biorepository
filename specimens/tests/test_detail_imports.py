@@ -125,7 +125,7 @@ def test_optional_columns_register_preview_filters_and_csv(client, people, world
         ("", "", "", "", ""),
         columns=COLUMNS,
     )
-    assert batch.schema_version == 5 and not batch.errors
+    assert batch.schema_version == 6 and not batch.errors
     preview = client.get(reverse("specimens:import-detail", args=[batch.pk]))
     assert all(value in preview.text for value in expected)
     result = commit(tech, batch)

@@ -36,7 +36,7 @@
       "items": [
         {
           "label": "Download the CSV template",
-          "description": "Download specimen-import-template.csv with the standard headers, the five optional collection and processing columns and a column for each active identifier kind."
+          "description": "Download specimen-import-template.csv with the standard headers, optional collection, processing and lineage columns, and a column for each active identifier kind."
         },
         {
           "label": "CSV file",
@@ -54,12 +54,17 @@
         "Blank lines are skipped. A quoted field ends at its closing quote, followed by a comma, a line ending or the end of the file. Write two double quotes inside a quoted field to keep one literal double quote.",
         "Use ISO 8601 times with up to six fractional digits, for example 2026-11-01T09:30:00.123456-05:00. Times without an offset use repository time. Times must be in the past or present. Catalogue values are given by code, and the code must exist and be active. Unit codes keep their case (mL).",
         "For collection, processing start and processing completion, a time such as 01:30 may occur twice when clocks go back. Use the offset recorded at the source to identify which instant you mean. When clocks go forward, check any time in the skipped interval against the source before uploading.",
-        "A unique identifier must be free on other specimens and used only once in the file. If the file repeats a value, check the line named in the error as well. A row key belongs to this file only."
+        "A unique identifier must be free on other specimens and used only once in the file. If the file repeats a value, check the line named in the error as well. A row key belongs to this file only.",
+        "A child takes the participant, collection, recorded times, prior thaws, collection method, additive and visit from its parent. Leave those fields blank. An aliquot also takes the processing method and uses the same specimen type and unit. A derivative supplies its own processing method if known. Give a child’s procedure reference only to override its parent’s. Enter each container’s current amount."
       ],
       "items": [
         {
           "label": "row_key",
           "description": "Required. Your own reference for the row, up to 40 characters, unique in the file. The import result shows this key and the starting line in your file. After registration it also shows the assigned specimen ID."
+        },
+        {
+          "label": "parent_row_key, derivation",
+          "description": "Optional columns. Enter the parent’s row key in this file and give aliquot or derivative. The parent can appear anywhere in the file and can have a parent of its own. Cycles are rejected. Leave both blank for a primary."
         },
         {
           "label": "specimen_type, container_type",
@@ -71,7 +76,7 @@
         },
         {
           "label": "collected_at",
-          "description": "Required. When the specimen was collected."
+          "description": "Required on primary rows. Leave blank on child rows, which take the collection time from their parent."
         },
         {
           "label": "processing_started_at, processing_completed_at",

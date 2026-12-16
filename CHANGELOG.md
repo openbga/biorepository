@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Import an existing specimen inventory with its lineage (2026-12-16, Imports)
+
+  Name a parent row when importing an aliquot or derivative. Check counts and exact amounts in Inventory totals before registering the file. The parent’s history records the import without deducting an amount.
+
+  Technical notes:
+
+  > The specimens migration adds a reference to the validated import on derived records and requires those derivations to record zero consumption. Apply migrations before importing lineage. After an import with lineage commits, keep the new schema when rolling application code back because the old schema requires positive consumption on every derivation.
+
 - **Added:** Split several specimens with one recipe (2026-12-16, Specimens)
 
   Choose Split specimens in the Specimens register to make aliquots or derivatives from up to 50 parents. Review each debit, optionally place children in one box, and print all the new labels after saving.

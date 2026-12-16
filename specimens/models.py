@@ -441,13 +441,20 @@ class Derivation(EventMixin):
     parent = models.ForeignKey(Specimen, on_delete=models.PROTECT, related_name="derivations")
     kind = models.CharField(max_length=12, choices=Kind.choices)
     consumed = _quantity()
+    imported_from = models.ForeignKey(
+        "ImportBatch", on_delete=models.PROTECT, related_name="derivations", null=True, blank=True
+    )
     unit = models.ForeignKey(QuantityUnit, on_delete=models.PROTECT, related_name="+")
     procedure = models.CharField(max_length=160, blank=True)
 
     class Meta:
         ordering = ["occurred_at", "recorded_at", "id"]
         constraints = [
-            models.CheckConstraint(condition=Q(consumed__gt=0), name="specimens_derivation_used"),
+            models.CheckConstraint(
+                condition=Q(imported_from__isnull=True, consumed__gt=0)
+                | Q(imported_from__isnull=False, consumed=0),
+                name="specimens_derivation_consumption",
+            ),
             models.CheckConstraint(
                 condition=Q(kind__in=["aliquot", "derivative"]), name="specimens_derivation_kind"
             ),

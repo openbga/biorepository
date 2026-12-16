@@ -19,6 +19,7 @@ from django.utils import timezone
 from accounts.roles import require_role
 from core.audit import record_event
 
+from .importing import reconciliation_rows
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
 from .models import CustodyEvent, IdentifierKind, OutputRecord, RetentionReview
 from .queries import catalogue_queryset, current_identifiers, specimen_queryset
@@ -243,6 +244,21 @@ def export_imports(*, actor, params):
         OutputRecord.Kind.EXPORT,
         len(batches),
         {"list": "imports", "filters": filters, "sort": grid.sort},
+    )
+    return content
+
+
+def export_import_totals(*, actor, batch):
+    require_role(actor, *OPERATE_ROLES)
+    rows = reconciliation_rows(batch)
+    if not rows:
+        raise ValidationError("Validate a file without errors to download totals.")
+    content = _csv(("Group", "Code or kind", "Unit", "Count", "Amount"), rows)
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        len(rows),
+        {"list": "import totals", "batch": str(batch.pk)},
     )
     return content
 

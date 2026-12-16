@@ -16,7 +16,7 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required.
   <details class="vr-form-note">
     <summary>Column guide</summary>
     <ul class="mb-0">
-      <li>One row per specimen. Required: {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
+      <li>One row per specimen. Required: {% for c in required %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Primary rows also require <code>collected_at</code>.</li>
       <li><code>row_key</code> is your own reference for the row (up to 40 characters, unique in the file). The system assigns the specimen ID.</li>
       <li>Types, containers, units, participants and collections are given by their catalogue codes. Unit codes keep their case (mL).</li>
       <li><code>quantity</code> is an exact decimal in that unit. Use up to 80 characters, excluding surrounding whitespace.</li>
@@ -27,6 +27,8 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required.
       <li>Keep these headers, even for empty columns: {% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
       <li>Optional catalogue codes are <code>collection_method</code>, <code>additive</code> and <code>processing_method</code>. Use active entries only.</li>
       <li>Optional single-line text fields are <code>procedure_reference</code> (up to 160 characters) and <code>visit_label</code> (up to 40). Leave out identifying information. Omit unused optional columns or leave the cells blank.</li>
+      <li>For a child of another row in this file, give its <code>parent_row_key</code> and enter <code>aliquot</code> or <code>derivative</code> in <code>derivation</code>. Enter the amount each container currently holds.</li>
+      <li>Child rows take the participant, collection, times, prior thaws, collection method, additive and visit from their parent. Leave those cells blank. Aliquots also take the processing method and use their parent’s type and unit. Give a procedure reference only to record a different one.</li>
       <li>Optional identifier columns use <code>identifier_CODE</code> with the exact identifier kind code. Enter up to 80 characters as printed, with no donor details. Spaces at either end are dropped. Leave unused values blank or omit the column.</li>
       {% for column, kind in identifier_columns.items %}<li><code>{{ column }}</code> · {{ kind.name }}. {% if kind.unique_values %}Use each value on only one specimen.{% else %}Values may repeat.{% endif %}</li>{% empty %}<li>No active identifier kinds. A manager can add them in Specimen catalogues.</li>{% endfor %}
     </ul>

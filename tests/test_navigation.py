@@ -67,6 +67,7 @@ NON_PAGE_ROUTES = {
     "specimens:import-commit",
     "specimens:import-export",
     "specimens:import-template",
+    "specimens:import-totals",
     "health",
     "lookup",
     "preference",

@@ -10,7 +10,7 @@
     {
       "title": "Register the specimens",
       "steps": [
-        "When the state is [[Ready to commit]], check each row’s quantity, position, other identifiers, methods, additive, visit, procedure reference and times under [[Rows as read]].",
+        "When the state is [[Ready to commit]], check the specimen rows under [[Rows as read]]. Compare [[Inventory totals]] with your earlier inventory.",
         "If the specimens arrived in a recorded delivery, choose it in [[Incoming shipment]].",
         "Give the reason and select the Register button, which shows the number of specimens."
       ]
@@ -60,7 +60,9 @@
         "A quantity longer than 80 characters after trimming surrounding whitespace blocks the file. Check the amount against the source and upload a corrected CSV. If an earlier validation asks you to upload the original CSV, its saved quantity text reached the old cutoff and may be incomplete.",
         "If a timestamp exceeds six fractional digits or its offset puts it outside the supported UTC date range, check the named column against the source and upload a corrected file. If a row error says a local time occurs twice, enter the UTC offset from the source record. If the clock skipped that time, verify the source timestamp. Upload the corrected file for a new check.",
         "When the file includes other identifiers, Rows as read shows their exact values with the kind codes from validation. Each error names the file line and column. A value of a unique kind must be available both at validation and when you register the file.",
-        "When provided, Collection and processing shows the catalogue codes, procedure reference and visit label as validated. Use the file line and column to correct unknown or inactive codes and remove line breaks from procedure references and visit labels before uploading again."
+        "When provided, Collection and processing shows the catalogue codes, procedure reference and visit label as validated. Use the file line and column to correct unknown or inactive codes and remove line breaks from procedure references and visit labels before uploading again.",
+        "Parent row key identifies the source row for each child. Lineage shows Primary, Aliquot or Derivative. The preview displays the values inherited from the parent. If the parent has errors, its children also have errors.",
+        "Inventory totals on files validated with lineage support shows counts by type, lineage, collection and box, as well as exact amounts by specimen type and unit. A dash in the box or collection group counts rows without one. Each primary with at least one child counts as one family. Download totals CSV saves the same values before or after registration. Totals always describe the validated rows."
       ]
     },
     {
@@ -98,7 +100,8 @@
         "The Register form is shown to the person who validated the file and to admin and manager. Others see who may commit it. The Reason is required (up to 2,000 characters) and is saved in each specimen's history; use it for the shipment or batch and do not enter names or other identifying text.",
         "Register n specimens revalidates every row against the current catalogues and positions and registers and places all of them in one transaction. If anything changed since validation (an inactive code, a position taken), nothing is registered and the problems are listed. Registration checks the file fingerprint against the saved validation. Each validation can be committed once. Uploading identical contents again creates a separate validation that can register additional specimens.",
         "If an identifier kind changes or a unique value is taken after validation, no row is registered. Check the current kinds and the affected row, then upload again. Each specimen can be found by its current identifiers from the top bar.",
-        "If a method or additive code changes or the entry becomes inactive between validation and registration, no rows are registered. Check the current codes and validate the file again."
+        "If a method or additive code changes or the entry becomes inactive between validation and registration, no rows are registered. Check the current codes and validate the file again.",
+        "Children are registered after their parents, even when the source file lists them first. A child’s current amount is its initial amount here. The parent’s history names the import, and no amount is taken from the parent."
       ],
       "items": [
         {
@@ -136,6 +139,7 @@
     "specimens/arrivals.py",
     "distribution/tests/test_incoming_specimen_links.py",
     "specimens/templates/specimens/_collection_details.html",
-    "specimens/tests/test_detail_imports.py"
+    "specimens/tests/test_detail_imports.py",
+    "specimens/exports.py"
   ]
 }
