@@ -1199,8 +1199,9 @@ Rules for every item in this milestone:
   freezers, or that takes in a collection from another custodian. Such an inventory is already
   divided: parents, aliquots and extracts. The specimen import registers every row as a primary
   specimen and has no column for a parent, so an imported aliquot loses its parent and its
-  family. 9.1 keeps the earlier system's number as an identifier; nothing keeps the lineage, and
-  nothing helps staff check that every row arrived.
+  family. Milestone 9.1 keeps the earlier system's number as an identifier. Staff can check the
+  row count and follow each registered row to its specimen, but lack grouped totals to compare
+  with the earlier inventory.
 - **Columns.** Two new optional columns in the specimen import: `parent_row_key`, the row key of
   the parent in the same file, and `derivation`, aliquot or derivative, required when a parent is
   named. Files without them import as today.
@@ -1216,9 +1217,10 @@ Rules for every item in this milestone:
   take an amount (a database check that the amount consumed is above zero), so the derivation
   record needs an imported marker and a check that allows no amount only for an imported
   derivation; this schema change belongs to 11.2.
-- **Validation and commit.** As today: validation creates nothing and reports every error by row
-  and column, a parent row with an error also blocks its children and names them, and committing
-  registers every row or none.
+- **Validation and commit.** As today, validation saves the batch without registering specimens.
+  It counts all errors and retains the first 200, with the row and column for field errors.
+  An error in a parent row would also block its children and name them. Committing registers
+  every row or none.
 - **Totals to compare.** The validation result and the committed import show totals that staff
   compare with the earlier system before they commit: rows by specimen type and by lineage
   (primary, aliquot, derivative), the total amount per type and unit as exact decimals, rows per
