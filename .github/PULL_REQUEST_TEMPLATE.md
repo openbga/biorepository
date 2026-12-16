@@ -4,7 +4,7 @@
 
 ## How it was verified
 
-<!-- Commands you ran and what you checked by hand (journeys, roles, refused paths, light and dark). -->
+<!-- Tested revision, commands you ran and what you checked by hand (journeys, roles, refused paths, light and dark). -->
 
 ## Before / after
 
@@ -17,7 +17,7 @@ dark, from scripts/ui_compare/capture.py. Delete this section when nothing visib
 - [ ] Ran the `project-code-review` skill (or its checks by hand) and fixed what it found
 - [ ] `uv run ruff check .` and `uv run ruff format --check .` pass
 - [ ] `uv run python manage.py check`, `makemigrations --check --dry-run` and `changelog --check` pass
-- [ ] `REQUIRE_WEASYPRINT=1 uv run pytest` passes on PostgreSQL (`collectstatic` run first), and the affected browser journeys pass
+- [ ] Affected PostgreSQL tests and browser journeys passed, with full verification for shared or sensitive changes
 - [ ] Tests added or updated for changed behaviour, including refused, stale or locked paths and role boundaries where relevant
 - [ ] Every read and mutation is authorized on the server; nobody approves their own disposal or decides their own specimen request
 - [ ] Events are append-only: corrections add a record with a reason, and no specimen is deleted

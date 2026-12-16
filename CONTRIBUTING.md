@@ -72,6 +72,26 @@ Follow [Local development](README.md#local-development) in the README. You need 
 
 ## Verify your change
 
+Use the commands below on the affected tests and browser journeys while developing.
+Report the revision, commands and results in the pull request. Give shared contracts,
+authorization, migrations and release decisions full coverage. Reuse passing results
+until their inputs change.
+
+For CI-only edits, the quick job checks workflow YAML and the diff without installing
+the application or running its tests. Release candidates still receive full verification.
+
+The `quick` job checks formatting, Django configuration, migration drift and the changelog.
+It runs focused tests for documentation, presentation and supported changes with matching
+tests. Drafts run a small baseline. Marking a PR ready re-evaluates the entire diff.
+Unknown paths and shared infrastructure trigger full verification on ready PRs. Wait for
+all selected jobs on the reviewed revision, including the changelog policy. Review can
+start while they run.
+
+PRs to `main` run the complete suites before promotion. A weekly run tests the integrated
+branch. Use manual dispatch for a coordinated integration candidate or investigation.
+Pushes to `develop` and `main` run the container smoke test. Investigate a failed
+integration before promoting another release.
+
 Use the local development environment (`DEBUG=true` and your local `DATABASE_URL`).
 
 ```sh
@@ -118,7 +138,7 @@ installation command. On Apple Silicon run the last command as
 
 ### Continuous integration
 
-Every pull request runs the checks above, the browser journeys, and a container smoke test that
+Full verification runs the checks above, the browser journeys, and a container smoke test that
 builds the Docker image, migrates a disposable PostgreSQL database, renders a PDF and starts
 Gunicorn for health, readiness, sign-in and static checks. These checks never publish or deploy.
 A separate workflow publishes the static presentation in `website/about` to GitHub Pages when it
