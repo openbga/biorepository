@@ -17,9 +17,11 @@ from core.grids import active_filters, export_error_response
 from core.models import Attachment
 from core.timezones import format_recorded_time
 
+from . import incoming_documents as documents
 from . import incoming_register
 from . import incoming_services as services
 from .incoming_forms import (
+    IncomingCorrectionForm,
     IncomingDiscrepancyForm,
     IncomingReceiptForm,
     IncomingResolutionForm,
@@ -28,7 +30,7 @@ from .incoming_forms import (
 from .incoming_models import IncomingDiscrepancy, IncomingReceiptAttachment, IncomingShipment
 from .incoming_services import record_incoming_shipment
 from .request_views import _action, _files, _post
-from .services import OPERATE_ROLES, READ_ROLES
+from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
 LIST = "distribution:incoming-shipment-list"
 DETAIL = "distribution:incoming-shipment-detail"
@@ -95,6 +97,8 @@ def create(request):
 
 
 HISTORY_LABELS = {
+    # The version first: a correction's other changes are made to it.
+    "receipt_version": "Receipt version",
     "status": "Status",
     "institution": "Sending institution",
     **{
@@ -114,6 +118,7 @@ HISTORY_LABELS = {
     "discrepancy_specimen": "Registered specimen",
     "discrepancy_note": "Note",
     "discrepancies_resolved": "Discrepancies resolved",
+    "verification": "Verification",
 }
 HISTORY_TITLES = {
     "distribution.incoming_shipment_recorded": "Incoming shipment recorded",
@@ -122,6 +127,12 @@ HISTORY_TITLES = {
     "distribution.incoming_discrepancy_recorded": "Discrepancy recorded",
     "distribution.incoming_discrepancy_resolved": "Discrepancy resolved",
     "distribution.incoming_shipment_closed": "Incoming shipment closed",
+    "distribution.incoming_receipt_corrected": "Receipt corrected",
+    "distribution.incoming_report_generated": "Verification report generated",
+}
+VERIFICATION_STATES = {
+    "carried": "Carried to the corrected version",
+    "needs_verifying": "To verify again",
 }
 PLAIN_HISTORY_KEYS = {
     "specimens_registered",
@@ -132,6 +143,7 @@ PLAIN_HISTORY_KEYS = {
     "discrepancy_specimen",
     "discrepancy_note",
     "discrepancies_resolved",
+    "receipt_version",
 }
 SPECIMENS_PER_PAGE = 100
 
@@ -151,6 +163,8 @@ def history_value(key, value):
         return dict(IncomingDiscrepancy.Kind.choices).get(value, value)
     if key == "status":
         return dict(IncomingShipment.Status.choices).get(value, value)
+    if key == "verification":
+        return VERIFICATION_STATES.get(value, value)
     field = IncomingReceiptForm.base_fields[key]
     if key == "institution" or not isinstance(field, forms.ChoiceField):
         return str(value)
@@ -200,6 +214,13 @@ def detail(request, pk):
             else None
         )
     operate = can_operate and is_open
+    close_reason = services.close_reason(shipment) if operate else ""
+    report_blocker = services.report_blocker(shipment)
+    versions = services.receipt_versions(shipment)
+    verified_versions = set(shipment.verifications.values_list("receipt_id", flat=True))
+    for version in versions:
+        version.recorded_time = format_recorded_time(version.recorded_at)
+        version.is_verified = version.pk in verified_versions
     return render(
         request,
         "distribution/incoming/detail.html",
@@ -233,8 +254,15 @@ def detail(request, pk):
             if operate
             else None,
             "close_url": reverse("distribution:incoming-shipment-close", args=[shipment.pk])
-            if operate
+            if operate and not close_reason
             else None,
+            "close_reason": close_reason,
+            "report_url": reverse("distribution:incoming-shipment-report", args=[shipment.pk]),
+            "report_blocker": report_blocker,
+            "correct_url": reverse("distribution:incoming-receipt-correct", args=[shipment.pk])
+            if has_role(request.user, *MANAGE_ROLES)
+            else None,
+            "versions": versions if len(versions) > 1 else [],
             "history": history,
             "changes": [
                 (event, HISTORY_TITLES.get(event.action, "Incoming shipment changed"), changes)
@@ -277,7 +305,9 @@ def verify(request, pk):
         blocked = f"The verification of {shipment.number} is already recorded."
     return _action(
         request,
-        IncomingVerificationForm(_post(request)),
+        IncomingVerificationForm(
+            _post(request), initial={"expected_version": shipment.receipt.version}
+        ),
         title=title,
         submit="Record verification",
         back_url=back,
@@ -288,7 +318,18 @@ def verify(request, pk):
         success=f"Recorded the verification of {shipment.number}.",
         done_url=back,
         blocked=blocked,
-        facts=_shipment_facts(shipment),
+        facts=[
+            *_shipment_facts(shipment),
+            ("Receipt version", str(shipment.receipt.version)),
+            (
+                "Packages expected / received",
+                f"{shipment.receipt.packages_expected} / {shipment.receipt.packages_received}",
+            ),
+            (
+                "Specimens expected / received",
+                f"{shipment.receipt.specimens_expected} / {shipment.receipt.specimens_received}",
+            ),
+        ],
         notes=[
             "Record this once you have checked the containers and specimen labels against the "
             "sender's manifest. Record each difference found as a discrepancy."
@@ -304,7 +345,11 @@ def discrepancy_create(request, pk):
     title = "Record discrepancy"
     return _action(
         request,
-        IncomingDiscrepancyForm(_post(request), shipment=shipment),
+        IncomingDiscrepancyForm(
+            _post(request),
+            shipment=shipment,
+            initial={"expected_version": shipment.receipt.version},
+        ),
         title=title,
         submit="Record discrepancy",
         back_url=back,
@@ -315,7 +360,7 @@ def discrepancy_create(request, pk):
         success=lambda discrepancy: f"Recorded {discrepancy.label.lower()} on {shipment.number}.",
         done_url=back,
         blocked=_not_open(shipment),
-        facts=_shipment_facts(shipment),
+        facts=[*_shipment_facts(shipment), ("Receipt version", str(shipment.receipt.version))],
         notes=[
             "Name the specimen by the sender's reference, the registered specimen, or both. "
             "Recording a discrepancy changes no specimen; to hold an affected specimen, place a "
@@ -383,6 +428,85 @@ def close(request, pk):
     else:
         messages.success(request, f"Closed {shipment.number}.")
     return redirect(DETAIL, pk=shipment.pk)
+
+
+@staff_role_required(*MANAGE_ROLES)
+@require_http_methods(["GET", "POST"])
+def correct(request, pk):
+    shipment = get_object_or_404(
+        IncomingShipment.objects.select_related("receipt__institution"), pk=pk
+    )
+    back = reverse(DETAIL, args=[shipment.pk])
+    title = "Correct receipt"
+    form = IncomingCorrectionForm(_post(request), _files(request), receipt=shipment.receipt)
+
+    def run(data):
+        values = dict(data)
+        expected = values.pop("expected_revision")
+        return services.correct_incoming_receipt(
+            actor=request.user, shipment_id=shipment.pk, expected_version=expected, **values
+        )
+
+    def success(corrected):
+        message = (
+            f"Corrected the receipt of {corrected.number} (version {corrected.receipt.version})."
+        )
+        if services.current_verification(corrected) is None:
+            message += " Verify the corrected version"
+            message += (
+                " before the shipment can close."
+                if corrected.status == IncomingShipment.Status.OPEN
+                else "."
+            )
+        return message
+
+    return _action(
+        request,
+        form,
+        title=title,
+        submit="Save corrected version",
+        back_url=back,
+        crumbs=[(TITLE, reverse(LIST)), (shipment.number, back), (title, None)],
+        run=run,
+        success=success,
+        done_url=back,
+        revision=lambda: (
+            IncomingShipment.objects.select_related("receipt").get(pk=shipment.pk).receipt.version
+        ),
+        facts=[
+            ("Incoming shipment", shipment.number),
+            ("Status", shipment.get_status_display()),
+            ("Receipt version", str(shipment.receipt.version)),
+        ],
+        notes=[
+            "The correction is saved as a new version with your reason; the earlier version and "
+            "its verification stay in the history. If it changes anything staff verified (the "
+            "sender, the sender's reference, a count or the files), the corrected version must be "
+            "verified again and a closed shipment reopens until it is verified and closed again."
+        ],
+    )
+
+
+@staff_role_required(*READ_ROLES)
+@require_GET
+def report_pdf(request, pk):
+    shipment = _shipment(pk)
+    back = reverse(DETAIL, args=[shipment.pk])
+    try:
+        shipment, pdf = documents.render_verification_report(
+            actor=request.user, shipment_id=shipment.pk
+        )
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect(back)
+    except OSError:
+        messages.error(request, "The verification report cannot be produced on this server now.")
+        return redirect(back)
+    response = HttpResponse(pdf, content_type="application/pdf")
+    filename = f"verification-report-{shipment.number}-v{shipment.receipt.version}.pdf"
+    response["Content-Disposition"] = f'inline; filename="{filename}"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @staff_role_required(*READ_ROLES)

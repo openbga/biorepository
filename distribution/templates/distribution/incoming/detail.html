@@ -8,8 +8,12 @@ operating roles only), register_url (Register specimen with this shipment named;
 operating role and the shipment is open), verification (of the current receipt, or None) and
 verified_at, discrepancies (each with recorded_time, resolution_record, resolved_time and
 resolve_url), unresolved (count), blockers (why an open shipment cannot close yet), verify_url,
-discrepancy_url and close_url (operating roles while open; verify_url only until verified),
-history, changes ((event, title, fields), oldest first).
+discrepancy_url (operating roles while open), verify_url (until the current version is
+verified), close_url (operating roles while open and nothing blocks it) and close_reason (the
+short reason beside the disabled Close shipment while something does), report_url and
+report_blocker (why Print report is disabled; "" once closed), correct_url (managers and admins),
+versions (every receipt version, newest first, with recorded_time and is_verified; empty while
+there is only the first), history, changes ((event, title, fields), oldest first).
 {% endcomment %}
 {% block page_kind %}record{% endblock %}
 {% block breadcrumbs %}{% url 'distribution:incoming-shipment-list' as list_url %}{% breadcrumbs section="Incoming shipments" section_url=list_url current=shipment.number %}{% endblock %}
@@ -21,13 +25,15 @@ history, changes ((event, title, fields), oldest first).
     {% meta_item label="Received at" class="vr-id" %}<time class="text-wrap text-break" datetime="{{ receipt.received_at.isoformat }}">{{ received_at }}</time>{% endmeta_item %}
   {% endpage_meta %}
 {% endblock %}
-{% block page_actions %}{% if discrepancy_url %}<a class="btn btn-outline-secondary" href="{{ discrepancy_url }}">Record discrepancy</a>{% endif %}{% if verify_url %}<a class="btn btn-outline-secondary" href="{{ verify_url }}">Record verification</a>{% endif %}{% if close_url %}{% post_button action=close_url label="Close shipment" variant="primary" %}{% endif %}{% endblock %}
+{% block page_actions %}{% include "distribution/incoming/_header_actions.html" %}{% endblock %}
 {% block content %}
 {% if shipment.status == "open" %}{% if blockers %}{% notice tone="info" label="Open" %}<p class="mb-1">Before {{ shipment.number }} can close:</p><ul class="mb-0 ps-3">{% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}</ul>{% endnotice %}{% else %}{% notice tone="success" label="Ready to close" %}The verification is recorded and every discrepancy is resolved.{% endnotice %}{% endif %}{% endif %}
 {% record_layout %}
   {% fill lead %}
-    {% panel title="Receipt" %}
+    {% panel title="Receipt" %}{% fill actions %}{% if correct_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ correct_url }}">Correct receipt</a>{% endif %}{% endfill %}
       <dl class="vr-facts">
+        {% fact label="Version" value=receipt.version|stringformat:"d" class="vr-id" %}
+        {% if receipt.version > 1 %}{% fact label="Reason for the correction" value=receipt.reason wide=True %}{% endif %}
         {% fact label="Sender's reference" value=receipt.sender_reference class="vr-id text-break" %}
         {% fact label="Received by" value=receipt.received_by_name %}
         {% fact label="Courier" value=receipt.courier %}
@@ -46,6 +52,20 @@ history, changes ((event, title, fields), oldest first).
       </dl>
     {% endpanel %}
   {% endfill %}
+  {% if versions %}
+  {% panel title="Receipt versions" heading_id="versions-heading" table=True class="mb-3" %}{% fill count %}{{ versions|length }}{% endfill %}
+    <div class="vr-table-wrap"><table class="table vr-table">
+      <thead><tr><th scope="col">Version</th><th scope="col">Recorded</th><th scope="col">Reason for the correction</th><th scope="col">Verification</th></tr></thead>
+      <tbody>{% for version in versions %}
+        <tr>
+          <th scope="row" class="vr-id">{{ version.version }}{% if forloop.first %} <span class="vr-muted">current</span>{% endif %}</th>
+          <td><time class="vr-id text-wrap" datetime="{{ version.recorded_at.isoformat }}">{{ version.recorded_time }}</time> <span class="vr-muted">by {{ version.recorded_by|person }}</span></td>
+          <td class="vr-wrap">{% if version.version > 1 %}{{ version.reason }}{% else %}<span class="vr-muted">First receipt</span>{% endif %}</td>
+          <td>{% if version.is_verified %}{% status label="Verified" tone="success" %}{% else %}{% status label="Not verified" tone="warning" %}{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody></table></div>
+  {% endpanel %}
+  {% endif %}
   {% panel title="Verification" class="mb-3" %}
     {% if verification %}
     <dl class="vr-facts">
@@ -104,7 +124,7 @@ history, changes ((event, title, fields), oldest first).
     {% if files %}
       <ul class="list-unstyled mb-0">
       {% for file in files %}
-        <li><a href="{% url 'distribution:incoming-shipment-attachment' shipment.pk file.pk %}" class="text-break">{% icon name="download" %}{{ file.attachment.name }}</a></li>
+        <li><a href="{% url 'distribution:incoming-shipment-attachment' shipment.pk file.pk %}" class="text-break" download>{% icon name="download" %}{{ file.attachment.name }}</a></li>
       {% endfor %}
       </ul>
     {% else %}

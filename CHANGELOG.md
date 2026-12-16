@@ -10,6 +10,22 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Check and import participant codes from a CSV file (2026-12-15, Distribution, [#177](https://github.com/openbga/biorepository/pull/177))
+
+  Administrators and managers can open Participant files under Distribution to check up to 1,000 coded participants at once. Review repeated and invalid codes by row, see which codes are already present and commit all new codes together. Each file keeps its results and links to the participant records.
+
+  Technical notes:
+
+  > Apply distribution migration 0008 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.
+
+- **Added:** Correct incoming receipts by version and print the verification report for the sender (2026-12-15, Incoming shipments, [#175](https://github.com/openbga/biorepository/pull/175))
+
+  Managers can correct an incoming shipment's receipt with Correct receipt: the correction is saved as a new version with a reason, and the earlier version and its verification stay in the history. A correction to the sender, the sender's reference, a count or the files must be verified again and reopens a closed shipment. Once a shipment is closed, Print report produces a verification report for the sender (receipt, counts, condition, the verification and who made it, discrepancies and resolutions, no participant codes); each report generated is recorded and nothing is emailed. Close shipment is now disabled, with the reason beside it, until the shipment is ready to close.
+
+  Technical notes:
+
+  > Apply distribution migration 0007. It adds a version number, the version it replaced and the reason to incoming receipts (still append-only), the verification a correction carried forward to incoming verifications, and the verification report kind to output records. Recording, resolving, closing, correcting and linking specimens now lock the shipment row on its own, so an action that waited for a correction sees the corrected receipt.
+
 - **Added:** Find a specimen by a barcode or sender's number it already carries (2026-12-15, Specimens, [#174](https://github.com/openbga/biorepository/pull/174))
 
   Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. Find specimen ID in the top bar now tries the specimen ID first and then these identifiers: one match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
@@ -295,6 +311,18 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Avoid long pauses while loading the full demonstration (2026-12-15, Demonstration, [#188](https://github.com/openbga/biorepository/pull/188))
+
+  A new full demonstration refreshes the database’s estimates of the number of storage records. This avoids long pauses when older estimates describe empty tables.
+
+  Technical notes:
+
+  > After creating the synthetic specimens, `seed_demo --full` runs PostgreSQL `ANALYZE` on the movement, location and specimen tables before building the excursion history. Plain seeding and a repeat run against an existing full demonstration skip this step. No new setting or migration is needed.
+
+- **Fixed:** Read long listed results beside the test and laboratory (2026-12-15, Quality control results, [#187](https://github.com/openbga/biorepository/pull/187))
+
+  In Quality control results, long listed values and the laboratory name and reference share space with the test name. The register keeps all nine columns in view on a 1366 px desktop with the demonstration records. The CSV export keeps signed decimal results as numbers and checks the exact text before allowing that exception to spreadsheet escaping.
 
 - **Fixed:** Tidier quality control results on the specimen record (2026-12-15, Specimens, [#171](https://github.com/openbga/biorepository/pull/171))
 

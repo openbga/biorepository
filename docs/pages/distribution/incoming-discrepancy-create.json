@@ -36,7 +36,7 @@
     {
       "title": "Record",
       "items": [
-        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment the discrepancy is recorded on, read-only."}
+        {"label": "Incoming shipment, Sending institution, Sender's reference and Received at", "description": "The shipment the discrepancy is recorded on, read-only. Receipt version identifies the facts being checked. If a correction changes the version, reopen the shipment and check the new facts before recording a difference."}
       ]
     },
     {
