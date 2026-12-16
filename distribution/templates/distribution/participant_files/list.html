@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block page_actions %}{% include "distribution/requests/_list_actions.html" with may_create=True %}{% endblock %}
+{% block content %}
+{% panel title="Participant files" hidden_title=True heading_id="files-heading" table=True %}
+  {% grid_toolbar label="Filter participant files" q=q placeholder="File name" grid="distribution.participant_files" %}
+  {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
+  {% list_results items=page_obj noun="participant files" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No participant files yet" empty_body="Upload a CSV file to check participant codes before creating them." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="distribution.participant_files" data-vr-grid-version="1" aria-labelledby="files-heading">
+        <thead><tr>
+          {% sort_header label="File name" asc="file" desc="-file" col="file" locked=True %}
+          {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
+          <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+          {% sort_header label="Rows" asc="rows" desc="-rows" col="rows" class="text-end" %}
+          <th scope="col" class="text-end" data-vr-col="errors" data-vr-col-label="Errors">Errors</th>
+          {% sort_header label="Validated at" asc="date" desc="-date" first="desc" col="date" %}
+          <th scope="col" data-vr-col="actor" data-vr-col-label="Validated by">Validated by</th>
+          <th scope="col" data-vr-col="committed" data-vr-col-label="Committed at" data-vr-col-hidden>Committed at</th>
+          <th scope="col" data-vr-col="committer" data-vr-col-label="Committed by" data-vr-col-hidden>Committed by</th>
+        </tr></thead>
+        <tbody>{% for batch in page_obj %}<tr>
+          <th scope="row"><a class="vr-row-link text-break" href="{% url 'distribution:participant-file-detail' batch.pk %}">{{ batch.filename }}</a></th>
+          <td>{{ batch.get_kind_display }}</td>
+          <td>{% include "distribution/participant_files/_status.html" with state=batch.state plain=True only %}</td>
+          <td class="text-end vr-id">{{ batch.row_count }}</td>
+          <td class="text-end vr-id">{{ batch.error_count }}</td>
+          <td class="vr-id"><time datetime="{{ batch.recorded_at|date:'c' }}">{{ batch.recorded_at|date:"Y-m-d H:i" }}</time></td>
+          <td>{{ batch.actor.get_full_name|default:batch.actor.get_username }}</td>
+          <td class="vr-id">{% if batch.commit %}<time datetime="{{ batch.commit.recorded_at|date:'c' }}">{{ batch.commit.recorded_at|date:"Y-m-d H:i" }}</time>{% else %}—{% endif %}</td>
+          <td>{{ batch.commit.actor.get_full_name|default:batch.commit.actor.get_username|default:"—" }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

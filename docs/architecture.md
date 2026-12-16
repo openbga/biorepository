@@ -275,6 +275,13 @@ The derivation link is inserted in the same transaction. A PostgreSQL trigger on
 rejects incomplete copies by older workers during deployment overlap or code rollback.
 The check runs only on insertion so staff can later correct one record independently.
 
+The Participant files register belongs to `distribution` so the same register can hold coded
+participant imports and consent imports. Only `specimens` creates and owns participant records.
+A validation retains normalized rows, the file digest and diagnostics. A single append-only
+commit and its row links identify exactly which records were created or already present.
+The storage gate serializes commit with catalogue edits and single entry. The specimen import
+still requires an existing code and has no dependency on `distribution`.
+
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row
@@ -292,6 +299,17 @@ made against. Recording them and closing the shipment lock only the shipment row
 the link takes after the storage gate, so the lock order stays storage gate, then shipment. Close
 counts the shipment's links under that lock and refuses until the current receipt is verified
 and every discrepancy is resolved. None of these touch a specimen, hold or custody record.
+A manager's correction appends the next `IncomingReceipt` version under the same lock, linked to
+the one it supersedes (one-to-one, so versions form a single line), checks the version the form
+was opened on, copies the attachment links forward and repoints the shipment. A correction to a
+verified fact (sender, sender's reference, counts, files) leaves the new version unverified and
+reopens a closed shipment. Moving arrival past the verification does the same. Other corrections
+carry the verification forward with `carried_from`. Shipment locks select the row alone.
+A waiter re-reads a row a correction has repointed, and a join would drop it. The verification
+report takes a snapshot under the shipment lock. After PDF rendering outside the transaction,
+the output and its audit event are saved together only if the same receipt is still closed.
+Verification and discrepancy forms name the receipt version staff saw. Both recheck it under
+the shipment lock. Database defaults let an earlier application instance add a first version.
 
 Training transitions likewise lock only their own record, check its revision and append protected
 history plus field-level audit in the transaction. Staff accounts are protected references;

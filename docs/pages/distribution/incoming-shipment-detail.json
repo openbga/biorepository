@@ -2,8 +2,8 @@
   "id": "distribution-incoming-shipment-detail",
   "routes": ["distribution:incoming-shipment-detail"],
   "title": "Incoming shipment",
-  "purpose": "Review an incoming shipment's recorded arrival, verification, discrepancies, registered specimens, attachments and history, and close it once it is verified and every discrepancy is resolved.",
-  "summary": "Review a delivery's arrival and condition, record that it was checked against the sender's manifest, record and resolve each discrepancy, and close the shipment.",
+  "purpose": "Review an incoming shipment's recorded arrival, receipt versions, verification, discrepancies, registered specimens, attachments and history, close it once verified and resolved, and print its verification report.",
+  "summary": "Review a delivery's arrival, check it against the sender's manifest, record and resolve discrepancies, close the shipment and print the verification report for the sender.",
   "tasks": [
     {
       "title": "Verify the delivery against the manifest",
@@ -17,7 +17,7 @@
       "title": "Resolve discrepancies and close the shipment",
       "steps": [
         "In [[Discrepancies]], select [[Resolve]] on an unresolved row and enter the reason.",
-        "When the notice says Ready to close, select [[Close shipment]]."
+        "When the notice says Ready to close, select [[Close shipment]]. Until then it is disabled, with the reason beside it."
       ]
     },
     {
@@ -28,26 +28,33 @@
       ]
     },
     {
-      "title": "Read supporting evidence",
+      "title": "Print the verification report for the sender",
       "steps": [
-        "In [[Attachments]], select a filename to download it.",
-        "Open [[History]] to see each change and who made it."
+        "Once the shipment is closed, select [[Print report]]. The PDF opens in a new view of the browser.",
+        "Send it to the sender through your usual channel. Nothing is emailed from here."
+      ]
+    },
+    {
+      "title": "Correct the receipt (managers)",
+      "steps": [
+        "In [[Receipt]], select [[Correct receipt]], change what was wrong and enter the reason.",
+        "If you changed the sender, the sender's reference, a count or the files, the shipment needs a new verification before it can close or print its report."
       ]
     }
   ],
   "good_to_know": [
-    "Close is refused until the verification is recorded and every discrepancy is resolved. The message names what is still open.",
+    "Close shipment stays disabled, with the reason beside it, until the current receipt version is verified and every discrepancy is resolved.",
     "Recording a discrepancy changes no specimen. To hold an affected specimen, place a hold from its record.",
-    "Nothing is judged automatically: counts and the registered specimens are shown side by side, not compared.",
-    "Verifications, discrepancies and resolutions are permanent. A closed shipment takes no new entries and no new specimens.",
-    "Viewers can read everything here and download attachments, but cannot record or close."
+    "A correction to the sender, the sender's reference, a count or the files must be verified again, and reopens a closed shipment.",
+    "The verification report is available only once the shipment is closed. Each one generated is recorded in the history.",
+    "Viewers can read everything here, download attachments and print the report, but cannot record, correct or close."
   ],
   "sections": [
     {
       "title": "Shipment identity",
       "items": [
         {"label": "Incoming shipments", "description": "The breadcrumb returns to the register."},
-        {"label": "Shipment number and status", "description": "The repository's identifier and the shipment's status: Open from the receipt until staff close it, then Closed. Only an Open shipment can be named when registering specimens, verified, given discrepancies or closed."},
+        {"label": "Shipment number and status", "description": "The repository's identifier and the shipment's status: Open from the receipt until staff close it, then Closed. A correction that changes something staff verified sets a closed shipment back to Open. Only an Open shipment can be named when registering specimens, verified, given discrepancies or closed."},
         {"label": "Sending institution and Received at", "description": "The selected Institutions catalogue entry and the exact arrival time displayed in the repository's time zone."},
         {"label": "Open notice", "description": "While the shipment is open, a notice lists what is needed before it can close: Record the verification first, and Resolve N discrepancies first with each unresolved one named (the first five, then a count). When nothing is left it says Ready to close. Everyone who can read the page sees it."}
       ]
@@ -57,12 +64,15 @@
       "items": [
         {"label": "Record discrepancy", "description": "Opens the Record discrepancy form. Admins, managers and technicians, while the shipment is open."},
         {"label": "Record verification", "description": "Opens the Record verification form. Admins, managers and technicians, while the shipment is open and until the verification of its current receipt is recorded."},
-        {"label": "Close shipment", "description": "Closes the shipment in one step, without a form. The server takes the shipment's lock and checks again that it is open, that the verification is recorded and that no discrepancy is unresolved; otherwise it refuses with a message naming what is missing, and nothing changes. A registration naming the shipment that is saving at the same moment either finishes first and is counted, or waits and is then refused because the shipment is closed. Closing records the number of specimens registered and discrepancies resolved in the history. A closed shipment cannot be reopened from this page. Admins, managers and technicians, while the shipment is open; viewers never see it."}
+        {"label": "Print report", "description": "Downloads the verification report as a PDF for the sender (see Verification report). Everyone who can read the page, once the shipment is closed. While it is open the button is disabled with the reason beside it: Close the shipment first. The primary button once the shipment is closed."},
+        {"label": "Close shipment", "description": "Closes the shipment in one step, without a form. While the verification of the current receipt version is missing or a discrepancy is unresolved, the button is disabled and the reason is shown beside it (for example Record the verification and resolve 2 discrepancies first). The server takes the shipment's lock and checks again that it is open, that the verification is recorded and that no discrepancy is unresolved; otherwise it refuses with a message naming what is missing, and nothing changes. A registration or correction saving at the same moment either finishes first and is taken into account, or waits and then finds the shipment closed. Closing records the number of specimens registered and discrepancies resolved in the history. Only a manager's correction that changes something staff verified reopens a closed shipment. Admins, managers and technicians, while the shipment is open; viewers never see it."}
       ]
     },
     {
       "title": "Receipt",
       "items": [
+        {"label": "Version", "description": "The current receipt version: 1 for the receipt as first recorded, then one more for each correction. Everything in this panel is the current version."},
+        {"label": "Reason for the correction", "description": "Shown from version 2: the reason the manager gave for the current version."},
         {"label": "Sender's reference", "description": "The sender's identifier for the delivery."},
         {"label": "Received by", "description": "The name of the staff member who received the delivery."},
         {"label": "Courier and Tracking number", "description": "The courier and its tracking reference, when recorded."},
@@ -71,13 +81,24 @@
         {"label": "Specimens registered", "description": "How many specimens have been registered naming this shipment, by hand or by an import commit. It is counted from the links, separately from the counts staff recorded on arrival."},
         {"label": "Package condition and Container condition", "description": "The separately recorded conditions of the packages and of the containers."},
         {"label": "Refrigerant on arrival and Temperature or logger note", "description": "The recorded refrigerant condition and any temperature or logger observation."},
-        {"label": "Recorded by and Recorded at", "description": "The staff account that saved the receipt and the time of that action."}
+        {"label": "Recorded by and Recorded at", "description": "The staff account that saved the current receipt version and the time of that action."},
+        {"label": "Correct receipt", "description": "Opens Correct receipt, to save a corrected version with a reason. Admins and managers only, whether the shipment is open or closed; technicians and viewers never see it."}
+      ]
+    },
+    {
+      "title": "Receipt versions",
+      "items": [
+        {"label": "Receipt versions", "description": "Shown once the receipt has been corrected: every version, newest first, with the current one marked current. Earlier versions stay as they were recorded, with their verification."},
+        {"label": "Version", "description": "The version number."},
+        {"label": "Recorded", "description": "When the version was saved, in the repository's time zone, and by which staff account."},
+        {"label": "Reason for the correction", "description": "The manager's reason, or First receipt for version 1."},
+        {"label": "Verification", "description": "Verified when a verification belongs to that version (recorded by staff, or carried to it by a correction that changed nothing staff verified), otherwise Not verified."}
       ]
     },
     {
       "title": "Verification",
       "items": [
-        {"label": "Verification", "description": "The record that staff checked the containers and specimen labels against the sender's manifest, for the current receipt. Until it is recorded the panel says Not verified yet, with Record verification for operating roles, or Not verified for viewers and closed shipments."},
+        {"label": "Verification", "description": "The record that staff checked the containers and specimen labels against the sender's manifest, for the current receipt version. Until it is recorded the panel says Not verified yet, with Record verification for operating roles, or Not verified for viewers and closed shipments. A correction that changes nothing staff verified carries the verification to the new version, keeping who verified it and when; one that changes the sender, the sender's reference, a count or the files, or moves Received at after the verification, leaves the new version Not verified."},
         {"label": "Verified at", "description": "When the check was made, as entered, shown in the repository's time zone with its UTC offset."},
         {"label": "Verified by", "description": "The staff account that recorded the verification."},
         {"label": "Note", "description": "Optional text entered with the verification, such as what was checked."}
@@ -110,10 +131,19 @@
       ]
     },
     {
+      "title": "Verification report",
+      "items": [
+        {"label": "What it contains", "description": "A PDF for the sender, built from the record when you select Print report: the sending institution and sender's reference, received date and time with its UTC offset, who received it, courier and tracking number, the packages and specimens on the manifest and received, the number of specimens registered, package and container condition, refrigerant and temperature note, the verification with who made it and when, every discrepancy with its resolution, and the corrections to the receipt with their reasons."},
+        {"label": "No participant codes", "description": "Specimens are named only by the sender's reference and the repository's specimen ID. The report omits participant fields. Check free text, including notes and reasons, before sharing it."},
+        {"label": "When it is available", "description": "Only for a closed shipment, which means its current receipt version is verified and every discrepancy is resolved. After a correction reopens the shipment, it is refused until the corrected version is verified, any new discrepancy is resolved and the shipment is closed again."},
+        {"label": "Recorded", "description": "If the receipt changes during generation, no report is issued. Review the current version and try again. Each report generated is recorded with who generated it, when, the receipt version and the template version, and Verification report generated is added to the history. The file itself is not kept, and nothing is emailed."}
+      ]
+    },
+    {
       "title": "Evidence and history",
       "items": [
-        {"label": "Attachments", "description": "Select a filename to download the original file. If the shipment has no files, this section says so."},
-        {"label": "History", "description": "Shows the recorded receipt, each registration that named this shipment (Specimens registered from it) with the specimen IDs and any import, Verification recorded, each Discrepancy recorded and Discrepancy resolved with its reason, and Incoming shipment closed, with who did each and when. Each entry and its audit record are saved together as permanent records."}
+        {"label": "Attachments", "description": "Select a filename to download the original file. Files added with a correction are listed with the earlier ones. If the shipment has no files, this section says so."},
+        {"label": "History", "description": "Shows the recorded receipt, each registration that named this shipment (Specimens registered from it) with the specimen IDs and any import, Verification recorded, each Discrepancy recorded and Discrepancy resolved with its reason, Receipt corrected with the version, each changed value, whether the verification was carried or must be made again, any reopening and the reason, Verification report generated, and Incoming shipment closed, with who did each and when. Each entry and its audit record are saved together as permanent records."}
       ]
     }
   ],
@@ -128,6 +158,9 @@
     "distribution/tests/test_incoming_specimen_links.py",
     "distribution/record_rows.py",
     "distribution/incoming_forms.py",
-    "distribution/tests/test_incoming_verification.py"
+    "distribution/tests/test_incoming_verification.py",
+    "distribution/incoming_documents.py",
+    "distribution/tests/test_incoming_corrections.py",
+    "distribution/templates/distribution/pdf/incoming_verification_report.html"
   ]
 }

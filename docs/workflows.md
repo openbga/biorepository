@@ -43,6 +43,8 @@ it grants no role. There are no client or portal accounts.
 | Register equipment, change its status, close, return or reopen an excursion | yes | yes | no | no |
 | Record service events, LN2 entries and temperature readings, import readings, open, edit and submit an excursion, add notes | yes | yes | yes | no |
 | Define studies, link collections, record consent and withdrawal, manage agreements, institutions and investigators, allocate specimens, release allocations, cancel, reopen or close a request, cancel a shipment, correct a receipt, review a return | yes | yes | no | no |
+| Record incoming shipments, link specimens, verify, resolve discrepancies and close a shipment | yes | yes | yes | no |
+| Correct incoming receipts and manage participant files | yes | yes | no | no |
 | Create, edit and submit a request, pick, put back, build, pack and dispatch a shipment, record notifications, receipts and returns, add notes | yes | yes | yes | no |
 | Approve or reject a disposal | explicit permission, any role | | | |
 | Approve, reject or return a specimen request | explicit permission and an operating role | | | |
@@ -146,6 +148,11 @@ identifying text. A collection is a plain grouping until a study governs it (see
 code and dimension, for example). To review who made a change and why, admin and manager
 can open the entry’s edit form and select **Change history**. Page 1 contains the latest
 changes. Each page shows up to 50 entries in chronological order.
+
+**Other identifiers.** Staff with an operating role can record one current value per kind at
+registration, on the specimen or separately for each child of a split. Children inherit no
+identifiers. A kind may require unique current values. An administrator or manager can end a
+value with a reason. The history keeps it and the top bar stops matching it.
 
 **Registration.** Admin, manager and technician register a specimen with type, container, an exact
 amount with its unit, collection time, optional processing start and completion, an optional
@@ -296,11 +303,17 @@ A correction adds a record with its reason and leaves the original in place. Adm
 
 ## Bulk import
 
-An operating role uploads a CSV with a fixed header (`row_key`, specimen type, container type,
-amount, unit, collected, processing start and completion, participant code, collection code, box code,
-position label and prior thaws). Unknown columns are errors. **Validation** creates no specimen, ID
-or claim: it stores an immutable result with every row and column error and the rows as understood
-(at most 1000 rows and 2 MiB). When file contents match an earlier upload, the warning shows
+**Participant codes.** In **Participant files**, an administrator or manager can validate a
+CSV headed `participant_code`. A code already in the catalogue appears as present. Invalid or
+repeated codes need correction before the file can be committed. A single commit adds all new
+codes and links the rows to their catalogue entries. The specimen import requires existing codes.
+
+**Specimens.** An operating role uploads a CSV with the required columns
+(`row_key`, specimen type, container type, amount, unit, collected, processing start and
+completion, participant code, collection code, box code, position label and prior thaws).
+Unknown columns are errors. **Validation** stores the rows as read, the total number of
+errors and details of the first 200 errors. It creates no specimen or ID and reserves no
+position. The limits are 1,000 rows and 2 MiB. For a repeat upload, the warning shows
 when specimens from those contents were last registered, even if someone validated the file again
 afterward. If it has only been validated, the warning gives the latest validation time.
 **Commit** revalidates every row
@@ -308,6 +321,10 @@ against the current catalogues and positions and registers and places all rows i
 or none. A validated batch expires after 24 hours and commits at most once; committing again returns
 the first result. Only existing coded participants, collections, types and units are accepted. The
 placement time is the commit time and the collection and processing times are as supplied.
+Optional `identifier_CODE` columns use the exact code of an active identifier kind. The
+specimen import template includes these columns. Values keep their case and punctuation.
+Use the row and column named in the validation result to correct the file.
+
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older
 pending validation reached the 80-character cutoff, upload the original file for a fresh check.
@@ -331,8 +348,9 @@ nothing else (no participant, no location). Any role prints up to 200 at a time.
 read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
 is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
 
-**Lookup.** The top bar takes a typed or scanned ID (outer whitespace trimmed, matched exactly after
-normalizing) and opens the record; no search by participant identity exists because none is stored.
+**Lookup.** The top bar trims surrounding spaces and first checks the specimen ID regardless
+of case. It then checks current identifiers for an exact match, including case. A single match
+opens the specimen. Several matches open the filtered Specimens register.
 
 **Lists and exports.** Specimen and storage lists search, filter, sort and paginate on the server.
 The specimen, unit, rack, box, position, site and room lists and the catalogues export to CSV with
@@ -414,6 +432,18 @@ keeps the original and every earlier version. Managers and admins correct any en
 entries they recorded. Eight equipment history tables are append-only in the database, and
 equipment and excursions cannot be deleted. Attachments (up to 10 MiB, the type confirmed by content,
 checksummed) are always downloaded, never displayed inline.
+
+## Incoming shipments
+
+An operating role records the receipt and links specimens when registering them or committing
+an import. Verification applies to the current receipt. Each discrepancy needs a resolution
+with a reason. A shipment can close only after verification and resolution of all discrepancies.
+The verification report is available for a closed shipment.
+
+A manager or administrator corrects a receipt by adding a version with a reason. Changing the
+sender, sender’s reference or a count, adding a file, or moving the receipt time past the
+verification requires a new verification and reopens a closed shipment. Other corrections
+carry the verification forward. Earlier versions and the verification history remain visible.
 
 ## Distribution
 
