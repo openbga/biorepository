@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import AuditEvent
+from quality import qc_exports
 from quality import qc_services as services
 from quality.qc_exports import HEADINGS
 from quality.qc_lists import ResultFilterForm
@@ -287,7 +288,7 @@ def test_the_csv_writes_signed_numbers_as_numbers_and_guards_text(client, people
         },
     )
     tubes = [register(people["technician"], world) for _ in range(6)]
-    record(people, tubes[0], signed, value="-0.75", note="=HYPERLINK(1)")
+    delta = record(people, tubes[0], signed, value="-0.75", note="=HYPERLINK(1)")
     record(people, tubes[1], signed, value="+1.5")
     for tube, value in zip(tubes[2:], ("=SUM(A1)", "+2 grade", "-1 grade", "@grade"), strict=True):
         record(people, tube, marks, choice=value)
@@ -303,6 +304,11 @@ def test_the_csv_writes_signed_numbers_as_numbers_and_guards_text(client, people
         "'-1 grade",
         "'@grade",
     ]
+
+    # An inconsistent stored text must stay guarded even with a numeric value.
+    # Exercise the CSV writer in memory, without changing the recorded version.
+    delta.current.value_text = "+1+2"
+    assert qc_exports._row(delta)[qc_exports.RESULT] == "'+1+2"
 
 
 def test_sorting_by_result_puts_listed_values_last_in_both_directions(client, people, results):

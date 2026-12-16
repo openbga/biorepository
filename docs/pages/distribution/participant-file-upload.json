@@ -1,0 +1,60 @@
+{
+  "id": "distribution-participant-file-upload",
+  "routes": [
+    "distribution:participant-file-upload"
+  ],
+  "title": "Upload participant file",
+  "purpose": "Check a file of participant codes. Validation keeps a preview and creates no participants.",
+  "summary": "Check a file of participant codes. Validation keeps a preview and creates no participants.",
+  "tasks": [
+    {
+      "title": "Prepare your file",
+      "steps": [
+        "Select [[Download the CSV template]]. Keep the single heading participant_code.",
+        "Enter one coded participant per row. Save as UTF-8 CSV."
+      ]
+    },
+    {
+      "title": "Check the rows",
+      "steps": [
+        "Choose your [[CSV file]] and select [[Validate file]].",
+        "Review new and present codes. Correct any errors in the source file, then upload it again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use coded participant identifiers only. Keep names, contact details, record numbers and birth dates out of the file, its name and the reason.",
+    "Use up to 1,000 rows in a file no larger than 2 MiB. The header is separate.",
+    "A code that already exists is marked Present. Repeating a code inside the same file is an error.",
+    "Admin and manager can validate files, view the register and commit or export. A technician can use the participant codes in a specimen import after commit."
+  ],
+  "sections": [
+    {
+      "title": "CSV file",
+      "paragraphs": [
+        "Use coded participant identifiers only. Keep names, contact details, record numbers and birth dates out of the file, its name and the reason.",
+        "Each validation stays in the register, including expired files and files with errors. The original upload cannot be downloaded."
+      ],
+      "items": [
+        {
+          "label": "participant_code",
+          "description": "Required. Start with a letter or digit. Use up to 40 letters, digits, dots, underscores or hyphens. Outer spaces are removed and codes are stored in capitals."
+        },
+        {
+          "label": "Validate file",
+          "description": "Checks the heading, format, size and each row. An invalid file format must be corrected before a preview can be saved. Choose the file again after a failed upload."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/participant_views.py",
+    "distribution/participant_imports.py",
+    "distribution/models.py",
+    "distribution/tests/test_participant_imports.py",
+    "e2e/test_participant_files.py",
+    "distribution/templates/distribution/participant_files/upload.html",
+    "storage/services.py"
+  ]
+}

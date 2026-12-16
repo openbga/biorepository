@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Participant files" section_url=back_url current=page_title %}{% endblock %}
+{% block content %}
+{% form_page form=form multipart=True cancel_url=back_url submit_label="Validate file" note="Validation checks the file. Review the rows before committing." %}
+  {% notice tone="warning" label="Privacy" %}{{ warning }} Check the file name too.{% endnotice %}
+  <fieldset class="vr-form-section">
+    <legend>Participant codes</legend>
+    <p class="vr-form-note">Use one column headed <code>participant_code</code>. An existing code is marked Present and stays unchanged.</p>
+    <p><a href="{% url 'distribution:participant-file-template' %}" download>{% icon name="download" %}Download the CSV template</a></p>
+    {{ form.file.as_field_group }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}

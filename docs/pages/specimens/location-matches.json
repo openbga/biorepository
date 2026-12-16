@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "All staff can look up locations.",
-    "A specimen ID has priority over a location code.",
+    "The top bar tries the specimen ID first, then current other identifiers, then location codes.",
     "Location codes ignore capitalisation and spaces at the beginning or end."
   ],
   "sections": [

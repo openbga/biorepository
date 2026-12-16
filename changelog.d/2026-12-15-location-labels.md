@@ -7,7 +7,7 @@ area: Storage
 link: storage:box-list
 pr: 179
 ---
-All staff can preview and print location codes from a storage unit, rack, shelf or box. Select several rows in Boxes or Racks and shelves to print up to 200 labels in one PDF. Enter a code in the top bar to open the record or choose among matching locations. A specimen ID takes priority.
+All staff can preview and print location codes from a storage unit, rack, shelf or box. Select several rows in Boxes or Racks and shelves to print up to 200 labels in one PDF. Type or scan the full value in ID or code in the top bar. The search checks specimen IDs, then current identifiers, then location codes. A box opens at its grid. If several locations match, choose one from the list. The search and tools now wrap before they cover a menu.
 
 ## Technical notes
 

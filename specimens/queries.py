@@ -9,28 +9,33 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.core.exceptions import ValidationError
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
 from core.register_dates import on_local_dates
 from core.timezones import format_recorded_time
 from storage import queries as storage_queries
-from storage.models import Box, LayoutNode, StorageUnit
+from storage.models import CODE_PATTERN, Box, LayoutNode, StorageUnit
 
 from .models import (
     ACCESSION_PATTERN,
+    Additive,
     Collection,
+    CollectionMethod,
     Correction,
     CustodyEvent,
     Derivation,
     DisposalRequest,
     Hold,
+    IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityEntry,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -44,6 +49,10 @@ SPECIMEN_FILTERS = {
     "status",
     "participant",
     "collection",
+    "collection_method",
+    "additive",
+    "processing_method",
+    "visit_label",
     "unit",
     "storage_unit",
     "node",
@@ -56,6 +65,7 @@ SPECIMEN_FILTERS = {
     "event_from",
     "event_to",
     "event_until",
+    "identifier",
 }
 # The custody events the register's event filter offers: every kind a specimen's History lists as
 # an event of its own. A custody correction is not one: it amends the event it corrects, which
@@ -85,6 +95,24 @@ SPECIMEN_SORTS = {
 def normalize_accession(value):
     """Scanner input: outer whitespace trimmed, upper-cased; inner text is never guessed."""
     return value.strip().upper() if isinstance(value, str) else ""
+
+
+def current_identifiers():
+    """Identifiers not ended: the ones the lookup, search, list column and export use."""
+    return SpecimenIdentifier.objects.filter(ended__isnull=True)
+
+
+def with_identifiers(specimens):
+    """Attach `current_identifiers` (kind code order) to each specimen: one query."""
+    prefetch_related_objects(
+        list(specimens),
+        Prefetch(
+            "identifiers",
+            queryset=current_identifiers().select_related("kind").order_by("kind__code", "pk"),
+            to_attr="current_identifiers",
+        ),
+    )
+    return specimens
 
 
 def with_flags(queryset):
@@ -138,6 +166,9 @@ def specimen_queryset(filters, sort="accession"):
             "unit",
             "participant",
             "collection",
+            "collection_method",
+            "additive",
+            "processing_method",
             "custodian",
             "occupancy__position__box__node__unit",
         )
@@ -149,14 +180,26 @@ def specimen_queryset(filters, sort="accession"):
             Q(accession__icontains=text)
             | Q(participant__code__icontains=text)
             | Q(collection__code__icontains=text)
+            | Exists(current_identifiers().filter(specimen=OuterRef("pk"), value__icontains=text))
         )
     if accession := values.get("accession"):
         queryset = queryset.filter(accession=normalize_accession(accession))
+    if identifier := values.get("identifier"):
+        # Exact, as the top-bar lookup compares: trimmed, case kept, current only.
+        queryset = queryset.filter(
+            Exists(
+                current_identifiers().filter(specimen=OuterRef("pk"), value=str(identifier).strip())
+            )
+        )
     for name, lookup in (
         ("type", "specimen_type"),
         ("container", "container_type"),
         ("participant", "participant"),
         ("collection", "collection"),
+        ("collection_method", "collection_method"),
+        ("additive", "additive"),
+        ("processing_method", "processing_method"),
+        ("visit_label", "visit_label__iexact"),
         ("unit", "unit"),
         ("storage_unit", "occupancy__position__box__node__unit"),
     ):
@@ -196,13 +239,21 @@ def specimen_queryset(filters, sort="accession"):
     return queryset.order_by(*order, "pk")
 
 
-def lookup_specimen(*, actor, accession):
-    """Exact match on the normalized accession; raises Specimen.DoesNotExist otherwise."""
+def lookup_specimens(*, actor, text):
+    """The top bar's lookup. The specimen whose ID this is (trimmed, any capitals), else the
+    specimens carrying it as a current identifier of any kind (trimmed, compared exactly).
+    At most two, by specimen ID: one opens its record, two mean several matched."""
     require_role(actor, *READ_ROLES)
-    code = normalize_accession(accession)
-    if not re.match(ACCESSION_PATTERN, code):
-        raise Specimen.DoesNotExist(code)
-    return Specimen.objects.get(accession=code)
+    code = normalize_accession(text)
+    if re.match(ACCESSION_PATTERN, code):
+        found = list(Specimen.objects.filter(accession=code))
+        if found:
+            return found
+    value = text.strip() if isinstance(text, str) else ""
+    if not value or not value.isprintable():
+        return []
+    carriers = current_identifiers().filter(value=value).values("specimen_id")
+    return list(Specimen.objects.filter(pk__in=carriers).order_by("accession")[:2])
 
 
 LOCATION_MODELS = {"unit": StorageUnit, "node": LayoutNode, "box": Box}
@@ -212,7 +263,7 @@ def lookup_locations(*, actor, text):
     """Each kind has its own unique codes. Include retired records, just as on their labels."""
     require_role(actor, *READ_ROLES)
     code = normalize_accession(text)
-    if not code or len(code) > 40:
+    if len(code) > 40 or not re.fullmatch(CODE_PATTERN, code):
         return []
     return [
         (kind, item)
@@ -714,6 +765,36 @@ def specimen_history(*, actor, specimen_id):
                 sort_id=str(correction.pk),
             )
         )
+    for identifier in SpecimenIdentifier.objects.filter(specimen=specimen).select_related(
+        "kind", "recorded_by", "ended__actor"
+    ):
+        detail = f"{identifier.kind.name} {identifier.kind.code}: {identifier.value}"
+        items.append(
+            HistoryItem(
+                identifier.recorded_at,
+                identifier.recorded_at,
+                "identifier_added",
+                "Identifier added",
+                identifier.recorded_by,
+                "",
+                detail,
+                sort_id=str(identifier.pk),
+            )
+        )
+        if identifier.ended_id:
+            end = identifier.ended
+            items.append(
+                HistoryItem(
+                    end.recorded_at,
+                    end.recorded_at,
+                    "identifier_ended",
+                    "Identifier ended",
+                    end.actor,
+                    end.reason,
+                    detail,
+                    sort_id=str(end.pk),
+                )
+            )
     items.sort(key=lambda item: (item.at, item.recorded_at, item.sort_id))
     return tuple(items)
 
@@ -819,6 +900,10 @@ CATALOGUE_MODELS = {
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
+    "identifier_kind": IdentifierKind,
+    "collection_method": CollectionMethod,
+    "additive": Additive,
+    "processing_method": ProcessingMethod,
 }
 assert set(CATALOGUE_MODELS) == set(CATALOGUES)
 

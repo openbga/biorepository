@@ -455,6 +455,46 @@ def test_derive_two_aliquots_with_positions(client, people, world):
     assert f"Made {children[0].accession}, {children[1].accession} from {parent.accession}" in text
 
 
+def test_stale_intake_forms_never_save_or_redraw_new_fields_as_blank(client, people, world):
+    tech = people["technician"]
+    parent = register(tech, world)
+    client.force_login(people["manager"])
+    split = reverse("specimens:derive", args=[parent.pk])
+    for url in (
+        reverse("specimens:specimen-create"),
+        reverse("specimens:correct", args=[parent.pk]),
+        split,
+    ):
+        page = client.get(url)
+        assert 'name="intake_version"' in page.text
+        data = {
+            "specimen_type": world.plasma.pk,
+            "container_type": world.cryovial.pk,
+            "quantity": "1.5",
+            "unit": world.ml.pk,
+            "custodian": tech.pk,
+            "collected_at": stamp(ago(60)),
+            "occurred_at": stamp(ago(30)),
+            "baseline_unknown": "on",
+            "reason": "Synthetic change",
+            "expected_revision": parent.revision,
+        }
+        if url == split:
+            data = _derive_data(page, world, [{}, {}])
+        actions = [{}, {"add_row": "1"}, {"remove_row": "1"}] if url == split else [{}]
+        for action in actions:
+            response = client.post(url, {**data, **action, "intake_version": "999"})
+            assert response.status_code == 409
+            assert "form version changed" in response.text
+            assert "Nothing was saved" in response.text
+            main = response.text.partition("<main")[2].partition("</main>")[0]
+            assert "Cancel" in main
+            assert "<form" not in main and 'name="intake_version"' not in main
+            assert 'type="submit"' not in main
+    assert Specimen.objects.get(pk=parent.pk).revision == parent.revision
+    assert Specimen.objects.count() == 1
+
+
 def test_derive_rows_are_added_and_removed_without_javascript(client, people, world):
     tech = people["technician"]
     parent = register(tech, world)

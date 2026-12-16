@@ -27,8 +27,14 @@ from .conftest import (
 pytestmark = pytest.mark.django_db
 
 migration = importlib.import_module("specimens.migrations.0002_history_triggers_and_accession")
-HISTORY_TABLES = migration.HISTORY_TABLES
-UNDELETABLE_TABLES = migration.UNDELETABLE_TABLES
+identifiers = importlib.import_module("specimens.migrations.0006_identifiers")
+HISTORY_TABLES = migration.HISTORY_TABLES + identifiers.HISTORY_TABLES
+details = importlib.import_module("specimens.migrations.0007_specimen_details")
+UNDELETABLE_TABLES = (
+    migration.UNDELETABLE_TABLES + identifiers.UNDELETABLE_TABLES + details.UNDELETABLE_TABLES
+)
+# Never deleted, and changed only by being ended once (trigger in migration 0006).
+END_ONLY_TABLES = ("specimens_specimenidentifier",)
 
 
 def count(table):
@@ -46,6 +52,8 @@ def refused(sql):
 def history(people, world):
     """At least one row in every append-only table, made through the services."""
     t, m, a = people["technician"], people["manager"], people["approver"]
+    for kind in ("additive", "collection_method", "processing_method"):
+        catalogue(m, kind, code="SYN-EXAMPLE", name="Example entry")
     parent = stored(t, world, quantity="3")
     check_out(t, parent, t, occurred_at=ago(200))
     derive(t, parent, [child(world, "1")], "1", occurred_at=ago(190))
@@ -77,6 +85,21 @@ def history(people, world):
         actor=t, batch_id=batch.pk, expected_sha256=batch.sha256, reason="Shipment 7"
     )
     exports.export_specimens(actor=people["viewer"], filters={})
+    kind = catalogue(m, "identifier_kind", code="BARCODE", name="Container barcode")
+    tube = stored(t, world, position="A2")
+    identifier = services.add_identifier(
+        actor=t,
+        specimen_id=tube.pk,
+        expected_revision=type(tube).objects.get(pk=tube.pk).revision,
+        kind_id=kind.pk,
+        value="BC-0001",
+    )
+    services.end_identifier(
+        actor=m,
+        identifier_id=identifier.pk,
+        expected_revision=type(tube).objects.get(pk=tube.pk).revision,
+        reason="Moved to a new tube",
+    )
 
 
 def test_every_append_only_table_has_rows_in_the_scenario(history):
@@ -91,7 +114,7 @@ def test_history_rows_cannot_be_updated_or_deleted(history, table):
     assert count(table) == before
 
 
-@pytest.mark.parametrize("table", UNDELETABLE_TABLES)
+@pytest.mark.parametrize("table", UNDELETABLE_TABLES + END_ONLY_TABLES)
 def test_specimens_and_catalogues_cannot_be_deleted(history, table):
     before = count(table)
     refused(f"DELETE FROM {table}")
@@ -107,6 +130,6 @@ def test_the_specimen_projection_and_catalogue_names_may_still_change(history):
 
 
 def test_every_specimens_table_is_guarded_or_deliberately_mutable(history):
-    mutable = {"specimens_specimen", *UNDELETABLE_TABLES}
+    mutable = {"specimens_specimen", *UNDELETABLE_TABLES, *END_ONLY_TABLES}
     tables = {model._meta.db_table for model in apps.get_app_config("specimens").get_models()}
     assert tables - set(HISTORY_TABLES) - mutable == set()

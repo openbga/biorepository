@@ -1,12 +1,12 @@
 {% load ui %}{% comment %}
-The top bar opens a specimen by ID or a location by code. The
-lookup view authorizes and resolves; nothing here decides access. No parameters.
+The top bar opens a specimen by ID or other identifier, or a location by code.
+The lookup view authorizes and resolves each search. No parameters.
 {% endcomment %}
 {% url 'specimens:lookup' as specimen_lookup_url %}
 {% if specimen_lookup_url %}
 <form class="vr-lookup d-none d-sm-block" action="{{ specimen_lookup_url }}" method="get" role="search">
-  <label class="visually-hidden" for="vr-lookup-q">Find a specimen by ID or a location by code</label>
+  <label class="visually-hidden" for="vr-lookup-q">ID or code for a specimen or location</label>
   {% icon name="upc-scan" %}
-  <input class="form-control" type="search" id="vr-lookup-q" name="q" placeholder="Scan ID or code" autocomplete="off" spellcheck="false">
+  <input class="form-control" type="search" id="vr-lookup-q" name="q" placeholder="ID or code" autocomplete="off" spellcheck="false">
 </form>
 {% endif %}

@@ -12,7 +12,8 @@ from specimens.models import OutputRecord
 from storage import services as storage
 from storage.models import Box, LayoutNode
 
-from .conftest import register
+from .conftest import catalogue, register
+from .test_identifiers import add, end
 from .test_outputs import weasyprint_or_skip
 
 pytestmark = pytest.mark.django_db
@@ -151,6 +152,30 @@ def test_lookup_respects_specimen_precedence_and_lists_location_collisions(peopl
     assert reverse("storage:node-detail", args=[rack.pk]) in matches.text
     assert reverse("storage:box-detail", args=[world.box.pk], fragment="box-grid") in matches.text
     assert len(matches.context["matches"]) == 2
+
+    # The same scan can match a specimen ID, another specimen's identifier and a location.
+    tech = people["technician"]
+    other = register(tech, world)
+    kind = catalogue(
+        manager, "identifier_kind", code="DEMO", name="Synthetic code", unique_values=False
+    )
+    first = add(tech, other, kind, specimen.accession)
+    scan = reverse("specimens:lookup")
+
+    def exact(code):
+        return client.get(scan, {"q": f" {code} "}).url
+
+    assert exact(specimen.accession) == reverse("specimens:specimen-detail", args=[specimen.pk])
+    end(manager, first)
+    identifier = add(tech, other, kind, world.unit.code)
+    assert exact(world.unit.code) == reverse("specimens:specimen-detail", args=[other.pk])
+    shared = add(tech, specimen, kind, world.unit.code)
+    assert exact(world.unit.code) == reverse(
+        "specimens:specimen-list", query={"identifier": world.unit.code}
+    )
+    end(manager, identifier)
+    end(manager, shared)
+    assert exact(world.unit.code) == reverse("storage:unit-detail", args=[world.unit.pk])
 
 
 def test_registers_offer_the_full_batch_and_preserve_the_selection_order(people, world, client):

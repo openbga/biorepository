@@ -37,10 +37,20 @@ def test_location_labels_and_box_lookup(page: Page, sign_in_as, tmp_path):
         assert pdf_text(target).split() == expected
 
     download(codes, "boxes.pdf")
-    page.locator("#vr-lookup-q").fill(codes[0])
-    page.locator("#vr-lookup-q").press("Enter")
+    # At this width the lookup used to cover the end of the Setup menu.
+    page.set_viewport_size({"width": 1200, "height": 860})
+    lookup = page.get_by_role("searchbox", name="ID or code for a specimen or location")
+    expect(lookup).to_be_visible()
+    menu = page.locator("#vr-nav-setup").bounding_box()
+    field = lookup.bounding_box()
+    assert field["x"] >= menu["x"] + menu["width"] or field["y"] >= menu["y"] + menu["height"]
+    lookup.fill(codes[0])
+    lookup.press("Enter")
     expect(page.locator("#box-grid")).to_be_visible()
     assert page.url.endswith("#box-grid")
+    top = page.locator(".vr-topbar").bounding_box()
+    path = page.locator(".vr-pathbar").bounding_box()
+    assert path["y"] >= top["y"] + top["height"] - 1
     sign_out(page)
     sign_in_as("viewer")
     page.goto(reverse("storage:node-detail", args=[rack.pk]))

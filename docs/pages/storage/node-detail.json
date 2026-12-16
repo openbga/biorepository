@@ -154,8 +154,8 @@
           "description": "All staff can preview this rack or shelf code as text and a Code 128 barcode. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
         },
         {
-          "label": "Scan ID or code",
-          "description": "Enter the full code in the top bar. A specimen ID takes priority. If several locations have this code, choose the rack or shelf from the matches."
+          "label": "ID or code",
+          "description": "Enter the full code in the top bar. Specimen IDs and current other identifiers take priority. If several locations have this code, choose the rack or shelf from the matches."
         }
       ]
     }

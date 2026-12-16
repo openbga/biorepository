@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% load navigation specimens ui %}
 {% comment %}
-One specimen catalogue tab: participants, collections, specimen types, specimen containers or
-units. An entry has no record page: its code opens the edit form for managers and is plain text
-for everyone else (docs/ui-standards.md section 5, rule 3). Context: kind, tab, noun, plural,
+One specimen catalogue tab: participants, collections, specimen types, specimen containers,
+units, identifier kinds, collection methods, additives or processing methods. An entry has no record page: its code opens the edit form for
+managers and is plain text for everyone else (docs/ui-standards.md section 5, rule 3).
+Context: kind, tab, noun, plural,
 create_url, edit_route, page_obj, filter_form, q, sort, inline, active_filters, filtered,
 export_url, exceeded_export_limit, can_manage.
 {% endcomment %}
@@ -25,6 +26,7 @@ export_url, exceeded_export_limit, can_manage.
         {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
         {% if kind != "participant" %}{% sort_header label="Name" asc="name" desc="-name" col="name" %}{% endif %}
         {% if kind == "container_type" %}<th scope="col" class="text-end" data-vr-col="capacity" data-vr-col-label="Nominal capacity">Nominal capacity</th>{% endif %}
+        {% if kind == "identifier_kind" %}<th scope="col" data-vr-col="unique" data-vr-col-label="Values">Values</th>{% endif %}
         {% if kind == "unit" %}<th scope="col" data-vr-col="dimension" data-vr-col-label="Dimension">Dimension</th><th scope="col" data-vr-col="fractional" data-vr-col-label="Amounts">Amounts</th>{% endif %}
         <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
       </tr></thead>
@@ -34,6 +36,7 @@ export_url, exceeded_export_limit, can_manage.
           <th scope="row">{% if can_manage %}<a class="vr-row-link vr-id" href="{% url edit_route row.pk %}">{{ row.code }}</a>{% else %}<span class="vr-id">{{ row.code }}</span>{% endif %}</th>
           {% if kind != "participant" %}<td>{{ row.name }}</td>{% endif %}
           {% if kind == "container_type" %}<td class="text-end vr-id vr-nowrap">{% if row.nominal_capacity is not None %}{{ row.nominal_capacity|amount:row.capacity_unit }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>{% endif %}
+          {% if kind == "identifier_kind" %}<td>{% if row.unique_values %}Unique to one specimen{% else %}May repeat{% endif %}</td>{% endif %}
           {% if kind == "unit" %}<td>{{ row.get_dimension_display }}</td><td>{% if row.fractional %}Fractional{% else %}Whole numbers{% endif %}</td>{% endif %}
           <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
         </tr>

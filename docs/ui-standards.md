@@ -298,8 +298,9 @@ are capsules. Panel content sits `--vr-panel-inset` from the edge and stacked bl
 
 **Devices, and when each is used.**
 
-- Top bar: brand, the section menus (the destinations, section 3), the specimen lookup ("Scan or
-  type ID") and the tools, on a light surface. Below 992px the menus open as an offcanvas list.
+- The top bar groups the brand, section menus (section 3), specimen and location lookup ("ID or
+  code") and tools on a light surface. The tools wrap together when space is tight. Below 992px
+  the menus open as an offcanvas list.
 - Storage path bar: under the top bar, only on pages with a storage context (section 3, rule 8).
   The storage unit's segment is ice with its temperature; the current level is filled ice; a
   position freed by a check-out is dashed; an open clock shows as a warm capsule at the end. On

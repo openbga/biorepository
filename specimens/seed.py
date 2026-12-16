@@ -12,7 +12,8 @@ sequence returns; nothing here assumes a number. Nothing is created twice: once 
 collection has specimens, the journey is left as it is.
 
 `seed_full_catalogues` adds the vocabulary of the larger demonstration (`seed_demo --full`):
-more specimen and container types, three collections and about seventy coded participants. The
+more specimen and container types, three collections and about seventy coded participants;
+`seed_identifier_kinds` adds its two identifier kinds. The
 specimens themselves are created by `core/management/commands/_demo_full.py`.
 """
 
@@ -26,8 +27,12 @@ from storage.seed import move_demo_box
 
 from . import importing, services
 from .models import (
+    Additive,
     Collection,
+    CollectionMethod,
+    IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
@@ -108,9 +113,45 @@ def _fresh(specimen):
     return specimen, specimen.occupancy.revision
 
 
+def seed_detail_catalogues(*, actor):
+    """Small synthetic vocabulary shared by the two demo sizes."""
+    entries = (
+        (
+            "collection_method",
+            CollectionMethod,
+            (("VENOUS", "Venous collection"), ("OTHER", "Other collection")),
+        ),
+        ("additive", Additive, (("EDTA", "EDTA"), ("CITRATE", "Sodium citrate"), ("NONE", "None"))),
+        (
+            "processing_method",
+            ProcessingMethod,
+            (("SYN-A", "Example method A"), ("SYN-B", "Example method B")),
+        ),
+    )
+    return {
+        code: _get_or_create(actor, kind, model, code, name=name).pk
+        for kind, model, choices in entries
+        for code, name in choices
+    }
+
+
+def demo_details(catalogues, specimen_type):
+    if specimen_type not in ("PLASMA", "SERUM"):
+        return {}
+    plasma = specimen_type == "PLASMA"
+    return {
+        "collection_method_id": catalogues["VENOUS"],
+        "additive_id": catalogues["EDTA" if plasma else "NONE"],
+        "processing_method_id": catalogues["SYN-A" if plasma else "SYN-B"],
+        "procedure_reference": f"SYN-{specimen_type} v1",
+        "visit_label": "Baseline",
+    }
+
+
 def seed_specimens(*, manager, technician):
     """Demo catalogues and the journey; `manager` holds the explicit disposal approval."""
     units, types, vial, participants, collection = seed_catalogues(actor=manager)
+    details = seed_detail_catalogues(actor=manager)
     if Specimen.objects.filter(collection=collection).exists():
         return None
     ml = units["mL"]
@@ -134,6 +175,7 @@ def seed_specimens(*, manager, technician):
             collection_id=collection.pk,
             baseline_thaws=baseline,
             position_id=position.pk if position else None,
+            **demo_details(details, "PLASMA"),
         )
 
     tech = technician
@@ -325,6 +367,11 @@ COHORT_A = tuple(f"P-{n:06d}" for n in range(201, 217))
 COHORT_B = tuple(f"P-{n:06d}" for n in range(217, 241))
 PILOT = tuple(f"P-{n:06d}" for n in range(241, 249))
 SHIPMENT = tuple(f"P-{n:06d}" for n in range(301, 321))
+# code, name, unique values. Values on specimens are synthetic (_demo_full.Story.identifiers).
+IDENTIFIER_KINDS = (
+    ("CONTAINER-BARCODE", "Container barcode", True),
+    ("SENDER-ID", "Sender's identifier", False),
+)
 
 
 def seed_full_catalogues(*, actor):
@@ -354,3 +401,13 @@ def seed_full_catalogues(*, actor):
     for code in (*COHORT_A, *COHORT_B, *PILOT, *SHIPMENT):
         participants[code] = _get_or_create(actor, "participant", Participant, code)
     return units, types, containers, participants, collections
+
+
+def seed_identifier_kinds(*, actor):
+    """The full demonstration's identifier kinds, created when missing; by code."""
+    return {
+        code: _get_or_create(
+            actor, "identifier_kind", IdentifierKind, code, name=name, unique_values=unique
+        )
+        for code, name, unique in IDENTIFIER_KINDS
+    }
