@@ -340,7 +340,7 @@ rule" means no source read states it; it is a design choice.
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
-| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Next |
+| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Batch splits on development branch. Inventory import next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -350,8 +350,8 @@ reviews, disposal reason categories, recipient reports, end-of-use records and e
 storage transfers. Later and exploring items depend on a demonstrated repository need or the
 dependencies described below.
 
-Milestone 11 would let staff record several splits in one step (11.1) and import an existing
-inventory with links between specimens and their parents (11.2).
+The development branch includes batch splits (11.1). Milestone 11.2 would let staff import an
+existing inventory with links between specimens and their parents.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -1117,9 +1117,8 @@ can move its contents together and bring them back from the same transfer record
 
 ### Milestone 11: processing and existing inventories
 
-Two kinds of intake still cost one form per specimen or lose part of the record. A tray of blood
-or urine tubes is divided into aliquots before it is stored, and each tube is a split form of
-its own with a row per child. A repository that moves its existing inventory into the product,
+Batch splits let staff apply one recipe to a tray of specimens. Bringing in existing stock
+also needs a way to record its lineage. A repository that moves its existing inventory into the product,
 or takes in a collection from another custodian, brings specimens that are already divided; the
 specimen import registers every row as a primary specimen, so an imported aliquot loses its
 parent. The order follows daily use: processing happens with every delivery, migration once per
@@ -1149,9 +1148,9 @@ Rules for every item in this milestone:
 
 - **Who and why.** Technicians processing a delivery: each tube of plasma, serum or urine is
   divided into aliquots, or each blood tube gives a DNA extract, before anything is stored.
-  Today a split is recorded on one parent's record, with a row for each of its 1 to 50 children
-  giving type, container, amount and position. Twenty tubes divided into four aliquots each is
-  twenty forms and eighty rows. 8.1 stores the children of one split together; it does not split.
+  On the single-parent form, staff set the type, container, amount and position for each of
+  1 to 50 children. Use it when the children need different settings. The batch avoids filling
+  twenty forms and eighty rows to make four equal aliquots from each of twenty tubes.
 - **Select.** From the Specimens register, select up to 50 parents. Rows the single split would
   refuse (stored and not checked out, nothing on hand, a use or all-use hold, outside the
   repository) are disabled with the reason, as in 8.1.

@@ -55,7 +55,7 @@
     {
       "title": "Bench work",
       "items": [
-        {"label": "Specimen work", "description": "Registered, not stored counts available specimens with no position or open check-out. Checked out counts specimens currently in hand, including returns awaiting placement. Approved disposals to record counts approved requests awaiting the disposal record."},
+        {"label": "Specimen work", "description": "Registered, not stored opens available specimens without a position or open check-out. Select waiting parents for Split specimens, or put away waiting children after a split. Checked out counts specimens currently in hand, including returns awaiting placement. Approved disposals to record counts approved requests awaiting the disposal record."},
         {"label": "Longest out of storage", "description": "Up to five specimens, starting with the one out longest, show the specimen ID, the staff member who recorded the start of the current interval and the elapsed time. Returned, in hand marks an interval started when staff recorded a return. Select the ID for the custody record."},
         {"label": "Distribution work", "description": "Approved requests with allocations to pick counts requests with an allocation still to pick. Shipments packed, awaiting dispatch counts packed shipments. Dispatched shipments without a recorded receipt counts shipments awaiting receipt."},
         {"label": "Temperature readings", "description": "Readings outside limits without an excursion counts effective readings outside the repository’s limits that have no covering excursion."},

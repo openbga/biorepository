@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-15)
+## December 2026 (2026-12-02 to 2026-12-16)
 
 ### High impact
+
+- **Added:** Split several specimens with one recipe (2026-12-16, Specimens)
+
+  Choose Split specimens in the Specimens register to make aliquots or derivatives from up to 50 parents. Review each debit, optionally place children in one box, and print all the new labels after saving.
 
 - **Added:** Check and import participant codes from a CSV file (2026-12-15, Distribution, [#177](https://github.com/openbga/biorepository/pull/177))
 

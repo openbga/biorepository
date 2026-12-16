@@ -638,3 +638,33 @@ def test_export_reads_identifier_values_and_selection_together(people, world, re
     assert "writer" in outcomes
     (row,) = csv.DictReader(io.StringIO(data.decode()))
     assert row["identifier_NEW" if rename_first else "identifier_OLD"] == "SITE-1"
+
+
+def test_two_split_batches_cannot_both_store_a_child_in_the_same_position(
+    people, world, monkeypatch
+):
+    tech = people["technician"]
+    parents = [register(tech, world) for _ in range(4)]
+    targets = [world.position(label).pk for label in ("A1", "A2", "A3", "A2")]
+    rows = [
+        services.SplitParent(parent.pk, parent.revision, occ_rev(parent), (position,))
+        for parent, position in zip(parents, targets, strict=True)
+    ]
+    recipe = services.SplitRecipe("aliquot", 1, world.cryovial.pk, "0.25")
+
+    def split(selected):
+        return lambda: services.split_specimens(
+            actor=tech,
+            parents=selected,
+            recipe=recipe,
+            box_id=world.box.pk,
+            occurred_at=ago(100),
+            reason="Shared synthetic recipe",
+        )
+
+    first, second = race(HoldFirst(monkeypatch), split(rows[:2]), split(rows[2:]))
+    assert len(first) == 2 and codes(second) == {"occupied"}
+    assert parents[3].accession in str(second)
+    assert list(Specimen.objects.filter(parent__in=parents[2:])) == []
+    assert all(fresh(parent).quantity_on_hand == 2 for parent in parents[2:])
+    assert not Occupancy.objects.filter(position_id=targets[2]).exists()

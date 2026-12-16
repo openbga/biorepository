@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass
 
 from django.contrib import messages
+from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse as url
@@ -50,6 +51,8 @@ from .forms import (
     RegisterForm,
     RelocateForm,
     RelocateSpecimensForm,
+    SplitBatchForm,
+    SplitPositionFormSet,
     StoreForm,
     StoreRowFormSet,
     ThawCorrectForm,
@@ -1250,13 +1253,7 @@ def derive(request, pk):
     specimen = _specimen(pk)
     occupancy = _occupancy(specimen)
     title = "Make aliquots or derivatives"
-    blocked = _first(
-        _away(specimen),
-        specimen.status != Specimen.Status.AVAILABLE
-        and f"Specimen {specimen.accession} has nothing left on hand.",
-        _use_hold(specimen, "split or processed"),
-        _not_in_hand(specimen, occupancy, "split"),
-    )
+    blocked = refusal(services.require_split_parent, specimen, occupancy)
     choices = box_choices()
     catalogues = {
         "specimen_type": catalogue(SpecimenType),
@@ -1449,6 +1446,239 @@ def _batch_specimens(ids):
         "specimen_type", "unit", "occupancy__position", "open_checkout"
     ).in_bulk(keys)
     return [found[k] for k in keys if k in found], len(found) != len(keys)
+
+
+SPLIT_TITLE = "Split specimens"
+SPLIT_SELECTION = "specimens.split.selection"
+SPLIT_REVIEW = "specimens.split.review"
+SPLIT_RECIPE_FIELDS = (
+    "kind",
+    "count",
+    "container_type",
+    "quantity",
+    "procedure",
+    "specimen_type",
+    "unit",
+    "consumed",
+    "processing_method",
+    "box",
+)
+
+
+def _split_selection(request):
+    if request.method == "POST":
+        token = request.POST.get("selection", "")
+        try:
+            revisions = signing.loads(token, salt=SPLIT_SELECTION)
+        except signing.BadSignature:
+            return [], {}, "", "Open the split again from the Specimens register."
+        specimens, unknown = _batch_specimens(revisions)
+    else:
+        ids = request.GET.getlist("id")
+        if not 1 <= len(ids) <= services.MAX_SPLIT_PARENTS:
+            return [], {}, "", f"Select from 1 to {services.MAX_SPLIT_PARENTS} specimens."
+        specimens, unknown = _batch_specimens(ids)
+        revisions = {
+            str(parent.pk): [
+                parent.revision,
+                parent.occupancy.revision,
+                not refusal(services.require_split_parent, parent, parent.occupancy),
+            ]
+            for parent in specimens
+        }
+        token = signing.dumps(revisions, salt=SPLIT_SELECTION, compress=True)
+    if unknown:
+        return [], {}, "", "The selection includes an unknown specimen. Select the rows again."
+    blocked = (
+        "" if any(row[2] for row in revisions.values()) else "No selected specimen can be split."
+    )
+    return specimens, revisions, token, blocked
+
+
+def _split_recipe(data):
+    return services.SplitRecipe(
+        kind=data["kind"],
+        count=data["count"],
+        container_type_id=data["container_type"].pk,
+        quantity=data["quantity"],
+        procedure=data["procedure"],
+        consumed=data["consumed"],
+        unit_id=getattr(data["unit"], "pk", None),
+        specimen_type_id=getattr(data["specimen_type"], "pk", None),
+        processing_method_id=getattr(data["processing_method"], "pk", None),
+        processing_method_revision=getattr(data["processing_method"], "revision", None),
+    )
+
+
+def _split_review(form, parents, count, actor):
+    box = form.cleaned_data["box"]
+    if not box:
+        return None, None
+    try:
+        proposal = fill_proposal(actor=actor, box_id=box.pk, limit=len(parents) * count)
+    except Box.DoesNotExist:
+        form.add_error("box", "Choose an active box.")
+        return None, None
+    labels = [p.label for p in proposal.positions]
+    rows = [
+        {"position_label": labels[index] if index < len(labels) else ""}
+        for index in range(len(parents) * count)
+    ]
+    return SplitPositionFormSet(prefix="positions", initial=rows), proposal
+
+
+def _split_positions(form, formset, box, total):
+    if not box:
+        return [None] * total
+    if len(formset.forms) != total or formset.initial_form_count() != total:
+        form.add_error(None, "The position rows changed. Review splits again.")
+        return None
+    if not formset.is_valid():
+        return None
+    found = {p.label.upper(): p.pk for p in Position.objects.filter(box=box)}
+    positions, seen = [], set()
+    for row in formset.forms:
+        label = row.cleaned_data["position_label"]
+        position = found.get(label.upper())
+        if label and position is None:
+            row.add_error("position_label", f"{box.code} has no position {label}.")
+        elif position in seen:
+            row.add_error("position_label", "Choose a different position for this child.")
+        elif position:
+            seen.add(position)
+        positions.append(position)
+    return positions if formset.is_valid() else None
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
+def split_specimens(request):
+    specimens, revisions, token, blocked = _split_selection(request)
+    eligible = [
+        (str(parent.pk), parent.accession) for parent in specimens if revisions[str(parent.pk)][2]
+    ]
+    post = request.POST.copy() if request.method == "POST" else None
+    form = SplitBatchForm(
+        post,
+        actor=request.user,
+        parent_choices=eligible,
+        initial={"selection": token, "parents": [pk for pk, _ in eligible]},
+    )
+    chosen = form["parents"].value() or []
+    entries = {
+        str(parent.pk): {
+            "parent": parent,
+            "selected": str(parent.pk) in chosen,
+            "disabled": not revisions[str(parent.pk)][2],
+            "refusal": refusal(services.require_split_parent, parent, parent.occupancy)
+            or (
+                "" if revisions[str(parent.pk)][2] else "Reopen the split to include this specimen."
+            ),
+        }
+        for parent in specimens
+    }
+    planned, formset, proposal, reviewed, total = [], None, None, False, 0
+    if blocked:
+        form.disable()
+    elif post is not None:
+        # The recipe and ordered parent selection identify the position rows being edited.
+        parents = [key for key in revisions if key in chosen]
+        current = [token, parents, [post.get(name, "") for name in SPLIT_RECIPE_FIELDS]]
+        try:
+            reviewed = signing.loads(post.get("review", ""), salt=SPLIT_REVIEW) == current
+        except signing.BadSignature:
+            pass
+        if reviewed:
+            total = len(parents) * form.fields["count"].to_python(post["count"])
+            if post.get("box"):
+                formset = SplitPositionFormSet(post, prefix="positions")
+        if form.is_valid():
+            data = form.cleaned_data
+            recipe = _split_recipe(data)
+            total = len(parents) * recipe.count
+            for key in parents:
+                entry = entries[key]
+                try:
+                    _, entry["debit"] = services.split_recipe_amounts(
+                        entry["parent"],
+                        kind=recipe.kind,
+                        count=recipe.count,
+                        quantity=recipe.quantity,
+                        consumed=recipe.consumed,
+                        unit=data["unit"],
+                    )
+                except ValidationError as exc:
+                    entry["refusal"] = " ".join(exc.messages)
+                if entry["refusal"]:
+                    form.add_error(None, f"{entry['parent'].accession}: {entry['refusal']}")
+            if not form.errors:
+                if not post.get("review") or "preview" in post:
+                    formset, proposal = _split_review(form, parents, recipe.count, request.user)
+                    reviewed = not form.errors
+                    post["review"] = (
+                        signing.dumps(current, salt=SPLIT_REVIEW, compress=True) if reviewed else ""
+                    )
+                elif not reviewed:
+                    form.add_error(None, "The recipe or selection changed. Review splits again.")
+                    post["review"] = ""
+                else:
+                    positions = _split_positions(form, formset, data["box"], total)
+                    if positions is not None:
+                        rows = [
+                            services.SplitParent(
+                                key,
+                                *revisions[key][:2],
+                                tuple(positions[index * recipe.count : (index + 1) * recipe.count]),
+                            )
+                            for index, key in enumerate(parents)
+                        ]
+                        try:
+                            children = services.split_specimens(
+                                actor=request.user,
+                                parents=rows,
+                                recipe=recipe,
+                                box_id=getattr(data["box"], "pk", None),
+                                occurred_at=data["occurred_at"],
+                                reason=data["reason"],
+                            )
+                        except ValidationError as exc:
+                            apply_errors(form, exc)
+                        else:
+                            messages.success(
+                                request, f"Made {len(children)} specimens from {len(rows)} parents."
+                            )
+                            return redirect(
+                                url(
+                                    "specimens:label-preview",
+                                    query=[("id", c.pk) for c in children],
+                                )
+                            )
+        if formset is not None and total:
+            child_names = [
+                (entries[key]["parent"], number)
+                for key in parents
+                for number in range(1, total // len(parents) + 1)
+            ]
+            planned = list(zip(child_names, formset.forms, strict=False))
+    back = url("specimens:specimen-list") + UNSTORED_QUERY
+    return _page(
+        request,
+        form,
+        title=SPLIT_TITLE,
+        submit="Record splits" if reviewed else "Review splits",
+        back_url=back,
+        crumbs=[("Specimens", url("specimens:specimen-list")), (SPLIT_TITLE, None)],
+        blocked=blocked,
+        template="specimens/actions/split_batch.html",
+        extra={
+            "entries": entries.values(),
+            "formset": formset,
+            "planned": planned,
+            "proposal": proposal,
+            "reviewed": reviewed,
+            "total": total,
+        },
+    )
 
 
 def _row_values(specimen, formset):

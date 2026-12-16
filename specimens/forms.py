@@ -5,6 +5,7 @@ box and position label to a Position, and show service errors under the field th
 """
 
 from collections import Counter
+from copy import deepcopy
 
 from django import forms
 from django.db.models import Count, Q
@@ -1266,3 +1267,84 @@ ChildFormSet = forms.formset_factory(
     validate_max=True,
 )
 CHILD_FIELDS = (*ChildForm.base_fields, "box", "position_label")
+
+
+class SplitBatchForm(ActionForm):
+    selection = forms.CharField(widget=forms.HiddenInput)
+    review = forms.CharField(required=False, widget=forms.HiddenInput)
+    parents = forms.MultipleChoiceField(
+        label="Parents",
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Include at least one parent."},
+    )
+    kind = deepcopy(DeriveForm.base_fields["kind"])
+    count = forms.IntegerField(
+        label="Children per parent",
+        min_value=1,
+        max_value=MAX_CHILDREN,
+        widget=forms.TextInput(attrs={"inputmode": "numeric"}),
+    )
+    container_type = forms.ModelChoiceField(
+        label="Child container", queryset=SpecimenContainerType.objects
+    )
+    quantity = amount_field("Amount per child", "For aliquots, this is in each parent’s own unit.")
+    specimen_type = forms.ModelChoiceField(
+        label="Child type", queryset=SpecimenType.objects, required=False
+    )
+    unit = forms.ModelChoiceField(label="Child unit", queryset=QuantityUnit.objects, required=False)
+    consumed = amount_field(
+        "Taken from each parent", "In each parent’s own unit. For derivatives only."
+    )
+    consumed.required = False
+    procedure = deepcopy(DeriveForm.base_fields["procedure"])
+    processing_method = deepcopy(DeriveForm.base_fields["processing_method"])
+    box = forms.ModelChoiceField(
+        label="Box",
+        queryset=Box.objects.filter(
+            is_active=True, node__is_active=True, node__unit__is_active=True
+        ),
+        widget=RemoteSelect("active-storage-boxes"),
+        required=False,
+        help_text="Optional. Review splits to propose free positions in this box.",
+    )
+    occurred_at = deepcopy(DeriveForm.base_fields["occurred_at"])
+    reason = deepcopy(DeriveForm.base_fields["reason"])
+    groups = (
+        ("Recipe", ["kind", ("count", "container_type", "quantity"), "procedure"]),
+        ("Derivatives only", [("specimen_type", "unit"), ("consumed", "processing_method")]),
+        ("Storage", ["box"]),
+        ("Record", ["occurred_at", "reason"]),
+    )
+
+    def __init__(self, *args, parent_choices, **kwargs):
+        super().__init__(*args, auto_id="split_%s", **kwargs)
+        self.fields["parents"].choices = parent_choices
+        for name in ("container_type", "specimen_type", "unit", "processing_method"):
+            field = self.fields[name]
+            field.queryset = catalogue(field.queryset.model)
+
+    def clean(self):
+        data = super().clean()
+        count = data.get("count", 0) * len(data.get("parents", []))
+        if count > MAX_BATCH:
+            self.add_error(
+                "count", f"Make at most {MAX_BATCH} children in one split ({count} planned)."
+            )
+        derivative = data.get("kind") == Derivation.Kind.DERIVATIVE
+        for name in ("specimen_type", "unit", "consumed", "processing_method"):
+            if name in self.errors:
+                continue
+            if derivative and not data.get(name):
+                self.add_error(name, "Complete this field for derivatives.")
+            if not derivative and data.get(name):
+                self.add_error(name, "Clear this field for aliquots.")
+        return data
+
+
+class SplitPositionForm(forms.Form):
+    position_label = deepcopy(StoreRowForm.base_fields["position_label"])
+
+
+SplitPositionFormSet = forms.formset_factory(
+    SplitPositionForm, extra=0, max_num=MAX_BATCH, validate_max=True, absolute_max=MAX_BATCH
+)

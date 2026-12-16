@@ -22,6 +22,7 @@ superuser status never satisfies it, and nobody approves a disposal they request
 import json
 import re
 import uuid
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -76,6 +77,7 @@ OPERATE_ROLES = storage.OPERATE_ROLES
 MANAGE_ROLES = storage.MANAGE_ROLES
 INITIAL_REASON = "Initial definition"
 MAX_CHILDREN = 50
+MAX_SPLIT_PARENTS = 50
 MAX_BATCH = 200  # specimens per batch action, the existing operational bound (product.md § 8)
 MAX_QUANTITY_TEXT = QuantityEntry._meta.get_field("supplied_text").max_length
 MAX_BASELINE_THAWS = 1000
@@ -1831,6 +1833,148 @@ def thaw_basis(specimen):
     return None, (summary.baseline or 0) + summary.recorded
 
 
+def require_split_parent(parent, occupancy):
+    """Use the same eligibility checks for single splits and batch splits."""
+    _in_custody(parent)
+    if parent.status != Specimen.Status.AVAILABLE:
+        raise _error(
+            f"Specimen {parent.accession} has nothing left on hand.", "insufficient_quantity"
+        )
+    _no_all_use_hold(parent, "split or processed")
+    _in_hand(parent, occupancy, "split")
+
+
+def _split_debit(parent, consumed):
+    used = parse_quantity(consumed, parent.unit, "consumed")
+    if used > parent.quantity_on_hand:
+        raise _error(
+            f"Only {format(parent.quantity_on_hand.normalize(), 'f')} {parent.unit.code} is on "
+            "hand.",
+            "insufficient_quantity",
+            "consumed",
+        )
+    return used
+
+
+def split_recipe_amounts(parent, *, kind, count, quantity, consumed, unit):
+    """Validate one recipe against the parent's units and balance and return the two amounts."""
+    aliquots = kind == Derivation.Kind.ALIQUOT
+    per_child = parse_quantity(quantity, parent.unit if aliquots else unit)
+    debit = _split_debit(parent, per_child * count if aliquots else consumed)
+    return per_child, debit
+
+
+@dataclass(frozen=True)
+class SplitParent:
+    specimen_id: object
+    expected_revision: int
+    expected_occupancy_revision: int
+    positions: tuple
+
+
+@dataclass(frozen=True)
+class SplitRecipe:
+    kind: str
+    count: int
+    container_type_id: object
+    quantity: str
+    procedure: str = ""
+    consumed: str = ""
+    unit_id: object = None
+    specimen_type_id: object = None
+    processing_method_id: object = None
+    processing_method_revision: int | None = None
+
+
+@storage.operation()
+def split_specimens(*, actor, parents, recipe, box_id, occurred_at, reason):
+    """Apply one recipe using the ordinary split for each parent, under one storage gate."""
+    require_role(actor, *OPERATE_ROLES)
+    parents = tuple(parents)
+    if not 1 <= len(parents) <= MAX_SPLIT_PARENTS:
+        raise _error(f"Select from 1 to {MAX_SPLIT_PARENTS} parents.", "invalid")
+    if len({str(row.specimen_id) for row in parents}) != len(parents):
+        raise _error("Select each parent once.", "invalid")
+    if not 1 <= recipe.count <= MAX_CHILDREN or any(
+        len(row.positions) != recipe.count for row in parents
+    ):
+        raise _error(f"Give each parent from 1 to {MAX_CHILDREN} children.", "invalid")
+    if len(parents) * recipe.count > MAX_BATCH:
+        raise _error(f"Make at most {MAX_BATCH} children in one split.", "invalid")
+    positions = [str(pk) for row in parents for pk in row.positions if pk]
+    if len(set(positions)) != len(positions):
+        raise _error("Two new specimens cannot go into the same position.", "occupied")
+    if recipe.kind not in Derivation.Kind.values:
+        raise _error("Choose aliquots or derivatives.", "invalid")
+
+    storage.lock_gate()
+    if positions and (
+        not box_id
+        or Position.objects.filter(box_id=box_id, pk__in=positions).count() != len(positions)
+    ):
+        raise _error("Choose positions in the selected box.", "invalid", "box")
+    derivative = recipe.kind == Derivation.Kind.DERIVATIVE
+    unit = (
+        _required(_active(QuantityUnit, recipe.unit_id, "unit", "unit"), "unit", "unit")
+        if derivative
+        else None
+    )
+    if derivative and recipe.processing_method_id is None:
+        raise _error("Choose a processing method for derivatives.", "required", "processing_method")
+
+    created = []
+    with storage.batch_target(box_id) if positions else nullcontext():
+        for row in parents:
+            parent = _lock_specimen(row.specimen_id)
+            try:
+                require_split_parent(parent, _occupancy(parent))
+                quantity, debit = split_recipe_amounts(
+                    parent,
+                    kind=recipe.kind,
+                    count=recipe.count,
+                    quantity=recipe.quantity,
+                    consumed=recipe.consumed,
+                    unit=unit,
+                )
+                created.extend(
+                    derive_specimens(
+                        actor=actor,
+                        parent_id=parent.pk,
+                        expected_revision=row.expected_revision,
+                        expected_occupancy_revision=row.expected_occupancy_revision,
+                        kind=recipe.kind,
+                        consumed=recipe.consumed if derivative else debit,
+                        children=[
+                            ChildSpec(
+                                specimen_type_id=recipe.specimen_type_id
+                                if derivative
+                                else parent.specimen_type_id,
+                                container_type_id=recipe.container_type_id,
+                                quantity=quantity,
+                                supplied_text=recipe.quantity,
+                                unit_id=unit.pk if derivative else parent.unit_id,
+                                position_id=position_id,
+                            )
+                            for position_id in row.positions
+                        ],
+                        procedure=recipe.procedure,
+                        processing_method_id=recipe.processing_method_id,
+                        processing_method_revision=recipe.processing_method_revision,
+                        occurred_at=occurred_at,
+                        reason=reason,
+                    )
+                )
+            except ValidationError as exc:
+                raise ValidationError(
+                    [
+                        ValidationError(f"{parent.accession}: {message}", code=error.code)
+                        for error in _flat_errors(exc)
+                        for message in error.messages
+                    ]
+                ) from exc
+    return tuple(created)
+
+
 @storage.operation()
 def derive_specimens(
     *,
@@ -1865,13 +2009,7 @@ def derive_specimens(
     _check_revision(parent, expected_revision)
     occupancy = _occupancy(parent)
     _check_occupancy_revision(occupancy, expected_occupancy_revision)
-    _in_custody(parent)
-    if parent.status != Specimen.Status.AVAILABLE:
-        raise _error(
-            f"Specimen {parent.accession} has nothing left on hand.", "insufficient_quantity"
-        )
-    _no_all_use_hold(parent, "split or processed")
-    _in_hand(parent, occupancy, "split")
+    require_split_parent(parent, occupancy)
     if kind == Derivation.Kind.ALIQUOT:
         if processing_method_id not in (None, ""):
             raise _error(
@@ -1888,15 +2026,8 @@ def derive_specimens(
             "processing method",
             processing_method_revision,
         )
-    used = parse_quantity(consumed, parent.unit, "consumed")
+    used = _split_debit(parent, consumed)
     supplied_text = _text(str(consumed), "consumed", MAX_QUANTITY_TEXT)
-    if used > parent.quantity_on_hand:
-        raise _error(
-            f"Only {format(parent.quantity_on_hand.normalize(), 'f')} {parent.unit.code} is on "
-            "hand.",
-            "insufficient_quantity",
-            "consumed",
-        )
     _when(occurred_at, floor=occupancy.last_occurred_at)
     specs = []
     errors = {}
@@ -2054,7 +2185,8 @@ def derive_specimens(
         },
         reason=reason,
     )
-    return tuple(Specimen.objects.filter(pk__in=[c.pk for c in created]).order_by("accession"))
+    by_id = Specimen.objects.in_bulk(c.pk for c in created)
+    return tuple(by_id[c.pk] for c in created)
 
 
 # --- quantity ------------------------------------------------------------------------------
