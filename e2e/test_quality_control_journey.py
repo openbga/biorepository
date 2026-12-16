@@ -291,6 +291,9 @@ def register_fits(page: Page, path: str, widths, text: str):
     for width in widths:
         page.set_viewport_size({"width": width, "height": 900})
         page.wait_for_timeout(100)
+        if width >= 1366:
+            headers = page.locator("table[data-vr-grid='quality.qc_results'] thead th:visible")
+            expect(headers).to_have_count(9)
         for table in page.evaluate(TABLE_FIT):
             assert table["scroll"] <= 1 and table["lines"] <= 2, f"{path} @{width}: {table}"
 
@@ -300,9 +303,8 @@ def test_long_test_names_and_listed_values_wrap_in_the_register_and_when_allocat
 ):
     """#171 review: a listed value wraps in the register, where a number keeps its unit on one
     line, so the register stays within the list rule (no sideways scroll, at most two lines a row)
-    at 1440 and 1280 beside the seeded rows. At 1440 every column shows and the seeded external
-    laboratory's name already holds its width, so the 66-character name is checked there on the
-    candidate's rows. When allocating, a long test name and listed value (66 and 41 characters)
+    at 1440, 1366 and 1280 beside the seeded rows, even with all nine columns visible at the
+    two wider sizes. When allocating, a long test name and listed value (66 and 41 characters)
     wrap in their cell, so the reason a candidate cannot be allocated stays in view: at least the
     134 px it showed before the column was added at the dialog's default size, and the whole grid
     without scrolling maximized."""
@@ -326,8 +328,8 @@ def test_long_test_names_and_listed_values_wrap_in_the_register_and_when_allocat
         ("TUBE-INSP", "Tube and cap seal inspection", "Seal intact, label faded"),
         (
             "TUBE-LONG",
-            "Visual inspection of tube integrity, label and cap seal (example)",
-            "Cap seal intact, label legible (example)",
+            "Visual inspection of tube integrity, label and cap seal (sample 1)",
+            "Cap seal intact, label legible (sample 1)",
         ),
     ):
         test = qc_services.save_test(
@@ -347,10 +349,9 @@ def test_long_test_names_and_listed_values_wrap_in_the_register_and_when_allocat
         if code == "TUBE-INSP":
             # The register beside every seeded row, before the 66-character name joins it.
             sign_in_as("manager")
-            register_fits(page, "/quality/results/", (1440, 1280), "Seal intact, label faded")
-    # With the 66-character name and 41-character value: every row at 1280, and the candidate's
-    # rows at both widths.
-    register_fits(page, "/quality/results/", (1280,), "Cap seal intact, label legible")
+            register_fits(page, "/quality/results/", (1440, 1366, 1280), "Seal intact, label faded")
+    # The long label and the seeded external laboratory share the full register.
+    register_fits(page, "/quality/results/", (1440, 1366, 1280), "Cap seal intact, label legible")
     filtered = f"/quality/results/?q={candidate.accession}"
     register_fits(page, filtered, (1440, 1280), "Cap seal intact, label legible")
 

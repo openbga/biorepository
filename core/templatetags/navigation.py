@@ -370,6 +370,14 @@ STAFF_NAV = (
             "distribution:withdrawal-follow-up",
         ),
     ),
+    NavItem(
+        "distribution-participant-files",
+        "Participant files",
+        "distribution:participant-file-list",
+        "file-earmark-arrow-up",
+        ("distribution:participant-file-detail", "distribution:participant-file-upload"),
+        roles=("admin", "manager"),
+    ),
     # Setup
     NavItem("record-retention", "Record retention", "record-retention", "lock"),
     NavItem(
