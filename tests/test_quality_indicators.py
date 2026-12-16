@@ -823,20 +823,21 @@ def test_query_count_does_not_grow_with_records_or_months(client, people, tank, 
         ("/quality/audits/", "completed", "Completed up to"),
     ],
 )
+@pytest.mark.parametrize("cutoff", ["not-a-time", "2026-12-13T12:00:00"])
 def test_an_invalid_carried_cutoff_shows_its_error_and_can_be_removed_alone(
-    client, people, tank, world, path, field, label
+    client, people, tank, world, path, field, label, cutoff
 ):
     """The cutoff has no control, so its error is shown in words with a link that drops only
     it; the register stays empty until then, and its CSV is refused."""
     cutoff_records(people, tank, world, local(2026, 12, 2, 9))
     client.force_login(people["manager"])
-    query = f"{field}_from=2026-12-01&{field}_to=2026-12-13&{field}_until=not-a-time"
+    query = f"{field}_from=2026-12-01&{field}_to=2026-12-13&{field}_until={cutoff}"
     response = client.get(f"{path}?{query}")
     assert response.status_code == 200
     assert response.context["page_obj"].paginator.count == 0
     assert not response.context["export_url"]
     page = response.content.decode()
-    assert f"{label}: Enter a valid date/time." in page
+    assert f"{label}: Use a date and time with a UTC offset" in page
     assert "Remove the invalid limit above, or clear the filters." in page
     remove = f"?{field}_from=2026-12-01&amp;{field}_to=2026-12-13"
     assert f'<a href="{remove}">Remove {label.lower()}</a>' in page

@@ -14,7 +14,12 @@ from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from accounts.roles import can_decide_requests
-from core.register_dates import RegisterDateField, on_local_dates, validate_date_range
+from core.register_dates import (
+    RegisterDateField,
+    RegisterUntilField,
+    on_local_dates,
+    validate_date_range,
+)
 from specimens.queries import normalize_accession
 
 from . import queries
@@ -74,19 +79,6 @@ def _specimen_field():
     )
 
 
-def _until_field(label, records):
-    """An instant (ISO 8601 with its UTC offset) the list stops at, inclusive. Repository
-    indicators' current-month links set it to the moment their figures were calculated, so the
-    list holds the records counted, not those recorded later that day. No control shows it: it
-    is carried by the toolbar and the CSV download and removed from its chip."""
-    return forms.DateTimeField(
-        label=label,
-        required=False,
-        widget=forms.HiddenInput(),
-        help_text=f"{records} recorded at or before this moment.",
-    )
-
-
 REQUEST_STATUS = [
     ("open", "Open (not final)"),
     *SpecimenRequest.Status.choices,
@@ -96,7 +88,7 @@ REQUEST_STATUS = [
 class RequestFilter(ListFilter):
     decided_from = RegisterDateField("Decision from")
     decided_to = RegisterDateField("Decision to")
-    decided_until = _until_field("Decision up to", "Decisions")
+    decided_until = RegisterUntilField("Decision up to", "Decisions")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -167,7 +159,7 @@ class ShipmentFilter(ListFilter):
     )
     dispatched_from = RegisterDateField("Dispatch from")
     dispatched_to = RegisterDateField("Dispatch to")
-    dispatched_until = _until_field("Dispatch up to", "Dispatches")
+    dispatched_until = RegisterUntilField("Dispatch up to", "Dispatches")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -218,14 +210,6 @@ class ReturnFilter(ListFilter):
 # --- queries --------------------------------------------------------------------------------
 
 
-def _on_local_dates(queryset, timestamp_field, start, end, until=None):
-    """Rows whose timestamp falls on the local dates `start` to `end` (TIME_ZONE, both
-    inclusive) and, when given, at or before the instant `until`."""
-    if until is not None:
-        queryset = queryset.filter(**{f"{timestamp_field}__lte": until})
-    return on_local_dates(queryset, timestamp_field, start, end)
-
-
 def request_rows(cleaned, user):
     queryset = SpecimenRequest.objects.select_related("investigator", "institution").annotate(
         line_count=Count("items", distinct=True),
@@ -270,7 +254,7 @@ def request_rows(cleaned, user):
     decisions = RequestDecision.objects.filter(submission__request=OuterRef("pk"))
     if any(decided):
         # One decision meets every bound (Exists): the dates and the instant.
-        decisions = _on_local_dates(decisions, "recorded_at", *decided)
+        decisions = on_local_dates(decisions, "recorded_at", *decided)
         queryset = queryset.filter(Exists(decisions))
     # Decided: the latest decision, or the latest one that meets the decision filters, so a
     # filtered row shows why it matched.
@@ -350,7 +334,7 @@ def shipment_rows(cleaned, user):
         cleaned.get(name) for name in ("dispatched_from", "dispatched_to", "dispatched_until")
     ]
     if any(dispatched):
-        queryset = _on_local_dates(counted_dispatches(queryset), "dispatched_at", *dispatched)
+        queryset = on_local_dates(counted_dispatches(queryset), "dispatched_at", *dispatched)
     return queryset
 
 
@@ -474,7 +458,7 @@ class ListSpec:
     search: Callable
     inline: tuple = ()
     more: tuple = ()
-    carried: tuple = ()  # filters without a control, carried as hidden inputs (_until_field)
+    carried: tuple = ()  # filters without a control, carried as hidden inputs
     export_columns: tuple = field(default=())
     blank_last: tuple = ()  # sort keys whose value can be empty; empty values sort last
 
@@ -566,7 +550,8 @@ def filtered(spec, data, user):
 def ordered(spec, queryset, sort):
     """Apply an allowlisted sort with the primary key as the stable tie-break. Rows with no
     value in a `blank_last` column come last in both directions."""
-    key = (sort or spec.default_sort).removeprefix("-")
+    sort = sort or spec.default_sort
+    key = sort.removeprefix("-")
     if key not in spec.columns:
         sort = spec.default_sort
         key = sort.removeprefix("-")

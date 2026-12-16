@@ -37,7 +37,9 @@ def assert_tables_fit_a_phone(page: Page, tables: int, percentiles: int):
     needs several pixels more than macOS. The short "90th pct." heading that makes room is still
     named "90th percentile" for a screen reader."""
     page.set_viewport_size({"width": 390, "height": 844})
-    expect(page.get_by_text("90th pct.", exact=True)).to_have_count(percentiles)
+    expect(page.get_by_text("90th pct.", exact=True).filter(visible=True)).to_have_count(
+        percentiles
+    )
     expect(page.get_by_role("columnheader", name="90th percentile", exact=True)).to_have_count(
         percentiles
     )

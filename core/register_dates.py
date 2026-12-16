@@ -1,11 +1,14 @@
 """Date ranges for timestamp filters shared by registers and their CSV exports."""
 
 import re
+from datetime import datetime
 
 from django import forms
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.utils.html import format_html
+
+from .timezones import as_utc_instant
 
 
 class RegisterDateField(forms.DateField):
@@ -34,6 +37,14 @@ class RegisterUntilField(forms.DateTimeField):
     register holds the records counted, not those recorded later that day. No control shows it:
     the toolbar and the CSV download carry it (`carried_inputs`) and its chip removes it."""
 
+    _timestamp = re.compile(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"
+        r"(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+    )
+    default_error_messages = {
+        "invalid": "Use a date and time with a UTC offset, such as 2026-11-01T01:30:00-04:00.",
+    }
+
     def __init__(self, label, records):
         super().__init__(
             label=label,
@@ -41,6 +52,23 @@ class RegisterUntilField(forms.DateTimeField):
             widget=forms.HiddenInput(),
             help_text=f"{records} recorded at or before this moment.",
         )
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        if isinstance(value, str) and self._timestamp.fullmatch(value):
+            try:
+                value = datetime.fromisoformat(value)
+            except ValueError:
+                pass
+        if isinstance(value, datetime) and timezone.is_aware(value):
+            try:
+                as_utc_instant(value)
+            except ValueError as exc:
+                raise forms.ValidationError(str(exc), code="invalid") from exc
+            # Export links may serialize the cleaned value, including its original offset.
+            return value
+        raise forms.ValidationError(self.error_messages["invalid"], code="invalid")
 
 
 def validate_date_range(form, start_name, end_name):
@@ -77,7 +105,12 @@ def on_local_dates(queryset, timestamp_field, start, end, until=None):
 def moment_text(value):
     """An instant for a filter chip: repository time to the second, with its zone."""
     zone = timezone.get_default_timezone()
-    return timezone.localtime(value, zone).strftime("%Y-%m-%d %H:%M:%S %Z")
+    try:
+        value = timezone.localtime(value, zone)
+    except OverflowError:
+        # An instant near the supported calendar limits may only be displayable in UTC.
+        value = as_utc_instant(value)
+    return value.strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
 def _cutoffs(form):

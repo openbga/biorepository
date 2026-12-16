@@ -12,7 +12,6 @@ decides consent, approves on a committee's behalf or classifies a shipment.
 """
 
 import uuid
-from datetime import datetime
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -22,7 +21,6 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.roles import can_decide_requests, has_role, staff_role_required
@@ -30,6 +28,13 @@ from core.attachments import download_response
 from core.audit import history_page
 from core.grids import GridRequest, export_error_response
 from core.models import Attachment
+from core.register_dates import (
+    RegisterUntilField,
+    carried_inputs,
+    cutoff_error_body,
+    invalid_cutoffs,
+    moment_text,
+)
 from specimens.forms import box_choices, suggestion_text
 from specimens.models import Specimen
 from specimens.record_links import latest_qc_results
@@ -234,10 +239,8 @@ def chips(request, form):
         field = form.fields[name]
         if value is True:
             display = "Yes"
-        elif isinstance(value, datetime):
-            display = timezone.localtime(value, timezone.get_default_timezone()).strftime(
-                "%Y-%m-%d %H:%M:%S %Z"
-            )
+        elif isinstance(field, RegisterUntilField):
+            display = moment_text(value)
         elif hasattr(field, "queryset"):
             display = str(value)
         elif hasattr(field, "choices"):
@@ -258,20 +261,6 @@ def _without(request, name):
     return "?" + params.urlencode()
 
 
-def invalid_carried(request, form, spec):
-    """The carried filters (no control, so no field to highlight) whose value is invalid, each
-    with its errors and a link that drops only it."""
-    return [
-        {
-            "label": form.fields[name].label,
-            "errors": form.errors[name],
-            "remove_url": _without(request, name),
-        }
-        for name in spec.carried
-        if name in form.errors
-    ]
-
-
 def grid_response(request, key, template, *, export_kind, extra=None):
     spec = request_lists.SPECS[key]
     try:
@@ -287,8 +276,6 @@ def grid_response(request, key, template, *, export_kind, extra=None):
     )
     active = chips(request, form) if form.is_valid() else []
     cleaned = getattr(form, "cleaned_data", {})
-    carried = [name for name in spec.carried if form.data.get(name)]
-    broken = invalid_carried(request, form, spec)
     return render(
         request,
         template,
@@ -304,28 +291,9 @@ def grid_response(request, key, template, *, export_kind, extra=None):
             "more": [form[name] for name in spec.more if name in form.fields],
             "more_open": any(cleaned.get(name) for name in spec.more),
             "noun": spec.noun,
-            "invalid_carried": broken,
-            # With only a carried filter invalid there is nothing highlighted to correct.
-            "error_body": (
-                "Remove the invalid limit above, or clear the filters."
-                if broken and set(form.errors) <= set(spec.carried)
-                else None
-            ),
-            # The toolbar carries sort and rows per page by default; with a carried filter
-            # (request_lists.ListSpec.carried) it is given all three.
-            "carried": [
-                *(
-                    format_html('<input type="hidden" name="{}" value="{}">', name, value)
-                    for name, value in (
-                        ("sort", grid.sort),
-                        ("per_page", request.GET.get("per_page")),
-                    )
-                    if value
-                ),
-                *(form[name].as_hidden() for name in carried),
-            ]
-            if carried
-            else None,
+            "invalid_cutoffs": invalid_cutoffs(request, form),
+            "error_body": cutoff_error_body(form),
+            "carried": carried_inputs(request, form, grid.sort),
             **export_action(
                 form,
                 page_obj,

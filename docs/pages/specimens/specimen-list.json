@@ -163,7 +163,7 @@
         },
         {
           "label": "Events up to",
-          "description": "No field shows this filter: it comes with the link of the current month on Repository indicators and appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
+          "description": "The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. No field shows this filter: it comes with the link of the current month on Repository indicators and appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
         }
       ]
     },

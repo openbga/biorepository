@@ -312,6 +312,13 @@ def test_the_current_month_link_stops_at_the_calculation_moment(client, people, 
     response = client.get(dispatched["url"].split("&event_until")[0])
     assert response.context["page_obj"].paginator.count == 1
 
+    invalid = client.get(
+        dispatched["url"].split("&event_until=")[0] + "&event_until=2026-12-13T12:00"
+    )
+    assert invalid.context["page_obj"].paginator.count == 0
+    assert "event_until" in invalid.context["filter_form"].errors
+    assert "Remove events up to" in invalid.text
+
 
 def test_no_flow_reads_as_empty(client, people):
     client.force_login(people["manager"])
