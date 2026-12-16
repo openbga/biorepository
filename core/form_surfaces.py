@@ -93,6 +93,7 @@ FORM_SURFACES = {
     "specimens:disposal-decide": "lg",
     "specimens:disposal-execute": "lg",
     "specimens:import-upload": "lg",
+    "distribution:participant-file-upload": "lg",
     "specimens:derive": "xl",
     "specimens:participant-create": "lg",
     "specimens:participant-edit": "lg",
@@ -207,6 +208,7 @@ NOT_FORM_PAGES = {
     "Verification and Remove act on the address chosen in the list itself, and Add Email opens "
     "in the dialog from the page (form_page local=)",
     "account_logout": "the sign-out confirmation; the user menu's Sign out posts directly",
+    "distribution:participant-file-detail": "a validated file with a local commit dialog",
     "equipment:import-detail": "a record (a validated reading import); Commit import opens in the "
     "dialog from the page (form_page local=)",
 }

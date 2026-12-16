@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Check and import participant codes from a CSV file (2026-12-15, Distribution, [#177](https://github.com/openbga/biorepository/pull/177))
+
+  Administrators and managers can open Participant files under Distribution to check up to 1,000 coded participants at once. Review repeated and invalid codes by row, see which codes are already present and commit all new codes together. Each file keeps its results and links to the participant records.
+
+  Technical notes:
+
+  > Apply distribution migration 0008 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.
+
 - **Added:** Correct incoming receipts by version and print the verification report for the sender (2026-12-15, Incoming shipments, [#175](https://github.com/openbga/biorepository/pull/175))
 
   Managers can correct an incoming shipment's receipt with Correct receipt: the correction is saved as a new version with a reason, and the earlier version and its verification stay in the history. A correction to the sender, the sender's reference, a count or the files must be verified again and reopens a closed shipment. Once a shipment is closed, Print report produces a verification report for the sender (receipt, counts, condition, the verification and who made it, discrepancies and resolutions, no participant codes); each report generated is recorded and nothing is emailed. Close shipment is now disabled, with the reason beside it, until the shipment is ready to close.

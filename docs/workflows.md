@@ -43,6 +43,8 @@ it grants no role. There are no client or portal accounts.
 | Register equipment, change its status, close, return or reopen an excursion | yes | yes | no | no |
 | Record service events, LN2 entries and temperature readings, import readings, open, edit and submit an excursion, add notes | yes | yes | yes | no |
 | Define studies, link collections, record consent and withdrawal, manage agreements, institutions and investigators, allocate specimens, release allocations, cancel, reopen or close a request, cancel a shipment, correct a receipt, review a return | yes | yes | no | no |
+| Record incoming shipments, link specimens, verify, resolve discrepancies and close a shipment | yes | yes | yes | no |
+| Correct incoming receipts and manage participant files | yes | yes | no | no |
 | Create, edit and submit a request, pick, put back, build, pack and dispatch a shipment, record notifications, receipts and returns, add notes | yes | yes | yes | no |
 | Approve or reject a disposal | explicit permission, any role | | | |
 | Approve, reject or return a specimen request | explicit permission and an operating role | | | |
@@ -282,7 +284,13 @@ A correction adds a record with its reason and leaves the original in place. Adm
 
 ## Bulk import
 
-An operating role uploads a CSV with a fixed header (`row_key`, specimen type, container type,
+**Participant codes.** In **Participant files**, an administrator or manager can validate a
+CSV headed `participant_code`. A code already in the catalogue appears as present. Invalid or
+repeated codes need correction before the file can be committed. A single commit adds all new
+codes and links the rows to their catalogue entries. The specimen import requires existing codes.
+
+**Specimens.** An operating role uploads a CSV with the required columns
+(`row_key`, specimen type, container type,
 amount, unit, collected, processing start and completion, participant code, collection code, box code,
 position label and prior thaws). Unknown columns are errors. **Validation** creates no specimen, ID
 or claim: it stores an immutable result with every row and column error and the rows as understood
@@ -400,6 +408,18 @@ keeps the original and every earlier version. Managers and admins correct any en
 entries they recorded. Eight equipment history tables are append-only in the database, and
 equipment and excursions cannot be deleted. Attachments (up to 10 MiB, the type confirmed by content,
 checksummed) are always downloaded, never displayed inline.
+
+## Incoming shipments
+
+An operating role records the receipt and links specimens when registering them or committing
+an import. Verification applies to the current receipt. Each discrepancy needs a resolution
+with a reason. A shipment can close only after verification and resolution of all discrepancies.
+The verification report is available for a closed shipment.
+
+A manager or administrator corrects a receipt by adding a version with a reason. Changing the
+sender, sender’s reference or a count, adding a file, or moving the receipt time past the
+verification requires a new verification and reopens a closed shipment. Other corrections
+carry the verification forward. Earlier versions and the verification history remain visible.
 
 ## Distribution
 

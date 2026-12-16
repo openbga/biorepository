@@ -81,6 +81,8 @@ NON_PAGE_ROUTES = {
     "equipment:export",
     "distribution:pick-list-pdf",
     "distribution:manifest-pdf",
+    "distribution:participant-file-export",
+    "distribution:participant-file-template",
     "distribution:incoming-shipment-attachment",
     "distribution:incoming-shipment-export",
     "distribution:incoming-shipment-close",

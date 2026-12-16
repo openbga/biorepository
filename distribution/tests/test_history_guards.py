@@ -13,7 +13,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from core.models import AuditEvent
-from distribution import incoming_services, services
+from distribution import incoming_services, participant_imports, services
 from distribution.models import (
     ConsentWithdrawalEscalation,
     OutputRecord,
@@ -48,6 +48,9 @@ HISTORY_TABLES = (
     "distribution_incomingverification",
     "distribution_incomingdiscrepancy",
     "distribution_incomingdiscrepancyresolution",
+    "distribution_participantimport",
+    "distribution_participantimportcommit",
+    "distribution_importedparticipant",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -93,6 +96,15 @@ def now():
 def history(people, dist, world):
     """At least one row in every table of both lists, made through the services."""
     tech, manager = people["technician"], people["manager"]
+    batch = participant_imports.validate_file(
+        actor=manager, content=b"participant_code\nSYN-HISTORY\n", filename="participants.csv"
+    )
+    participant_imports.commit_file(
+        actor=manager,
+        batch_id=batch.pk,
+        expected_sha256=batch.sha256,
+        reason="Synthetic intake",
+    )
     services.add_agreement_document(
         actor=manager,
         agreement_id=dist.agreement.pk,

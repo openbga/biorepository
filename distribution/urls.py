@@ -2,12 +2,18 @@ from django.urls import path
 
 from . import governance_views as governance
 from . import incoming_views as incoming
+from . import participant_views as participants
 from . import request_views as requests
 from . import views
 
 app_name = "distribution"
 
 urlpatterns = [
+    path("participant-files/", participants.register, name="participant-file-list"),
+    path("participant-files/upload/", participants.upload, name="participant-file-upload"),
+    path("participant-files/template.csv", participants.template, name="participant-file-template"),
+    path("participant-files/export.csv", participants.export, name="participant-file-export"),
+    path("participant-files/<uuid:pk>/", participants.detail, name="participant-file-detail"),
     # Requests, allocation and picking (request_views)
     path("requests/", requests.request_list, name="request-list"),
     path("requests/new/", requests.request_edit, name="request-create"),
