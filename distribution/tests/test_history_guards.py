@@ -154,9 +154,14 @@ def history(people, dist, world):
         incoming_shipment_id=incoming.pk,
     )
     incoming_services.record_verification(
-        actor=tech, shipment_id=incoming.pk, verified_at=now(), note="Labels checked"
+        expected_version=incoming.receipt.version,
+        actor=tech,
+        shipment_id=incoming.pk,
+        verified_at=now(),
+        note="Labels checked",
     )
     discrepancy = incoming_services.record_discrepancy(
+        expected_version=incoming.receipt.version,
         actor=tech,
         shipment_id=incoming.pk,
         kind="missing",

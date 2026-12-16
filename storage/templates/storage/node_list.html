@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load storage_labels ui %}
 {% comment %}Racks, towers, shelves and canisters with position counts. Context: grid_response for lists.SPECS["node"].{% endcomment %}
 {% block page_actions %}{% url 'storage:node-create' as create_url %}{% include "storage/_list_actions.html" with create_label="New rack or shelf" %}{% endblock %}
 {% block content %}
@@ -6,9 +6,19 @@
   {% grid_toolbar label="Filter racks and shelves" q=q placeholder="Code or name" inline=inline more=more more_open=more_open grid="storage.nodes" %}
   {% if can_manage %}{% url 'storage:node-create' as create_url %}{% endif %}
   {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No racks or shelves yet" empty_body="Add the racks, towers, shelves or canisters of a storage unit; boxes go on the ones with box slots." action_url=create_url action_label="New rack or shelf" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above." %}
+  {% if "specimens"|app_installed %}
+  {# form: bulk-selection #}
+  <form method="get" action="{% url 'specimens:location-label-preview' 'node' %}" aria-label="Actions for selected racks and shelves">
+    <div class="vr-bulkbar">
+      <button class="btn btn-sm btn-outline-secondary" type="submit">{% icon name="printer" %}Print labels</button>
+      <span class="vr-count" data-vr-select-count="id" aria-live="polite"></span>
+      <span class="vr-muted small">Select racks and shelves on this page.</span>
+    </div>
+  {% endif %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="storage.nodes" data-vr-grid-version="1" aria-labelledby="nodes-heading">
       <thead><tr>
+        {% if "specimens"|app_installed %}<th scope="col" data-vr-col="select" data-vr-col-label="Select" data-vr-col-locked>{% select_all name="id" label="Select all racks and shelves on this page" %}</th>{% endif %}
         {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
         {% sort_header label="Name" asc="name" desc="-name" col="name" %}
         {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
@@ -22,6 +32,7 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
+          {% if "specimens"|app_installed %}<td>{% row_select name="id" value=row.pk label="Select "|add:row.code %}</td>{% endif %}
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:node-detail' row.pk %}">{{ row.code }}</a></th>
           <td>{{ row.name }}</td>
           <td>{{ row.get_kind_display }}</td>
@@ -36,6 +47,7 @@
       </tbody>
     </table>
   </div>
+  {% if "specimens"|app_installed %}</form>{% endif %}
   {% endlist_results %}
 {% endpanel %}
 {% endblock %}

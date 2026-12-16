@@ -74,6 +74,10 @@
           "description": "The restrictions text of the participant's current consent record, shown for reading; it is never interpreted by the software."
         },
         {
+          "label": "Collection and processing",
+          "description": "Read the method, additive and processing codes, procedure reference and visit beside the stock count. Missing details have no effect on eligibility or the remaining stock."
+        },
+        {
           "label": "Cannot be allocated",
           "description": "Each reason the recorded facts refuse now, naming the fact: not available, on a use hold, allocated to another request, not governed by a study, study not active, outside the request, no consent recorded, consent withdrawn (also under a study that governed the collection before a relink), use not permitted by consent, consent expired, or request not approved."
         }
@@ -116,6 +120,7 @@
     "specimens/record_links.py",
     "quality/qc_record.py",
     "quality/qc_services.py",
-    "distribution/tests/test_allocation_quality_control.py"
+    "distribution/tests/test_allocation_quality_control.py",
+    "specimens/templates/specimens/_collection_details.html"
   ]
 }

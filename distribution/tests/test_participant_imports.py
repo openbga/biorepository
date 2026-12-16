@@ -222,7 +222,14 @@ def test_review_commit_and_export_filtered_file_register(people, client):
     assert row["Kind"] == "Participants" and row["Rows"] == "1"
     assert OutputRecord.objects.get().count == 1
     assert AuditEvent.objects.filter(action="distribution.exported", actor=actor).count() == 1
-    for invalid in ({"kind": "invalid"}, {"sort": "retired"}, {"unavailable": "1"}):
+    for invalid in (
+        {"kind": "invalid"},
+        {"sort": "retired"},
+        {"unavailable": "1"},
+        {"q": ["syn-a", ""]},
+        {"kind": ["invalid", ""]},
+        {"sort": ["retired", "file"]},
+    ):
         register = client.get(route("list"), invalid)
         assert register.context["filter_form"].errors
         assert not register.context["export_url"] and not register.context["page_obj"]

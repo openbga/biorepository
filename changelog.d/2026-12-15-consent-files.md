@@ -11,4 +11,4 @@ Managers and administrators can check up to 1,000 consent decisions in a CSV fil
 
 ## Technical notes
 
-Apply distribution migration 0008 to retain the links between file rows and consent records. Reversing it drops those links. The consent records remain.
+Apply distribution migration 0009 to retain the links between file rows and consent records. Reversing it drops those links. The consent records remain.

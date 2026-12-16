@@ -43,6 +43,8 @@ from .forms import (
     DeriveForm,
     DisposalRequestForm,
     HoldForm,
+    IdentifierForm,
+    IntakeForm,
     PlaceForm,
     ReasonForm,
     RegisterForm,
@@ -63,11 +65,13 @@ from .models import (
     Derivation,
     DisposalRequest,
     Hold,
+    IdentifierKind,
     ImportCommit,
     QuantityEntry,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
 )
@@ -175,8 +179,28 @@ def _page(
         **(_context(specimen, occupancy) if specimen is not None else {}),
         **(extra or {}),
     }
+    if isinstance(form, IntakeForm) and request.method == "POST":
+        # Retrying a form that cannot show an original field or choice would silently
+        # omit it. Row controls on a split also redraw an unbound form from the POST.
+        if not form.compatible(request.POST):
+            context["change_notice"] = form.version_error
+        elif form.detail_selection_changed(request.POST):
+            context["change_notice"] = (
+                "A collection or processing choice changed. Nothing was saved. "
+                "Reopen the form and check the current catalogue against the source."
+            )
+        if "change_notice" in context:
+            return render(request, "specimens/actions/intake_changed.html", context, status=409)
     status = _status(request, form, blocked, (extra or {}).get("formset"))
     return render(request, template, context, status=status)
+
+
+def _detail_revisions(data):
+    return {
+        key: data[key].revision
+        for key in ("collection_method", "additive", "processing_method")
+        if data.get(key)
+    }
 
 
 def _action(
@@ -315,11 +339,18 @@ def register(request):
             collected_at=data["collected_at"],
             processing_started_at=data.get("processing_started_at"),
             processing_completed_at=data.get("processing_completed_at"),
+            collection_method_id=getattr(data["collection_method"], "pk", None),
+            additive_id=getattr(data["additive"], "pk", None),
+            processing_method_id=getattr(data["processing_method"], "pk", None),
+            detail_revisions=_detail_revisions(data),
+            procedure_reference=data["procedure_reference"],
+            visit_label=data["visit_label"],
             participant_id=data["participant"].pk if data.get("participant") else None,
             collection_id=data["collection"].pk if data.get("collection") else None,
             baseline_thaws=data.get("baseline_thaws"),
             custodian_id=data["custodian"].pk,
             position_id=_position_id(data),
+            identifiers=data["identifiers"],
         )
         try:
             specimen = services.register_specimen(
@@ -674,6 +705,76 @@ def hold_release(request, pk):
 
 @staff_role_required(*OPERATE)
 @ACTION_METHODS
+def identifier_add(request, pk):
+    specimen = _specimen(pk)
+    no_kinds = (
+        ""
+        if IdentifierKind.objects.filter(is_active=True).exists()
+        else "No identifier kinds are defined yet. A repository manager adds them under "
+        "Specimen catalogues, Identifier kinds."
+    )
+    return _action(
+        request,
+        specimen,
+        IdentifierForm,
+        title="Add identifier",
+        submit="Add identifier",
+        blocked=_first(_disposed(specimen), no_kinds),
+        occupancy=False,
+        notes=(
+            "For a barcode already on the container or the sender's own number, so the "
+            "specimen can be found by it. The specimen ID stays its identifier on labels, pick "
+            "lists and manifests.",
+        ),
+        run=lambda d: services.add_identifier(
+            actor=request.user,
+            specimen_id=specimen.pk,
+            expected_revision=d["expected_revision"],
+            kind_id=d["kind"].pk,
+            value=d["value"],
+        ),
+        success=lambda identifier: (
+            f"Added {identifier.kind.name} {identifier.value} to {specimen.accession}."
+        ),
+    )
+
+
+@staff_role_required(*MANAGE)
+@ACTION_METHODS
+def identifier_end(request, pk):
+    identifier = get_object_or_404(
+        SpecimenIdentifier.objects.select_related("kind", "recorded_by"), pk=pk
+    )
+    specimen = _specimen(identifier.specimen_id)
+    return _action(
+        request,
+        specimen,
+        ReasonForm,
+        title="End identifier",
+        submit="End identifier",
+        blocked="This identifier was already ended." if identifier.ended_id else "",
+        occupancy=False,
+        notes=(
+            "The identifier stays in the record's history but is no longer found by the top "
+            "bar or the Specimens search. Its value can then be given to another specimen.",
+        ),
+        facts=(
+            ("Kind", f"{identifier.kind.name} {identifier.kind.code}"),
+            ("Identifier", identifier.value),
+            ("Added", f"{_when(identifier.recorded_at)} by {_who(identifier.recorded_by)}"),
+        ),
+        run=lambda d: services.end_identifier(
+            actor=request.user,
+            identifier_id=identifier.pk,
+            expected_revision=d["expected_revision"],
+            reason=d["reason"],
+        ),
+        success=f"Ended {identifier.kind.name} {identifier.value} on {specimen.accession}.",
+    )
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
 def thaw_record(request, pk):
     specimen = _specimen(pk)
     return _action(
@@ -829,9 +930,10 @@ def correct(request, pk):
             raise ValidationError("Nothing to correct: the values are unchanged.")
         values = services.CorrectionValues(
             fields=frozenset(names),
+            detail_revisions=_detail_revisions(data),
             **{
-                (f"{n}_id" if not n.endswith("_at") else n): (
-                    getattr(data[n], "pk", None) if not n.endswith("_at") else data[n]
+                (f"{n}_id" if n in services.CATALOGUES else n): (
+                    getattr(data[n], "pk", None) if n in services.CATALOGUES else data[n]
                 )
                 for n in names
             },
@@ -1157,12 +1259,15 @@ def derive(request, pk):
         "specimen_type": catalogue(SpecimenType),
         "container_type": catalogue(SpecimenContainerType),
         "unit": catalogue(QuantityUnit),
+        "identifier_kinds": {
+            f"{kind.pk}:{kind.revision}": kind for kind in catalogue(IdentifierKind)
+        },
     }
     row_kwargs = {"actor": request.user, "choices": choices, "catalogues": catalogues}
     post = request.POST if request.method == "POST" else None
     adding = post is not None and "add_row" in post
     removing = post.get("remove_row") if post is not None else None
-    if post is not None and (adding or removing is not None):
+    if post is not None and (adding or removing is not None) and DeriveForm.compatible(post):
         # Add or remove a row without JavaScript: re-render the grid, call nothing.
         rows = _posted_rows(post)
         if adding and len(rows) < services.MAX_CHILDREN:
@@ -1199,6 +1304,7 @@ def derive(request, pk):
                 supplied_text=row["quantity"],
                 unit_id=row["unit"].pk,
                 position_id=row["position"].pk if row.get("position") else None,
+                identifier=row.get("identifier"),
             )
             for row in formset.cleaned_data
         )
@@ -1210,6 +1316,8 @@ def derive(request, pk):
                 consumed=data["consumed"],
                 children=children,
                 procedure=data["procedure"],
+                processing_method_id=getattr(data["processing_method"], "pk", None),
+                processing_method_revision=getattr(data["processing_method"], "revision", None),
                 occurred_at=data["occurred_at"],
                 reason=data["reason"],
                 **_revisions(data),

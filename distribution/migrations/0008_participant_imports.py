@@ -12,7 +12,7 @@ from core.immutability import protect_history
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("distribution", "0006_incoming_verification"),
+        ("distribution", "0007_incoming_receipt_versions"),
         ("specimens", "0005_pull_list_output"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

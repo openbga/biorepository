@@ -8,7 +8,7 @@ from core.immutability import protect_history
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("distribution", "0007_participant_imports"),
+        ("distribution", "0008_participant_imports"),
     ]
 
     operations = [

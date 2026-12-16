@@ -1332,6 +1332,7 @@ class OutputRecord(models.Model):
         PICK_LIST = "pick_list", "Pick list printed"
         MANIFEST = "manifest", "Manifest printed"
         EXPORT = "export", "List exported"
+        VERIFICATION = "verification", "Verification report generated"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(max_length=12, choices=Kind.choices)

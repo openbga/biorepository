@@ -410,7 +410,14 @@ def candidate_queryset(request, item, filters=None):
         status=Consent.Status.REFUSED,
     )
     queryset = Specimen.objects.select_related(
-        "specimen_type", "container_type", "unit", "participant", "collection"
+        "specimen_type",
+        "container_type",
+        "unit",
+        "participant",
+        "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
     ).filter(
         ~Exists(refused), specimen_type_id=item.specimen_type_id, status=Specimen.Status.AVAILABLE
     )

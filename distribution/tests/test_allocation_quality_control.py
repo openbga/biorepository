@@ -197,3 +197,49 @@ def test_viewers_and_technicians_cannot_open_or_post_an_allocation(client, peopl
         )
         assert response.status_code == 403
     assert not Allocation.objects.exists()
+
+
+def test_collection_details_do_not_change_eligibility_or_stock(client, people, dist, world):
+    from specimens import services
+    from specimens.seed import seed_detail_catalogues
+
+    request = approved_request(people, dist, world)
+    actor = people["manager"]
+    hold_manually(actor, dist.specimens[1])
+    before = candidate_facts(allocate_page(client, people, request))
+    entries = seed_detail_catalogues(actor=actor)
+    for specimen in dist.specimens:
+        services.correct_specimen(
+            actor=actor,
+            specimen_id=specimen.pk,
+            expected_revision=fresh(specimen).revision,
+            values=services.CorrectionValues(
+                fields=frozenset(
+                    {
+                        "collection_method",
+                        "additive",
+                        "processing_method",
+                        "procedure_reference",
+                        "visit_label",
+                    }
+                ),
+                collection_method_id=entries["VENOUS"],
+                additive_id=entries["EDTA"],
+                processing_method_id=entries["SYN-A"],
+                procedure_reference="SYN-PROC v2",
+                visit_label="Month 6",
+            ),
+            reason="Synthetic details",
+        )
+    with CaptureQueriesContext(connection) as one:
+        allocate_page(client, people, request, q=dist.specimens[0].accession)
+    with CaptureQueriesContext(connection) as many:
+        page = allocate_page(client, people, request)
+    assert len(one) == len(many)
+    assert candidate_facts(page) == before
+    shown = rows(page.text)
+    for specimen in dist.specimens:
+        assert all(
+            v in shown[specimen.accession]
+            for v in ("VENOUS", "EDTA", "SYN-A", "SYN-PROC v2", "Month 6")
+        )

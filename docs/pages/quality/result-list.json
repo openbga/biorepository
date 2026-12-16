@@ -111,7 +111,7 @@
         },
         {
           "label": "Performed by",
-          "description": "The staff member who performed it, or the external laboratory with its reference."
+          "description": "The staff member or external laboratory that performed the test. A laboratory reference follows the name when recorded. Long names and references wrap in the column."
         },
         {
           "label": "Method or instrument",
@@ -131,7 +131,7 @@
       "title": "Export CSV",
       "paragraphs": [
         "Every staff role can export. Apply the search and filters and choose a sort order, then select Export CSV. The file holds every matching result, not only the page shown, in the register's order. If more than 10,000 rows match, Export CSV is replaced by a message: narrow the filters first. Each export records your account, the applied search and filters, the sort order and the number of rows in the audit trail.",
-        "Columns: Specimen, Specimen type, Test code, Test, Result (the value exactly as entered, or the listed value), Unit (No unit for a numeric result without one, blank for a listed value), Measured (with its time zone offset), Method or instrument, Performed by (a staff member), External laboratory, Laboratory reference, Note, Status (Recorded, Corrected or Withdrawn), Version (the current version's number), Recorded (with its time zone offset) and Recorded by. The file is UTF-8. A numeric result is written as entered, sign included (-0.75 stays a number); any other text that starts with a spreadsheet formula character (such as =, +, - or @), including a listed value, is prefixed with an apostrophe."
+        "Columns: Specimen, Specimen type, Test code, Test, Result (the value exactly as entered, or the listed value), Unit (No unit for a numeric result without one, blank for a listed value), Measured (with its time zone offset), Method or instrument, Performed by (a staff member), External laboratory, Laboratory reference, Note, Status (Recorded, Corrected or Withdrawn), Version (the current version's number), Recorded (with its time zone offset) and Recorded by. The file is UTF-8. Plain decimal results retain the entered sign, so -0.75 stays a number. The export prefixes other text that starts with a spreadsheet formula character (=, +, - or @) with an apostrophe, including listed values."
       ],
       "items": []
     }
