@@ -123,9 +123,10 @@ The gate tests live in `*/tests/test_permissions.py`, `test_concurrency.py`,
 `test_outputs.py` and `distribution/tests/test_gate.py`.
 
 Run the full local suite (`REQUIRE_WEASYPRINT=1 uv run pytest`) for migrations,
-changes to shared infrastructure or shared contracts, and changes with broad or
-uncertain impact. Fix failures and rerun affected checks. Reuse passing results for
-unchanged inputs. Rerun each failing test in isolation before calling it flaky.
+changes to shared infrastructure or shared contracts, sensitive changes, and
+changes with broad or uncertain impact. Fix failures and rerun affected checks.
+Reuse passing results for unchanged inputs. Rerun each failing test in isolation
+before calling it flaky.
 
 When templates, `static/js` or `static/css` changed, run the browser journeys that open those
 pages:
