@@ -112,7 +112,8 @@
       "title": "Moves",
       "paragraphs": [
         "All moves recorded directly for this node, newest first. Each row shows when the move happened, its original and destination locations, how many items it carried, who moved it and why. Moved at shows repository time with seconds, any fractional seconds and the UTC offset. A row marked Correction also shows the exact time of the move it corrects.",
-        "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest."
+        "When there are more than 20 moves, use Next page for older moves or Previous page for newer ones. First page returns to the latest moves and Last page opens the oldest.",
+        "Transfer and Return for link the move to the numbered transfer. Open that record to see the original slots, other racks and any recorded returns."
       ],
       "items": [
         {
@@ -145,6 +146,19 @@
         "History shows the latest changes first, with up to 50 entries per page. Within each page, entries run from oldest to newest. If there are more than 50 changes, the heading shows the total. Next page shows older changes and Previous page shows newer ones. First page returns to the latest changes and Last page opens the oldest.",
         "On opening the record, History starts collapsed if it has more than five entries. Select the heading to open or close it. Using a History page link keeps History open. Paging through History keeps your place in Moves, and paging through Moves keeps your place in History."
       ]
+    },
+    {
+      "title": "Location label",
+      "items": [
+        {
+          "label": "Print label",
+          "description": "All staff can preview this rack or shelf code as text and a Code 128 barcode. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
+        },
+        {
+          "label": "ID or code",
+          "description": "Enter the full code in the top bar. Specimen IDs and current other identifiers take priority. If several locations have this code, choose the rack or shelf from the matches."
+        }
+      ]
     }
   ],
   "sources": [
@@ -167,6 +181,10 @@
     "storage/tests/test_views.py",
     "specimens/list_forms.py",
     "specimens/queries.py",
-    "specimens/tests/test_views_records.py"
+    "specimens/tests/test_views_records.py",
+    "specimens/labels.py",
+    "specimens/views.py",
+    "storage/transfers.py",
+    "storage/tests/test_transfers.py"
   ]
 }

@@ -13,7 +13,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from core.models import AuditEvent
-from distribution import incoming_services, services
+from distribution import incoming_services, participant_imports, services
 from distribution.models import (
     ConsentWithdrawalEscalation,
     OutputRecord,
@@ -48,6 +48,13 @@ HISTORY_TABLES = (
     "distribution_incomingverification",
     "distribution_incomingdiscrepancy",
     "distribution_incomingdiscrepancyresolution",
+    "distribution_participantimport",
+    "distribution_participantimportcommit",
+    "distribution_importedparticipant",
+    "distribution_importedconsent",
+    "distribution_endofuse",
+    "distribution_recipientreport",
+    "distribution_recipientreportfile",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
 UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
@@ -93,6 +100,32 @@ def now():
 def history(people, dist, world):
     """At least one row in every table of both lists, made through the services."""
     tech, manager = people["technician"], people["manager"]
+    batch = participant_imports.validate_file(
+        actor=manager, content=b"participant_code\nSYN-HISTORY\n", filename="participants.csv"
+    )
+    participant_imports.commit_file(
+        actor=manager,
+        batch_id=batch.pk,
+        expected_sha256=batch.sha256,
+        reason="Synthetic intake",
+    )
+    decisions = participant_imports.validate_file(
+        actor=manager,
+        kind="consent",
+        filename="decisions.csv",
+        content=(
+            b"participant_code,study_code,form_code,form_version,decision,consented_on,expires_on,"
+            b"signer,documentation,source_reference,restrictions,scope_GENERAL,scope_GENETIC,"
+            b"scope_COMMERCIAL,scope_RECONTACT\n"
+            b"SYN-HISTORY,DEMO-STUDY,DEMO-BROAD,1,refused,2026-01-01,,participant,signed,,,,,,\n"
+        ),
+    )
+    participant_imports.commit_file(
+        actor=manager,
+        batch_id=decisions.pk,
+        expected_sha256=decisions.sha256,
+        reason="Synthetic file history",
+    )
     services.add_agreement_document(
         actor=manager,
         agreement_id=dist.agreement.pk,
@@ -170,6 +203,17 @@ def history(people, dist, world):
         upload=csv_file("receipt,1\n", "receipt.csv"),
         reason="Recipient's email of today",
     )
+    shipment.refresh_from_db()
+    services.record_end_of_use(
+        actor=tech,
+        shipment_id=shipment.pk,
+        expected_revision=shipment.revision,
+        item_ids=[items[0].pk],
+        outcome="retained",
+        reported_on=timezone.localdate(),
+        reported_by="Synthetic recipient",
+        reference="SYN-RETENTION",
+    )
     returned = services.record_return(
         actor=tech,
         item_id=items[1].pk,
@@ -241,6 +285,18 @@ def history(people, dist, world):
         record_id=record.pk,
         occurred_at=now(),
         reason="Participant confirmed consent again",
+    )
+    dist.agreement.refresh_from_db()
+    services.record_recipient_report(
+        actor=manager,
+        agreement_id=dist.agreement.pk,
+        expected_revision=dist.agreement.revision,
+        received_on=timezone.localdate(),
+        kind="use",
+        period="",
+        reference="SYN-REPORT",
+        note="",
+        attachments=[csv_file()],
     )
     OutputRecord.objects.create(
         kind="manifest", actor=manager, count=2, details={"shipment": shipment.number}

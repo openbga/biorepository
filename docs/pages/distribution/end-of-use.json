@@ -1,0 +1,88 @@
+{
+  "id": "distribution-end-of-use",
+  "routes": [
+    "distribution:end-of-use"
+  ],
+  "title": "Record end of use",
+  "purpose": "Record what the recipient reported about one or more shipped specimens. Use the same answer and evidence for all selected items.",
+  "summary": "Record what the recipient reported about one or more shipped specimens. Use the same answer and evidence for all selected items.",
+  "tasks": [
+    {
+      "title": "Record an answer",
+      "steps": [
+        "Check the shipment and request. Select only specimens covered by the same answer and evidence.",
+        "Choose End of use. Enter the date, who reported it and a reference. Add an attachment if available.",
+        "Select Record end of use. The shipment shows the answer beside each selected specimen."
+      ]
+    },
+    {
+      "title": "Check an item missing from the choices",
+      "steps": [
+        "Look under Already recorded for its specimen ID.",
+        "Open a return or withdrawal follow-up from the list. For a previous recipient answer, cancel and open End of use on the shipment."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Administrators, managers and technicians can record end of use. Viewers can read the shipment and its history.",
+    "End of use leaves custody, status and the quantity on hand unchanged. Record an actual return through Record return.",
+    "A withdrawal follow-up counts as destruction only for that participant’s items in the shipment from collections the study governed by the time staff recorded the confirmation."
+  ],
+  "sections": [
+    {
+      "title": "Shipped specimens",
+      "items": [
+        {
+          "label": "Selection",
+          "description": "Choose 1 to 200 items from this dispatched or received shipment. Use a separate submission for each different answer."
+        },
+        {
+          "label": "Already recorded",
+          "description": "Recorded returns, applicable destruction confirmations and items with a recipient answer are listed separately. A notice that material is on its way back is insufficient."
+        }
+      ]
+    },
+    {
+      "title": "Recipient report and evidence",
+      "items": [
+        {
+          "label": "End of use",
+          "description": "Choose Used up, Destroyed by the recipient or Retained under the agreement as reported. The software does not interpret the agreement."
+        },
+        {
+          "label": "Date reported",
+          "description": "Enter the date reported by the recipient. Use the dispatch date or a later date, up to today."
+        },
+        {
+          "label": "Reported by",
+          "description": "Identify the recipient who reported the answer. Keep participant details out of this field."
+        },
+        {
+          "label": "Reference",
+          "description": "Give the reference that lets staff locate the report, up to 500 characters."
+        },
+        {
+          "label": "Attachment",
+          "description": "Add supporting evidence if available, such as a destruction attestation. Use only files without identifying participant information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "The selected items save together. If any item has changed, check which item stopped the save, reopen the shipment and review the current records before trying again.",
+        "The manager dashboard counts a shipment under its ended agreement until every item has an end of use."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/models.py",
+    "distribution/queries.py",
+    "distribution/services.py",
+    "distribution/request_views.py",
+    "distribution/request_forms.py",
+    "distribution/templates/distribution/requests/form.html",
+    "distribution/templates/distribution/shipments/_end_of_use.html",
+    "distribution/tests/test_end_of_use.py"
+  ]
+}

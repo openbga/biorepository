@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load storage_labels ui %}
+{% block breadcrumbs %}{% url 'storage:transfer-list' as list_url %}{% breadcrumbs section="Storage transfers" section_url=list_url current=transfer.number %}{% endblock %}
+{% block page_heading %}<span class="vr-id">{{ transfer.number }}</span>{% endblock %}
+{% block page_meta %}{% page_meta %}
+  {% meta_item %}{% include "storage/_transfer_status.html" with transfer=transfer only %}{% endmeta_item %}
+  {% meta_item label="From" value=transfer.source.code class="vr-id" %}
+  {% meta_item label="To" value=transfer.destination.code class="vr-id" %}
+  {% meta_item label="Returned" %}{{ transfer.returned_count }} of {{ transfer.moved_count }}{% endmeta_item %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+{% if can_operate and transfer.returned_count < transfer.moved_count %}
+  {% if can_return %}<a class="btn btn-primary" href="{% url 'storage:transfer-return' transfer.pk %}">Return contents</a>
+  {% else %}<button class="btn btn-primary" type="button" disabled aria-describedby="return-why">Return contents</button><span class="vr-action-note" id="return-why">The original unit must be active and an outstanding rack or shelf must still be at the destination’s top level.</span>{% endif %}
+{% endif %}
+{% endblock %}
+{% block content %}
+{% panel title="Storage transfer" heading_id="transfer-facts" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="From" %}<a class="vr-id" href="{% url 'storage:unit-detail' transfer.source_id %}">{{ transfer.source.code }}</a>{% endfact %}
+    {% fact label="To" %}<a class="vr-id" href="{% url 'storage:unit-detail' transfer.destination_id %}">{{ transfer.destination.code }}</a>{% endfact %}
+    {% fact label="Moved at" class="vr-id" %}{{ transfer.occurred_at|move_time }}{% endfact %}
+    {% fact label="Recorded by" %}{{ transfer.actor.get_full_name|default:transfer.actor.get_username }}{% endfact %}
+    {% fact label="Reason" %}{{ transfer.reason }}{% endfact %}
+  </dl>
+{% endpanel %}
+{% panel title="Racks and shelves" heading_id="transfer-nodes" count=transfer.moved_count table=True class="mb-3" %}
+<div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="transfer-nodes">
+  <thead><tr><th scope="col">Code</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Return</th><th scope="col">Current location</th></tr></thead>
+  <tbody>{% for item in items %}{% with node=item.move.node %}
+  <tr>
+    <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:node-detail' node.pk %}">{{ node.code }}</a></th>
+    <td><span class="vr-id">{{ item.move.from_path.unit.code }}</span> · slot {{ item.move.from_path.slot }}</td>
+    <td><span class="vr-id">{{ item.move.to_path.unit.code }}</span> · slot {{ item.move.to_path.slot }}</td>
+    <td>{% if item.returned %}Slot {{ item.returned.move.to_path.slot }} · <span class="vr-id">{{ item.returned.move.occurred_at|move_time }}</span><div class="vr-muted">{{ item.returned.move.actor.get_username }} · {{ item.returned.move.reason }}</div>
+        {% elif not node.is_active or node.parent_id or node.unit_id != transfer.destination_id %}No return recorded · no longer at the destination’s top level
+        {% else %}Not yet returned{% endif %}</td>
+    <td class="vr-path vr-id">{{ node.unit.code }} / {% include "storage/_path.html" with node_path=node.path only %} · {{ node.slot }}{% if not node.is_active %} (retired){% endif %}</td>
+  </tr>
+  {% endwith %}{% endfor %}</tbody>
+</table></div>
+{% endpanel %}
+{% include "core/_record_history.html" with history_class="mt-3" %}
+{% endblock %}
+{% block page_kind %}record{% endblock %}
+{% block record_foot %}{% record_foot identifier=transfer.number %}{% endblock %}

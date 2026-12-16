@@ -32,6 +32,8 @@ from specimens.seed import (
     COHORT_B,
     PILOT,
     SHIPMENT,
+    demo_details,
+    seed_detail_catalogues,
     seed_full_catalogues,
     seed_identifier_kinds,
 )
@@ -178,6 +180,7 @@ class Story:
             collection_id=self.collections[collection].pk if collection else None,
             baseline_thaws=0 if known else None,
             position_id=position.pk if position else None,
+            **demo_details(self.details, kind),
         )
         when = collected + timedelta(hours=2, minutes=self.rng.randrange(0, 45))
         specimen = services.register_specimen(
@@ -250,6 +253,7 @@ class Story:
         (self.units, self.types, self.containers, self.participants, self.collections) = (
             seed_full_catalogues(actor=self.mgr)
         )
+        self.details = seed_detail_catalogues(actor=self.mgr)
         seed_full_storage(actor=self.mgr)
         self.schedule_draws()
         self.register_singles()
@@ -346,6 +350,7 @@ class Story:
                 expected_revision=s.revision,
                 expected_occupancy_revision=s.occupancy.revision,
                 kind="derivative",
+                processing_method_id=self.details["SYN-B"],
                 consumed=Decimal("0.200000"),
                 children=(
                     ChildSpec(
@@ -688,9 +693,16 @@ class Story:
     # ------------------------------------------------------------------ bulk import
 
     def csv(self, rows):
-        return (
-            ",".join(importing.COLUMNS) + "\n" + "".join(",".join(r) + "\n" for r in rows)
-        ).encode()
+        columns = (*importing.COLUMNS, *importing.DETAIL_COLUMNS)
+        content = [",".join(columns)]
+        for row in rows:
+            details = (
+                ("VENOUS", "NONE", "SYN-B", "SYN-SERUM v1", "Baseline")
+                if row[1] == "SERUM"
+                else ("",) * len(importing.DETAIL_COLUMNS)
+            )
+            content.append(",".join((*row, *details)))
+        return ("\n".join(content) + "\n").encode()
 
     def import_rows(self, prefix, kind, container, quantity, box, count, participants, days):
         rows = []

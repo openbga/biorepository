@@ -204,6 +204,11 @@ Batch pages (labels, pull list, Store, check-out, check-in, relocate) carry a se
 option, and a proxy in front must accept request lines of that length. Their forms post up to
 about 1,200 fields, within the application's `DATA_UPLOAD_MAX_NUMBER_FIELDS` of 2,000.
 
+Allow time for the whole batch to commit. The container starts Gunicorn with a 60-second worker
+timeout. Check the 200-row case on the intended infrastructure under representative load, including
+the proxy timeout. If a response times out, check the specimens’ current locations and history
+before trying again. A lost response alone cannot tell you whether the transaction committed.
+
 ## HTTPS policy
 
 With `DEBUG=false` the application redirects HTTP to HTTPS, marks its cookies secure and sends
@@ -295,9 +300,8 @@ service together for every release, or the job refuses to run until they match.
 The public demonstration at <https://vapor-phase.onrender.com/> instead shows the current
 `develop` branch. Its web service and reset job both track `develop` with Render's **After CI
 Checks Pass** auto-deploy (`checksPass`), set on the two services (2026-11-13) rather than in the
-files. Render waits for the `checks` workflow, which cancels runs superseded by a newer push, so
-several pushes in a row end in one deploy of the last commit and a commit that fails its checks is
-not deployed. Keep branch and trigger equal on both services. Syncing a Blueprint from
+files. Render waits for the secret scan on the integrated commit.
+Keep branch and trigger equal on both services. Syncing a Blueprint from
 `render.yaml` onto the demonstration would turn the web service's auto-deploy off again, so keep
 automatic sync off there. A deploy migrates but does not reseed: changed seed data appears at the
 next reset.

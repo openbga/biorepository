@@ -1,0 +1,86 @@
+{
+  "id": "storage-transfer-create",
+  "routes": [
+    "storage:transfer-create"
+  ],
+  "title": "Transfer contents",
+  "purpose": "Move up to 200 top-level racks or shelves from this unit to another in one save. Check that the destination is suitable before moving anything.",
+  "summary": "Move up to 200 top-level racks or shelves from this unit to another in one save. Check that the destination is suitable before moving anything.",
+  "tasks": [
+    {
+      "title": "Choose what goes",
+      "steps": [
+        "Select the [[Destination unit]]. Check its storage class, nominal temperature and occupied slots.",
+        "Clear any rack or shelf that will stay behind. Select [[Review slots]]."
+      ]
+    },
+    {
+      "title": "Record the transfer",
+      "steps": [
+        "Check each proposed [[Destination slot]]. Change any slot you need to.",
+        "Enter [[Moved at]] and [[Reason for the move]]. Select [[Transfer contents]].",
+        "Open the numbered transfer to check the paths or to return the contents later."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Reviewing the slots does not reserve them or record a move.",
+    "Staff check capacity and storage conditions. The system allows a different storage class.",
+    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
+    "Every rack moves with its shelves, boxes and specimens, including specimens on hold. A hold stays in force."
+  ],
+  "sections": [
+    {
+      "title": "Destination and contents",
+      "items": [
+        {
+          "label": "Destination unit",
+          "description": "Other active units only. The occupied count covers active racks and shelves at the top level. Another active unit is needed before you can continue."
+        },
+        {
+          "label": "Racks and shelves",
+          "description": "All top-level racks, shelves, towers and canisters in the group start selected. For more than 200, use the next or previous group. Each save records one transfer."
+        },
+        {
+          "label": "Review slots",
+          "description": "Keeps each free original slot and suggests other free numbers for the rest. Changing your selection here records nothing."
+        }
+      ]
+    },
+    {
+      "title": "Record the move",
+      "paragraphs": [
+        "If a slot is taken, the rack or its contents have changed, or any move fails, nothing is saved. Check the named rack. Reopen the form if storage has changed."
+      ],
+      "items": [
+        {
+          "label": "Move",
+          "description": "Clear a row to leave it in place. Select at least one."
+        },
+        {
+          "label": "Destination slot",
+          "description": "A free top-level slot for each selected row. Check the physical capacity yourself. No two rows can go to the same slot."
+        },
+        {
+          "label": "Moved at",
+          "description": "When the move happened, in repository time or with an explicit UTC offset. The time must cover the latest movement of each selected rack and its contents and cannot be in the future."
+        },
+        {
+          "label": "Reason for the move",
+          "description": "Required for all selected rows. For an incident, include its reference here. The reason, recorder and time stay with each move."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "storage/urls.py",
+    "storage/views.py",
+    "storage/transfers.py",
+    "storage/models.py",
+    "storage/tests/test_transfers.py",
+    "storage/forms.py",
+    "storage/services.py",
+    "storage/templates/storage/transfer_form.html",
+    "e2e/test_storage_transfers.py"
+  ]
+}

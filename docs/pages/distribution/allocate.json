@@ -38,7 +38,8 @@
     {
       "title": "Finding candidates",
       "paragraphs": [
-        "Candidates are the available specimens of the line's type, from the line's study, or else from the studies the request names (any study when it names none). Search by part of the specimen ID, a participant code or a collection code with Apply; Clear all removes the search. Candidates are shown 25, 50 or 100 at a time in specimen ID order. Changing the search or the page drops ticks not yet saved."
+        "Candidates are the available specimens of the line's type, from the line's study, or else from the studies the request names (any study when it names none). Search by part of the specimen ID, a participant code or a collection code with Apply; Clear all removes the search. Candidates are shown 25, 50 or 100 at a time in specimen ID order. Changing the search or the page drops ticks not yet saved.",
+        "A refusal of the whole form excludes the participant’s specimens from that study’s collections, including collections linked to the study in the past. A refusal of one scope is checked against the uses the request names."
       ]
     },
     {
@@ -73,8 +74,12 @@
           "description": "The restrictions text of the participant's current consent record, shown for reading; it is never interpreted by the software."
         },
         {
+          "label": "Collection and processing",
+          "description": "Read the method, additive and processing codes, procedure reference and visit beside the stock count. Missing details have no effect on eligibility or the remaining stock."
+        },
+        {
           "label": "Cannot be allocated",
-          "description": "Each reason the recorded facts refuse now, naming the fact: not available, on a use hold, allocated to another request, not governed by a study, study not active, outside the request, no consent recorded, consent refused or withdrawn (also under a study that governed the collection before a relink), use not permitted by consent, consent expired, or request not approved."
+          "description": "Each reason the recorded facts refuse now, naming the fact: not available, on a use hold, allocated to another request, not governed by a study, study not active, outside the request, no consent recorded, consent withdrawn (also under a study that governed the collection before a relink), use not permitted by consent, consent expired, or request not approved."
         }
       ]
     },
@@ -115,6 +120,7 @@
     "specimens/record_links.py",
     "quality/qc_record.py",
     "quality/qc_services.py",
-    "distribution/tests/test_allocation_quality_control.py"
+    "distribution/tests/test_allocation_quality_control.py",
+    "specimens/templates/specimens/_collection_details.html"
   ]
 }

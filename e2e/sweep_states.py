@@ -28,7 +28,7 @@ from distribution.models import Consent, SpecimenRequest
 from equipment import services as equipment_services
 from equipment.models import Equipment
 from specimens import services as specimen_services
-from specimens.models import Hold, QuantityEntry, Specimen, SpecimenIdentifier
+from specimens.models import Hold, QuantityEntry, RetentionReview, Specimen, SpecimenIdentifier
 from specimens.queries import specimen_queryset
 
 # Accounts the sweep signs in with besides the demo ones (all synthetic, example.invalid).
@@ -60,7 +60,7 @@ def _accounts(password):
 def _request_parts():
     """Investigator, specimen type, use categories and agreement of an approved demo request."""
     request = (
-        SpecimenRequest.objects.filter(status="approved", agreement__isnull=False)
+        SpecimenRequest.objects.filter(status="approved", agreement__status="executed")
         .order_by("pk")
         .first()
     )
@@ -98,6 +98,23 @@ def _distribution(manager, technician):
         openers["distribution:request-decide"] = reverse(
             "distribution:request-detail", args=[submitted.pk]
         )
+    report = distribution_services.record_recipient_report(
+        actor=manager,
+        agreement_id=agreement.pk,
+        expected_revision=agreement.revision,
+        kind="use",
+        reference="Synthetic report for the form sweep",
+        period="",
+        note="",
+        received_on=timezone.localdate(),
+        reporting_due_on=agreement.reporting_due_on,
+    )
+    openers["distribution:recipient-report-create"] = reverse(
+        "distribution:agreement-detail", args=[agreement.pk]
+    )
+    openers["distribution:recipient-report-correct"] = reverse(
+        "distribution:recipient-report-detail", args=[report.series_id]
+    )
     # A draft agreement: Execute agreement.
     draft_agreement = distribution_services.save_agreement(
         actor=manager,
@@ -149,10 +166,10 @@ def _distribution(manager, technician):
         specimen_type,
         "Sweep: dispatched shipment (synthetic)",
         categories,
-        count=1,
+        count=2,
     )
     sent = distribution_seed._approve(manager, sent, agreement)
-    allocations = distribution_seed._allocate(manager, sent, 1)
+    allocations = distribution_seed._allocate(manager, sent, 2)
     distribution_seed._pick(technician, sent, allocations)
     sent.refresh_from_db()
     packed = distribution_seed._pack(technician, manager, sent, allocations)
@@ -166,9 +183,19 @@ def _distribution(manager, technician):
         occurred_at=timezone.now(),
         reason="Collected by the courier (synthetic)",
     )
-    openers["distribution:shipment-receipt"] = reverse(
-        "distribution:shipment-detail", args=[packed.pk]
+    packed.refresh_from_db()
+    distribution_services.record_end_of_use(
+        actor=manager,
+        shipment_id=packed.pk,
+        expected_revision=packed.revision,
+        item_ids=[packed.items.first().pk],
+        outcome="used",
+        reported_on=timezone.localdate(),
+        reported_by="Synthetic recipient",
+        reference="SYN-SWEEP",
     )
+    for route in ("shipment-receipt", "end-of-use", "end-of-use-correct"):
+        openers[f"distribution:{route}"] = reverse("distribution:shipment-detail", args=[packed.pk])
     # A withdrawal asking for destruction of a participant whose material was distributed, and a
     # specimen registered after it: Hold withdrawn specimens, Request disposal of held
     # specimens, Record follow-up.
@@ -268,6 +295,12 @@ def _waiting_aliquot(parent):
 def _specimens():
     """Specimen states the full demo already has, past the crawl's records-per-shape limit."""
     openers = {}
+    review = RetentionReview.objects.first()
+    if review:
+        for action in ("create", "correct"):
+            openers[f"specimens:retention-{action}"] = reverse(
+                "specimens:retention-list", args=[review.collection_id]
+            )
     out = (
         Specimen.objects.filter(open_checkout__isnull=False, status="available")
         .exclude(
@@ -361,6 +394,40 @@ def _specimens():
     return openers
 
 
+def _transfer(manager):
+    from storage import services, transfers
+    from storage.models import StorageGate, StorageUnit
+
+    source, destination = StorageUnit.objects.filter(is_active=True).order_by("code")[:2]
+    used = set(transfers.top_level(source).values_list("slot", flat=True))
+    used.update(transfers.top_level(destination).values_list("slot", flat=True))
+    slot = max(used, default=0) + 1
+    rack = services.create_node(
+        actor=manager,
+        unit_id=source.pk,
+        parent_id=None,
+        code="SWEEP-RACK",
+        name="Synthetic transfer rack",
+        kind="rack",
+        slot=slot,
+        child_slots=0,
+        box_slots=2,
+    )
+    transfer = transfers.transfer_contents(
+        actor=manager,
+        source_id=source.pk,
+        destination_id=destination.pk,
+        placements=[transfers.Placement(rack.pk, rack.revision, slot)],
+        expected_gate_revision=StorageGate.objects.get(pk=1).revision,
+        occurred_at=timezone.now(),
+        reason="Synthetic form sweep",
+    )
+    return {
+        "storage:transfer-create": reverse("storage:unit-detail", args=[destination.pk]),
+        "storage:transfer-return": reverse("storage:transfer-detail", args=[transfer.pk]),
+    }
+
+
 def prepare(password):
     """Make the missing states; return ({route: (account, opener)}, the authenticator secret)."""
     manager = User.objects.get(username="demo_manager")
@@ -380,6 +447,7 @@ def prepare(password):
     }
     openers.update({r: ("demo_manager", p) for r, p in _equipment(technician).items()})
     openers.update({r: ("demo_manager", p) for r, p in _specimens().items()})
+    openers.update({r: ("demo_manager", p) for r, p in _transfer(manager).items()})
     openers["announcement-edit"] = ("demo_admin", reverse("announcement-list"))
     openers["account_set_password"] = (NO_PASSWORD, reverse("account_password"))
     openers["mfa_activate_totp"] = (WITHOUT_APP, reverse("mfa_index"))

@@ -65,12 +65,25 @@ Follow [Local development](README.md#local-development) in the README. You need 
   `uv run python manage.py changelog`. Never edit `CHANGELOG.md` by hand. The
   [`changelog` skill](.agents/skills/changelog/SKILL.md) describes the format, how to rate impact and how
   to word the entry. A pull request with nothing observable (refactoring, tests, CI,
-  documentation) says so; a maintainer then adds the `no-changelog` label.
+  documentation) says so in the description.
 - Migrations must stay backward compatible with the previous release. Never edit a migration
   that has already been merged.
 - Match the existing style. Ruff formats and lints the code; there is no separate style guide.
 
 ## Verify your change
+
+Use the commands below on the affected tests and browser journeys while developing.
+Report the revision, commands and results in the pull request. Give shared contracts,
+authorization, migrations and release decisions full coverage. Reuse passing results
+until their inputs change.
+
+Run application checks locally. For workflow-only changes, run `actionlint` and
+check the affected triggers instead of starting the application. Review the diff
+and verify the changelog locally before opening a PR.
+
+GitHub scans incoming commits for secrets on PRs and pushes to `develop` and `main`.
+Open a new promotion PR to `main`. When ready, it runs application, browser and container checks on
+the proposed merge. Use manual dispatch only for a specific candidate or investigation.
 
 Use the local development environment (`DEBUG=true` and your local `DATABASE_URL`).
 
@@ -118,7 +131,7 @@ installation command. On Apple Silicon run the last command as
 
 ### Continuous integration
 
-Every pull request runs the checks above, the browser journeys, and a container smoke test that
+Full verification runs the checks above, the browser journeys, and a container smoke test that
 builds the Docker image, migrates a disposable PostgreSQL database, renders a PDF and starts
 Gunicorn for health, readiness, sign-in and static checks. These checks never publish or deploy.
 A separate workflow publishes the static presentation in `website/about` to GitHub Pages when it
@@ -155,7 +168,7 @@ files. `.claude/` itself stays a real directory for personal, untracked settings
 | Skill | [`build-page`](.agents/skills/build-page/SKILL.md) | Building or changing any page, form, dialog or template: page types, `{% load ui %}` components, the Cryo tokens, controls, lists, icons |
 | Skill | [`document-page`](.agents/skills/document-page/SKILL.md) | Writing or updating the in-app page help in `docs/pages/` |
 | Skill | [`changelog`](.agents/skills/changelog/SKILL.md) | Writing the `changelog.d/` entry of a change, rating its impact, regenerating `CHANGELOG.md` |
-| Skill | [`project-code-review`](.agents/skills/project-code-review/SKILL.md) | The pre-PR gate: diff review against `AGENTS.md` and the UI rules, fixes, the CI checks, browser journeys, before/after screenshots |
+| Skill | [`project-code-review`](.agents/skills/project-code-review/SKILL.md) | The pre-PR gate: diff review against `AGENTS.md` and the UI rules, fixes, affected local tests, browser journeys, before/after screenshots |
 | Rule | [`backend.md`](.agents/rules/backend.md) | The helpers behind the backend rules: roles and approval permissions, audited transitions, append-only events, position occupancy, exact quantities, migrations, tests |
 | Rule | [`frontend.md`](.agents/rules/frontend.md) | Short frontend rules: components, tokens, icons, controls, the form dialog, page help |
 

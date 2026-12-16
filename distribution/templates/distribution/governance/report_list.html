@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block page_actions %}{% include "distribution/governance/_list_actions.html" with may_create=False %}{% endblock %}
+{% block content %}
+{% panel title="Recipient reports" heading_id="reports-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter recipient reports" q=q placeholder=placeholder inline=inline more=more more_open=more_open grid="distribution.recipient_reports" %}
+  {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
+  {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No recipient reports recorded" empty_body="A manager can record a report from an executed agreement." no_results_title="No matching reports" no_results_body="Change or clear the filters." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="distribution.recipient_reports" data-vr-grid-version="1" aria-labelledby="reports-heading">
+        <thead><tr>
+          {% sort_header label="Reference" asc="reference" desc="-reference" col="reference" locked=True %}
+          {% sort_header label="Agreement" asc="agreement" desc="-agreement" col="agreement" %}
+          {% sort_header label="Kind" asc="kind" desc="-kind" col="kind" %}
+          {% sort_header label="Received on" asc="received" desc="-received" col="received" first="desc" %}
+          <th scope="col" data-vr-col="period" data-vr-col-label="Period covered">Period covered</th>
+          {% sort_header label="Version" asc="version" desc="-version" col="version" class="text-end" %}
+          <th scope="col" class="text-end" data-vr-col="files" data-vr-col-label="Files">Files</th>
+          <th scope="col" data-vr-col="actor" data-vr-col-label="Recorded by" data-vr-col-priority="low">Recorded by</th>
+          <th scope="col" data-vr-col="note" data-vr-col-label="Note" data-vr-col-hidden>Note</th>
+        </tr></thead>
+        <tbody>{% for report in page_obj %}<tr>
+          <th scope="row"><a class="vr-row-link text-break" href="{% url 'distribution:recipient-report-detail' report.series_id %}" title="{{ report.reference }}">{{ report.reference|truncatechars:80 }}</a></th>
+          <td><a class="vr-id" href="{% url 'distribution:agreement-detail' report.agreement_id %}">{{ report.agreement.number }}</a></td>
+          <td>{{ report.get_kind_display }}</td>
+          <td class="vr-id">{{ report.received_on|date:"Y-m-d" }}</td>
+          <td class="text-break">{{ report.period|default:"—"|truncatechars:48 }}</td>
+          <td class="vr-id text-end">{{ report.version }}</td>
+          <td class="vr-id text-end">{{ report.file_count }}</td>
+          <td>{{ report.actor.get_full_name|default:report.actor.get_username }}</td>
+          <td class="text-break">{{ report.note|default:"—"|truncatechars:60 }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Check and import participant codes from a CSV file (2026-12-15, Distribution, [#177](https://github.com/openbga/biorepository/pull/177))
+
+  Administrators and managers can open Participant files under Distribution to check up to 1,000 coded participants at once. Review repeated and invalid codes by row, see which codes are already present and commit all new codes together. Each file keeps its results and links to the participant records.
+
+  Technical notes:
+
+  > Apply distribution migration 0008 for the participant file register and its immutable validation, commit and row links. Reversing it drops that history. Participant catalogue entries remain.
+
 - **Added:** Correct incoming receipts by version and print the verification report for the sender (2026-12-15, Incoming shipments, [#175](https://github.com/openbga/biorepository/pull/175))
 
   Managers can correct an incoming shipment's receipt with Correct receipt: the correction is saved as a new version with a reason, and the earlier version and its verification stay in the history. A correction to the sender, the sender's reference, a count or the files must be verified again and reopens a closed shipment. Once a shipment is closed, Print report produces a verification report for the sender (receipt, counts, condition, the verification and who made it, discrepancies and resolutions, no participant codes); each report generated is recorded and nothing is emailed. Close shipment is now disabled, with the reason beside it, until the shipment is ready to close.
@@ -20,7 +28,7 @@ The same list is shown in the application under What's new.
 
 - **Added:** Find a specimen by a barcode or sender's number it already carries (2026-12-15, Specimens, [#174](https://github.com/openbga/biorepository/pull/174))
 
-  Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. Find specimen ID in the top bar now tries the specimen ID first and then these identifiers: one match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
+  Managers define identifier kinds, such as a container barcode or a sender's identifier, under Specimen catalogues, and say whether two specimens may share a value. On a specimen record, Add identifier records the value as printed, and a manager can end one with a reason, keeping it in the history. The top bar now tries the specimen ID first and then these identifiers. One match opens the record and several open the Specimens list. The Specimens search, an optional Other identifiers column and the CSV export cover them too.
 
   Technical notes:
 
@@ -34,6 +42,22 @@ The same list is shown in the application under What's new.
 
   > No migration. CSV exports are audited as `quality.control_results_exported`. On a fresh `seed_demo --full`, the approved request awaiting allocation asks for Cohort A plasma, and its first candidate that can be allocated carries a hemolysis grade; an existing demonstration gets them at its next reset.
 
+- **Added:** Import and find specimens by collection and processing details (2026-12-15, Specimens, [#185](https://github.com/openbga/biorepository/pull/185))
+
+  Include method codes, additive, procedure reference and visit label in a specimen file. Filter the register by method, additive or visit and export the matching details. When choosing specimens for a request, managers can see the details beside the stock count. The eligibility checks stay the same.
+
+  Technical notes:
+
+  > The original thirteen headers still work. The specimen CSV adds five fixed columns after registration_occurred_at_utc, before any identifier columns. Import previews use version 5. Older workers refuse a newer preview. Return to the current version to review and register it.
+
+- **Added:** Import first consent decisions for coded participants (2026-12-15, Distribution, [#182](https://github.com/openbga/biorepository/pull/182))
+
+  Managers and administrators can check up to 1,000 consent decisions in a CSV file before saving them together. Each decision keeps the file name, row and reason. The preview flags participants who already have a record for the study. Record changes or withdrawals individually. Allocation lists now omit specimens whose participants refused consent in a governing study.
+
+  Technical notes:
+
+  > Apply distribution migration 0009 to retain the links between file rows and consent records. Reversing it drops those links. The consent records remain.
+
 - **Added:** Link specimens to the incoming shipment they arrived in (2026-12-15, Incoming shipments, [#169](https://github.com/openbga/biorepository/pull/169))
 
   When you register a specimen or commit an import, you can name the open incoming shipment the specimens arrived in. The shipment's record lists the specimens registered from it beside the expected and received counts and has a Register specimen button, and each specimen record links back to its shipment.
@@ -41,6 +65,62 @@ The same list is shown in the application under What's new.
   Technical notes:
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
+
+- **Added:** Print location labels and open a box grid by its code (2026-12-15, Storage, [#179](https://github.com/openbga/biorepository/pull/179))
+
+  All staff can preview and print location codes from a storage unit, rack, shelf or box. Select several rows in Boxes or Racks and shelves to print up to 200 labels in one PDF. Type or scan the full value in ID or code in the top bar. The search checks specimen IDs, then current identifiers, then location codes. A box opens at its grid. If several locations match, choose one from the list. The search and tools now wrap before they cover a menu.
+
+  Technical notes:
+
+  > No migration or new dependency. Location labels use the configured specimen label stock and Code 128 renderer. A code over 32 characters or too wide for the stock blocks the whole download. Each successful PDF records its codes, count, stock and template version in the print history. Physical scanning has not been tested.
+
+- **Added:** Record collection and processing details (2026-12-15, Specimens, [#184](https://github.com/openbga/biorepository/pull/184))
+
+  Choose collection and processing methods and an additive or preservative when registering a specimen. Add a procedure reference and visit label if known. Each new aliquot or derivative keeps its own details. Managers can correct one record with a reason and see the earlier values in its history.
+
+  Technical notes:
+
+  > Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version. Older workers cannot save a split that would omit inherited details or the procedure reference. Keep the migration applied on a code rollback.
+
+- **Added:** Record other specimen identifiers during intake and splitting (2026-12-15, Specimens, [#181](https://github.com/openbga/biorepository/pull/181))
+
+  Record identifiers already printed on a container or sender’s list while registering a specimen. The CSV template includes optional columns for each active identifier kind. Check the values in the import preview and use them to find registered specimens from the top bar. Each new aliquot or derivative can receive its own identifier at the split.
+
+  Technical notes:
+
+  > The optional `identifier_CODE` columns follow specimen export naming. Previously validated imports can still be committed. New previews keep each supplied identifier and kind revision so a changed kind blocks the whole import. The specimen and its identifiers commit together. Deploy the reader safeguards from #174 first. It rejects newer previews and forms during a rolling update. Before rolling back further, pause intake writes, close open intake forms and handle pending imports or let their 24-hour validation window expire.
+
+- **Added:** Record reports from recipients and update the next reporting date (2026-12-15, Agreements, [#178](https://github.com/openbga/biorepository/pull/178))
+
+  Managers and administrators can record a use report, publication, data return or other report on an executed agreement. Set or clear its next reporting date at the same time. Corrections preserve the earlier report and files. All staff can filter Recipient reports by agreement, kind and date received and export the current versions as CSV.
+
+  Technical notes:
+
+  > Apply distribution migration `0010_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.
+
+- **Added:** Review collection retention and group disposal requests by reason (2026-12-15, Collections and disposal, [#180](https://github.com/openbga/biorepository/pull/180))
+
+  Managers and administrators can record and correct collection reviews. The manager dashboard links to reviews due within 60 days, including past dates. A review leaves the specimens unchanged. When requesting disposal, staff can now select a reason category alongside the required explanation. Filter or export requests by category, with the original code and name retained on each request.
+
+  Technical notes:
+
+  > Apply specimens migration `0008_retention_reviews_disposal_categories` before starting the new code. Existing requests and those filed from a withdrawal have no category. Only the synthetic demonstration supplies example categories or a next review date. Retain the migrated tables when rolling application code back after recording reviews.
+
+- **Added:** Track the end of use of shipped specimens (2026-12-15, Shipments, [#183](https://github.com/openbga/biorepository/pull/183))
+
+  Record a recipient’s answer for up to 200 items in the same shipment. Staff can see the answer from the specimen record and correct it with a reason. Recorded returns and applicable confirmations of destruction already count. Managers can open the shipments still awaiting answers under each ended agreement.
+
+  Technical notes:
+
+  > Apply distribution migrations 0011 and 0012 for immutable end-of-use versions and the agreement at dispatch. Missing or ambiguous historical links stop the migration for review. Reversing these migrations drops those records. An end-of-use report leaves the original dispatch, specimen status and custody unchanged.
+
+- **Added:** Transfer a storage unit’s contents and bring them back (2026-12-15, Storage, [#176](https://github.com/openbga/biorepository/pull/176))
+
+  Select Transfer contents on a storage unit to move up to 200 racks or shelves together. Check the destination, its storage conditions and the proposed slots before saving. The transfer records every move with its contents. Open it under Storage transfers to return all or part of the group and see which original slots are free.
+
+  Technical notes:
+
+  > Apply storage migration 0003 before serving the new version. It adds the transfer record and append-only links to existing container move events. Reversing the migration drops the grouping and return history. The underlying moves remain.
 
 - **Added:** Verify incoming shipments and resolve discrepancies before closing them (2026-12-15, Incoming shipments, [#172](https://github.com/openbga/biorepository/pull/172))
 
@@ -125,6 +205,14 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Changed:** Save large batches into a box faster (2026-12-15, Specimens, [#186](https://github.com/openbga/biorepository/pull/186))
+
+  Store, check in or relocate up to 200 specimens into one box with fewer waits for the database. Each specimen keeps its own movement, custody and audit entries. If any row fails, the entire batch stays unchanged.
+
+  Technical notes:
+
+  > The application locks the destination hierarchy and reads its latest move once per batch. Each row still locks its positions and claims, verifies the target box and checks the recorded times. No migration or setting change is needed.
 
 - **Added:** Review monthly excursion, deviation and inventory accuracy figures (2026-12-14, Dashboard, [#144](https://github.com/openbga/biorepository/pull/144))
 

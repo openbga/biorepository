@@ -69,6 +69,12 @@ A distributed specimen has no custodian and no position: both read "Outside the 
     {% fact label="Derived from" %}{% if specimen.parent %}<a class="vr-id" href="{% url 'specimens:specimen-detail' specimen.parent_id %}">{{ specimen.parent.accession }}</a> <span class="vr-muted">{{ specimen.get_derivation_kind_display }}</span>{% else %}{{ specimen.get_derivation_kind_display }}{% endif %}{% endfact %}
     {% fact label="Collected" %}<data class="vr-id text-wrap" value="{{ specimen.collected_at.isoformat }}">{{ collected_time }}</data>{% endfact %}
     {% fact label="Processing" %}{% if specimen.processing_started_at %}<data class="vr-id text-wrap" value="{{ specimen.processing_started_at.isoformat }}">{{ processing_start }}</data> to {% if specimen.processing_completed_at %}<data class="vr-id text-wrap" value="{{ specimen.processing_completed_at.isoformat }}">{{ processing_end }}</data>{% else %}not recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
+    {% fact label="Collection method" %}{{ specimen.collection_method|default:"Not recorded" }}{% endfact %}
+    {% fact label="Additive or preservative" %}{{ specimen.additive|default:"Not recorded" }}{% endfact %}
+    {% fact label="Processing method" %}{{ specimen.processing_method|default:"Not recorded" }}{% endfact %}
+    {% fact label="Collection to processing start" %}{{ collection_interval|default:"Not recorded" }}{% endfact %}
+    {% fact label="Procedure reference" class="text-break" %}{{ specimen.procedure_reference|default:"Not recorded" }}{% endfact %}
+    {% fact label="Visit label" class="text-break" %}{{ specimen.visit_label|default:"Not recorded" }}{% endfact %}
     {% fact label="Registered" %}
       <data class="vr-id text-wrap" value="{{ registration_occurred_at.isoformat }}">{{ registration_time }}</data> by {{ specimen.registered_by.get_full_name|default:specimen.registered_by.get_username }}
       {% if recording_time %}<span class="d-block vr-muted small">Recorded <data class="vr-id text-wrap" value="{{ specimen.registered_at.isoformat }}">{{ recording_time }}</data></span>{% endif %}

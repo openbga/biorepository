@@ -2,12 +2,18 @@ from django.urls import path
 
 from . import governance_views as governance
 from . import incoming_views as incoming
+from . import participant_views as participants
 from . import request_views as requests
 from . import views
 
 app_name = "distribution"
 
 urlpatterns = [
+    path("participant-files/", participants.register, name="participant-file-list"),
+    path("participant-files/upload/", participants.upload, name="participant-file-upload"),
+    path("participant-files/template.csv", participants.template, name="participant-file-template"),
+    path("participant-files/export.csv", participants.export, name="participant-file-export"),
+    path("participant-files/<uuid:pk>/", participants.detail, name="participant-file-detail"),
     # Requests, allocation and picking (request_views)
     path("requests/", requests.request_list, name="request-list"),
     path("requests/new/", requests.request_edit, name="request-create"),
@@ -40,6 +46,8 @@ urlpatterns = [
     path("shipments/<int:pk>/receipt/", requests.shipment_receipt, name="shipment-receipt"),
     path("receipts/<uuid:pk>/correct/", requests.receipt_correct, name="receipt-correct"),
     path("shipments/<int:pk>/cancel/", requests.shipment_cancel, name="shipment-cancel"),
+    path("shipments/<int:pk>/end-of-use/", requests.end_of_use, name="end-of-use"),
+    path("end-of-use/<uuid:pk>/correct/", requests.correct_end_of_use, name="end-of-use-correct"),
     path("shipments/<int:pk>/note/", requests.shipment_note, name="shipment-note"),
     path("shipments/<int:pk>/manifest/", requests.manifest, name="manifest"),
     path("shipments/<int:pk>/manifest.pdf", requests.manifest_pdf, name="manifest-pdf"),
@@ -109,6 +117,14 @@ urlpatterns = [
         name="withdrawal-follow-up",
     ),
     # Agreements (governance_views)
+    path("reports/", governance.report_list, name="recipient-report-list"),
+    path("reports/<uuid:series>/", governance.report_detail, name="recipient-report-detail"),
+    path(
+        "reports/<uuid:report_id>/correct/",
+        governance.report_correct,
+        name="recipient-report-correct",
+    ),
+    path("agreements/<int:pk>/report/", governance.report_create, name="recipient-report-create"),
     path("agreements/", governance.agreement_list, name="agreement-list"),
     path("agreements/new/", governance.agreement_edit, name="agreement-create"),
     path("agreements/<int:pk>/", governance.agreement_detail, name="agreement-detail"),

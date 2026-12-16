@@ -1,0 +1,67 @@
+{
+  "id": "specimens-retention-list",
+  "routes": [
+    "specimens:retention-list"
+  ],
+  "title": "Retention reviews",
+  "purpose": "Check the decisions recorded for a collection and when the repository plans to review it next.",
+  "summary": "Check the decisions recorded for a collection and when the repository plans to review it next.",
+  "tasks": [
+    {
+      "title": "Check the next date",
+      "steps": [
+        "Read the latest outcome and next review date at the top of the page.",
+        "Use the table to check the notes and earlier decisions. Follow [[Specimens in collection]] to find the affected records."
+      ]
+    },
+    {
+      "title": "Enter a new review",
+      "steps": [
+        "Select [[Record retention review]] and enter the decision, note and next date, if known.",
+        "For a mistake in an existing decision select [[Correct review]] and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A review changes no specimen and files no disposal request. Staff request disposal of individual specimens separately.",
+    "Only administrators and managers can record or correct a review. All staff can read it.",
+    "The latest review by review date sets the next date. For two reviews on one date, the one entered last sets it. A correction keeps the original order for ties."
+  ],
+  "sections": [
+    {
+      "title": "Review history",
+      "items": [
+        {
+          "label": "Review date and Outcome",
+          "description": "The date and decision recorded by the repository. The most recent review dates are first."
+        },
+        {
+          "label": "Next review and Note",
+          "description": "The date chosen for another review, if any, with the supporting note."
+        },
+        {
+          "label": "Recorded",
+          "description": "When the entry was added and who recorded it."
+        },
+        {
+          "label": "Version",
+          "description": "A review keeps its number through corrections. Earlier versions are marked Superseded and stay available. Corrections show the reason."
+        },
+        {
+          "label": "Actions",
+          "description": "Managers and administrators can correct the current version of each review."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/views.py",
+    "specimens/services.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py",
+    "e2e/test_retention.py",
+    "specimens/templates/specimens/retention_reviews.html",
+    "specimens/queries.py"
+  ]
+}

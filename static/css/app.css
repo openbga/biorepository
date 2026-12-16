@@ -250,6 +250,8 @@
 
   /* Layout */
   --vr-topbar-height: 4rem;
+  /* The help drawer measures the top bar, including a second row of tools. */
+  --vr-topbar-offset: var(--vr-documentation-top, var(--vr-topbar-height));
   --vr-pathbar-height: 3.5rem;
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
@@ -421,7 +423,7 @@
 }
 
 html {
-  scroll-padding-top: calc(var(--vr-topbar-height) + var(--vr-pathbar-height) + 0.75rem);
+  scroll-padding-top: calc(var(--vr-topbar-offset) + var(--vr-pathbar-height) + 0.75rem);
   scroll-padding-bottom: 6rem; /* Clear page-level sticky form actions when tabbing. */
 }
 
@@ -1316,8 +1318,8 @@ s,
 }
 
 .vr-topbar-end {
-  flex: 1 1 14rem; /* a small basis: the lookup shrinks before the bar wraps */
-  min-width: 0;
+  /* Keep the automatic minimum so the lookup wraps before it covers a menu or the brand. */
+  flex: 1 1 14rem;
   margin-left: auto;
   display: flex;
   justify-content: flex-end;
@@ -1599,7 +1601,7 @@ a.vr-navlink:hover {
 
 .vr-pathbar {
   position: sticky;
-  top: var(--vr-topbar-height);
+  top: var(--vr-topbar-offset);
   z-index: var(--vr-z-pathbar);
   display: flex;
   align-items: center;

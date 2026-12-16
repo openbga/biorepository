@@ -93,3 +93,11 @@ Every change that users, deployers or integrators can observe adds an entry file
 `changelog.d/` in the same change and regenerates `CHANGELOG.md` (never edited by hand); a
 change with nothing observable says so in the pull request. How: the
 [`changelog`](.agents/skills/changelog/SKILL.md) skill.
+
+## Pull requests
+
+Branch from `develop` and open the PR against it. Run affected tests locally and
+report the tested revision, commands and results. For workflow-only edits, lint
+the workflows and verify the triggers locally. GitHub scans for secrets on
+`develop`. Reserve full GitHub verification for promotions to `main` or an
+explicit manual run. See [Contributing](CONTRIBUTING.md).

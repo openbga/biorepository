@@ -28,8 +28,16 @@ pytestmark = pytest.mark.django_db
 
 migration = importlib.import_module("specimens.migrations.0002_history_triggers_and_accession")
 identifiers = importlib.import_module("specimens.migrations.0006_identifiers")
-HISTORY_TABLES = migration.HISTORY_TABLES + identifiers.HISTORY_TABLES
-UNDELETABLE_TABLES = migration.UNDELETABLE_TABLES + identifiers.UNDELETABLE_TABLES
+HISTORY_TABLES = (
+    migration.HISTORY_TABLES + identifiers.HISTORY_TABLES + ("specimens_retentionreview",)
+)
+details = importlib.import_module("specimens.migrations.0007_specimen_details")
+UNDELETABLE_TABLES = (
+    migration.UNDELETABLE_TABLES
+    + identifiers.UNDELETABLE_TABLES
+    + details.UNDELETABLE_TABLES
+    + ("specimens_disposalcategory",)
+)
 # Never deleted, and changed only by being ended once (trigger in migration 0006).
 END_ONLY_TABLES = ("specimens_specimenidentifier",)
 
@@ -49,6 +57,17 @@ def refused(sql):
 def history(people, world):
     """At least one row in every append-only table, made through the services."""
     t, m, a = people["technician"], people["manager"], people["approver"]
+    for kind in ("additive", "collection_method", "processing_method"):
+        catalogue(m, kind, code="SYN-EXAMPLE", name="Example entry")
+    catalogue(m, "disposal_category", code="SYN", name="Synthetic category")
+    services.record_retention_review(
+        actor=m,
+        collection_id=world.collection.pk,
+        expected_revision=world.collection.revision,
+        reviewed_on=timezone.localdate(),
+        outcome="retain",
+        note="Synthetic review",
+    )
     parent = stored(t, world, quantity="3")
     check_out(t, parent, t, occurred_at=ago(200))
     derive(t, parent, [child(world, "1")], "1", occurred_at=ago(190))

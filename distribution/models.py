@@ -16,6 +16,7 @@ scanned consent forms.
 """
 
 import uuid
+from functools import cached_property
 
 from django.conf import settings
 from django.db import models
@@ -804,6 +805,14 @@ class Shipment(models.Model):
         OTHER = "other", "Other"
 
     request = models.ForeignKey(SpecimenRequest, on_delete=models.PROTECT, related_name="shipments")
+    dispatched_under = models.ForeignKey(
+        "Agreement",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="dispatches",
+    )
     state = models.CharField(max_length=10, choices=State.choices, default=State.DRAFT)
     ship_to_name = models.CharField("Recipient", max_length=160)
     ship_to_institution = models.CharField("Institution", max_length=160)
@@ -1303,6 +1312,7 @@ class AgreementEvent(models.Model):
         EXECUTED = "executed", "Executed"
         TERMINATED = "terminated", "Terminated"
         DOCUMENT = "document", "Document added"
+        REPORT = "report", "Recipient report"
         NOTE = "note", "Note"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1318,9 +1328,61 @@ class AgreementEvent(models.Model):
         constraints = [
             _choices(
                 "kind",
-                ["created", "edited", "executed", "terminated", "document", "note"],
+                ["created", "edited", "executed", "terminated", "document", "report", "note"],
                 "dist_agreementevent_kind",
             )
+        ]
+
+
+class RecipientReport(models.Model):
+    """One immutable version. A correction leaves the earlier report and its evidence in place."""
+
+    class Kind(models.TextChoices):
+        USE = "use", "Use report"
+        PUBLICATION = "publication", "Publication"
+        DATA = "data", "Data returned"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    series_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="replacement"
+    )
+    agreement = models.ForeignKey(Agreement, on_delete=models.PROTECT, related_name="reports")
+    received_on = models.DateField(db_index=True)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    period = models.CharField(max_length=160, blank=True)
+    reference = models.CharField(max_length=500)
+    note = models.TextField(blank=True)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["-received_on", "-recorded_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=("series_id", "version"), name="dist_report_version"),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="dist_report_chain",
+            ),
+            _choices("kind", ["use", "publication", "data", "other"], "dist_report_kind"),
+            _reason("dist_report_reason"),
+            _reason("dist_report_reference", "reference"),
+        ]
+
+
+class RecipientReportFile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(RecipientReport, on_delete=models.PROTECT, related_name="files")
+    attachment = models.ForeignKey("core.Attachment", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["attachment__name", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=("report", "attachment"), name="dist_report_attachment")
         ]
 
 
@@ -1344,5 +1406,124 @@ class OutputRecord(models.Model):
         ordering = ["-recorded_at", "id"]
 
 
+class ParticipantImport(models.Model):
+    """An immutable validation of participant codes or first consent records."""
+
+    class Kind(models.TextChoices):
+        PARTICIPANTS = "participants", "Participants"
+        CONSENT = "consent", "Consent records"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    filename = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    row_count = models.PositiveIntegerField()
+    rows = models.JSONField()
+    errors = models.JSONField()
+
+    class Meta:
+        ordering = ["-recorded_at", "id"]
+
+    @cached_property
+    def error_count(self):
+        # Registers annotate this count in PostgreSQL and leave diagnostics deferred.
+        return len(self.errors)
+
+    def state_at(self, at):
+        if hasattr(self, "commit"):
+            return "Committed"
+        if self.error_count:
+            return "Errors"
+        return "Expired" if at >= self.expires_at else "Ready"
+
+
+class ParticipantImportCommit(models.Model):
+    batch = models.OneToOneField(
+        ParticipantImport, primary_key=True, on_delete=models.PROTECT, related_name="commit"
+    )
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+
+class ImportedParticipant(models.Model):
+    """Link the file's original row and code to the record even after a catalogue edit."""
+
+    commit = models.ForeignKey(
+        ParticipantImportCommit, on_delete=models.PROTECT, related_name="participants"
+    )
+    row = models.PositiveIntegerField()
+    participant = models.ForeignKey("specimens.Participant", on_delete=models.PROTECT)
+    present = models.BooleanField()
+
+    class Meta:
+        ordering = ["row"]
+        constraints = [
+            models.UniqueConstraint(fields=("commit", "row"), name="dist_participant_file_row"),
+            models.UniqueConstraint(
+                fields=("commit", "participant"), name="dist_participant_file_code"
+            ),
+        ]
+
+
+class ImportedConsent(models.Model):
+    """Provenance belongs to the original decision, even after a correction or re-consent."""
+
+    commit = models.ForeignKey(
+        ParticipantImportCommit, on_delete=models.PROTECT, related_name="consent_records"
+    )
+    row = models.PositiveIntegerField()
+    record = models.OneToOneField(
+        ConsentRecord, primary_key=True, on_delete=models.PROTECT, related_name="import_source"
+    )
+
+    class Meta:
+        ordering = ["row"]
+        constraints = [
+            models.UniqueConstraint(fields=("commit", "row"), name="dist_consent_file_row")
+        ]
+
+
 # Register models defined separately from the outgoing shipment workflow.
 from . import incoming_models  # noqa: E402, F401
+
+
+class EndOfUse(AttachmentMixin):
+    """One recipient answer per shipped item. A correction adds the next version."""
+
+    class Outcome(models.TextChoices):
+        USED = "used", "Used up"
+        DESTROYED = "destroyed", "Destroyed by the recipient"
+        RETAINED = "retained", "Retained under the agreement"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    item = models.ForeignKey(ShipmentItem, on_delete=models.PROTECT, related_name="end_of_use")
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="replacement"
+    )
+    outcome = models.CharField(max_length=12, choices=Outcome.choices)
+    reported_on = models.DateField()
+    reported_by = models.CharField(max_length=160)
+    reference = models.CharField(max_length=500)
+    actor = _actor()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["item_id", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=("item", "version"), name="dist_use_version"),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="dist_use_chain",
+            ),
+            _choices("outcome", ["used", "destroyed", "retained"], "dist_use_outcome"),
+            _reason("dist_use_reporter", "reported_by"),
+            _reason("dist_use_reference", "reference"),
+            _reason("dist_use_reason"),
+        ]

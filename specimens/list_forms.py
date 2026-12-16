@@ -10,6 +10,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import Func, IntegerField
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from accounts.roles import can_approve_disposal
 from core.grids import GridRequest
@@ -19,21 +20,26 @@ from storage.lists import RackOrShelfFilter, storage_unit_filter
 from storage.models import Box
 
 from . import arrivals
-from .forms import IdentifierValueField
+from .forms import IdentifierValueField, reason_field
 from .importing import MAX_BYTES
 from .labels import MAX_LABELS
 from .models import (
     NO_IDENTIFYING_TEXT,
+    Additive,
     Collection,
+    CollectionMethod,
+    DisposalCategory,
     DisposalRequest,
     ImportBatch,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenType,
 )
-from .queries import DISPOSAL_STATES, EVENT_KINDS, disposal_queryset
+from .queries import DISPOSAL_STATES, EVENT_KINDS, REVIEW_HORIZON_DAYS, disposal_queryset
 from .services import CATALOGUE_FROZEN
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
@@ -107,6 +113,30 @@ class SpecimenFilter(ListFilter):
         required=False,
         empty_label="Any collection",
     )
+    collection_method = forms.ModelChoiceField(
+        label="Collection method",
+        queryset=CollectionMethod.objects.all(),
+        required=False,
+        empty_label="Any collection method",
+    )
+    additive = forms.ModelChoiceField(
+        label="Additive or preservative",
+        queryset=Additive.objects.all(),
+        required=False,
+        empty_label="Any additive or preservative",
+    )
+    processing_method = forms.ModelChoiceField(
+        label="Processing method",
+        queryset=ProcessingMethod.objects.all(),
+        required=False,
+        empty_label="Any processing method",
+    )
+    visit_label = forms.CharField(
+        label="Visit label",
+        max_length=40,
+        required=False,
+        help_text="Whole label, ignoring case. Omit identifying information.",
+    )
     unit = forms.ModelChoiceField(
         label="Quantity unit",
         queryset=QuantityUnit.objects.order_by("code"),
@@ -149,6 +179,10 @@ class SpecimenFilter(ListFilter):
         "container",
         "participant",
         "collection",
+        "collection_method",
+        "additive",
+        "processing_method",
+        "visit_label",
         "unit",
         "storage_unit",
         "node",
@@ -165,12 +199,14 @@ class SpecimenFilter(ListFilter):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["q"].widget = forms.TextInput(
-            attrs={"placeholder": "ID, identifier, participant or collection"}
-        )
+        self.fields["q"].widget = forms.TextInput(attrs={"placeholder": "Part of an ID or code"})
 
     def clean(self):
         cleaned = super().clean()
+        if hasattr(self.data, "getlist"):
+            for key in ("collection_method", "additive", "processing_method", "visit_label"):
+                if len(self.data.getlist(key)) > 1:
+                    self.add_error(key, "Choose a single value.")
         validate_date_range(self, "event_from", "event_to")
         return cleaned
 
@@ -185,6 +221,12 @@ class SpecimenFilter(ListFilter):
 
 
 class DisposalFilter(ListFilter):
+    category = forms.ModelChoiceField(
+        label="Reason category",
+        queryset=DisposalCategory.objects.all(),
+        empty_label="Any category",
+        required=False,
+    )
     state = forms.ChoiceField(
         label="State",
         choices=[("", "Any state"), *((s, DISPOSAL_STATE_LABELS[s]) for s in DISPOSAL_STATES)],
@@ -207,6 +249,8 @@ class DisposalFilter(ListFilter):
     def filters(self):
         data = self.cleaned_data
         filters = {}
+        if data.get("category"):
+            filters["category"] = str(data["category"].pk)
         for name in ("q", "state", "mine", "awaiting_me"):
             if data.get(name):
                 filters[name] = data[name]
@@ -220,7 +264,9 @@ def disposal_selection(actor, params):
     """Bind the register and download to the same actor, filters and total ordering."""
     grid = GridRequest.parse(params, DISPOSAL_COLUMNS, "-recorded_at")
     form = DisposalFilter(params, approver=can_approve_disposal(actor))
-    if set(params) - (form.fields.keys() | {"page"}):
+    if set(params) - (form.fields.keys() | {"page"}) or any(
+        hasattr(params, "getlist") and len(params.getlist(key)) > 1 for key in params
+    ):
         form.add_error(None, "This filter is unavailable. Clear the filters and try again.")
     if params.get("sort", grid.sort) != grid.sort:
         form.add_error(None, "Choose Request or Specimen to sort.")
@@ -271,6 +317,38 @@ def import_selection(params):
     return grid, form, grid.ordered(rows, IMPORT_COLUMNS)
 
 
+class RetentionReviewForm(GroupedForm, forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reviewed_on = forms.DateField(
+        label="Review date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    outcome = forms.ChoiceField(
+        label="Outcome", choices=[("", "Choose an outcome"), *RetentionReview.Outcome.choices]
+    )
+    next_review_on = forms.DateField(
+        label="Next review date",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="Optional. Leave blank if the collection has no next review date.",
+    )
+    note = reason_field("Note", "Record the decision for this collection.")
+    reason = reason_field("Reason for the correction")
+    groups = (
+        ("Review", ("reviewed_on", "outcome", "note", "next_review_on")),
+        ("Correction", ("reason",)),
+    )
+
+    def __init__(self, *args, collection, review=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["expected_revision"] = collection.revision
+        if review:
+            for name in ("reviewed_on", "outcome", "note", "next_review_on"):
+                self.initial[name] = getattr(review, name)
+        else:
+            self.fields.pop("reason")
+            self.initial["reviewed_on"] = timezone.localdate()
+
+
 class CatalogueFilter(ListFilter):
     active = forms.ChoiceField(
         label="Status",
@@ -280,12 +358,20 @@ class CatalogueFilter(ListFilter):
 
     def __init__(self, *args, kind="participant", **kwargs):
         super().__init__(*args, **kwargs)
+        if kind == "collection":
+            self.fields["review_due"] = forms.BooleanField(
+                label=f"Review due within {REVIEW_HORIZON_DAYS} days",
+                required=False,
+                help_text="Includes past dates.",
+            )
         self.fields["q"].widget = forms.TextInput(
             attrs={"placeholder": "Code" if kind == "participant" else "Code or name"}
         )
 
     def filters(self):
-        return {k: v for k, v in self.cleaned_data.items() if k in ("q", "active") and v}
+        return {
+            k: v for k, v in self.cleaned_data.items() if k in ("q", "active", "review_due") and v
+        }
 
 
 # --- catalogue edit form --------------------------------------------------------------------
@@ -431,7 +517,10 @@ class ImportUploadForm(GroupedForm, forms.Form):
 
     file = forms.FileField(
         label="CSV file",
-        help_text="UTF-8 CSV with the template's header row, at most 2 MiB and 1,000 rows.",
+        help_text=(
+            "UTF-8 CSV with all standard headers. Identifier columns are optional. "
+            "Up to 2 MiB and 1,000 rows."
+        ),
         widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}),
     )
 
@@ -462,10 +551,10 @@ class ImportCommitForm(forms.Form):
 # --- labels ---------------------------------------------------------------------------------
 
 
-def label_ids(values):
-    """Validated specimen ids from repeated `id` parameters, in order (repeats are reprints)."""
+def label_ids(values, *, noun="specimen"):
+    """Validated ids from repeated `id` parameters, in order (repeats are reprints)."""
     if not values:
-        raise ValidationError("Choose at least one specimen to print a label for.")
+        raise ValidationError(f"Choose at least one {noun} to print a label for.")
     if len(values) > MAX_LABELS:
         raise ValidationError(f"Print at most {MAX_LABELS} labels at a time.")
     ids = []
@@ -473,5 +562,5 @@ def label_ids(values):
         try:
             ids.append(uuid.UUID(str(value)))
         except ValueError:
-            raise ValidationError("A label request names a specimen that does not exist.") from None
+            raise ValidationError(f"A label request names a {noun} that does not exist.") from None
     return ids

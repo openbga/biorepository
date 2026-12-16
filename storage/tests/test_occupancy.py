@@ -46,6 +46,30 @@ def test_viewer_cannot_claim(tree, people):
         new_item(people["viewer"])
 
 
+def test_a_batch_checks_each_locked_position_and_releases_its_target_on_failure(tree, people):
+    other = services.create_box(
+        actor=people["manager"],
+        node_id=tree.shelf2.pk,
+        code="SYN-OTHER",
+        name="Synthetic second box",
+        slot=1,
+        container_type_id=tree.grid.pk,
+    )
+    tech = people["technician"]
+    item = new_item(tech)
+    target = cell(other, "A1")
+    with services.operation():
+        services.lock_gate()
+        with (
+            pytest.raises(ValidationError, match="selected box"),
+            services.batch_target(tree.box.pk),
+        ):
+            place(tech, item, target)
+        event = place(tech, item, target)
+    assert event.to_path == services.position_path(target)
+    assert MoveEvent.objects.filter(kind="place").count() == 1
+
+
 def test_place_relocate_check_out_check_in_and_dispose(tree, people):
     t = people["technician"]
     item = new_item(t, ago(120))

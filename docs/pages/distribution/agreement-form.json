@@ -26,7 +26,8 @@
   "good_to_know": [
     "Once executed, only the title, references, expiry, reporting date and filing reference can change.",
     "Participant codes can go on a manifest only under Coded or Limited data set.",
-    "Reporting due is shown on the dashboard, never enforced."
+    "Reporting due is shown on the dashboard, never enforced.",
+    "If the agreement has changed, reopen it and check the current reporting date before editing. Someone else may have recorded a report."
   ],
   "sections": [
     {
@@ -93,7 +94,7 @@
       "paragraphs": [
         "Only admin and manager can open or submit this form; other roles are refused. The server repeats every check when you save.",
         "The form opens in a dialog over the page you came from; opened directly it is a full page. Cancel returns to that page without saving.",
-        "After saving you are taken to the agreement. If someone else changed the record since you opened the form, the save is refused with a message to reload; the form keeps your entries and the next save uses the current version, so check the current values first.",
+        "Saving opens the agreement. If someone else changed it, the form keeps your entries for reference. Close it, reopen the current agreement and check the latest values before applying your changes.",
         "Record the terms as stated; the software does not draft, check or interpret agreements."
       ]
     }

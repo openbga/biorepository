@@ -353,3 +353,39 @@ def test_node_reads_follow_ancestor_move(tree, people, moving_subtree, model):
         assert [occupant.occupancy_id for occupant in result] == [item.pk]
         codes = [tree.other_unit.code, *path.split("/"), tree.box.code, "A1"]
         assert result[0].path["display"] == " / ".join(codes)
+
+
+def test_two_transfers_cannot_claim_the_same_slot(tree, people, monkeypatch):
+    from storage.models import Transfer
+    from storage.transfers import Placement, transfer_contents
+
+    tech = people["technician"]
+    target = services.create_unit(
+        actor=people["manager"],
+        room_id=tree.room.pk,
+        code="SYN-TRANSFER",
+        name="Synthetic transfer destination",
+        storage_class_id=tree.cryogenic.pk,
+        technology="mechanical",
+        nominal_temperature=tree.other_unit.nominal_temperature,
+    )
+    gate = gate_revision()
+
+    def transfer(unit, node):
+        return lambda: transfer_contents(
+            actor=tech,
+            source_id=unit.pk,
+            destination_id=target.pk,
+            placements=[Placement(node.pk, node.revision, 1)],
+            expected_gate_revision=gate,
+            occurred_at=ago(1),
+            reason="Synthetic transfer",
+        )
+
+    first, second = race(
+        Hold(monkeypatch), transfer(tree.unit, tree.tower), transfer(tree.other_unit, tree.rack)
+    )
+    assert isinstance(first, Transfer), first
+    assert codes(second) == {"stale_revision"}
+    assert target.nodes.filter(parent=None, slot=1).get() == tree.tower
+    assert Transfer.objects.count() == 1

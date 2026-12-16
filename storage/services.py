@@ -82,6 +82,7 @@ class _Operation:
         self.depth = 0
         self.gate = None
         self.gate_bumped = False
+        self.batch_target = None
         self.bumped = set()  # (label, pk) whose revision this operation already increased
 
 
@@ -1415,14 +1416,37 @@ def new_occupancy(*, actor, occurred_at):
     return occupancy
 
 
+def _move_target(box_id):
+    unit, chain, box = _lock_box_context(box_id)
+    latest = _latest_container_move([node.pk for node in chain], [box.pk])
+    return unit, chain, box, latest
+
+
+@contextmanager
+def batch_target(box_id):
+    """Share a destination between item moves while the gate keeps its layout fixed.
+
+    Acquire the definition locks before the per-item savepoints. Even a rejected
+    first row then leaves them held. Positions and occupancies still lock per row.
+    """
+    current = _require_gate()
+    previous = current.batch_target
+    current.batch_target = _move_target(box_id)
+    try:
+        yield
+    finally:
+        current.batch_target = previous
+
+
 def _lock_target(position_id, field):
-    """Lock unit -> chain -> box of a target position; return (box, chain, unit)."""
+    target = _require_gate().batch_target
+    if target is not None:
+        return target
     try:
         box_id = Position.objects.values_list("box_id", flat=True).get(pk=position_id)
     except Position.DoesNotExist:
         raise _error("Choose an existing position.", "invalid", field) from None
-    unit, chain, box = _lock_box_context(box_id)
-    return unit, chain, box
+    return _move_target(box_id)
 
 
 @operation()
@@ -1504,7 +1528,9 @@ def change_occupancy(
 
     floors = [occupancy.last_occurred_at]
     if target is not None:
-        unit, chain, box = target_context
+        unit, chain, box, latest = target_context
+        if target.box_id != box.pk:
+            raise _error("Choose a position in the selected box.", "invalid", "position_id")
         _active_chain(chain, unit, "position_id")
         if not box.is_active:
             raise _error(f"Box {box.code} is retired.", "inactive_location", "position_id")
@@ -1520,7 +1546,6 @@ def change_occupancy(
                 "occupied",
                 "position_id",
             )
-        latest = _latest_container_move([n.pk for n in chain], [box.pk])
         if latest:
             floors.append(latest)
     _occurred(occurred_at, now=now, floor=max(floors))
@@ -1543,7 +1568,7 @@ def change_occupancy(
             )
 
     from_path = position_path(positions[source_id]) if source_id else {}
-    to_path = position_path(target) if target else {}
+    to_path = build_path(unit=unit, nodes=chain, box=box, position=target) if target else {}
     event = MoveEvent.objects.create(
         kind=kind,
         actor=actor,

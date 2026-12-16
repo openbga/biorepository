@@ -154,6 +154,12 @@
       ]
     },
     {
+      "title": "Storage transfers",
+      "paragraphs": [
+        "The ten most recent transfers in either direction appear here. Select the number to check the moves or return the contents. All transfers for this unit opens the filtered register."
+      ]
+    },
+    {
       "title": "Actions",
       "paragraphs": [
         "Actions are shown to admin and manager roles, and only while the unit is active."
@@ -170,6 +176,10 @@
         {
           "label": "Retire storage unit",
           "description": "Opens the retirement form. Disabled, with the reason beside it, while the unit still has active racks, towers or shelves. Retirement is permanent."
+        },
+        {
+          "label": "Transfer contents",
+          "description": "Admin, manager and technician can move up to 200 top-level racks or shelves together from an active unit. At least one active rack or shelf and another active unit are needed."
         }
       ]
     },
@@ -179,6 +189,19 @@
         "Each entry shows the action, its time, who made the change and any reason given. History cannot be edited or deleted. If there are no entries, the panel shows No recorded changes yet.",
         "History shows the latest changes first, with up to 50 entries per page. Within each page, entries run from oldest to newest. If there are more than 50 changes, the heading shows the total. Next page shows older changes and Previous page shows newer ones. First page returns to the latest changes and Last page opens the oldest.",
         "On opening the record, History starts collapsed if it has more than five entries. Select the heading to open or close it. Using a History page link keeps History open."
+      ]
+    },
+    {
+      "title": "Location label",
+      "items": [
+        {
+          "label": "Print label",
+          "description": "All staff can preview this storage unit code as text and a Code 128 barcode. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
+        },
+        {
+          "label": "ID or code",
+          "description": "Enter the full code in the top bar. Specimen IDs and current other identifiers take priority. If several locations have this code, choose the storage unit from the matches."
+        }
       ]
     }
   ],
@@ -202,6 +225,9 @@
     "e2e/test_storage_journey.py",
     "specimens/list_forms.py",
     "specimens/queries.py",
-    "specimens/views.py"
+    "specimens/views.py",
+    "specimens/labels.py",
+    "storage/transfers.py",
+    "storage/tests/test_transfers.py"
   ]
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and checks freezer inventory with box audits and random location checks. Monthly reports, shipment receipt checks, lookup by a tube’s own barcode and retention reviews are planned.">
+  <meta name="description" content="Explore OpenBGA Biorepository features for specimen tracking, incoming shipments, consent checks, freezer inventory and distribution. See which features are available on each branch.">
   <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b141a" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenBGA Biorepository">
   <meta property="og:title" content="Biobank features and roadmap · OpenBGA Biorepository">
-  <meta property="og:description" content="See how OpenBGA Biorepository tracks aliquots, checks consent before shipment and checks freezer inventory with box audits and random location checks. Monthly reports, shipment receipt checks, lookup by a tube’s own barcode and retention reviews are planned.">
+  <meta property="og:description" content="Explore OpenBGA Biorepository features for specimen tracking, incoming shipments, consent checks, freezer inventory and distribution. See which features are available on each branch.">
   <meta property="og:url" content="https://openbga.github.io/biorepository/roadmap/">
   <meta property="og:image" content="https://openbga.github.io/biorepository/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -78,13 +78,13 @@
           <h1 id="roadmap-title">Biobank features and roadmap</h1>
           <div class="hero-description">
             <p>OpenBGA Biorepository is a free, open-source biorepository management system. Trace an aliquot from its freezer position to a research team’s shipment, including the consent checks along the way.</p>
-            <p>Staff dashboards in the development version show which requests need a decision, and <a href="#next-indicators">monthly reports</a> show how long decisions take, how many specimens come in and go out, and how often box contents match the inventory. The development version also <a href="#next-batch">stores, checks out, checks in and moves several specimens in one step</a>, <a href="#next-intake">checks deliveries against the sender’s list on arrival</a>, samples the freezers with random location checks and keeps <a href="#next-qc">quality control results</a>, such as a DNA concentration, on each specimen. Next, staff could <a href="#next-identifiers">find a specimen by the barcode already on its tube</a> and <a href="#next-retention">review whether a collection should still be kept</a>.</p>
+            <p>On the development branch, staff can <a href="#next-intake">check incoming shipments</a>, <a href="#next-checks">verify storage locations</a>, <a href="#next-qc">review quality control results</a> and <a href="#next-identifiers">find specimens by the barcode already on the tube</a>. The <a href="#next-indicators">monthly reports</a> show how quickly requests are decided and how often box contents match the inventory.</p>
             <p class="project-status">Reviewed December 2026 · In development</p>
           </div>
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">14</span></a><span class="zone-note">Milestones 0 through 6 and 8</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">21</span></a><span class="zone-note">Milestones 0 through 6, 8, 9 and 10</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -100,11 +100,6 @@
               <li><a class="node" id="n-next-intake" href="#next-intake" aria-describedby="tip-next-intake"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inbox"/></svg></span><span class="node-label"><span class="node-num">8.2</span>Incoming shipments</span><span class="tip" id="tip-next-intake" role="tooltip">Check what arrived from a collection site against the sender’s list and send the sender a report.</span></a></li>
               <li><a class="node" id="n-next-checks" href="#next-checks" aria-describedby="tip-next-checks"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">8.3</span>Random location checks</span><span class="tip" id="tip-next-checks" role="tooltip">Check a random sample of stored specimens against their recorded positions and explain what differs.</span></a></li>
               <li><a class="node" id="n-next-qc" href="#next-qc" aria-describedby="tip-next-qc"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-patch-check"/></svg></span><span class="node-label"><span class="node-num">8.4</span>Quality control results</span><span class="tip" id="tip-next-qc" role="tooltip">Record a DNA concentration or hemolysis grade on the specimen it was measured on and see it when allocating.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">9</span></a><span class="zone-note">Milestones 9 to 11</span></p>
-            <ul>
               <li><a class="node" id="n-next-identifiers" href="#next-identifiers" aria-describedby="tip-next-identifiers"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-tag"/></svg></span><span class="node-label"><span class="node-num">9.1</span>Other identifiers</span><span class="tip" id="tip-next-identifiers" role="tooltip">Find a specimen by the barcode already on its tube or by the sender’s number.</span></a></li>
               <li><a class="node" id="n-next-details" href="#next-details" aria-describedby="tip-next-details"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-text"/></svg></span><span class="node-label"><span class="node-num">9.2</span>Collection and processing details</span><span class="tip" id="tip-next-details" role="tooltip">Record the additive in the collection tube, the processing method and the study visit.</span></a></li>
               <li><a class="node" id="n-next-location-labels" href="#next-location-labels" aria-describedby="tip-next-location-labels"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-seam"/></svg></span><span class="node-label"><span class="node-num">9.3</span>Box and rack labels</span><span class="tip" id="tip-next-location-labels" role="tooltip">Print a barcode label for a box or rack and scan it to open the record.</span></a></li>
@@ -112,6 +107,11 @@
               <li><a class="node" id="n-next-retention" href="#next-retention" aria-describedby="tip-next-retention"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash3"/></svg></span><span class="node-label"><span class="node-num">10.1</span>Retention reviews</span><span class="tip" id="tip-next-retention" role="tooltip">Record each review of whether a collection should still be kept, and why specimens were disposed of.</span></a></li>
               <li><a class="node" id="n-next-reports" href="#next-reports" aria-describedby="tip-next-reports"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">10.2</span>Recipient reports</span><span class="tip" id="tip-next-reports" role="tooltip">Record the reports and publications a recipient sends back and what became of the specimens.</span></a></li>
               <li><a class="node" id="n-next-transfer" href="#next-transfer" aria-describedby="tip-next-transfer"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"/></svg></span><span class="node-label"><span class="node-num">10.3</span>Emergency transfers</span><span class="tip" id="tip-next-transfer" role="tooltip">Move every rack of a failing freezer to another unit in one step and return them later.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next <span class="zone-count">2</span></a><span class="zone-note">Milestone 11</span></p>
+            <ul>
               <li><a class="node" id="n-next-split" href="#next-split" aria-describedby="tip-next-split"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span><span class="node-label"><span class="node-num">11.1</span>Split several specimens</span><span class="tip" id="tip-next-split" role="tooltip">Divide a tray of tubes into aliquots with one save, each split with its own history.</span></a></li>
               <li><a class="node" id="n-next-existing-inventory" href="#next-existing-inventory" aria-describedby="tip-next-existing-inventory"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-arrow-in-down"/></svg></span><span class="node-label"><span class="node-num">11.2</span>Existing inventory</span><span class="tip" id="tip-next-existing-inventory" role="tooltip">Import an existing inventory with each aliquot linked to the tube it came from.</span></a></li>
             </ul>
@@ -145,7 +145,7 @@
             <p class="status status-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built</p>
             <h2 id="built-title">What biobank staff can do</h2>
           </div>
-          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> also includes the role dashboards in 6.1 to 6.3, the monthly repository indicators in 6.4, several specimens at once in 8.1, incoming shipments in 8.2, the random location checks in 8.3 and quality control results in 8.4. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
+          <p>Milestones 0 to 5 cover specimen inventory through distribution on the <a href="https://github.com/openbga/biorepository/tree/main">stable branch</a>. The <a href="https://github.com/openbga/biorepository/tree/develop">development branch</a> adds role dashboards and monthly indicators (6), batch actions, incoming shipments, location checks and quality control results (8). It also includes <a href="#next-identifiers">identifier lookup</a>, <a href="#next-details">collection and processing details</a>, <a href="#next-location-labels">box and rack labels</a>, <a href="#next-consent-file">participant and consent imports</a>, <a href="#next-retention">retention reviews and disposal categories</a>, <a href="#next-reports">recipient reports and end of use</a> and <a href="#next-transfer">emergency storage transfers</a>. Use only synthetic data while evaluating the software. <a href="../#start">Run a local demo</a> or <a href="../#closer-look">see the screens</a>.</p>
         </div>
         <table>
           <caption>Implemented biobank workflows by milestone</caption>
@@ -267,6 +267,62 @@
                 <a class="back-to-map" href="#n-next-qc"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-identifiers">
+              <th scope="row">9.1 · Other identifiers on a specimen</th>
+              <td>
+                <p>Staff can record the barcode on a tube or a number supplied by the sender when registering specimens, importing a file or opening a record. Each new aliquot or derivative can have an identifier of its own. A scan opens the matching specimen or lists the matches.</p>
+                <p>Managers define which kinds require unique values and can end an identifier with a reason. Its history stays on the record. Labels and manifests keep the specimen ID. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#91-other-identifiers-on-a-specimen">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-identifiers"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-details">
+              <th scope="row">9.2 · Collection and processing details</th>
+              <td>
+                <p>Staff record collection and processing methods, the additive or preservative, a procedure reference and a visit label at registration or in a CSV upload. Each aliquot or derivative keeps its own details. A correction preserves the earlier values.</p>
+                <p>Filter and export specimens by method, additive or visit. The record shows elapsed time from collection to processing. Managers see the details alongside available stock when choosing specimens for a request. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#92-collection-and-processing-details">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-details"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-location-labels">
+              <th scope="row">9.3 · Box and rack labels</th>
+              <td>
+                <p>Print a storage unit, rack, shelf or box code as text and a Code 128 barcode. Select boxes or racks and shelves from a register to print up to 200 labels in one PDF. Each label has its own page.</p>
+                <p>Enter a code in the top bar to open the location. A box opens at its position grid. When two kinds of location share a code, choose from the matches. The preview identifies codes that will not fit the label stock. The project has not tested a physical scanner. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#93-box-and-rack-labels">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-location-labels"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-consent-file">
+              <th scope="row">9.4 · Participants and consent from a file</th>
+              <td>
+                <p>Managers can import participant codes and first consent decisions from two CSV files. They can check the preview by row and column, see which codes already exist and correct errors before saving.</p>
+                <p>Each file saves all its new records together. Each decision keeps the reason, file name and row. Managers and administrators can open the records from the file register. A later change to a participant’s consent still needs its own reason. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#94-participants-and-consent-records-from-a-file">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-consent-file"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-retention">
+              <th scope="row">10.1 · Retention reviews and disposal reasons</th>
+              <td>
+                <p>A manager records the decision to keep, dispose of or transfer some or all of a collection and can choose when to review it again. The manager dashboard lists overdue reviews and those due within 60 days. The repository sets its own retention periods.</p>
+                <p>The review leaves the specimens unchanged. Staff request disposal for one specimen at a time and can select a reason category. A different person with disposal approval decides each request. Filter or export the requests by category. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#101-retention-reviews-and-disposal-reasons">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-retention"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-reports">
+              <th scope="row">10.2 · Recipient reports and end of use</th>
+              <td>
+                <p>Managers record reports and publications against an agreement. They can set or clear the next reporting date. Each shipment shows whether the recipient used up, destroyed or retained each item.</p>
+                <p>Recorded returns and applicable destruction confirmations already count. The manager dashboard links ended agreements to shipments that still need an answer. Staff can export the current recipient reports. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#102-recipient-reports-and-end-of-use">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-reports"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
+            <tr id="next-transfer">
+              <th scope="row">10.3 · Emergency transfers</th>
+              <td>
+                <p>When a freezer fails, staff can move up to 200 racks or shelves to another unit in one save. Each rack keeps its own move record with the boxes and specimens it carries. Staff check the destination’s capacity and temperature.</p>
+                <p>The transfer lists the original slots and shows what has come back. Staff can return all or part of the group and choose a different slot if the original is occupied. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#103-moving-a-storage-units-contents-in-an-emergency">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-transfer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -277,70 +333,14 @@
         <div class="section-intro">
           <div>
             <p class="status status-next"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg>Next</p>
-            <h2 id="next-title">Identification, retention and processing</h2>
+            <h2 id="next-title">Processing and existing inventories</h2>
           </div>
-          <p>Milestone 9 comes next: it would let staff find a specimen by an identifier it already carries and record how it was collected and processed. Milestone 10 covers retention reviews, reports from recipients and emptying a freezer in an emergency. Milestone 11 would split a tray of tubes into aliquots in one step and bring in an existing inventory with its aliquots still linked to their parents.</p>
+          <p>Milestone 11 would let staff record several splits in one step and import an existing inventory with each aliquot or derivative linked to its parent.</p>
         </div>
         <table>
           <caption>Planned work in build order</caption>
           <thead><tr><th scope="col">Milestone</th><th scope="col">Planned work</th></tr></thead>
           <tbody>
-            <tr id="next-identifiers">
-              <th scope="row">9.1 · Other identifiers on a specimen</th>
-              <td>
-                <p>Tubes can arrive with a barcode already etched on them, or with the number the collection site gave them. Your repository would define the kinds of identifier it accepts, and staff would add them when they register or import specimens. Typing or scanning one in the top bar would open the specimen’s record.</p>
-                <p>The specimen ID would remain the identifier printed on labels and manifests. An aliquot would not inherit its parent’s identifiers, because it is in a tube of its own. An identifier from another organization must not contain a name or a record number. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#91-other-identifiers-on-a-specimen">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-identifiers"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-details">
-              <th scope="row">9.2 · Collection and processing details</th>
-              <td>
-                <p>Was this plasma collected in an EDTA tube or a citrate tube? Your repository would list its own collection methods, additives and processing methods. Staff would choose from them when they register or import a specimen. They could also record the procedure they followed and the study visit. An aliquot would show the procedure entered when it was split from its parent, or otherwise its parent’s.</p>
-                <p>The record would show the time from collection to the start of processing. You could filter the register by these details and see them when you allocate specimens to a request. The software would set no limits on them. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#92-collection-and-processing-details">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-details"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-location-labels">
-              <th scope="row">9.3 · Box and rack labels</th>
-              <td>
-                <p>You could print a barcode label for a box, rack, shelf or storage unit, as you already can for specimens. The label would carry the location’s code and nothing else. Scanning or typing the code in the top bar would open the record, and a box would open on its grid.</p>
-                <p>A code too long for the label stock would be refused and named, as specimen IDs are today. The project has not tested these labels with a physical scanner. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#93-box-and-rack-labels">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-location-labels"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-consent-file">
-              <th scope="row">9.4 · Participants and consent from a file</th>
-              <td>
-                <p>Staff currently enter each participant code and each consent record on a separate form. A manager could instead upload a CSV file of coded participants and a second file with their consent decisions, including the answer to each category on the consent form.</p>
-                <p>As with specimen imports, you would review errors by row and column first, and the software would record the whole file or none of it. A participant who already has a consent record in the study would stop the file. The files hold coded identifiers only. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#94-participants-and-consent-records-from-a-file">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-consent-file"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-retention">
-              <th scope="row">10.1 · Retention reviews and disposal reasons</th>
-              <td>
-                <p>A manager would record each review of a collection: whether to keep it, dispose of part of it or transfer it, and when to review it next. The manager dashboard would list collections with a review due. Your repository sets its own retention periods.</p>
-                <p>A disposal request could also name a reason category your repository defines, such as an ended retention period or compromised quality, so you could filter and count disposals by reason. Disposal would still be requested, approved and recorded one specimen at a time, and nobody could approve their own request. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#101-retention-reviews-and-disposal-reasons">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-retention"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-reports">
-              <th scope="row">10.2 · Recipient reports and end of use</th>
-              <td>
-                <p>An agreement can ask the recipient to report on their use of the specimens, acknowledge the biobank in publications and return or destroy what is left. A manager would record each report or publication received and set the next reporting date.</p>
-                <p>For each specimen in a shipment, staff would record whether the recipient used it up, destroyed it or kept it under the agreement. A recorded return, or a destruction the recipient already confirmed after a consent withdrawal, would count without being entered again. The manager dashboard would list agreements that have ended while specimens sent under them have no recorded end of use. The software would send no emails and recall nothing. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#102-recipient-reports-and-end-of-use">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-reports"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
-            <tr id="next-transfer">
-              <th scope="row">10.3 · Emergency transfers</th>
-              <td>
-                <p>When a freezer fails, staff would select its racks and shelves, choose another unit and record the move in one step. Each rack would keep its own move record, along with its boxes and specimens.</p>
-                <p>The transfer would keep the original slots, so staff could later return the racks from the same record. Staff would check that the other unit has room and the right temperature; the software would not. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#103-moving-a-storage-units-contents-in-an-emergency">Read the plan</a>.</p>
-                <a class="back-to-map" href="#n-next-transfer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-              </td>
-            </tr>
             <tr id="next-split">
               <th scope="row">11.1 · Splitting several specimens in one step</th>
               <td>

@@ -33,6 +33,7 @@ from .list_forms import (
     CatalogueForm,
     ImportCommitForm,
     ImportUploadForm,
+    RetentionReviewForm,
     SpecimenFilter,
     disposal_selection,
     import_selection,
@@ -46,6 +47,7 @@ from .models import (
     ImportBatch,
     ImportCommit,
     QuantityEntry,
+    RetentionReview,
     Specimen,
     SpecimenContainerType,
     SpecimenIdentifier,
@@ -144,6 +146,7 @@ def _with_names(rows):
         ("specimen_type", SpecimenType),
         ("container_type", SpecimenContainerType),
         ("collection_code", Collection),
+        *importing.DETAIL_CATALOGUES.items(),
     ):
         ids = {row[column]["id"] for row in rows if isinstance(row.get(column), dict)}
         found = model.objects.filter(pk__in=ids).values_list("pk", "name") if ids else ()
@@ -211,8 +214,7 @@ def specimen_list(request):
 @staff_role_required(*READ)
 @require_GET
 def lookup(request):
-    """The top bar: the specimen ID first, then current other identifiers of every kind. One
-    match opens the record; several open the Specimens list with those specimens."""
+    """Try the specimen ID, then current other identifiers, then location codes."""
     text = request.GET.get("q", "")
     url = reverse("specimens:specimen-list")
     found = queries.lookup_specimens(actor=request.user, text=text)
@@ -224,7 +226,15 @@ def lookup(request):
         return redirect(f"{url}?{urlencode({'identifier': value})}")
     if not value:
         return redirect(url)
-    messages.warning(request, f"No specimen has the ID or identifier {value}.")
+    matches = queries.lookup_locations(actor=request.user, text=value)
+    if len(matches) == 1:
+        kind, item = matches[0]
+        return redirect(_location_url(kind, item.pk))
+    if matches:
+        return redirect("specimens:location-matches", code=matches[0][1].code)
+    messages.warning(
+        request, f"No specimen has the ID or identifier {value}. No location has this code."
+    )
     return redirect(f"{url}?{urlencode({'q': value})}")
 
 
@@ -386,6 +396,9 @@ def specimen_detail(request, pk):
                 "unit",
                 "participant",
                 "collection",
+                "collection_method",
+                "additive",
+                "processing_method",
                 "parent",
                 "registered_by",
                 "custodian",
@@ -483,6 +496,11 @@ def specimen_detail(request, pk):
             "page_title": specimen.accession,
             "specimen": specimen,
             "collected_time": format_recorded_time(specimen.collected_at, zone),
+            "collection_interval": queries.format_duration(
+                specimen.processing_started_at - specimen.collected_at
+            )
+            if specimen.processing_started_at
+            else "",
             "processing_start": format_recorded_time(specimen.processing_started_at, zone),
             "processing_end": format_recorded_time(specimen.processing_completed_at, zone),
             "location": location,
@@ -552,7 +570,7 @@ def disposal_list(request):
     page_obj = _page(rows, grid)
     page_obj.object_list = queries.with_states(page_obj.object_list)
     chips = active_filters(request, form, checked="Yes") if form.is_valid() else []
-    inline = [form["state"], form["mine"]]
+    inline = [form["state"], form["category"], form["mine"]]
     if "awaiting_me" in form.fields:
         inline.append(form["awaiting_me"])
     over_limit = page_obj.paginator.count > exports.MAX_ROWS
@@ -743,6 +761,7 @@ def import_upload(request):
             "page_title": "Upload CSV",
             "form": form,
             "columns": importing.COLUMNS,
+            "identifier_columns": importing.identifier_columns(),
             "required": importing.REQUIRED,
         },
         status=422 if request.method == "POST" and form.errors else 200,
@@ -807,6 +826,10 @@ def import_detail(request, pk):
             "quantity_recheck": quantity_recheck,
             "file_errors": [e for e in batch.errors if not e.get("line")],
             "row_errors": [e for e in batch.errors if e.get("line")],
+            "has_identifiers": any(row.get("identifiers") for row in batch.normalized_rows),
+            "has_details": any(
+                row.get(key) for row in batch.normalized_rows for key in importing.DETAIL_COLUMNS
+            ),
             "rows": _with_names(
                 [
                     dict(
@@ -897,6 +920,99 @@ def import_label_pdf(request, pk, group):
     )
 
 
+LOCATION_LABELS = {"box": "Box", "unit": "Storage unit"}
+LOCATION_LISTS = {"box": "Boxes", "node": "Racks and shelves", "unit": "Storage units"}
+
+
+def _location_url(kind, pk):
+    return reverse(
+        f"storage:{kind}-detail", args=[pk], fragment="box-grid" if kind == "box" else None
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_matches(request, code):
+    matches = queries.lookup_locations(actor=request.user, text=code)
+    if not matches:
+        raise Http404
+    return render(
+        request,
+        "specimens/location_matches.html",
+        {
+            "page_title": "Matching locations",
+            "code": matches[0][1].code,
+            "matches": [
+                {
+                    "item": item,
+                    "label": item.get_kind_display() if kind == "node" else LOCATION_LABELS[kind],
+                    "url": _location_url(kind, item.pk),
+                }
+                for kind, item in matches
+            ],
+        },
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_label_preview(request, kind):
+    if kind not in LOCATION_LISTS:
+        raise Http404
+    stock = labels.default_stock()
+    rows, error, pdf_url = [], "", ""
+    try:
+        ids = label_ids(request.GET.getlist("id"), noun="location")
+        rows = labels.location_rows(actor=request.user, kind=kind, ids=ids, stock=stock)
+    except ValidationError as exc:
+        error = " ".join(exc.messages)
+    else:
+        for row in rows:
+            row["url"] = _location_url(kind, row["pk"])
+        if not any("problem" in row for row in rows):
+            pdf_url = reverse(
+                "specimens:location-label-pdf", args=[kind], query=[("id", pk) for pk in ids]
+            )
+    return render(
+        request,
+        "specimens/location_label_preview.html",
+        {
+            "page_title": "Location labels",
+            "stock": stock,
+            "items": rows,
+            "error": error,
+            "pdf_url": pdf_url,
+            "list_url": reverse(f"storage:{kind}-list"),
+            "list_title": LOCATION_LISTS[kind],
+        },
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def location_label_pdf(request, kind):
+    if kind not in LOCATION_LISTS:
+        raise Http404
+    values = request.GET.getlist("id")
+    try:
+        ids = label_ids(values, noun="location")
+        pdf = labels.render_location_labels(actor=request.user, kind=kind, ids=ids)
+    except (ValidationError, OSError) as exc:
+        # The preview names each problem code in place, including very large selections.
+        if isinstance(exc, OSError):
+            messages.error(request, "The label PDF cannot be produced on this server right now.")
+        elif len(exc.messages) == 1:
+            messages.error(request, exc.messages[0])
+        return redirect(
+            reverse(
+                "specimens:location-label-preview",
+                args=[kind],
+                query=[("id", value) for value in values],
+            )
+        )
+    return _labels_response(pdf, "location-labels")
+
+
 @staff_role_required(*READ)
 @require_GET
 def label_preview(request):
@@ -968,8 +1084,12 @@ def _label_pdf_response(request, ids, *, back):
     except OSError:
         messages.error(request, "The label PDF cannot be produced on this server right now.")
         return redirect(back)
+    return _labels_response(pdf, "labels")
+
+
+def _labels_response(pdf, prefix):
     response = HttpResponse(pdf, content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="labels-{_stamp()}.pdf"'
+    response["Content-Disposition"] = f'inline; filename="{prefix}-{_stamp()}.pdf"'
     response["Cache-Control"] = "no-store"
     return response
 
@@ -1041,15 +1161,40 @@ CATALOGUE_TABS = {
     # kind: (route prefix, tab label, New-button noun)
     "participant": ("participant", "Participants", "participant"),
     "collection": ("collection", "Collections", "collection"),
+    "disposal_category": ("disposal-category", "Disposal reasons", "disposal reason category"),
     "specimen_type": ("specimen-type", "Specimen types", "specimen type"),
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
     "identifier_kind": ("identifier-kind", "Identifier kinds", "identifier kind"),
+    "collection_method": ("collection-method", "Collection methods", "collection method"),
+    "additive": ("additive", "Additives and preservatives", "additive or preservative"),
+    "processing_method": ("processing-method", "Processing methods", "processing method"),
 }
 
 
 def _catalogue_sorts(kind):
     return {"code": "code"} if kind == "participant" else {"code": "code", "name": "name"}
+
+
+def _catalogue_filter(kind, params):
+    form = CatalogueFilter(params, kind=kind)
+    if kind in {"collection", "disposal_category"}:
+        if set(params) - (form.fields.keys() | {"page"}) or any(
+            len(params.getlist(key)) != 1 for key in params
+        ):
+            form.add_error(
+                None, "Clear the filters. This selection has unknown or repeated fields."
+            )
+        if params.get("sort", "code").removeprefix("-") not in _catalogue_sorts(kind):
+            form.add_error(None, "Clear the filters and choose Code or Name to sort.")
+        if kind == "collection" and params.get("review_due", "") not in {
+            "",
+            "on",
+            "true",
+            "false",
+        }:
+            form.add_error(None, "Clear the filters and select Review due again.")
+    return form
 
 
 @staff_role_required(*READ)
@@ -1060,13 +1205,19 @@ def catalogue_list(request, kind):
     grid = _grid(request, _catalogue_sorts(kind), "code")
     if grid is None:
         return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     if form.is_valid():
         queryset = queries.catalogue_queryset(kind, form.filters(), grid.sort)
         chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = CATALOGUES[kind].objects.none(), []
     page_obj = _page(queryset, grid)
+    inline = [form["active"]]
+    if kind == "collection":
+        inline.append(form["review_due"])
+        for collection in page_obj:
+            if collection.review_outcome:
+                collection.outcome_label = RetentionReview.Outcome(collection.review_outcome).label
     return render(
         request,
         "specimens/catalogue_list.html",
@@ -1084,7 +1235,7 @@ def catalogue_list(request, kind):
             "sort": grid.sort,
             "active_filters": chips,
             "filtered": bool(chips),
-            "inline": [form["active"]],
+            "inline": inline,
             **_export_action(form, page_obj, grid.sort, "specimens:catalogue-export", args=[kind]),
             **flags(request.user),
         },
@@ -1096,7 +1247,7 @@ def catalogue_list(request, kind):
 def catalogue_export(request, kind):
     if kind not in CATALOGUES:
         raise Http404
-    form = CatalogueFilter(request.GET, kind=kind)
+    form = _catalogue_filter(kind, request.GET)
     back = _list_url(request, f"specimens:{CATALOGUE_TABS[kind][0]}-list")
     if not form.is_valid():
         messages.error(request, "These filters cannot be applied. Correct them, then export.")
@@ -1111,7 +1262,8 @@ def catalogue_export(request, kind):
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
         return redirect(back)
-    return _csv(content, f"specimen-{kind.replace('_', '-')}s-{_stamp()}.csv")
+    plural = "disposal-categories" if kind == "disposal_category" else kind.replace("_", "-") + "s"
+    return _csv(content, f"specimen-{plural}-{_stamp()}.csv")
 
 
 @staff_role_required(*MANAGE)
@@ -1180,4 +1332,59 @@ def catalogue_edit(request, kind, pk=None):
             "kind": kind,
         },
         status=422 if request.method == "POST" and form.errors else 200,
+    )
+
+
+@staff_role_required(*READ)
+@require_GET
+def retention_reviews(request, pk):
+    collection = get_object_or_404(queries.with_latest_review(Collection.objects.all()), pk=pk)
+    reviews = collection.reviews.select_related("actor", "replacement")
+    if collection.review_outcome:
+        collection.outcome_label = RetentionReview.Outcome(collection.review_outcome).label
+    return render(
+        request,
+        "specimens/retention_reviews.html",
+        {
+            "page_title": f"{collection.code} retention reviews",
+            "collection": collection,
+            "page_obj": Paginator(reviews, 25).get_page(request.GET.get("page")),
+            **flags(request.user),
+        },
+    )
+
+
+@staff_role_required(*MANAGE)
+@require_http_methods(["GET", "POST"])
+def retention_form(request, pk, review_id=None):
+    collection = get_object_or_404(Collection, pk=pk)
+    review = get_object_or_404(collection.reviews, pk=review_id) if review_id else None
+    back = reverse("specimens:retention-list", args=[pk])
+    if review and hasattr(review, "replacement"):
+        messages.error(request, "A newer version exists. Open the current review to correct it.")
+        return redirect(back)
+    form = RetentionReviewForm(
+        request.POST if request.method == "POST" else None, collection=collection, review=review
+    )
+    if form.is_bound and form.is_valid():
+        try:
+            services.record_retention_review(
+                actor=request.user, collection_id=pk, corrects_id=review_id, **form.cleaned_data
+            )
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, f"Recorded the retention review for {collection.code}.")
+            return redirect(back)
+    return render(
+        request,
+        "specimens/retention_form.html",
+        {
+            "page_title": "Correct retention review" if review else "Record retention review",
+            "back_url": back,
+            "collection": collection,
+            "form": form,
+            "submit_label": "Save correction" if review else "Record review",
+        },
+        status=422 if form.errors else 200,
     )
