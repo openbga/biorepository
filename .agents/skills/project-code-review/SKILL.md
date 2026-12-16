@@ -112,15 +112,20 @@ uv run python manage.py collectstatic --noinput -v0
 TEST_DATABASE_NAME=test_vapor_<you> REQUIRE_WEASYPRINT=1 uv run pytest <affected paths> -q
 ```
 
-Affected paths are the changed apps' `tests/`, the `tests/test_*.py` that cover what you changed
-(`test_ui_standards`, `test_include_isolation`, `test_controls`, `test_icons`, `test_navigation`,
-`test_form_dialog` and `test_page_docs` for any template change), and the full
-`REQUIRE_WEASYPRINT=1 uv run pytest` when shared code (`core/`, `accounts/`,
-`templates/includes/`, `static/css/app.css`, settings) or a migration changed. The gate tests
-live in `*/tests/test_permissions.py`, `test_concurrency.py`, `test_history_guards.py`,
-`specimens/tests/test_custody.py`, `test_disposal.py`, `test_outputs.py` and
-`distribution/tests/test_gate.py`. Fix and rerun until green. Run each failing test once more by
-itself before calling it flaky.
+For focused changes targeting `develop`, including those in `core/` or `accounts/`, run
+regression tests for the changed behaviour and affected callers. Cover failure cases
+and permission boundaries.
+
+For any template change, also run `test_ui_standards`, `test_include_isolation`,
+`test_controls`, `test_icons`, `test_navigation`, `test_form_dialog` and `test_page_docs`.
+The gate tests live in `*/tests/test_permissions.py`, `test_concurrency.py`,
+`test_history_guards.py`, `specimens/tests/test_custody.py`, `test_disposal.py`,
+`test_outputs.py` and `distribution/tests/test_gate.py`.
+
+Run the full local suite (`REQUIRE_WEASYPRINT=1 uv run pytest`) for migrations,
+changes to shared infrastructure or shared contracts, and changes with broad or
+uncertain impact. Fix failures and rerun affected checks. Reuse passing results for
+unchanged inputs. Rerun each failing test in isolation before calling it flaky.
 
 When templates, `static/js` or `static/css` changed, run the browser journeys that open those
 pages:
