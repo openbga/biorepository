@@ -90,6 +90,106 @@ class Collection(Definition):
         return self.code
 
 
+class RetentionReview(models.Model):
+    """A recorded decision about a collection, independent of any specimen action."""
+
+    class Outcome(models.TextChoices):
+        RETAIN = "retain", "Retain"
+        DISPOSE = "dispose", "Dispose of some or all"
+        TRANSFER = "transfer", "Transfer some or all"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    collection = models.ForeignKey(Collection, on_delete=models.PROTECT, related_name="reviews")
+    reviewed_on = models.DateField()
+    outcome = models.CharField(max_length=12, choices=Outcome.choices)
+    note = models.TextField()
+    next_review_on = models.DateField(null=True, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(default=timezone.now)
+    sequence = models.PositiveIntegerField()
+    version = models.PositiveIntegerField(default=1)
+    corrects = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="replacement"
+    )
+    reason = models.TextField()
+
+    class Meta:
+        ordering = ["-reviewed_on", "-sequence", "-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("collection", "sequence", "version"), name="sp_retention_version"
+            ),
+            models.CheckConstraint(
+                condition=Q(outcome__in=["retain", "dispose", "transfer"]),
+                name="sp_retention_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(version=1, corrects__isnull=True)
+                | Q(version__gt=1, corrects__isnull=False),
+                name="sp_retention_chain",
+            ),
+            _reason_check("sp_retention_reason"),
+            _reason_check("sp_retention_note", "note"),
+        ]
+        indexes = [
+            models.Index(
+                fields=["collection", "-reviewed_on", "-sequence"], name="sp_retention_latest"
+            )
+        ]
+
+
+class DisposalCategory(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_disposalcategory_code")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class CollectionMethod(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_collectionmethod_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class Additive(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_additive_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
+class ProcessingMethod(Definition):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [_code_check("specimens_processingmethod_code_format")]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
 class SpecimenType(Definition):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(max_length=40, unique=True)
@@ -161,6 +261,29 @@ class SpecimenContainerType(Definition):
         return f"{self.code} · {self.name}"
 
 
+class IdentifierKind(Definition):
+    """A kind of identifier a specimen may carry besides its ID, such as a container barcode
+    or a sender's identifier. `unique_values`: no two specimens carry the same current value."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+    unique_values = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [
+            _code_check("specimens_identifierkind_code_format"),
+            # Target of the composite foreign key in migration 0006.
+            models.UniqueConstraint(
+                fields=("id", "unique_values"), name="specimens_identifierkind_setting"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.code} · {self.name}"
+
+
 # --- specimen --------------------------------------------------------------------------------
 
 
@@ -198,6 +321,18 @@ class Specimen(models.Model):
     collected_at = models.DateTimeField()
     processing_started_at = models.DateTimeField(null=True, blank=True)
     processing_completed_at = models.DateTimeField(null=True, blank=True)
+    collection_method = models.ForeignKey(
+        CollectionMethod, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    additive = models.ForeignKey(
+        Additive, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    processing_method = models.ForeignKey(
+        ProcessingMethod, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    # The prior reader can still register specimens during a rolling deployment.
+    procedure_reference = models.CharField(max_length=160, blank=True, default="", db_default="")
+    visit_label = models.CharField(max_length=40, blank=True, default="", db_default="")
     registered_at = models.DateTimeField(default=timezone.now, editable=False)
     registered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
@@ -598,6 +733,11 @@ class DisposalRequest(models.Model):
     method = models.CharField(max_length=160)
     destination = models.CharField(max_length=160)
     reason = models.TextField()
+    category = models.ForeignKey(
+        DisposalCategory, null=True, blank=True, on_delete=models.PROTECT, related_name="requests"
+    )
+    category_code = models.CharField(max_length=40, null=True, blank=True)
+    category_name = models.CharField(max_length=160, null=True, blank=True)
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
@@ -608,11 +748,30 @@ class DisposalRequest(models.Model):
     class Meta:
         ordering = ["recorded_at", "id"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    category__isnull=True, category_code__isnull=True, category_name__isnull=True
+                )
+                | (
+                    Q(
+                        category__isnull=False,
+                        category_code__isnull=False,
+                        category_name__isnull=False,
+                    )
+                    & ~Q(category_code="")
+                    & ~Q(category_name="")
+                ),
+                name="sp_disposal_category_snapshot",
+            ),
             _reason_check("specimens_disposalrequest_reason"),
             _reason_check("specimens_disposalrequest_method", "method"),
             _reason_check("specimens_disposalrequest_destination", "destination"),
         ]
         indexes = [models.Index(fields=["specimen", "recorded_at"], name="specimens_disposal_req")]
+
+    @property
+    def category_label(self):
+        return f"{self.category_code} · {self.category_name}" if self.category_code else ""
 
 
 class DisposalDecision(models.Model):
@@ -690,6 +849,73 @@ class Correction(models.Model):
         indexes = [
             models.Index(fields=["specimen", "recorded_at"], name="specimens_correction_time")
         ]
+
+
+IDENTIFIER_MAX_LENGTH = 80
+
+
+class IdentifierEnd(models.Model):
+    """Why and by whom a specimen identifier stopped being current: append-only."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        constraints = [_reason_check("specimens_identifierend_reason")]
+
+
+class SpecimenIdentifier(models.Model):
+    """One other identifier on one specimen: its kind and the value as printed.
+
+    Never deleted, and nothing in it changes except `ended`, set once when a manager ends it
+    (trigger, migration 0006). `unique_values` is the kind's setting when it was added (a kind
+    in use keeps it), so the database refuses a second current value of a unique kind. A
+    specimen carries at most one current identifier of each kind. Aliquots and derivatives do
+    not inherit identifiers."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    specimen = models.ForeignKey(Specimen, on_delete=models.PROTECT, related_name="identifiers")
+    kind = models.ForeignKey(IdentifierKind, on_delete=models.PROTECT, related_name="identifiers")
+    value = models.CharField(max_length=IDENTIFIER_MAX_LENGTH)
+    unique_values = models.BooleanField()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    ended = models.OneToOneField(
+        IdentifierEnd, on_delete=models.PROTECT, related_name="identifier", null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["recorded_at", "id"]
+        constraints = [
+            # Outer whitespace trimmed, nothing empty; the value is otherwise kept as printed.
+            models.CheckConstraint(
+                condition=Q(value__regex=r"^\S(.*\S)?$"), name="specimens_identifier_value"
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "value"],
+                condition=Q(unique_values=True, ended__isnull=True),
+                name="specimens_identifier_unique_current",
+            ),
+            models.UniqueConstraint(
+                fields=["specimen", "kind"],
+                condition=Q(ended__isnull=True),
+                name="specimens_identifier_one_current_per_kind",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["value"],
+                condition=Q(ended__isnull=True),
+                name="specimens_identifier_current",
+            )
+        ]
+
+    def __str__(self):
+        return self.value
 
 
 class ImportBatch(models.Model):

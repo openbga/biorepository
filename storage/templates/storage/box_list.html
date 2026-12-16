@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load storage_labels ui %}
 {% comment %}Boxes with position counts. Context: grid_response for lists.SPECS["box"].{% endcomment %}
 {% block page_actions %}{% url 'storage:box-create' as create_url %}{% include "storage/_list_actions.html" with create_label="New box" %}{% endblock %}
 {% block content %}
@@ -6,9 +6,19 @@
   {% grid_toolbar label="Filter boxes" q=q placeholder="Code or name" inline=inline more=more more_open=more_open grid="storage.boxes" %}
   {% if can_manage %}{% url 'storage:box-create' as create_url %}{% endif %}
   {% list_results items=page_obj noun=noun filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title="No boxes yet" empty_body="Add a box to a rack or shelf with box slots; all its positions are created from the container type." action_url=create_url action_label="New box" no_results_title="Nothing matches these filters" no_results_body="Change or clear the filters." error_body="Correct the highlighted filter above." %}
+  {% if "specimens"|app_installed %}
+  {# form: bulk-selection #}
+  <form method="get" action="{% url 'specimens:location-label-preview' 'box' %}" aria-label="Actions for selected boxes">
+    <div class="vr-bulkbar">
+      <button class="btn btn-sm btn-outline-secondary" type="submit">{% icon name="printer" %}Print labels</button>
+      <span class="vr-count" data-vr-select-count="id" aria-live="polite"></span>
+      <span class="vr-muted small">Select boxes on this page.</span>
+    </div>
+  {% endif %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="storage.boxes" data-vr-grid-version="1" aria-labelledby="boxes-heading">
       <thead><tr>
+        {% if "specimens"|app_installed %}<th scope="col" data-vr-col="select" data-vr-col-label="Select" data-vr-col-locked>{% select_all name="id" label="Select all boxes on this page" %}</th>{% endif %}
         {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
         {% sort_header label="Name" asc="name" desc="-name" col="name" hidden=True %}
         {% sort_header label="Storage unit" asc="unit" desc="-unit" col="unit" %}
@@ -21,6 +31,7 @@
       <tbody>
         {% for row in page_obj %}
         <tr>
+          {% if "specimens"|app_installed %}<td>{% row_select name="id" value=row.pk label="Select "|add:row.code %}</td>{% endif %}
           <th scope="row"><a class="vr-row-link vr-id" href="{% url 'storage:box-detail' row.pk %}">{{ row.code }}</a></th>
           <td>{{ row.name }}</td>
           <td><a class="vr-id" href="{% url 'storage:unit-detail' row.node.unit_id %}">{{ row.node.unit.code }}</a></td>
@@ -34,6 +45,7 @@
       </tbody>
     </table>
   </div>
+  {% if "specimens"|app_installed %}</form>{% endif %}
   {% endlist_results %}
 {% endpanel %}
 {% endblock %}

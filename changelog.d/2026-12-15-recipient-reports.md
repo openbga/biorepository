@@ -11,4 +11,4 @@ Managers and administrators can record a use report, publication, data return or
 
 ## Technical notes
 
-Apply distribution migration `0007_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.
+Apply distribution migration `0010_recipient_reports` before starting the new code. It creates append-only report versions and attachment links and adds a report event to agreement history. Keep the migrated schema if rolling back application code once reports exist. The full demonstration separates the reporting deadline on AG-000002 from the near-expiry example.

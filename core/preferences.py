@@ -2,7 +2,7 @@
 
 Keys and the values they accept:
   grid:<grid>:v<version>  {"order": [column id, …], "hidden": [column id, …]}, static/js/grid.js
-  page:<view name>        {"per_page": 25 | 50 | 100, "sort": "<-column>"}, the middleware below
+  page:<view name>        {"per_page": <allowed size>, "sort": "<-column>"}, the middleware below
 
 Every value is checked when written and again when read: a value that no longer fits (an old
 format, a column that was removed) is ignored and the page falls back to its defaults.
@@ -16,7 +16,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.views.decorators.http import require_POST
 
-from core.grids import ACCEPTED, PAGE_SIZES
+from core.grids import ACCEPTED, page_sizes_for
 from core.models import UserPreference
 
 MAX_PREFERENCES = 300  # per user: grids and pages are a bounded set
@@ -47,7 +47,9 @@ def clean(key, value):
         if not isinstance(value, dict) or not set(value) <= {"per_page", "sort"}:
             return None
         cleaned = {}
-        if value.get("per_page") in PAGE_SIZES and not isinstance(value["per_page"], bool):
+        if value.get("per_page") in page_sizes_for(key.removeprefix("page:")) and not isinstance(
+            value["per_page"], bool
+        ):
             cleaned["per_page"] = value["per_page"]
         if isinstance(value.get("sort"), str) and SORT.match(value["sort"]):
             cleaned["sort"] = value["sort"]

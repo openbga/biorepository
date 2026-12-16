@@ -681,3 +681,145 @@ def test_store_pull_check_out_check_in_and_relocate_several_specimens(page: Page
         expect(page.locator("main")).to_contain_text(text)
     # Refused saves are 422 responses, which the browser logs as failed loads.
     assert [e for e in page.console_errors if "status of 422" not in e] == []
+
+
+def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
+    from django.core.management import call_command
+    from django.urls import reverse
+
+    from specimens.models import IdentifierKind
+
+    call_command("seed_demo", full=True, verbosity=0)
+    kind = IdentifierKind.objects.get(code="CONTAINER-BARCODE")
+    seeded = kind.identifiers.filter(ended__isnull=True).select_related("specimen").first()
+    sign_in_as("technician")
+    scan = page.locator("#vr-lookup-q")
+    heading = page.get_by_role("heading", level=1)
+    scan.fill(seeded.value)
+    scan.press("Enter")
+    expect(heading).to_have_text(seeded.specimen.accession)
+
+    page.goto(reverse("specimens:specimen-list"))
+    page.locator(".vr-page-actions").get_by_role("link", name="Register specimen").click()
+    form = dialog(page)
+    pick(field(form, "Specimen type"), str(SpecimenType.objects.get(code="PLASMA").pk))
+    pick(
+        field(form, "Specimen container"),
+        str(SpecimenContainerType.objects.get(code="CRYOVIAL-2ML").pk),
+    )
+    field(form, "Amount").fill("1.250000")
+    pick(field(form, "Unit"), label="mL")
+    field(form, "Collected").fill("2026-01-02T09:00:00Z")
+    pick(field(form, "Collection method"), label="VENOUS · Venous collection")
+    pick(field(form, "Additive or preservative"), label="EDTA · EDTA")
+    pick(field(form, "Processing method"), label="SYN-A · Example method A")
+    field(form, "Processing started").fill("2026-01-02T09:35:00Z")
+    field(form, "Procedure reference").fill("SYN-PROC v2")
+    field(form, "Visit label").fill("Month 6")
+    field(form, "Sender's identifier (SENDER-ID)").fill("SYN-Site-0007")
+    submit(form, "Register specimen")
+    expect(page.locator("main .vr-identifier-value")).to_have_text("SYN-Site-0007")
+    for detail in ("EDTA", "SYN-PROC v2", "Month 6", "35 min"):
+        expect(page.locator("main")).to_contain_text(detail)
+    registered = heading.inner_text().strip()
+
+    page.goto(reverse("specimens:import-list"))
+    page.get_by_role("link", name="Upload CSV", exact=True).first.click()
+    form = dialog(page)
+    template = save_download(
+        page,
+        form.get_by_role("link", name="Download the CSV template").click,
+        tmp_path / "template.csv",
+    )
+    header = template.decode("utf-8-sig").splitlines()[0]
+    assert header.endswith(",identifier_CONTAINER-BARCODE,identifier_SENDER-ID")
+    values = ("BC-SYN-Import-11", "SYN-Partner-11")
+    assert (
+        ",collection_method,additive,processing_method,procedure_reference,visit_label," in header
+    )
+    row = (
+        "SYN-11,PLASMA,CRYOVIAL-2ML,1.50,mL,2026-01-02T09:00:00Z,,,,,,,0,"
+        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6," + ",".join(values)
+    )
+    filename = "synthetic-identifiers.csv"
+    field(form, "CSV file").set_input_files(
+        {"name": filename, "mimeType": "text/csv", "buffer": f"{header}\n{row}\n".encode()}
+    )
+    form.get_by_role("button", name="Validate file", exact=True).click()
+    expect(heading).to_have_text(filename)
+    expect(page.locator("main .vr-identifier-value")).to_have_text(list(values))
+    expect(page.locator("main")).to_contain_text("SYN-IMPORT v3")
+    expect(page.locator("main")).to_contain_text("Register these specimens")
+    page.get_by_role("button", name="Register 1 specimen", exact=True).click()
+    form = dialog(page)
+    field(form, "Reason").fill("Synthetic sender delivery")
+    submit(form, "Register 1 specimen")
+    accession = page.locator("main .vr-row-link").first
+    expect(accession).to_have_text(re.compile(r"^VP-\d+$"))
+    imported = accession.inner_text()
+    for value in values:
+        page.goto(reverse("specimens:specimen-list"))
+        scan.fill(value)
+        scan.press("Enter")
+        expect(heading).to_have_text(imported)
+    sign_out(page)
+
+    specimen = Specimen.objects.filter(status="available", identifiers__isnull=True).first()
+    sign_in_as("manager")
+    page.goto(reverse("specimens:specimen-list"))
+    toolbar = page.get_by_role("search", name="Filter specimens")
+    toolbar.get_by_role("button", name="More filters").click()
+    pick(field(toolbar, "Additive or preservative"), label="EDTA · EDTA")
+    field(toolbar, "Visit label").fill("Month 6")
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.get_by_role("link", name=imported, exact=True)).to_be_visible()
+    export = page.get_by_role("link", name="Export CSV", exact=True)
+    saved = save_download(page, export.click, tmp_path / "synthetic-details.csv")
+    rows = list(csv.DictReader(io.StringIO(saved.decode("utf-8-sig"))))
+    assert {row["accession"] for row in rows} == {registered, imported}
+    assert {row["procedure_reference"] for row in rows} == {"SYN-PROC v2", "SYN-IMPORT v3"}
+    assert all(row["additive"] == "EDTA" and row["visit_label"] == "Month 6" for row in rows)
+    page.get_by_role("link", name=registered, exact=True).click()
+    record_action(page, "Correct specimen")
+    form = dialog(page)
+    pick(field(form, "Additive or preservative"), label="CITRATE · Sodium citrate")
+    field(form, "Reason").fill("Checked synthetic source")
+    submit(form, "Correct specimen")
+    expect(page.locator("main")).to_contain_text("Sodium citrate")
+    expect(page.locator(".vr-specimen-history")).to_contain_text("EDTA")
+
+    page.goto(reverse("specimens:specimen-detail", args=[specimen.pk]))
+    page.get_by_role("link", name="Add identifier", exact=True).first.click()
+    form = dialog(page)
+    form.locator("[data-vr-documentation-toggle]").click()
+    help_panel = page.locator("#vr-documentation")
+    expect(help_panel).to_contain_text("pending or approved disposal")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    pick(field(form, "Kind"), str(kind.pk))
+    value = "SYN  " + "S" * 74 + "1"
+    scan = field(form, "Identifier")
+    scan.fill(value + "2")
+    form.get_by_role("button", name="Add identifier", exact=True).click()
+    expect(form).to_contain_text("80 characters")
+    expect(scan).to_have_value(value + "2")
+    scan.fill(" " + value)
+    submit(form, "Add identifier")
+    printed = page.locator("main .vr-identifier-value").first
+    expect(printed).to_be_visible()
+    assert printed.inner_text() == value
+    page.goto(reverse("specimens:specimen-list", query={"identifier": value}))
+    expect(page.locator("main")).to_contain_text(specimen.accession)
+    exact = page.locator('input[type="text"][name="identifier"]')
+    expect(exact).to_have_value(value)
+    assert exact.get_attribute("maxlength") is None
+    page.locator("#vr-lookup-q").fill(value)
+    page.locator("#vr-lookup-q").press("Enter")
+    expect(page.get_by_role("heading", level=1)).to_have_text(specimen.accession)
+    page.locator("tr").filter(has=page.locator(".vr-identifier-value")).get_by_role(
+        "link", name="End"
+    ).click()
+    form = dialog(page)
+    assert form.locator(".vr-identifier-value").inner_text() == value
+    field(form, "Reason").fill("Synthetic label replaced")
+    submit(form, "End identifier")
+    assert specimen.identifiers.get().ended_id is not None

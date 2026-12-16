@@ -10,7 +10,7 @@
     {
       "title": "Request disposal",
       "steps": [
-        "Type the [[Method]] and [[Destination]], and why in [[Reason]].",
+        "Enter the [[Method]] and [[Destination]]. Choose a [[Reason category]] if useful and explain the request in [[Reason]].",
         "Select [[Request disposal]]. The request waits as Awaiting approval."
       ]
     },
@@ -49,6 +49,10 @@
           "description": "Required, up to 160 characters. Where the material goes."
         },
         {
+          "label": "Reason category",
+          "description": "Optional. Choose an active category or leave No category. The request keeps the code and name as selected. Reopen the form if a category has changed."
+        },
+        {
           "label": "Reason",
           "description": "Required, up to 2,000 characters. Kept in the history with the change. Why it is disposed. Kept with the request. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
         }
@@ -69,6 +73,8 @@
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",
-    "specimens/tests/test_views_actions.py"
+    "specimens/tests/test_views_actions.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py"
   ]
 }

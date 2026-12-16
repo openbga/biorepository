@@ -1,0 +1,72 @@
+{
+  "id": "specimens-retention-correct",
+  "routes": [
+    "specimens:retention-correct"
+  ],
+  "title": "Correct retention review",
+  "purpose": "Correct a recorded review with a reason. The earlier version stays in the history.",
+  "summary": "Correct a recorded review with a reason. The earlier version stays in the history.",
+  "tasks": [
+    {
+      "title": "Fix an entry",
+      "steps": [
+        "Check the collection and edit the relevant details.",
+        "Explain the change in [[Reason for the correction]] and select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Check the date",
+      "steps": [
+        "Return to the review history and compare the versions.",
+        "Check the next date at the top. Changing the date of the review can change which decision is the latest."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A review changes no specimen and files no disposal request. Staff request disposal of individual specimens separately.",
+    "Only administrators and managers can record or correct a review. All staff can read it.",
+    "The latest review by review date sets the next date. For two reviews on one date, the one entered last sets it. A correction keeps the original order for ties."
+  ],
+  "sections": [
+    {
+      "title": "Review",
+      "items": [
+        {
+          "label": "Review date",
+          "description": "When the repository reviewed this collection. Required, today or earlier."
+        },
+        {
+          "label": "Outcome",
+          "description": "Choose whether to retain, dispose of some or all, or transfer some or all. This records the decision."
+        },
+        {
+          "label": "Note",
+          "description": "Required. Describe the decision without identifying a participant."
+        },
+        {
+          "label": "Next review date",
+          "description": "Optional. Enter the date chosen by the repository. Leave blank for no next date. No review interval is calculated."
+        }
+      ]
+    },
+    {
+      "title": "Correction",
+      "items": [
+        {
+          "label": "Reason for the correction",
+          "description": "Required. Explain what was wrong and why the entry changed. If another version exists, reopen the latest record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/views.py",
+    "specimens/services.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py",
+    "e2e/test_retention.py",
+    "specimens/list_forms.py",
+    "specimens/templates/specimens/retention_form.html"
+  ]
+}

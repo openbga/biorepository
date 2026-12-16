@@ -1,0 +1,69 @@
+{
+  "id": "specimens-retention-create",
+  "routes": [
+    "specimens:retention-create"
+  ],
+  "title": "Record retention review",
+  "purpose": "Keep the outcome of a collection review and the next date chosen by the repository.",
+  "summary": "Keep the outcome of a collection review and the next date chosen by the repository.",
+  "tasks": [
+    {
+      "title": "Record the decision",
+      "steps": [
+        "Check the collection code, then enter the [[Review date]], [[Outcome]] and [[Note]].",
+        "Enter the [[Next review date]] if one was set. Select [[Record review]]."
+      ]
+    },
+    {
+      "title": "Check follow-up",
+      "steps": [
+        "Check which decision and date now appear on the collection.",
+        "A next date within 60 days or in the past puts the collection on the manager dashboard. A blank or later date leaves it off the list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A review changes no specimen and files no disposal request. Staff request disposal of individual specimens separately.",
+    "Only administrators and managers can record or correct a review. All staff can read it.",
+    "The latest review by review date sets the next date. For two reviews on one date, the one entered last sets it. A correction keeps the original order for ties."
+  ],
+  "sections": [
+    {
+      "title": "Review",
+      "items": [
+        {
+          "label": "Review date",
+          "description": "When the repository reviewed this collection. Required, today or earlier."
+        },
+        {
+          "label": "Outcome",
+          "description": "Choose whether to retain, dispose of some or all, or transfer some or all. This records the decision."
+        },
+        {
+          "label": "Note",
+          "description": "Required. Describe the decision without identifying a participant."
+        },
+        {
+          "label": "Next review date",
+          "description": "Optional. Enter the date chosen by the repository. Leave blank for no next date. No review interval is calculated."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "If the collection changed, reopen its reviews and check the latest entries before trying again. For a correction, open the existing review instead."
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/views.py",
+    "specimens/services.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py",
+    "e2e/test_retention.py",
+    "specimens/list_forms.py",
+    "specimens/templates/specimens/retention_form.html"
+  ]
+}

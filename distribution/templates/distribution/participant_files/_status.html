@@ -1,0 +1,5 @@
+{% load ui %}
+{% if state == "Committed" %}{% status label=state tone="success" plain=plain %}
+{% elif state == "Ready" %}{% status label=state tone="progress" plain=plain %}
+{% elif state == "Expired" %}{% status label=state tone="neutral" plain=plain %}
+{% else %}{% status label=state tone="danger" plain=plain %}{% endif %}

@@ -13,7 +13,7 @@ from core.immutability import protect_history
 class Migration(migrations.Migration):
     dependencies = [
         ("core", "0004_user_preference"),
-        ("distribution", "0006_incoming_verification"),
+        ("distribution", "0009_consent_imports"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

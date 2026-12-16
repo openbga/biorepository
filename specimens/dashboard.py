@@ -11,7 +11,13 @@ from django.utils import timezone
 from accounts.roles import can_approve_disposal, effective_roles, has_role
 
 from .models import CustodyEvent
-from .queries import disposal_queryset, format_duration, specimen_queryset
+from .queries import (
+    REVIEW_HORIZON_DAYS,
+    catalogue_queryset,
+    disposal_queryset,
+    format_duration,
+    specimen_queryset,
+)
 from .services import MANAGE_ROLES, OPERATE_ROLES, READ_ROLES
 
 UNSTORED = {"status": "available", "placed": "no", "checked_out": "no"}
@@ -86,6 +92,21 @@ def _awaiting_approval(user):
         "tone": "progress",
         **awaiting.aggregate(count=Count("pk"), oldest_at=Min("recorded_at")),
     }
+
+
+def manager_followups(user):
+    if not has_role(user, *MANAGE_ROLES):
+        return []
+    return [
+        {
+            "key": "collection_reviews",
+            "label": f"Collection reviews due within {REVIEW_HORIZON_DAYS} days",
+            "count": catalogue_queryset("collection", {"review_due": True}).count(),
+            "url": _url("specimens:collection-list", {"review_due": "on"}),
+            "tone": "info",
+            "note": "Includes past dates recorded on the latest review.",
+        }
+    ]
 
 
 def manager_decisions(user):

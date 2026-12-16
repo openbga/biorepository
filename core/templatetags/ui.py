@@ -33,7 +33,7 @@ from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 
-from core.grids import PageSizeForm
+from core.grids import PageSizeForm, page_sizes_for
 
 register = template.Library()
 
@@ -353,13 +353,18 @@ for _name, _spec in COMPONENTS.items():
     register.tag(_name, compile_component(_name, _spec))
 
 
-@register.simple_tag
-def page_size_field(per_page, noun):
+@register.simple_tag(takes_context=True)
+def page_size_field(context, per_page, noun):
     """The rows-per-page select of includes/pagination.html, as a bound form field.
 
     {% page_size_field paginator.per_page noun as field %}{{ field }}  (id "per-page-<noun>")
     """
     form = PageSizeForm(initial={"per_page": per_page})
+    match = getattr(context.get("request"), "resolver_match", None)
+    if match:
+        form.fields["per_page"].choices = [
+            (size, str(size)) for size in page_sizes_for(match.view_name)
+        ]
     widget = form.fields["per_page"].widget
     widget.attrs.update(
         {

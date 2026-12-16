@@ -49,6 +49,10 @@
       ],
       "items": [
         {
+          "label": "Reason category",
+          "description": "The code and name selected when disposal was requested, even if the catalogue entry has since changed. None means no category was chosen. The free-text reason is recorded separately."
+        },
+        {
           "label": "Decision",
           "description": "Fixed to the button used, otherwise a choice of the decisions you may make: Approve disposal, Reject disposal request or Cancel disposal request."
         },
@@ -73,6 +77,8 @@
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",
-    "specimens/tests/test_views_actions.py"
+    "specimens/tests/test_views_actions.py",
+    "specimens/models.py",
+    "specimens/tests/test_retention.py"
   ]
 }

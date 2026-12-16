@@ -9,21 +9,38 @@ CATALOGUE_ROUTES = (
     # (URL segment, route prefix, kind)
     ("participants", "participant", "participant"),
     ("collections", "collection", "collection"),
+    ("disposal-reasons", "disposal-category", "disposal_category"),
     ("specimen-types", "specimen-type", "specimen_type"),
     ("container-types", "container-type", "container_type"),
     ("units", "unit", "unit"),
+    ("identifier-kinds", "identifier-kind", "identifier_kind"),
+    ("collection-methods", "collection-method", "collection_method"),
+    ("additives", "additive", "additive"),
+    ("processing-methods", "processing-method", "processing_method"),
 )
 
 urlpatterns = [
     # Lists, records, documents and downloads (views)
     path("", views.specimen_list, name="specimen-list"),
     path("lookup/", views.lookup, name="lookup"),
+    path("locations/<str:code>/", views.location_matches, name="location-matches"),
     path("export/", views.export, name="export"),
     path("labels/", views.label_preview, name="label-preview"),
+    path(
+        "location-labels/<str:kind>/", views.location_label_preview, name="location-label-preview"
+    ),
+    path("location-labels/<str:kind>/pdf/", views.location_label_pdf, name="location-label-pdf"),
     path("labels/pdf/", views.label_pdf, name="label-pdf"),
     path("pull-list/", views.pull_list_page, name="pull-list"),
     path("pull-list/pdf/", views.pull_list_pdf, name="pull-list-pdf"),
     path("<uuid:pk>/", views.specimen_detail, name="specimen-detail"),
+    path("collections/<uuid:pk>/reviews/", views.retention_reviews, name="retention-list"),
+    path("collections/<uuid:pk>/reviews/new/", views.retention_form, name="retention-create"),
+    path(
+        "collections/<uuid:pk>/reviews/<uuid:review_id>/correct/",
+        views.retention_form,
+        name="retention-correct",
+    ),
     path("disposals/", views.disposal_list, name="disposal-list"),
     path("disposals/export/", views.disposal_export, name="disposal-export"),
     path("disposals/<uuid:pk>/", views.disposal_detail, name="disposal-detail"),
@@ -64,6 +81,8 @@ urlpatterns = [
     path("<uuid:pk>/adjust/", actions.adjust, name="adjust"),
     path("<uuid:pk>/derive/", actions.derive, name="derive"),
     path("<uuid:pk>/hold/", actions.hold_add, name="hold-add"),
+    path("<uuid:pk>/identifiers/add/", actions.identifier_add, name="identifier-add"),
+    path("identifiers/<uuid:pk>/end/", actions.identifier_end, name="identifier-end"),
     path("<uuid:pk>/thaw/", actions.thaw_record, name="thaw-record"),
     path("<uuid:pk>/correct/", actions.correct, name="correct"),
     path("<uuid:pk>/disposal/", actions.disposal_request, name="disposal-request"),
