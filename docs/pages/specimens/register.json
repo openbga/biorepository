@@ -11,6 +11,7 @@
       "title": "Register a specimen",
       "steps": [
         "Choose the [[Specimen type]] and [[Specimen container]], and type the [[Amount]] exactly as measured with its [[Unit]].",
+        "Under Collection and processing, choose any known methods and additive. Add the [[Procedure reference]] and [[Visit label]] when supplied.",
         "Enter [[Collected]] and [[Registered]], and the prior thaws or leave [[Unknown]] ticked.",
         "Select [[Register specimen]]. The new record opens with its ID."
       ]
@@ -80,6 +81,26 @@
           "description": "Optional. The open incoming shipment the specimen arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Only admins, managers and technicians see the choices. The link is saved with the registration in one step and cannot be changed later; the specimen record then links to the shipment and the shipment lists the specimen. The server rechecks that the shipment is still open when you save and refuses one that is not, keeping your input. A shipment no longer among those listed (closed since the form opened, or older than the 200 listed) is refused with “Choose one of the open incoming shipments listed.” Either way your input is kept; a refused or failed registration leaves no link. Leave it at None when the specimen did not arrive in a recorded delivery."
         },
         {
+          "label": "Collection method",
+          "description": "Choose the recorded method from the catalogue if known. Collection is the grouping the specimen belongs to."
+        },
+        {
+          "label": "Additive or preservative",
+          "description": "Choose the entry on the source record. Leave blank if unknown. An explicit None entry means the source says there was none."
+        },
+        {
+          "label": "Processing method",
+          "description": "Choose the recorded method if known. The processing times have their own fields."
+        },
+        {
+          "label": "Procedure reference",
+          "description": "Enter the repository’s procedure number and version on one line, up to 160 characters. Keep the document in its usual system. Omit identifying information."
+        },
+        {
+          "label": "Visit label",
+          "description": "Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
+        },
+        {
           "label": "Collected",
           "description": "Required. When the material was collected."
         },
@@ -118,6 +139,7 @@
       "paragraphs": [
         "Register specimen saves the specimen, its initial amount, its registration custody event and any placement together or not at all, then opens the new record. Errors appear beside the field and your entries are kept. Cancel returns to the specimen list. If the position was taken since you opened the form, the save is refused for that position.",
         "The specimen and its other identifiers are saved together. If a kind changed while the form was open, check the new choices and clear the previous field. Managers define kinds in Specimen catalogues.",
+        "If a selected method or additive changes, nothing is saved. Reopen the form and check the current catalogue against your source.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }

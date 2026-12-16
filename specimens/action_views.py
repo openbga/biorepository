@@ -179,12 +179,28 @@ def _page(
         **(_context(specimen, occupancy) if specimen is not None else {}),
         **(extra or {}),
     }
-    if isinstance(form, IntakeForm) and form.is_bound and not form.compatible(form.data):
-        # An older worker cannot redraw the unknown fields. A retry on another
-        # worker could otherwise submit a valid form that silently omitted them.
-        return render(request, "specimens/actions/intake_changed.html", context, status=409)
+    if isinstance(form, IntakeForm) and request.method == "POST":
+        # Retrying a form that cannot show an original field or choice would silently
+        # omit it. Row controls on a split also redraw an unbound form from the POST.
+        if not form.compatible(request.POST):
+            context["change_notice"] = form.version_error
+        elif form.detail_selection_changed(request.POST):
+            context["change_notice"] = (
+                "A collection or processing choice changed. Nothing was saved. "
+                "Reopen the form and check the current catalogue against the source."
+            )
+        if "change_notice" in context:
+            return render(request, "specimens/actions/intake_changed.html", context, status=409)
     status = _status(request, form, blocked, (extra or {}).get("formset"))
     return render(request, template, context, status=status)
+
+
+def _detail_revisions(data):
+    return {
+        key: data[key].revision
+        for key in ("collection_method", "additive", "processing_method")
+        if data.get(key)
+    }
 
 
 def _action(
@@ -323,6 +339,12 @@ def register(request):
             collected_at=data["collected_at"],
             processing_started_at=data.get("processing_started_at"),
             processing_completed_at=data.get("processing_completed_at"),
+            collection_method_id=getattr(data["collection_method"], "pk", None),
+            additive_id=getattr(data["additive"], "pk", None),
+            processing_method_id=getattr(data["processing_method"], "pk", None),
+            detail_revisions=_detail_revisions(data),
+            procedure_reference=data["procedure_reference"],
+            visit_label=data["visit_label"],
             participant_id=data["participant"].pk if data.get("participant") else None,
             collection_id=data["collection"].pk if data.get("collection") else None,
             baseline_thaws=data.get("baseline_thaws"),
@@ -908,9 +930,10 @@ def correct(request, pk):
             raise ValidationError("Nothing to correct: the values are unchanged.")
         values = services.CorrectionValues(
             fields=frozenset(names),
+            detail_revisions=_detail_revisions(data),
             **{
-                (f"{n}_id" if not n.endswith("_at") else n): (
-                    getattr(data[n], "pk", None) if not n.endswith("_at") else data[n]
+                (f"{n}_id" if n in services.CATALOGUES else n): (
+                    getattr(data[n], "pk", None) if n in services.CATALOGUES else data[n]
                 )
                 for n in names
             },
@@ -1293,6 +1316,8 @@ def derive(request, pk):
                 consumed=data["consumed"],
                 children=children,
                 procedure=data["procedure"],
+                processing_method_id=getattr(data["processing_method"], "pk", None),
+                processing_method_revision=getattr(data["processing_method"], "revision", None),
                 occurred_at=data["occurred_at"],
                 reason=data["reason"],
                 **_revisions(data),

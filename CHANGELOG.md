@@ -50,6 +50,14 @@ The same list is shown in the application under What's new.
 
   > Apply distribution migration 0005. It adds append-only links from incoming shipments to specimens, each specimen in at most one shipment, and allows a Closed status for incoming shipments. No step closes a shipment yet. A link is saved in the same transaction as the registration or import commit, and a shipment that is not open is refused.
 
+- **Added:** Record collection and processing details (2026-12-15, Specimens, [#184](https://github.com/openbga/biorepository/pull/184))
+
+  Choose collection and processing methods and an additive or preservative when registering a specimen. Add a procedure reference and visit label if known. Each new aliquot or derivative keeps its own details. Managers can correct one record with a reason and see the earlier values in its history.
+
+  Technical notes:
+
+  > Apply specimens migration 0007 to add three catalogues and five optional fields. Existing records start with no values. Reversing the migration drops the new fields and catalogues. Reopen any registration, correction or split forms started on the previous version. Older workers cannot save a split that would omit inherited details or the procedure reference. Keep the migration applied on a code rollback.
+
 - **Added:** Record other specimen identifiers during intake and splitting (2026-12-15, Specimens, [#181](https://github.com/openbga/biorepository/pull/181))
 
   Record identifiers already printed on a container or sender’s list while registering a specimen. The CSV template includes optional columns for each active identifier kind. Check the values in the import preview and use them to find registered specimens from the top bar. Each new aliquot or derivative can receive its own identifier at the split.

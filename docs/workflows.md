@@ -139,8 +139,9 @@ It is unique, never reused, and carries no meaning: no location, participant, st
 are normal. The ID is the only thing printed on a label.
 
 **Catalogues.** Specimen types, container types (with an optional nominal capacity), quantity units
-(case-sensitive codes such as `mL`, `uL`, `count`), participants and collections are data, managed
-by admin and manager. A participant is a coded identifier such as `P-000123` and nothing else: no
+(case-sensitive codes such as `mL`, `uL`, `count`), participants, collections, identifier kinds,
+collection methods, additives and preservatives, and processing methods are managed by admin
+and manager. A participant is a coded identifier such as `P-000123` and nothing else: no
 name, contact, record number or birth date is stored, and free-text fields warn against typing
 identifying text. A collection is a plain grouping until a study governs it (see
 [Distribution](#distribution)). A catalogue entry that a specimen uses keeps the fields that would change its meaning (a unit's
@@ -164,6 +165,12 @@ times with up to six digits after the decimal point for fractional seconds. A ti
 offset uses the repository time zone. If clocks went back, use the source UTC offset to identify
 which occurrence you mean. The custodian defaults to the person registering the specimen.
 Registration is also how a received specimen enters the system unplaced, to wait for a position.
+
+**Collection and processing details.** Staff can choose the collection method, additive or
+preservative and processing method and enter the repository’s procedure number and version
+and a visit label. These details are optional. Leave unknown values blank. Keep identifying
+information out of both text fields. The specimen record shows elapsed time from collection
+to the start of processing when both times are known.
 
 **Correcting times.** Admin and manager open **Correct specimen** from the record. The collection
 and processing fields show repository-local times with their full stored precision and numeric UTC
@@ -226,6 +233,13 @@ custodian and thaw history and have one immutable parent. A specimen with nothin
 use or all-use hold cannot be split. A manager can fill in the participant or collection of a
 primary specimen registered without them, for the whole family at once, with a correction for each
 member; it never overwrites a value already recorded.
+
+Each child keeps the collection method, additive or preservative and visit label at the split.
+Aliquots also keep the processing method. For derivatives choose that method on the split
+form or leave it unknown. Each child stores the split’s **Procedure** as its reference, falling
+back to the parent’s reference when blank. Admin and manager can correct any of these five
+details with a reason on one specimen. Its history retains the earlier value and the other
+specimens in the family keep their own values.
 
 **Holds.** Any operating role can place a hold; only a manager (admin or manager) releases it, with
 a reason. Holds stack and each is released separately. A **disposal hold** blocks requesting,

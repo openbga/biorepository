@@ -386,6 +386,9 @@ def specimen_detail(request, pk):
                 "unit",
                 "participant",
                 "collection",
+                "collection_method",
+                "additive",
+                "processing_method",
                 "parent",
                 "registered_by",
                 "custodian",
@@ -483,6 +486,11 @@ def specimen_detail(request, pk):
             "page_title": specimen.accession,
             "specimen": specimen,
             "collected_time": format_recorded_time(specimen.collected_at, zone),
+            "collection_interval": queries.format_duration(
+                specimen.processing_started_at - specimen.collected_at
+            )
+            if specimen.processing_started_at
+            else "",
             "processing_start": format_recorded_time(specimen.processing_started_at, zone),
             "processing_end": format_recorded_time(specimen.processing_completed_at, zone),
             "location": location,
@@ -1047,6 +1055,9 @@ CATALOGUE_TABS = {
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
     "identifier_kind": ("identifier-kind", "Identifier kinds", "identifier kind"),
+    "collection_method": ("collection-method", "Collection methods", "collection method"),
+    "additive": ("additive", "Additives and preservatives", "additive or preservative"),
+    "processing_method": ("processing-method", "Processing methods", "processing method"),
 }
 
 

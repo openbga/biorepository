@@ -4,13 +4,14 @@
     "specimens:correct"
   ],
   "title": "Correct specimen",
-  "purpose": "Correct a specimen’s type, container, participant, collection or timestamps.",
-  "summary": "Correct a specimen’s type, container, participant, collection or timestamps. Admin and manager only.",
+  "purpose": "Correct a specimen’s type, container, participant, collection, methods, additive, procedure reference, visit label or timestamps.",
+  "summary": "Correct a specimen’s type, container, participant, collection, methods, additive, procedure reference, visit label or timestamps. Admin and manager only.",
   "tasks": [
     {
       "title": "Correct the details",
       "steps": [
         "Change only the fields that are wrong.",
+        "Check the specimen ID. Changing the method, additive, procedure reference or visit label affects this record alone. Correct each affected child separately.",
         "Explain why in [[Reason]] and select [[Correct specimen]]."
       ]
     },
@@ -65,6 +66,26 @@
           "description": "Optional grouping."
         },
         {
+          "label": "Collection method",
+          "description": "Choose the recorded method from the catalogue if known. Collection is the grouping the specimen belongs to."
+        },
+        {
+          "label": "Additive or preservative",
+          "description": "Choose the entry on the source record. Leave blank if unknown. An explicit None entry means the source says there was none."
+        },
+        {
+          "label": "Processing method",
+          "description": "Choose the recorded method if known. The processing times have their own fields."
+        },
+        {
+          "label": "Procedure reference",
+          "description": "Enter the repository’s procedure number and version on one line, up to 160 characters. Keep the document in its usual system. Omit identifying information."
+        },
+        {
+          "label": "Visit label",
+          "description": "Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
+        },
+        {
           "label": "Collected, Processing started, Processing completed",
           "description": "Collected is required. Processing started and Processing completed are optional. Saved times open in repository time with their numeric UTC offset and all stored fractional seconds. Use a timestamp like 2026-11-01T01:30:00.123456-04:00, with up to six fractional digits. An unambiguous time can omit its offset. For a repeated time, supply the source offset to identify its occurrence. If clocks skipped your offset-free time, check the source timestamp. On a live record, collection and processing cannot be in the future. Collection and processing completion must be at or before registration. Processing cannot start before collection. Completion requires a start and cannot precede it."
         },
@@ -78,6 +99,7 @@
       "title": "Rules",
       "paragraphs": [
         "Amount, location, custody and status are not corrected here; use Adjust amount, Relocate and the other actions. An aliquot or derivative takes participant, collection and collection time from its parent, so those fields are locked and the parent is corrected instead. Once aliquots or derivatives exist, the parent's type, participant, collection and times can no longer be corrected here and the owner must review the lineage. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
+        "If a selected method or additive changes, nothing is saved. Reopen the form and check the current catalogue against your source.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]
     }

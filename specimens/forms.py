@@ -21,12 +21,15 @@ from . import arrivals
 from .models import (
     IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
+    Additive,
     Collection,
+    CollectionMethod,
     CustodyEvent,
     Derivation,
     Hold,
     IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
     SpecimenContainerType,
     SpecimenType,
@@ -260,7 +263,7 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-INTAKE_FORM_VERSION = 2
+INTAKE_FORM_VERSION = 3
 
 
 class IntakeForm(ActionForm):
@@ -274,6 +277,18 @@ class IntakeForm(ActionForm):
         widget=forms.HiddenInput, required=False, initial=str(INTAKE_FORM_VERSION)
     )
 
+    def detail_selection_changed(self, post):
+        """Never redraw a previous selection as blank, including after adding a split row."""
+        for name, field in self.fields.items():
+            if isinstance(field, DetailChoiceField) and (selected := post.get(name)):
+                # Render the very same choices we checked, even if the catalogue changes
+                # between this check and Django rendering the select.
+                choices = list(field.choices)
+                if not any(str(value) == selected for value, _ in choices):
+                    return True
+                field.choices = choices
+        return False
+
     @staticmethod
     def compatible(data):
         # Versions before the first marker only send the original fields.
@@ -286,7 +301,75 @@ class IntakeForm(ActionForm):
         return data
 
 
-class RegisterForm(IntakeForm):
+DETAIL_GROUP = (
+    "Collection and processing",
+    [
+        ("collection_method", "additive"),
+        ("processing_method", "procedure_reference"),
+        "visit_label",
+    ],
+)
+
+
+class DetailChoiceField(forms.ModelChoiceField):
+    """Keep the catalogue revision the operator saw, including on validation errors."""
+
+    def prepare_value(self, value):
+        if isinstance(value, self.queryset.model):
+            return f"{value.pk}:{value.revision}"
+        return super().prepare_value(value)
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        key, _, revision = str(value).partition(":")
+        entry = super().to_python(key)
+        if entry is None or revision != str(entry.revision):
+            raise forms.ValidationError(
+                "This catalogue entry changed. Check the list and choose again."
+            )
+        return entry
+
+
+class SpecimenDetailsForm(IntakeForm):
+    collection_method = DetailChoiceField(
+        label="Collection method", queryset=CollectionMethod.objects, required=False
+    )
+    additive = DetailChoiceField(
+        label="Additive or preservative", queryset=Additive.objects, required=False
+    )
+    processing_method = DetailChoiceField(
+        label="Processing method", queryset=ProcessingMethod.objects, required=False
+    )
+    procedure_reference = forms.CharField(
+        label="Procedure reference",
+        max_length=160,
+        required=False,
+        help_text=f"Procedure number and version. {NO_IDENTIFYING_TEXT}",
+    )
+    visit_label = forms.CharField(
+        label="Visit label",
+        max_length=40,
+        required=False,
+        help_text=f"For example, Baseline or Month 6. {NO_IDENTIFYING_TEXT}",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, model in (
+            ("collection_method", CollectionMethod),
+            ("additive", Additive),
+            ("processing_method", ProcessingMethod),
+        ):
+            current = getattr(self.specimen, f"{name}_id", None)
+            self.fields[name].queryset = catalogue(model, current)
+            self.initial.setdefault(name, getattr(self.specimen, name, None))
+        if self.specimen:
+            for name in ("procedure_reference", "visit_label"):
+                self.initial.setdefault(name, getattr(self.specimen, name))
+
+
+class RegisterForm(SpecimenDetailsForm):
     with_position = "optional"
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
     container_type = forms.ModelChoiceField(
@@ -335,6 +418,7 @@ class RegisterForm(IntakeForm):
     groups = (
         ("Specimen", ["specimen_type", "container_type", ("quantity", "unit")]),
         ("Origin", ["participant", "collection", arrivals.FIELD]),
+        DETAIL_GROUP,
         (
             "Times",
             [
@@ -924,11 +1008,16 @@ CORRECT_LABELS = {
     "collected_at": "Collected",
     "processing_started_at": "Processing started",
     "processing_completed_at": "Processing completed",
+    "collection_method": "Collection method",
+    "additive": "Additive or preservative",
+    "processing_method": "Processing method",
+    "procedure_reference": "Procedure reference",
+    "visit_label": "Visit label",
 }
 INHERITED = ("participant", "collection", "collected_at")
 
 
-class CorrectForm(IntakeForm):
+class CorrectForm(SpecimenDetailsForm):
     has_times = True
     time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)
@@ -955,6 +1044,7 @@ class CorrectForm(IntakeForm):
     groups = (
         ("Specimen", ["specimen_type", "container_type"]),
         ("Origin", ["participant", "collection"]),
+        DETAIL_GROUP,
         ("Times", ["collected_at", ("processing_started_at", "processing_completed_at")]),
         ("Reason", ["reason"]),
     )
@@ -985,6 +1075,19 @@ class CorrectForm(IntakeForm):
         """Names of the allow-listed fields whose submitted value differs from the record."""
         changed = []
         for name in CORRECT_LABELS:
+            # An old client that never offered these fields must not clear them.
+            if (
+                name
+                in (
+                    "collection_method",
+                    "additive",
+                    "processing_method",
+                    "procedure_reference",
+                    "visit_label",
+                )
+                and name not in self.data
+            ):
+                continue
             if name not in self.cleaned_data or self.fields[name].disabled:
                 continue
             new = self.cleaned_data[name]
@@ -1051,18 +1154,31 @@ class DeriveForm(IntakeForm):
         "Aliquot amounts must add up to it. Record process loss separately as consumption.",
     )
     procedure = forms.CharField(
-        label="Procedure", max_length=160, required=False, help_text="Optional."
+        label="Procedure",
+        max_length=160,
+        required=False,
+        help_text=(
+            "Each new specimen takes this reference. Leave blank to copy the parent’s reference. "
+            f"{NO_IDENTIFYING_TEXT}"
+        ),
+    )
+    processing_method = DetailChoiceField(
+        label="Processing method for derivatives",
+        queryset=ProcessingMethod.objects,
+        required=False,
+        help_text="Optional. Leave blank for aliquots, which keep the parent’s method.",
     )
     occurred_at = RepositoryDateTimeField(label="Made at")
     reason = reason_field()
     groups = (
-        ("Split", ["kind", "consumed", "procedure"]),
+        ("Split", ["kind", "consumed", "procedure", "processing_method"]),
         ("Record", ["occurred_at", "reason"]),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["consumed"].suffix = self.specimen.unit.code
+        self.fields["processing_method"].queryset = catalogue(ProcessingMethod)
 
 
 class ChildForm(forms.Form):

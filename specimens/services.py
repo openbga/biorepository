@@ -29,6 +29,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils import timezone as tz
 
 from accounts.models import User
@@ -43,7 +44,9 @@ from .models import (
     IDENTIFIER_MAX_LENGTH,
     QUANTITY_DIGITS,
     QUANTITY_PLACES,
+    Additive,
     Collection,
+    CollectionMethod,
     Correction,
     CustodyEvent,
     Derivation,
@@ -56,6 +59,7 @@ from .models import (
     IdentifierEnd,
     IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityEntry,
     QuantityUnit,
     Specimen,
@@ -82,6 +86,11 @@ CORRECTABLE_FIELDS = (
     "collected_at",
     "processing_started_at",
     "processing_completed_at",
+    "collection_method",
+    "additive",
+    "processing_method",
+    "procedure_reference",
+    "visit_label",
 )
 LINEAGE_FIXED_FIELDS = (
     "specimen_type",
@@ -132,6 +141,12 @@ class Registration:
     custodian_id: object = None  # defaults to the registering actor
     position_id: object = None  # optional placement in the same transaction
     identifiers: tuple[IdentifierInput, ...] = ()
+    collection_method_id: object = None
+    additive_id: object = None
+    processing_method_id: object = None
+    procedure_reference: str = ""
+    visit_label: str = ""
+    detail_revisions: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -159,6 +174,12 @@ class CorrectionValues:
     collected_at: datetime | None = None
     processing_started_at: datetime | None = None
     processing_completed_at: datetime | None = None
+    collection_method_id: object = None
+    additive_id: object = None
+    processing_method_id: object = None
+    procedure_reference: str = ""
+    visit_label: str = ""
+    detail_revisions: dict[str, int] = field(default_factory=dict)
 
 
 # --- small helpers -------------------------------------------------------------------------
@@ -191,6 +212,15 @@ def _text(value, field, limit, *, required=True, label="a value"):
         raise _error(f"Enter {label}.", "required", field)
     if len(text) > limit:
         raise _error(f"Use at most {limit} characters.", "invalid", field)
+    return text
+
+
+def detail_text(value, field):
+    """Single-line controls must be able to round-trip the recorded text unchanged."""
+    name = "procedure_reference" if field == "procedure" else field
+    text = _text(value, field, Specimen._meta.get_field(name).max_length, required=False)
+    if "\r" in text or "\n" in text:
+        raise _error("Use one line of text.", "invalid", field)
     return text
 
 
@@ -263,13 +293,19 @@ def _audit(actor, action, obj, *, before=None, after=None, reason=""):
     )
 
 
-def _active(model, pk, field, noun):
+def _active(model, pk, field, noun, expected_revision=None):
     if pk in (None, ""):
         return None
     try:
         obj = model.objects.get(pk=pk)
     except model.DoesNotExist, ValidationError, ValueError:
         raise _error(f"Choose an existing {noun}.", "invalid", field) from None
+    if expected_revision is not None and obj.revision != expected_revision:
+        raise _error(
+            f"The {noun} changed. Check the current entry and choose again.",
+            "stale_revision",
+            field,
+        )
     if not obj.is_active:
         raise _error(
             f"{obj.code} is inactive and cannot be used for new records.", "invalid", field
@@ -514,6 +550,9 @@ CATALOGUES = {
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
     "identifier_kind": IdentifierKind,
+    "collection_method": CollectionMethod,
+    "additive": Additive,
+    "processing_method": ProcessingMethod,
 }
 CATALOGUE_FIELDS = {
     "participant": ("code", "is_active"),
@@ -522,6 +561,9 @@ CATALOGUE_FIELDS = {
     "container_type": ("code", "name", "nominal_capacity", "capacity_unit", "is_active"),
     "unit": ("code", "name", "dimension", "fractional", "is_active"),
     "identifier_kind": ("code", "name", "unique_values", "is_active"),
+    "collection_method": ("code", "name", "is_active"),
+    "additive": ("code", "name", "is_active"),
+    "processing_method": ("code", "name", "is_active"),
 }
 CATALOGUE_NOUNS = {
     "participant": "participant",
@@ -530,6 +572,9 @@ CATALOGUE_NOUNS = {
     "container_type": "container type",
     "unit": "unit",
     "identifier_kind": "identifier kind",
+    "collection_method": "collection method",
+    "additive": "additive or preservative",
+    "processing_method": "processing method",
 }
 # Fields that cannot change once records use the entry (beside the code).
 CATALOGUE_FROZEN = {"unit": ("dimension", "fractional"), "identifier_kind": ("unique_values",)}
@@ -565,13 +610,15 @@ def catalogue_in_use(kind, obj):
         )
     if kind == "identifier_kind":
         return SpecimenIdentifier.objects.filter(kind=obj).exists()
-    field_name = {
-        "participant": "participant",
-        "collection": "collection",
-        "specimen_type": "specimen_type",
-        "container_type": "container_type",
-    }[kind]
-    return Specimen.objects.filter(**{field_name: obj}).exists()
+    if Specimen.objects.filter(**{kind: obj}).exists():
+        return True
+    # The history keeps catalogue codes. Even after correcting the last reference,
+    # an earlier value or a post-disposal annotation must still identify one entry.
+    if kind in ("collection_method", "additive", "processing_method"):
+        return Correction.objects.filter(
+            Q(**{f"before__{kind}": obj.code}) | Q(**{f"after__{kind}": obj.code})
+        ).exists()
+    return False
 
 
 def _catalogue_values(kind, values, obj):
@@ -785,6 +832,11 @@ def _create_specimen(
     processing_completed_at=None,
     participant=None,
     collection=None,
+    collection_method=None,
+    additive=None,
+    processing_method=None,
+    procedure_reference="",
+    visit_label="",
     parent=None,
     derivation_kind=Specimen.Kind.PRIMARY,
     baseline_count=None,
@@ -812,6 +864,11 @@ def _create_specimen(
         container_type=container_type,
         participant=participant,
         collection=collection,
+        collection_method=collection_method,
+        additive=additive,
+        processing_method=processing_method,
+        procedure_reference=procedure_reference,
+        visit_label=visit_label,
         parent=parent,
         derivation_kind=derivation_kind,
         **stored_times,
@@ -866,6 +923,11 @@ def _create_specimen(
             "container_type": container_type.code,
             "participant": participant.code if participant else None,
             "collection": collection.code if collection else None,
+            "collection_method": collection_method.code if collection_method else None,
+            "additive": additive.code if additive else None,
+            "processing_method": processing_method.code if processing_method else None,
+            "procedure_reference": procedure_reference,
+            "visit_label": visit_label,
             "parent": parent.accession if parent else None,
             "derivation_kind": derivation_kind,
             # DjangoJSONEncoder truncates datetimes to milliseconds.
@@ -948,6 +1010,29 @@ def register_in_operation(*, actor, data, occurred_at, reason):
         collected_at=data.collected_at,
         processing_started_at=data.processing_started_at,
         processing_completed_at=data.processing_completed_at,
+        collection_method=_active(
+            CollectionMethod,
+            data.collection_method_id,
+            "collection_method",
+            "collection method",
+            data.detail_revisions.get("collection_method"),
+        ),
+        additive=_active(
+            Additive,
+            data.additive_id,
+            "additive",
+            "additive or preservative",
+            data.detail_revisions.get("additive"),
+        ),
+        processing_method=_active(
+            ProcessingMethod,
+            data.processing_method_id,
+            "processing_method",
+            "processing method",
+            data.detail_revisions.get("processing_method"),
+        ),
+        procedure_reference=detail_text(data.procedure_reference, "procedure_reference"),
+        visit_label=detail_text(data.visit_label, "visit_label"),
         participant=participant,
         collection=collection,
         baseline_count=baseline,
@@ -1659,6 +1744,8 @@ def derive_specimens(
     consumed,
     children,
     procedure,
+    processing_method_id=None,
+    processing_method_revision=None,
     occurred_at,
     reason,
 ):
@@ -1670,7 +1757,7 @@ def derive_specimens(
     """
     require_role(actor, *OPERATE_ROLES)
     reason = need_reason(reason)
-    procedure = _text(procedure, "procedure", 160, required=False)
+    procedure = detail_text(procedure, "procedure")
     if kind not in Derivation.Kind.values:
         raise _error("Choose aliquots or derivatives.", "invalid", "kind")
     children = tuple(children or ())
@@ -1687,6 +1774,22 @@ def derive_specimens(
         )
     _no_all_use_hold(parent, "split or processed")
     _in_hand(parent, occupancy, "split")
+    if kind == Derivation.Kind.ALIQUOT:
+        if processing_method_id not in (None, ""):
+            raise _error(
+                "Aliquots keep the parent's processing method. Clear this field.",
+                "invalid",
+                "processing_method",
+            )
+        processing_method = parent.processing_method
+    else:
+        processing_method = _active(
+            ProcessingMethod,
+            processing_method_id,
+            "processing_method",
+            "processing method",
+            processing_method_revision,
+        )
     used = parse_quantity(consumed, parent.unit, "consumed")
     supplied_text = _text(str(consumed), "consumed", MAX_QUANTITY_TEXT)
     if used > parent.quantity_on_hand:
@@ -1804,6 +1907,11 @@ def derive_specimens(
             processing_completed_at=parent.processing_completed_at,
             participant=parent.participant,
             collection=parent.collection,
+            collection_method=parent.collection_method,
+            additive=parent.additive,
+            processing_method=processing_method,
+            procedure_reference=procedure or parent.procedure_reference,
+            visit_label=parent.visit_label,
             parent=parent,
             derivation_kind=kind,
             baseline_count=child_baseline,
@@ -2776,16 +2884,15 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
     occupancy = _occupancy(specimen)
     proposed = {}
     for name in names:
-        if name in ("specimen_type", "container_type", "participant", "collection"):
-            model, noun = {
-                "specimen_type": (SpecimenType, "specimen type"),
-                "container_type": (SpecimenContainerType, "container type"),
-                "participant": (Participant, "participant"),
-                "collection": (Collection, "collection"),
-            }[name]
-            value = _active(model, getattr(values, f"{name}_id"), name, noun)
+        if name in CATALOGUES:
+            model, noun = CATALOGUES[name], CATALOGUE_NOUNS[name]
+            value = _active(
+                model, getattr(values, f"{name}_id"), name, noun, values.detail_revisions.get(name)
+            )
             if name in ("specimen_type", "container_type"):
                 _required(value, name, noun)
+        elif name in ("procedure_reference", "visit_label"):
+            value = detail_text(getattr(values, name), name)
         else:
             value = getattr(values, name)
         proposed[name] = value

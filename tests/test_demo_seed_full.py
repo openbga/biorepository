@@ -107,6 +107,16 @@ def test_full_seed_builds_a_working_repository_once_and_reset_restores_it(passwo
     # Thaw history: observed thaws, and a pilot whose history before registration is unknown.
     assert ThawEvent.objects.filter(kind="thaw").count() >= 8
     assert ThawEvent.objects.filter(kind="baseline", count__isnull=True).exists()
+    for kind, additive in (("PLASMA", "EDTA"), ("SERUM", "NONE")):
+        assert Specimen.objects.filter(
+            specimen_type__code=kind,
+            collection_method__code="VENOUS",
+            additive__code=additive,
+            processing_method__isnull=False,
+            procedure_reference=f"SYN-{kind} v1",
+            visit_label="Baseline",
+        ).exists()
+
     # Other identifiers (9.1): a unique container barcode on each DNA extract, one ended after a
     # tube change, and the partner site's identifiers, two tubes from one sample sharing one.
     barcodes = SpecimenIdentifier.objects.filter(kind__code="CONTAINER-BARCODE")

@@ -6,11 +6,14 @@
     "specimens:specimen-type-list",
     "specimens:container-type-list",
     "specimens:unit-list",
-    "specimens:identifier-kind-list"
+    "specimens:identifier-kind-list",
+    "specimens:collection-method-list",
+    "specimens:additive-list",
+    "specimens:processing-method-list"
   ],
   "title": "Specimen catalogues",
-  "purpose": "Review the lists specimens are registered with: participants, collections, specimen types, specimen containers, units of amount and identifier kinds.",
-  "summary": "The lists specimens are registered with: participants, collections, specimen types, specimen containers, units of amount and the kinds of other identifiers.",
+  "purpose": "Review the catalogues staff use to register specimens, describe collection and processing and record other identifiers.",
+  "summary": "Review the catalogues staff use to register specimens, describe collection and processing and record other identifiers. All staff can read and export the lists.",
   "tasks": [
     {
       "title": "Find an entry",
@@ -70,6 +73,18 @@
         {
           "label": "Identifier kinds",
           "description": "The kinds of other identifiers a specimen can carry besides its specimen ID, for example a container barcode already on the tube or a sending site's own number, by code and name, and whether values are unique to one specimen. Values themselves are added on the specimen record."
+        },
+        {
+          "label": "Collection methods",
+          "description": "How a specimen was collected, by code and name."
+        },
+        {
+          "label": "Additives and preservatives",
+          "description": "The additive or preservative recorded for a specimen. A catalogue can include an explicit None entry."
+        },
+        {
+          "label": "Processing methods",
+          "description": "How a specimen was processed. A derivative can have its own method."
         }
       ]
     },

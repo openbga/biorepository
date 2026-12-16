@@ -12,7 +12,13 @@
     "specimens:unit-create",
     "specimens:unit-edit",
     "specimens:identifier-kind-create",
-    "specimens:identifier-kind-edit"
+    "specimens:identifier-kind-edit",
+    "specimens:collection-method-create",
+    "specimens:collection-method-edit",
+    "specimens:additive-create",
+    "specimens:additive-edit",
+    "specimens:processing-method-create",
+    "specimens:processing-method-edit"
   ],
   "title": "Catalogue entry form",
   "purpose": "Add an entry to one of the specimen catalogues, or change an existing one.",
@@ -46,7 +52,7 @@
   ],
   "good_to_know": [
     "Codes are stored in capitals, except unit codes such as mL.",
-    "Once a specimen uses an entry, its code can no longer change, nor whether an identifier kind's values are unique.",
+    "An entry in use keeps its code. Method and additive codes stay fixed even after a correction removes the last reference. A used identifier kind keeps its uniqueness setting.",
     "Entries are never deleted.",
     "Never enter names, record numbers or other identifying text."
   ],
@@ -67,7 +73,7 @@
         },
         {
           "label": "Name",
-          "description": "Required except for participants; up to 160 characters (units 80)."
+          "description": "Enter the wording staff will see, including for collection methods, additives and preservatives, and processing methods. Required except for participants. Use up to 160 characters, or 80 for units."
         },
         {
           "label": "Nominal capacity, Capacity unit",

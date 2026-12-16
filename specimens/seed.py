@@ -27,9 +27,12 @@ from storage.seed import move_demo_box
 
 from . import importing, services
 from .models import (
+    Additive,
     Collection,
+    CollectionMethod,
     IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
@@ -110,9 +113,45 @@ def _fresh(specimen):
     return specimen, specimen.occupancy.revision
 
 
+def seed_detail_catalogues(*, actor):
+    """Small synthetic vocabulary shared by the two demo sizes."""
+    entries = (
+        (
+            "collection_method",
+            CollectionMethod,
+            (("VENOUS", "Venous collection"), ("OTHER", "Other collection")),
+        ),
+        ("additive", Additive, (("EDTA", "EDTA"), ("CITRATE", "Sodium citrate"), ("NONE", "None"))),
+        (
+            "processing_method",
+            ProcessingMethod,
+            (("SYN-A", "Example method A"), ("SYN-B", "Example method B")),
+        ),
+    )
+    return {
+        code: _get_or_create(actor, kind, model, code, name=name).pk
+        for kind, model, choices in entries
+        for code, name in choices
+    }
+
+
+def demo_details(catalogues, specimen_type):
+    if specimen_type not in ("PLASMA", "SERUM"):
+        return {}
+    plasma = specimen_type == "PLASMA"
+    return {
+        "collection_method_id": catalogues["VENOUS"],
+        "additive_id": catalogues["EDTA" if plasma else "NONE"],
+        "processing_method_id": catalogues["SYN-A" if plasma else "SYN-B"],
+        "procedure_reference": f"SYN-{specimen_type} v1",
+        "visit_label": "Baseline",
+    }
+
+
 def seed_specimens(*, manager, technician):
     """Demo catalogues and the journey; `manager` holds the explicit disposal approval."""
     units, types, vial, participants, collection = seed_catalogues(actor=manager)
+    details = seed_detail_catalogues(actor=manager)
     if Specimen.objects.filter(collection=collection).exists():
         return None
     ml = units["mL"]
@@ -136,6 +175,7 @@ def seed_specimens(*, manager, technician):
             collection_id=collection.pk,
             baseline_thaws=baseline,
             position_id=position.pk if position else None,
+            **demo_details(details, "PLASMA"),
         )
 
     tech = technician

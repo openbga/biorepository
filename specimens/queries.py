@@ -20,7 +20,9 @@ from storage.models import LayoutNode
 
 from .models import (
     ACCESSION_PATTERN,
+    Additive,
     Collection,
+    CollectionMethod,
     Correction,
     CustodyEvent,
     Derivation,
@@ -28,6 +30,7 @@ from .models import (
     Hold,
     IdentifierKind,
     Participant,
+    ProcessingMethod,
     QuantityEntry,
     QuantityUnit,
     Specimen,
@@ -871,6 +874,9 @@ CATALOGUE_MODELS = {
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
     "identifier_kind": IdentifierKind,
+    "collection_method": CollectionMethod,
+    "additive": Additive,
+    "processing_method": ProcessingMethod,
 }
 assert set(CATALOGUE_MODELS) == set(CATALOGUES)
 
