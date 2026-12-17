@@ -69,6 +69,7 @@ NON_PAGE_ROUTES = {
     "specimens:import-template",
     "specimens:import-totals",
     "specimens:import-rows",
+    "specimens:import-receipt",
     "health",
     "lookup",
     "preference",

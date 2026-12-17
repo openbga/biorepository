@@ -17,7 +17,7 @@ from specimens.models import Derivation, ImportCommit, OutputRecord, Specimen, T
 from specimens.seed import seed_detail_catalogues
 from storage.models import Occupancy
 
-from .conftest import stored
+from .conftest import check_out, stored
 from .test_import_export import commit
 
 pytestmark = pytest.mark.django_db
@@ -200,6 +200,75 @@ def test_import_rows_require_a_batch_ready_to_commit(client, people, world, monk
     assert path not in client.get(reverse("specimens:import-detail", args=[batch.pk])).text
     assert client.get(path).status_code == 400
     assert not OutputRecord.objects.exists()
+
+
+def test_import_receipt_maps_source_rows_to_assigned_ids_after_checkout(client, people, world):
+    actor = people["technician"]
+    colleague = people["technician2"]
+    batch = validate(
+        actor,
+        dict(
+            ALIQUOT,
+            row_key="=SYNTHETIC",
+            parent_row_key="'=SYNTHETIC",
+            box_code=world.box.code,
+            position_label="A1",
+        ),
+        dict(PRIMARY, row_key="'=SYNTHETIC"),
+    )
+    page_url = reverse("specimens:import-detail", args=[batch.pk])
+    receipt_url = reverse("specimens:import-receipt", args=[batch.pk])
+    client.force_login(colleague)
+    assert receipt_url not in client.get(page_url).text
+    assert client.get(receipt_url).status_code == 400
+    assert not OutputRecord.objects.exists()
+
+    commit(actor, batch)
+    parent = Specimen.objects.get(parent__isnull=True)
+    child = Specimen.objects.get(parent=parent)
+    page = client.get(page_url)
+    assert receipt_url in page.text
+    assert [(s.accession, row["line"], row["row_key"]) for s, row in page.context["created"]] == [
+        (child.accession, 2, "=SYNTHETIC"),
+        (parent.accession, 3, "'=SYNTHETIC"),
+    ]
+    response = client.get(receipt_url)
+    assert response.status_code == 200
+    assert response["Content-Disposition"] == 'attachment; filename="specimen-import-receipt.csv"'
+    assert response["Cache-Control"] == "no-store"
+    assert list(csv.reader(io.StringIO(response.text))) == [
+        ["file_line", "row_key", "accession"],
+        ["2", "'=SYNTHETIC", child.accession],
+        ["3", "''=SYNTHETIC", parent.accession],
+    ]
+    details = {"list": "import receipt", "batch": str(batch.pk)}
+    record = OutputRecord.objects.get(kind="export", details=details)
+    assert (record.actor, record.count) == (colleague, 2)
+    event = AuditEvent.objects.get(action="specimens.export", object_id=str(record.pk))
+    assert (event.actor, event.after) == (colleague, {"count": 2, **details})
+    assert client.post(receipt_url).status_code == 405
+
+    check_out(colleague, child, colleague, occurred_at=timezone.now())
+    assert client.get(receipt_url).content == response.content
+    for role in ("viewer", "nobody"):
+        client.force_login(people[role])
+        assert client.get(receipt_url).status_code == 403
+    assert OutputRecord.objects.filter(kind="export", details=details).count() == 2
+
+
+def test_import_receipt_labels_legacy_record_numbers(client, people, world, monkeypatch):
+    actor = people["technician"]
+    monkeypatch.setattr(importing, "SCHEMA_VERSION", 1)
+    batch = validate(actor, PRIMARY)
+    commit(actor, batch)
+
+    client.force_login(actor)
+    response = client.get(reverse("specimens:import-receipt", args=[batch.pk]))
+    assert response.status_code == 200
+    assert list(csv.reader(io.StringIO(response.text))) == [
+        ["csv_record", "row_key", "accession"],
+        ["2", "ROOT", Specimen.objects.get().accession],
+    ]
 
 
 def test_import_lineage_totals_and_history(client, people, world):

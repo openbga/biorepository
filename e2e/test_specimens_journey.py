@@ -943,6 +943,8 @@ def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
     saved = save_download(page, totals.click, tmp_path / "inventory-totals.csv")
     assert b"Amount by type and unit,PLASMA,mL,,2.250002" in saved
 
+    receipt = page.get_by_role("link", name="Download receipt CSV")
+    expect(receipt).to_have_count(0)
     page.get_by_role("button", name="Register 2 specimens", exact=True).click()
     form = dialog(page)
     field(form, "Reason").fill("Synthetic inventory transfer")
@@ -950,6 +952,16 @@ def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
     expect(rows).to_have_count(0)
     expect(totals).to_be_visible()
     child_row = page.get_by_role("row", name=re.compile(r"^VP-\d+ CHILD"))
+    parent_row = page.get_by_role("row", name=re.compile(r"^VP-\d+ ROOT"))
+    saved = save_download(page, receipt.click, tmp_path / "inventory-receipt.csv")
+    assert list(csv.reader(io.StringIO(saved.decode()))) == [
+        ["file_line", "row_key", "accession"],
+        ["2", "CHILD", child_row.get_by_role("link").inner_text()],
+        ["3", "ROOT", parent_row.get_by_role("link").inner_text()],
+    ]
+    page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+    expect(help_panel).to_contain_text("Download receipt CSV")
+    help_panel.get_by_role("button", name="Close documentation").click()
     child_row.get_by_role("link").click()
     parent = page.get_by_text("Derived from", exact=True).locator("..").get_by_role("link")
     expect(parent).to_have_text(re.compile(r"^VP-\d+$"))

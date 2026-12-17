@@ -23,9 +23,10 @@
       ]
     },
     {
-      "title": "Find the specimen registered from a row",
+      "title": "Match source rows to specimen IDs",
       "steps": [
-        "Under [[Registered specimens]], find the [[Row key]] from your file. Select the specimen ID on that row to open its record."
+        "Under [[Registered specimens]], find the [[Row key]] from your file. Select the specimen ID on that row to open its record.",
+        "Select [[Download receipt CSV]] to save all those matches in file order."
       ]
     },
     {
@@ -114,6 +115,10 @@
         {
           "label": "Incoming shipment",
           "description": "Optional, above Reason. The open incoming shipment the specimens arrived in, shown as its number, sending institution and sender's reference, newest arrival first (up to 200). Every specimen of the commit is linked to it in the same transaction as their registration, and the import's history records the shipment number. The server rechecks under lock that the shipment is still open; if it is not, nothing is registered and the message names the problem. A shipment no longer among those listed (closed since the form opened, or older than the 200 listed) is refused with “Choose one of the open incoming shipments listed.” The links cannot be changed later. A commit that was already made is not changed by choosing a shipment again."
+        },
+        {
+          "label": "Download receipt CSV",
+          "description": "Administrators, managers and technicians can download the receipt under Registered specimens after commit. It matches the file line (CSV record on earlier imports) and row key to the assigned specimen ID in file order. The CSV headers are file_line or csv_record, followed by row_key and accession. Later moves and amount changes leave these matches unchanged. For comparisons using the CSV text, remove one leading apostrophe from each row key that has one. Each download records who exported the receipt, the import and the row count."
         },
         {
           "label": "Print labels",
