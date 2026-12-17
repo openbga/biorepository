@@ -39,6 +39,7 @@ NON_PAGE_ROUTES = {
     "admin:core_repository_delete": "Deletion disabled by RepositoryAdmin",
     "announcement-withdraw": "POST action on the announcement list",
     "storage:export": "CSV download from the storage lists",
+    "storage:transfer-moves-export": "CSV download from a saved storage transfer",
     "storage:catalogue-export": "CSV download from the storage catalogue lists",
     "specimens:lookup": "Redirect from the top-bar specimen or location lookup",
     "specimens:location-label-pdf": "PDF download from the location label preview",

@@ -13,6 +13,7 @@ urlpatterns = [
     path("units/<uuid:pk>/transfer/", views.transfer_create, name="transfer-create"),
     path("transfers/", views.transfer_list, name="transfer-list"),
     path("transfers/<int:pk>/", views.transfer_detail, name="transfer-detail"),
+    path("transfers/<int:pk>/moves.csv", views.transfer_moves_export, name="transfer-moves-export"),
     path("transfers/<int:pk>/return/", views.transfer_return, name="transfer-return"),
     path("racks/", views.node_list, name="node-list"),
     path("racks/new/", views.node_edit, name="node-create"),

@@ -55,6 +55,7 @@ NON_PAGE_ROUTES = {
     "dashboard-overview",  # Legacy bookmark redirects to the role home.
     "announcement-withdraw",
     "storage:export",
+    "storage:transfer-moves-export",
     "storage:catalogue-export",
     "specimens:lookup",
     "specimens:location-label-pdf",
