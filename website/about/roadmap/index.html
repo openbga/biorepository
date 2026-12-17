@@ -110,6 +110,12 @@
               <li><a class="node" id="n-next-existing-inventory" href="#next-existing-inventory" aria-describedby="tip-next-existing-inventory"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-arrow-in-down"/></svg></span><span class="node-label"><span class="node-num">11.2</span>Existing inventory</span><span class="tip" id="tip-next-existing-inventory" role="tooltip">Import an existing inventory with each aliquot linked to the tube it came from.</span></a></li>
             </ul>
           </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-import-rows" href="#next-import-rows" aria-describedby="tip-next-import-rows"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.3</span>Compare import rows</span><span class="tip" id="tip-next-import-rows" role="tooltip">Download the validated rows to compare them with the source inventory.</span></a></li>
+            </ul>
+          </div>
           <div class="route-group group-later">
             <p class="zone"><a class="status status-later" id="z-later" href="#later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</a><span class="zone-note">Not scheduled</span></p>
             <ul>
@@ -335,6 +341,25 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Inventory migration</h2>
+          </div>
+        </div>
+        <ul class="buckets">
+          <li id="next-import-rows">
+            <h3>Compare individual import rows</h3>
+            <p>Download a CSV of the validated rows before registering an existing inventory. Compare each row’s parent, amount and storage position with the source inventory. Matching totals can hide swapped parent links or positions.</p>
+            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#113-comparing-individual-import-rows">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-import-rows"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </li>
+        </ul>
       </div>
     </section>
 
