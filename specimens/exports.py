@@ -8,6 +8,7 @@ selection and how many rows (never the file) in the same short transaction as it
 import csv
 import io
 from datetime import UTC
+from decimal import Decimal
 
 from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import ValidationError
@@ -19,9 +20,16 @@ from django.utils import timezone
 from accounts.roles import require_role
 from core.audit import record_event
 
-from .importing import reconciliation_rows
+from . import importing
 from .list_forms import DISPOSAL_STATE_LABELS, disposal_selection, import_selection
-from .models import CustodyEvent, IdentifierKind, OutputRecord, RetentionReview
+from .models import (
+    CustodyEvent,
+    IdentifierKind,
+    ImportBatch,
+    OutputRecord,
+    RetentionReview,
+    Specimen,
+)
 from .queries import catalogue_queryset, current_identifiers, specimen_queryset
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
@@ -250,7 +258,7 @@ def export_imports(*, actor, params):
 
 def export_import_totals(*, actor, batch):
     require_role(actor, *OPERATE_ROLES)
-    rows = reconciliation_rows(batch)
+    rows = importing.reconciliation_rows(batch)
     if not rows:
         raise ValidationError("Validate a file without errors to download totals.")
     content = _csv(("Group", "Code or kind", "Unit", "Count", "Amount"), rows)
@@ -259,6 +267,63 @@ def export_import_totals(*, actor, batch):
         OutputRecord.Kind.EXPORT,
         len(rows),
         {"list": "import totals", "batch": str(batch.pk)},
+    )
+    return content
+
+
+def _import_row_key(value):
+    # The CSV writer adds an apostrophe to formula-like keys. Escape literal
+    # leading apostrophes too so two distinct source keys stay distinct.
+    return "'" + value if value and value.startswith("'") else value
+
+
+def export_import_rows(*, actor, batch):
+    require_role(actor, *OPERATE_ROLES)
+    if batch.schema_version > importing.SCHEMA_VERSION:
+        raise ValidationError(importing.NEWER_FORMAT)
+    state = batch.state_at(timezone.now(), error_total=batch.total_errors)
+    if state != ImportBatch.State.VALID:
+        raise ValidationError("Only imports ready to commit have a row CSV.")
+    if recheck := importing.quantity_recheck_message(batch):
+        raise ValidationError(recheck)
+
+    header = (
+        "file_line" if batch.schema_version >= 2 else "csv_record",
+        "row_key",
+        "parent_row_key",
+        "derivation",
+        "specimen_type",
+        "container_type",
+        "quantity",
+        "unit",
+        "collection_code",
+        "box_code",
+        "position_label",
+    )
+    content = _csv(
+        header,
+        (
+            (
+                row["line"],
+                _import_row_key(row["row_key"]),
+                _import_row_key(row.get("parent_row_key")),
+                row.get("derivation", Specimen.Kind.PRIMARY),
+                row["specimen_type"]["code"],
+                row["container_type"]["code"],
+                format(Decimal(row["quantity"]), "f"),
+                row["unit"]["code"],
+                row.get("collection_code", {}).get("code"),
+                row.get("position", {}).get("box"),
+                row.get("position", {}).get("label"),
+            )
+            for row in batch.normalized_rows
+        ),
+    )
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        len(batch.normalized_rows),
+        {"list": "import rows", "batch": str(batch.pk)},
     )
     return content
 

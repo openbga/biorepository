@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">23</span></a><span class="zone-note">Milestones 0 through 6, 8 through 11</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">24</span></a><span class="zone-note">Milestones 0 through 6, 8 through 11</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -108,11 +108,6 @@
               <li><a class="node" id="n-next-transfer" href="#next-transfer" aria-describedby="tip-next-transfer"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"/></svg></span><span class="node-label"><span class="node-num">10.3</span>Emergency transfers</span><span class="tip" id="tip-next-transfer" role="tooltip">Move every rack of a failing freezer to another unit in one step and return them later.</span></a></li>
               <li><a class="node" id="n-next-split" href="#next-split" aria-describedby="tip-next-split"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span><span class="node-label"><span class="node-num">11.1</span>Split several specimens</span><span class="tip" id="tip-next-split" role="tooltip">Divide a tray of tubes into aliquots with one save, each split with its own history.</span></a></li>
               <li><a class="node" id="n-next-existing-inventory" href="#next-existing-inventory" aria-describedby="tip-next-existing-inventory"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-arrow-in-down"/></svg></span><span class="node-label"><span class="node-num">11.2</span>Existing inventory</span><span class="tip" id="tip-next-existing-inventory" role="tooltip">Import an existing inventory with each aliquot linked to the tube it came from.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-import-rows" href="#next-import-rows" aria-describedby="tip-next-import-rows"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.3</span>Compare import rows</span><span class="tip" id="tip-next-import-rows" role="tooltip">Download the validated rows to compare them with the source inventory.</span></a></li>
             </ul>
           </div>
@@ -339,27 +334,15 @@
                 <a class="back-to-map" href="#n-next-existing-inventory"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-import-rows">
+              <th scope="row">11.3 · Compare individual import rows</th>
+              <td>
+                <p>Download a CSV of the validated rows before registering an existing inventory. Compare each row’s parent, amount and storage position with the source inventory. Matching totals can hide swapped parent links or positions. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#113-comparing-individual-import-rows">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-import-rows"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Inventory migration</h2>
-          </div>
-        </div>
-        <ul class="buckets">
-          <li id="next-import-rows">
-            <h3>Compare individual import rows</h3>
-            <p>Download a CSV of the validated rows before registering an existing inventory. Compare each row’s parent, amount and storage position with the source inventory. Matching totals can hide swapped parent links or positions.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#113-comparing-individual-import-rows">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-import-rows"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
-        </ul>
       </div>
     </section>
 

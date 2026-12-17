@@ -362,6 +362,9 @@ the **Column guide** in **Upload CSV** for the fields children inherit. Give the
 container holds now. Registration adds the lineage without taking an amount from the parent.
 Use **Inventory totals** or **Download totals CSV** to compare the validated counts and exact
 amounts with the earlier inventory. A family is a primary with at least one child in the file.
+While the import is **Ready to commit**, use **Rows as read → Download rows CSV** to check each
+parent link, exact amount and position against the source inventory. Compare the files outside
+the application. Each download records the staff member, import and row count.
 
 The quantity field accepts up to 80 characters after trimming surrounding whitespace. Registration
 keeps that text alongside the numeric amount and unit in the initial quantity entry. If an older

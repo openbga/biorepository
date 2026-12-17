@@ -927,8 +927,18 @@ def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
         page.get_by_role("row", name=re.compile("Amount by type and unit.*2.250002"))
     ).to_be_visible()
     page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
-    expect(help_panel).to_contain_text("Compare")
+    expect(help_panel).to_contain_text("Download rows CSV")
     help_panel.get_by_role("button", name="Close documentation").click()
+    rows = page.get_by_role("link", name="Download rows CSV")
+    saved = save_download(page, rows.click, tmp_path / "inventory-rows.csv")
+    first, second = list(csv.DictReader(io.StringIO(saved.decode())))
+    assert (first["file_line"], first["row_key"], first["parent_row_key"]) == ("2", "CHILD", "ROOT")
+    assert (first["quantity"], first["unit"], first["collection_code"]) == (
+        "1.125001",
+        "mL",
+        "DEMO",
+    )
+    assert (second["file_line"], second["row_key"], second["parent_row_key"]) == ("3", "ROOT", "")
     totals = page.get_by_role("link", name="Download totals CSV")
     saved = save_download(page, totals.click, tmp_path / "inventory-totals.csv")
     assert b"Amount by type and unit,PLASMA,mL,,2.250002" in saved
@@ -937,6 +947,7 @@ def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
     form = dialog(page)
     field(form, "Reason").fill("Synthetic inventory transfer")
     submit(form, "Register 2 specimens")
+    expect(rows).to_have_count(0)
     expect(totals).to_be_visible()
     child_row = page.get_by_role("row", name=re.compile(r"^VP-\d+ CHILD"))
     child_row.get_by_role("link").click()

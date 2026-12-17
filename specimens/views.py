@@ -872,6 +872,17 @@ def import_totals(request, pk):
 
 
 @staff_role_required(*OPERATE)
+@require_GET
+def import_rows(request, pk):
+    batch = get_object_or_404(ImportBatch.objects.select_related("commit"), pk=pk)
+    try:
+        content = exports.export_import_rows(actor=request.user, batch=batch)
+    except ValidationError as exc:
+        return HttpResponseBadRequest(exc.messages[0], content_type="text/plain; charset=utf-8")
+    return _csv(content, "specimen-import-rows.csv")
+
+
+@staff_role_required(*OPERATE)
 @require_POST
 def import_commit(request, pk):
     batch = get_object_or_404(ImportBatch, pk=pk)

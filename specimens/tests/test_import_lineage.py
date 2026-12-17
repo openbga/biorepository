@@ -2,12 +2,14 @@
 
 import csv
 import io
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from core.models import AuditEvent
 from specimens import importing
@@ -60,6 +62,144 @@ def validate(actor, *rows):
     return importing.validate_import(
         actor=actor, csv_bytes=buffer.getvalue().encode(), filename="synthetic-inventory.csv"
     )
+
+
+def test_import_rows_show_swapped_parents_that_leave_totals_unchanged(client, people, world):
+    actor = people["technician"]
+    colleague = people["technician2"]
+    parent_a = dict(PRIMARY, row_key="=SOURCE-A")
+    parent_b = dict(PRIMARY, row_key="'=SOURCE-A")
+    child_a = dict(ALIQUOT, row_key="SOURCE-A1", box_code=world.box.code, position_label="A1")
+    child_b = dict(
+        ALIQUOT,
+        row_key="SOURCE-B1",
+        box_code=world.box.code,
+        position_label="A2",
+        quantity="0.000003",
+    )
+    expected_parents = (("=SOURCE-A", "'=SOURCE-A"), ("'=SOURCE-A", "=SOURCE-A"))
+    batches = [
+        validate(
+            actor,
+            dict(child_a, parent_row_key=first),
+            parent_a,
+            dict(child_b, parent_row_key=second),
+            parent_b,
+        )
+        for first, second in expected_parents
+    ]
+    assert all(batch.is_valid for batch in batches)
+    totals = [importing.reconciliation_rows(batch) for batch in batches]
+    assert totals[0] == totals[1]
+
+    client.force_login(colleague)
+    header = [
+        "file_line",
+        "row_key",
+        "parent_row_key",
+        "derivation",
+        "specimen_type",
+        "container_type",
+        "quantity",
+        "unit",
+        "collection_code",
+        "box_code",
+        "position_label",
+    ]
+    for batch, parents in zip(batches, expected_parents, strict=True):
+        detail_url = reverse("specimens:import-detail", args=[batch.pk])
+        rows_url = reverse("specimens:import-rows", args=[batch.pk])
+        assert rows_url in client.get(detail_url).text
+        response = client.get(rows_url)
+        assert response.status_code == 200
+        assert response["Content-Disposition"] == 'attachment; filename="specimen-import-rows.csv"'
+        assert response["Cache-Control"] == "no-store"
+        first, second = (f"'{key}" for key in parents)
+        assert list(csv.reader(io.StringIO(response.text))) == [
+            header,
+            [
+                "2",
+                "SOURCE-A1",
+                first,
+                "aliquot",
+                "PLASMA",
+                "CRYOVIAL-2ML",
+                "1.000002",
+                "mL",
+                "DEMO",
+                world.box.code,
+                "A1",
+            ],
+            [
+                "3",
+                "'=SOURCE-A",
+                "",
+                "primary",
+                "PLASMA",
+                "CRYOVIAL-2ML",
+                "1.000001",
+                "mL",
+                "DEMO",
+                "",
+                "",
+            ],
+            [
+                "4",
+                "SOURCE-B1",
+                second,
+                "aliquot",
+                "PLASMA",
+                "CRYOVIAL-2ML",
+                "0.000003",
+                "mL",
+                "DEMO",
+                world.box.code,
+                "A2",
+            ],
+            [
+                "5",
+                "''=SOURCE-A",
+                "",
+                "primary",
+                "PLASMA",
+                "CRYOVIAL-2ML",
+                "1.000001",
+                "mL",
+                "DEMO",
+                "",
+                "",
+            ],
+        ]
+        details = {"list": "import rows", "batch": str(batch.pk)}
+        record = OutputRecord.objects.get(kind="export", details=details)
+        assert (record.actor, record.count) == (colleague, 4)
+        event = AuditEvent.objects.get(action="specimens.export", object_id=str(record.pk))
+        assert event.after == {"count": 4, **details}
+        assert client.post(rows_url).status_code == 405
+        for role in ("viewer", "nobody"):
+            client.force_login(people[role])
+            assert client.get(rows_url).status_code == 403
+        client.force_login(colleague)
+
+    assert OutputRecord.objects.count() == 2
+    assert not Specimen.objects.exists()
+    assert not Occupancy.objects.exists()
+    assert not ImportCommit.objects.exists()
+
+
+@pytest.mark.parametrize("state", ["invalid", "expired", "committed"])
+def test_import_rows_require_a_batch_ready_to_commit(client, people, world, monkeypatch, state):
+    actor = people["technician"]
+    batch = validate(actor, ALIQUOT) if state == "invalid" else validate(actor, PRIMARY)
+    if state == "committed":
+        commit(actor, batch)
+    elif state == "expired":
+        monkeypatch.setattr(timezone, "now", lambda: batch.expires_at + timedelta(seconds=1))
+    client.force_login(actor)
+    path = reverse("specimens:import-rows", args=[batch.pk])
+    assert path not in client.get(reverse("specimens:import-detail", args=[batch.pk])).text
+    assert client.get(path).status_code == 400
+    assert not OutputRecord.objects.exists()
 
 
 def test_import_lineage_totals_and_history(client, people, world):
