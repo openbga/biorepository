@@ -50,6 +50,7 @@ urlpatterns = [
     path("imports/template.csv", views.import_template, name="import-template"),
     path("imports/<uuid:pk>/", views.import_detail, name="import-detail"),
     path("imports/<uuid:pk>/totals.csv", views.import_totals, name="import-totals"),
+    path("imports/<uuid:pk>/rows.csv", views.import_rows, name="import-rows"),
     path("imports/<uuid:pk>/commit/", views.import_commit, name="import-commit"),
     path(
         "imports/<uuid:pk>/labels/<int:group>/",

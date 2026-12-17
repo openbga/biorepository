@@ -88,6 +88,9 @@ def test_older_reader_cannot_drop_new_import_columns(client, people, world, monk
     page = client.get(reverse("specimens:import-detail", args=[batch.pk]))
     assert "A newer application version" in page.text
     assert 'id="preview-heading"' not in page.text
+    rows_url = reverse("specimens:import-rows", args=[batch.pk])
+    assert rows_url not in page.text
+    assert client.get(rows_url).status_code == 400
     path = reverse("specimens:import-commit", args=[batch.pk])
     assert path not in page.text
     with pytest.raises(ValidationError, match="newer application version"):
@@ -109,6 +112,12 @@ def test_old_pending_validation_at_quantity_text_limit_needs_a_new_upload(
     page = client.get(reverse("specimens:import-detail", args=[old.pk]))
     assert "Upload the original CSV" in page.text
     assert reverse("specimens:import-commit", args=[old.pk]) not in page.text
+    old_rows_url = reverse("specimens:import-rows", args=[old.pk])
+    assert old_rows_url not in page.text
+    assert client.get(old_rows_url).status_code == 400
+    ordinary_rows = client.get(reverse("specimens:import-rows", args=[ordinary.pk]))
+    assert ordinary_rows.status_code == 200
+    assert "2,R1,,primary," in ordinary_rows.text
     with pytest.raises(ValidationError) as exc:
         commit(actor, old)
     assert codes(exc.value) == {"invalid_import"}

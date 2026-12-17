@@ -74,6 +74,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 
 {% if rows %}
 {% panel title="Rows as read" heading_id="preview-heading" table=True class="mb-3" %}{% fill count %}{{ rows|length }}{% endfill %}
+{% fill actions %}{% if state == "valid" and not quantity_recheck %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:import-rows' batch.pk %}">{% icon name="download" %}Download rows CSV</a>{% endif %}{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Row key</th><th scope="col" class="text-end">{{ batch.line_label }}</th>{% if has_lineage %}<th scope="col">Parent row key</th><th scope="col">Lineage</th>{% endif %}<th scope="col">Type</th><th scope="col">Container</th><th scope="col" class="text-end">Amount</th><th scope="col">Collected</th><th scope="col">Processing started</th><th scope="col">Processing completed</th><th scope="col">Participant</th><th scope="col">Collection</th><th scope="col">Position</th><th scope="col" class="text-end">Prior thaws</th>{% if has_details %}<th scope="col">Collection and processing</th>{% endif %}{% if has_identifiers %}<th scope="col">Other identifiers</th>{% endif %}</tr></thead>
     <tbody>{% for row in rows %}
