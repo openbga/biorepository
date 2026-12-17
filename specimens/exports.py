@@ -328,6 +328,39 @@ def export_import_rows(*, actor, batch):
     return content
 
 
+def export_import_receipt(*, actor, batch):
+    require_role(actor, *OPERATE_ROLES)
+    if batch.schema_version > importing.SCHEMA_VERSION:
+        raise ValidationError(importing.NEWER_FORMAT)
+    if (
+        batch.state_at(timezone.now(), error_total=batch.total_errors)
+        != ImportBatch.State.COMMITTED
+    ):
+        raise ValidationError("Only committed imports have a registration receipt.")
+
+    specimen_ids = batch.commit.specimen_ids
+    accessions = {
+        str(pk): accession
+        for pk, accession in Specimen.objects.filter(pk__in=specimen_ids).values_list(
+            "pk", "accession"
+        )
+    }
+    content = _csv(
+        ("csv_record" if batch.schema_version == 1 else "file_line", "row_key", "accession"),
+        (
+            (row["line"], _import_row_key(row["row_key"]), accessions[pk])
+            for pk, row in zip(specimen_ids, batch.normalized_rows, strict=True)
+        ),
+    )
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        len(specimen_ids),
+        {"list": "import receipt", "batch": str(batch.pk)},
+    )
+    return content
+
+
 def export_catalogue(*, actor, kind, filters, sort="code"):
     require_role(actor, *READ_ROLES)
     queryset = catalogue_queryset(kind, filters, sort)

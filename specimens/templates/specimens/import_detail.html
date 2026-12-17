@@ -41,7 +41,11 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 {% endif %}
 
 {% if commit %}
-{% panel title="Registered specimens" heading_id="created-heading" table=True class="mb-3" %}{% fill count %}{{ created|length }}{% endfill %}{% fill actions %}{% if unplaced %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:store' %}?import={{ batch.pk }}">{% icon name="box-arrow-in-down" %}Store specimens in a box</a>{% endif %}{% endfill %}
+{% panel title="Registered specimens" heading_id="created-heading" table=True class="mb-3" %}{% fill count %}{{ created|length }}{% endfill %}
+{% fill actions %}
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:import-receipt' batch.pk %}">{% icon name="download" %}Download receipt CSV</a>
+{% if unplaced %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:store' %}?import={{ batch.pk }}">{% icon name="box-arrow-in-down" %}Store specimens in a box</a>{% endif %}
+{% endfill %}
 {% panel_section %}<p class="mb-0">Committed <time datetime="{{ commit.recorded_at|date:'c' }}">{{ commit.recorded_at|date:"Y-m-d H:i" }}</time> by {{ commit.actor.get_full_name|default:commit.actor.get_username }}: {{ commit.reason }}</p>{% if unplaced %}<p class="mb-0 vr-muted">{{ unplaced }} of these specimens have no storage position yet.</p>{% endif %}{% endpanel_section %}
 {% if label_groups|length > 1 %}
 {% panel_section %}

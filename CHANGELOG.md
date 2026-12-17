@@ -222,6 +222,10 @@ The same list is shown in the application under What's new.
 
   Select Download rows CSV under Rows as read to compare parent links, exact amounts and storage positions with the source inventory before registering specimens.
 
+- **Added:** Download a specimen import registration receipt (2026-12-17, Imports)
+
+  After committing an import, select Download receipt CSV under Registered specimens to match each source row to its assigned specimen ID. The mapping stays the same as specimens move.
+
 - **Changed:** Save large batches into a box faster (2026-12-15, Specimens, [#186](https://github.com/openbga/biorepository/pull/186))
 
   Store, check in or relocate up to 200 specimens into one box with fewer waits for the database. Each specimen keeps its own movement, custody and audit entries. If any row fails, the entire batch stays unchanged.

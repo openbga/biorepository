@@ -377,9 +377,13 @@ Use **File line** to find the start of a row in the original text file. A quoted
 span several lines. Inside a quoted field, write a literal double quote as two double quotes.
 If a quoted field is unfinished or has extra text after its closing quote, validation reports
 the starting line of that record. Correct the file and upload it again. Earlier validations show
-**CSV record**, which counts a multiline row once. Both counts start at 1 for the header and include blank records. After a commit,
-use the row key and source reference in Registered specimens to find the assigned ID. Select the ID to open the specimen record, or print labels in registration order. Imports with more than 200 specimens show
-a link for each range, with up to 200 labels per PDF.
+**CSV record**, which counts a multiline row once. Both counts start at 1 for the header and
+include blank records. After a commit, use the row key and source reference in **Registered
+specimens** to find the assigned ID. Select **Download receipt CSV** there to save those matches
+in file order. The receipt stays the same after specimens move, and each download records the
+staff member, import and row count. Select an ID to open the specimen record, or print labels
+in registration order. Imports with more than 200 specimens show a link for each range, with
+up to 200 labels per PDF.
 
 ## Labels, lookup and exports
 
