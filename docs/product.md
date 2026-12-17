@@ -341,6 +341,7 @@ rule" means no source read states it; it is a design choice.
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals to compare against the earlier system | Built on the development branch |
+| 11.3. Comparing individual import rows | Download the validated rows of an inventory import for comparison with the source inventory | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -1245,6 +1246,31 @@ Rules for every item in this milestone:
   earlier number kept under 9.1 leads back to them), specimens the repository no longer holds,
   holds, consent records and requests from the same file, converting another system's export,
   and comparing with the source inside the product.
+
+#### 11.3 Comparing individual import rows
+
+- **Who and why.** Before registering an existing inventory, staff can inspect each row
+  online and download grouped totals. The totals can agree even when two aliquots have
+  each other's parent identifiers or storage positions. A row-level CSV lets staff compare
+  the values the importer will use with a separate export from the source inventory.
+- **Download.** On a valid, uncommitted specimen import, staff who can view that import can
+  download one record per validated row in source order. Include the source line and row key,
+  parent row key and lineage, specimen and container type codes, exact quantity and unit,
+  collection code, and box code and position label. Leave unavailable values blank. Follow the
+  existing import access, CSV safety and export audit rules. Comparing the two files happens
+  outside the application.
+- **Basis.** [ISBER Best Practices, 5th ed. (2023), § I3.7.2, p. 138](https://cdn.ymaws.com/www.isber.org/resource/resmgr/best_practices/isberbestpracticeseng-5thedi.pdf#page=138)
+  recommends comparing migrated data with its source and includes broken relationships and
+  incorrect values among the issues to check. This is voluntary international guidance. A CSV
+  for comparison before registration is a product choice.
+- **Done means.** Validate a synthetic source inventory with two parents of the same type,
+  unit and collection and one aliquot from each. Use stable source references as row keys.
+  Validate a second file with the aliquots' parent keys swapped. Both files pass validation
+  and have the same grouped totals. Their row CSVs identify the different parent for each
+  aliquot by row key and source line, preserve exact quantities, and show the box and position
+  from the preview. Downloading either file creates no specimens and leaves the batch
+  uncommitted. Another technician can download the same rows. Direct downloads are refused
+  to viewers and accounts without a staff role.
 
 ### Later: specimen data for recipients
 
