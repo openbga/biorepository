@@ -1445,6 +1445,14 @@ def transfer_create(request, pk):
     return _transfer_form(request, source)
 
 
+@staff_role_required(*READ)
+@require_GET
+def transfer_moves_export(request, pk):
+    transfer = get_object_or_404(lists.transfers(), pk=pk)
+    content = exports.export_transfer_moves(actor=request.user, transfer=transfer)
+    return _csv(content, f"storage-transfer-{transfer.number}-moves")
+
+
 @staff_role_required(*OPERATE)
 @require_http_methods(["GET", "POST"])
 def transfer_return(request, pk):

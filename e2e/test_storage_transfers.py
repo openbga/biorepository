@@ -1,5 +1,7 @@
 """Transfer a demo freezer's contents, including a held item, and return them."""
 
+import csv
+
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
@@ -80,6 +82,15 @@ def test_empty_a_freezer_and_return_its_contents(page: Page, sign_in_as):
     form.get_by_role("button", name="Return contents", exact=True).click()
     expect(form).to_be_hidden()
     expect(page.locator("main")).to_contain_text("All returned")
+    page.get_by_role("button", name="Page documentation", exact=True).click()
+    expect(help_panel).to_contain_text("Download moves CSV")
+    help_panel.get_by_role("button", name="Close documentation").click()
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Download moves CSV", exact=True).click()
+    with download.value.path().open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert [int(row["Original slot"]) for row in rows] == sorted(originals.values())
+    assert all(row["Transfer"] == transfer.number and row["Returned"] == "yes" for row in rows)
     assert dict(top_level(source).values_list("pk", "slot")) == originals
     assert paths() == before
     assert Hold.objects.filter(pk=held.pk, release__isnull=True).exists()

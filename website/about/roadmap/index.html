@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">24</span></a><span class="zone-note">Milestones 0 through 6, 8 through 11</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">25</span></a><span class="zone-note">Milestones 0 through 6, 8 through 11</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -106,16 +106,11 @@
               <li><a class="node" id="n-next-retention" href="#next-retention" aria-describedby="tip-next-retention"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash3"/></svg></span><span class="node-label"><span class="node-num">10.1</span>Retention reviews</span><span class="tip" id="tip-next-retention" role="tooltip">Record each review of whether a collection should still be kept, and why specimens were disposed of.</span></a></li>
               <li><a class="node" id="n-next-reports" href="#next-reports" aria-describedby="tip-next-reports"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">10.2</span>Recipient reports</span><span class="tip" id="tip-next-reports" role="tooltip">Record the reports and publications a recipient sends back and what became of the specimens.</span></a></li>
               <li><a class="node" id="n-next-transfer" href="#next-transfer" aria-describedby="tip-next-transfer"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"/></svg></span><span class="node-label"><span class="node-num">10.3</span>Emergency transfers</span><span class="tip" id="tip-next-transfer" role="tooltip">Move every rack of a failing freezer to another unit in one step and return them later.</span></a></li>
+              <li><a class="node" id="n-next-transfer-csv" href="#next-transfer-csv" aria-describedby="tip-next-transfer-csv"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"/></svg></span><span class="node-label"><span class="node-num">10.4</span>Emergency transfer CSV</span><span class="tip" id="tip-next-transfer-csv" role="tooltip">Compare each rack’s original, destination and return slots with your emergency response records.</span></a></li>
               <li><a class="node" id="n-next-split" href="#next-split" aria-describedby="tip-next-split"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span><span class="node-label"><span class="node-num">11.1</span>Split several specimens</span><span class="tip" id="tip-next-split" role="tooltip">Divide a tray of tubes into aliquots with one save, each split with its own history.</span></a></li>
               <li><a class="node" id="n-next-existing-inventory" href="#next-existing-inventory" aria-describedby="tip-next-existing-inventory"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-arrow-in-down"/></svg></span><span class="node-label"><span class="node-num">11.2</span>Existing inventory</span><span class="tip" id="tip-next-existing-inventory" role="tooltip">Import an existing inventory with each aliquot linked to the tube it came from.</span></a></li>
               <li><a class="node" id="n-next-import-rows" href="#next-import-rows" aria-describedby="tip-next-import-rows"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.3</span>Compare import rows</span><span class="tip" id="tip-next-import-rows" role="tooltip">Download the validated rows to compare them with the source inventory.</span></a></li>
               <li><a class="node" id="n-next-import-receipt" href="#next-import-receipt" aria-describedby="tip-next-import-receipt"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.4</span>Import registration receipt</span><span class="tip" id="tip-next-import-receipt" role="tooltip">Match each imported row to the specimen ID it received.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a><span class="zone-note">Proposed</span></p>
-            <ul>
-              <li><a class="node" id="n-next-transfer-csv" href="#next-transfer-csv" aria-describedby="tip-next-transfer-csv"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"/></svg></span><span class="node-label"><span class="node-num">10.4</span>Emergency transfer CSV</span><span class="tip" id="tip-next-transfer-csv" role="tooltip">Compare each rack’s original, destination and return slots with your emergency response records.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -325,6 +320,13 @@
                 <a class="back-to-map" href="#n-next-transfer"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-transfer-csv">
+              <th scope="row">10.4 · Emergency transfer CSV</th>
+              <td>
+                <p>Download the recorded moves for each rack or shelf in one emergency transfer. Compare the original, destination and return slots with your response records. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#104-emergency-transfer-csv">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-transfer-csv"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
             <tr id="next-split">
               <th scope="row">11.1 · Splitting several specimens in one step</th>
               <td>
@@ -357,25 +359,6 @@
             </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Proposed storage follow-up</h2>
-          </div>
-        </div>
-        <ul class="buckets">
-          <li id="next-transfer-csv">
-            <h3>10.4 · Emergency transfer CSV</h3>
-            <p>Download the recorded moves for each rack or shelf in one emergency transfer. Compare the original and destination slots with your response records and see which racks and shelves have a recorded return.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#104-emergency-transfer-csv">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-transfer-csv"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
-        </ul>
       </div>
     </section>
 

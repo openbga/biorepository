@@ -24,6 +24,7 @@
   </dl>
 {% endpanel %}
 {% panel title="Racks and shelves" heading_id="transfer-nodes" count=transfer.moved_count table=True class="mb-3" %}
+{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:transfer-moves-export' transfer.pk %}">{% icon name="download" %}Download moves CSV</a>{% endfill %}
 <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="transfer-nodes">
   <thead><tr><th scope="col">Code</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Return</th><th scope="col">Current location</th></tr></thead>
   <tbody>{% for item in items %}{% with node=item.move.node %}

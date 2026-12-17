@@ -15,6 +15,13 @@
       ]
     },
     {
+      "title": "Compare slots with your response records",
+      "steps": [
+        "Select [[Download moves CSV]].",
+        "Compare each rack or shelf’s original, destination and return slots with your response records."
+      ]
+    },
+    {
       "title": "Bring contents back",
       "steps": [
         "Select [[Return contents]] while the original unit is active and eligible racks remain.",
@@ -23,7 +30,7 @@
     }
   ],
   "good_to_know": [
-    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and export the register.",
+    "Admin, manager and technician can record a transfer or return. Viewers can inspect transfers and download their moves.",
     "The transfer keeps the original slots even if the racks move again.",
     "A separate move does not count as a return on this record."
   ],
@@ -48,6 +55,10 @@
     {
       "title": "Racks and shelves",
       "items": [
+        {
+          "label": "Download moves CSV",
+          "description": "Download one row per rack or shelf in original slot order. Each row gives the transfer number, recorded code, original and destination units and slots, and outward move time in UTC. A linked return adds its actual unit, slot and time in UTC. Rows without a recorded return leave those three fields blank. Export history records who downloaded the transfer and the number of rows."
+        },
         {
           "label": "Code",
           "description": "The top-level rack or shelf. Its move includes everything inside it."
@@ -76,6 +87,7 @@
   "sources": [
     "storage/urls.py",
     "storage/views.py",
+    "storage/exports.py",
     "storage/transfers.py",
     "storage/models.py",
     "storage/tests/test_transfers.py",

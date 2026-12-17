@@ -211,6 +211,104 @@ def test_invalid_transfer_filters_cannot_broaden_the_register_or_download(tree, 
     assert not AuditEvent.objects.filter(action="storage.exported").exists()
 
 
+def test_transfer_moves_csv_reports_recorded_slots_and_returns(tree, people, client):
+    manager, tech = people["manager"], people["technician"]
+    source, destination = tree.unit, tree.other_unit
+    first = rack(manager, source, "Z-RACK", 2)
+    second = rack(manager, source, "A-RACK", 10)
+    outward_at = ago(10)
+    transfer = record(tech, source, destination, (second, 4), (first, 5), when=outward_at)
+    replacement = rack(manager, source, "REPLACEMENT", 2)
+    returned_at = ago(5)
+    record(tech, destination, source, (first, 6), return_of=transfer.pk, when=returned_at)
+    other_transfer = record(tech, source, destination, (replacement, 8))
+
+    def move_separately(node, unit, slot):
+        node.refresh_from_db()
+        services.move_container(
+            actor=tech,
+            kind="node",
+            object_id=node.pk,
+            expected_revision=node.revision,
+            expected_gate_revision=gate_revision(),
+            target_kind="unit",
+            target_id=unit.pk,
+            target_slot=slot,
+            occurred_at=timezone.now(),
+            reason="Synthetic follow-up move",
+        )
+
+    move_separately(second, source, 10)
+    url = reverse("storage:transfer-moves-export", args=[transfer.pk])
+    assert client.get(url).status_code == 302
+    client.force_login(people["nobody"])
+    assert client.get(url).status_code == 403
+    with pytest.raises(PermissionDenied):
+        exports.export_transfer_moves(actor=people["nobody"], transfer=transfer)
+    assert not AuditEvent.objects.filter(action="storage.exported").exists()
+
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    missing = reverse("storage:transfer-moves-export", args=[other_transfer.pk + 1])
+    assert client.get(missing).status_code == 404
+    detail = client.get(reverse("storage:transfer-detail", args=[transfer.pk]))
+    assert f'href="{url}"' in detail.text
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response["Content-Type"] == "text/csv; charset=utf-8"
+    assert response["Cache-Control"] == "no-store"
+    assert response["Content-Disposition"] == (
+        f'attachment; filename="storage-transfer-{transfer.number}-moves.csv"'
+    )
+    assert list(csv.reader(io.StringIO(response.content.decode()))) == [
+        [
+            "Transfer",
+            "Rack or shelf",
+            "Original unit",
+            "Original slot",
+            "Destination unit",
+            "Destination slot",
+            "Moved at (UTC)",
+            "Returned",
+            "Return unit",
+            "Return slot",
+            "Returned at (UTC)",
+        ],
+        [
+            transfer.number,
+            "Z-RACK",
+            source.code,
+            "2",
+            destination.code,
+            "5",
+            outward_at.isoformat(),
+            "yes",
+            source.code,
+            "6",
+            returned_at.isoformat(),
+        ],
+        [
+            transfer.number,
+            "A-RACK",
+            source.code,
+            "10",
+            destination.code,
+            "4",
+            outward_at.isoformat(),
+            "no",
+            "",
+            "",
+            "",
+        ],
+    ]
+    event = AuditEvent.objects.get(action="storage.exported")
+    assert event.actor == viewer
+    assert event.after == {"kind": "transfer-moves", "transfer": transfer.number, "rows": 2}
+
+    move_separately(first, destination, 7)
+    assert client.get(url).content == response.content
+
+
 def test_review_slots_then_submit_once(client, tree, people):
     client.force_login(people["technician"])
     url = reverse("storage:transfer-create", args=[tree.unit.pk])

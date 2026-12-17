@@ -226,6 +226,10 @@ The same list is shown in the application under What's new.
 
   After committing an import, select Download receipt CSV under Registered specimens to match each source row to its assigned specimen ID. The mapping stays the same as specimens move.
 
+- **Added:** Download the recorded moves for a storage transfer (2026-12-17, Storage transfers)
+
+  Select Download moves CSV on a saved storage transfer to compare each rack or shelf’s original, destination and recorded return slots with your emergency response records.
+
 - **Changed:** Save large batches into a box faster (2026-12-15, Specimens, [#186](https://github.com/openbga/biorepository/pull/186))
 
   Store, check in or relocate up to 200 specimens into one box with fewer waits for the database. Each specimen keeps its own movement, custody and audit entries. If any row fails, the entire batch stays unchanged.

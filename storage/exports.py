@@ -1,4 +1,4 @@
-"""CSV downloads of the storage lists, with the same filters, sorts and authorization.
+"""CSV downloads of the storage lists and recorded emergency transfer moves.
 
 Cells are UTF-8 CSV; text that a spreadsheet would read as a formula is prefixed with an
 apostrophe; numbers are written as exact decimals with the unit in the column header. An export
@@ -94,3 +94,53 @@ def export_catalogue(*, actor, kind, filters, sort="code"):
     if kind not in CATALOGUE_SPECS:
         raise ValidationError("Unknown catalogue.", code="invalid")
     return _export(actor=actor, spec=CATALOGUE_SPECS[kind], filters=filters, sort=sort, label=kind)
+
+
+def export_transfer_moves(*, actor, transfer):
+    require_role(actor, *READ_ROLES)
+    items = sorted(
+        transfer.items.select_related("move", "returned__move"),
+        key=lambda item: item.move.from_path["slot"],
+    )
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(
+        [
+            "Transfer",
+            "Rack or shelf",
+            "Original unit",
+            "Original slot",
+            "Destination unit",
+            "Destination slot",
+            "Moved at (UTC)",
+            "Returned",
+            "Return unit",
+            "Return slot",
+            "Returned at (UTC)",
+        ]
+    )
+    for item in items:
+        move = item.move
+        returned = item.returned.move if hasattr(item, "returned") else None
+        row = (
+            transfer.number,
+            move.from_path["nodes"][0]["code"],
+            move.from_path["unit"]["code"],
+            move.from_path["slot"],
+            move.to_path["unit"]["code"],
+            move.to_path["slot"],
+            move.occurred_at.isoformat(),
+            returned is not None,
+            returned.to_path["unit"]["code"] if returned else None,
+            returned.to_path["slot"] if returned else None,
+            returned.occurred_at.isoformat() if returned else None,
+        )
+        writer.writerow([safe_cell(value) for value in row])
+    AuditEvent.objects.create(
+        actor=actor,
+        action="storage.exported",
+        object_type="storage.export",
+        object_id="transfer-moves",
+        after={"kind": "transfer-moves", "transfer": transfer.number, "rows": len(items)},
+    )
+    return buffer.getvalue().encode("utf-8")
