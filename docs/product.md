@@ -340,6 +340,7 @@ rule" means no source read states it; it is a design choice.
 | 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
+| 10.4. Emergency transfer CSV | Download the original and return slots for each rack or shelf in one transfer | Proposed |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
@@ -1115,6 +1116,28 @@ can move its contents together and bring them back from the same transfer record
   transfer to an excursion (the reason can quote its number), ranking specimens by how critical
   they are, moving single boxes or specimens between units (the existing moves and 8.1), and a
   capacity for a unit's top level.
+
+#### 10.4 Emergency transfer CSV
+
+- **Who and why.** Staff reviewing an emergency move can see each rack and shelf on the
+  transfer record. The Storage transfers register CSV gives counts per transfer. A CSV of
+  the detail rows lets staff reconcile each recorded slot with their emergency response
+  records without retyping the table.
+- **Download.** From a saved transfer, export one row per rack or shelf in original slot
+  order. Include the transfer number, recorded rack or shelf code, original and destination
+  unit codes and slots, and the time of the outward move. Show whether a return was recorded
+  against the transfer. For a recorded return, include its actual unit, slot and time.
+  Read these values from the recorded moves, so a later location change leaves them intact.
+  Use the transfer detail's existing read permissions and the storage export's CSV escaping
+  and audit rules. Include only transfer and container fields.
+- **Done means.** Transfer two synthetic racks from FREEZER-A to FREEZER-B: Z-RACK from
+  slot 1 to slot 5 and A-RACK from slot 2 to slot 4. Return Z-RACK to FREEZER-A slot 3
+  after another rack takes slot 1. Move A-RACK separately. A viewer downloads two rows
+  in that order. Z-RACK shows FREEZER-A slot 1, FREEZER-B slot 5 and FREEZER-A slot 3
+  with the recorded return time. A-RACK shows FREEZER-A slot 2 and FREEZER-B slot 4
+  with no recorded return. Move Z-RACK again and verify that the exported rows are
+  identical. The download records the viewer, transfer number and row count in export
+  history. A direct request from an account without a staff role is refused.
 
 ### Milestone 11: processing and existing inventories
 
