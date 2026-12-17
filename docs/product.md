@@ -343,6 +343,7 @@ rule" means no source read states it; it is a design choice.
 | 10.4. Emergency transfer CSV | Download the original and return slots for each rack or shelf in one transfer | Built on the development branch |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
+| 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -1318,6 +1319,29 @@ Rules for every item in this milestone:
   For a committed import that retained CSV record numbers, verify that the receipt labels
   them as record numbers. Direct downloads are refused to viewers and accounts without
   a staff role.
+
+#### 11.5 Downloading specimen import validation errors
+
+- **Who and why.** Staff correcting an inventory CSV can use a spreadsheet to match
+  validation problems to the source file by line and column. Today the import detail shows
+  these problems on screen and retains only the first 200, as covered by
+  [the import limits test](../specimens/tests/test_import_limits.py).
+- **Download.** Where the specimen import detail shows saved validation errors, staff
+  who can view the import can download one CSV record per retained problem in the order saved.
+  Include the source line (CSV record number for older imports), row key, column and
+  problem as shown on the page. Leave unavailable fields blank for file-level problems.
+  The existing notice gives the retained and total counts when the list was truncated.
+  Use the existing import permissions, CSV safety and export audit rules. A download uses
+  the saved validation, creates no specimens and claims no positions.
+- **Done means.** Validate a synthetic file with 201 well-formed rows, each with a
+  distinct row key and an unknown specimen type code as its only error. Download the
+  error CSV as another technician. It contains 200 records in source order. Each has
+  the expected source line, row key, specimen type column and saved message. The page
+  still shows 200 of 201 errors.
+  With a separate file missing a required header, verify that the file-level problem
+  appears with blank row fields. Verify that a valid import offers no error CSV, viewers
+  and accounts without a staff role are refused on a direct request, and each successful
+  download records the actor, import and exported count.
 
 ### Later: specimen data for recipients
 
