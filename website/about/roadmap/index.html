@@ -111,6 +111,12 @@
               <li><a class="node" id="n-next-import-rows" href="#next-import-rows" aria-describedby="tip-next-import-rows"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.3</span>Compare import rows</span><span class="tip" id="tip-next-import-rows" role="tooltip">Download the validated rows to compare them with the source inventory.</span></a></li>
             </ul>
           </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-import-receipt" href="#next-import-receipt" aria-describedby="tip-next-import-receipt"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.4</span>Import registration receipt</span><span class="tip" id="tip-next-import-receipt" role="tooltip">Match each imported row to the specimen ID it received.</span></a></li>
+            </ul>
+          </div>
           <div class="route-group group-later">
             <p class="zone"><a class="status status-later" id="z-later" href="#later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</a><span class="zone-note">Not scheduled</span></p>
             <ul>
@@ -343,6 +349,25 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Inventory migration</h2>
+          </div>
+        </div>
+        <ul class="buckets">
+          <li id="next-import-receipt">
+            <h3>Import registration receipt</h3>
+            <p>After an inventory import is committed, download a CSV that matches each source line and row key to its new specimen ID. Keep the mapping with the source inventory so you can find the same specimens after they move.</p>
+            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#114-registration-receipt-for-specimen-imports">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-import-receipt"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </li>
+        </ul>
       </div>
     </section>
 

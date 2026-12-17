@@ -341,6 +341,7 @@ rule" means no source read states it; it is a design choice.
 | 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
+| 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
 
@@ -1270,6 +1271,30 @@ Rules for every item in this milestone:
   from the preview. Downloading either file creates no specimens and leaves the batch
   uncommitted. Another technician can download the same rows. Direct downloads are refused
   to viewers and accounts without a staff role.
+
+#### 11.4 Registration receipt for specimen imports
+
+- **Who and why.** After a migration, staff need the new specimen IDs to reconcile their
+  source inventory. The import's **Registered specimens** table joins each source line and
+  row key to its assigned specimen ID. The row CSV in 11.3 is available before commit, when
+  IDs have yet to be assigned. Staff currently have to copy the mapping from the table to
+  reconcile it outside the application.
+- **Receipt.** From a committed specimen import, staff who can view that import can download
+  one CSV record per registered specimen, in source order, with the source line, row key and
+  assigned specimen ID. Use the CSV record number for older imports that retained record
+  numbers. The mapping comes from the saved import and its commit, so later custody or
+  quantity changes leave it unchanged. Apply the existing import permissions, CSV safety
+  and export audit rules. The receipt contains only those three fields.
+- **Done means.** Validate a synthetic two-row inventory with the aliquot listed before its
+  parent and assigned to a free position. Give each row a distinct source key. A direct
+  receipt request before commit is refused. After commit, another technician downloads two
+  records in file order. Each line and key maps to the accession linked from
+  **Registered specimens**, even though the parent was registered first. Check out the
+  aliquot and verify that a second download gives the same mapping. The download records
+  the actor, import and row count in export history.
+  For a committed import that retained CSV record numbers, verify that the receipt labels
+  them as record numbers. Direct downloads are refused to viewers and accounts without
+  a staff role.
 
 ### Later: specimen data for recipients
 
