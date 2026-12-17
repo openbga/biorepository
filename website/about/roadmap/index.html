@@ -113,6 +113,12 @@
               <li><a class="node" id="n-next-import-receipt" href="#next-import-receipt" aria-describedby="tip-next-import-receipt"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.4</span>Import registration receipt</span><span class="tip" id="tip-next-import-receipt" role="tooltip">Match each imported row to the specimen ID it received.</span></a></li>
             </ul>
           </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-import-errors" href="#next-import-errors" aria-describedby="tip-next-import-errors"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.5</span>Import validation errors</span><span class="tip" id="tip-next-import-errors" role="tooltip">Download the saved error list to match problems to the source CSV.</span></a></li>
+            </ul>
+          </div>
           <div class="route-group group-later">
             <p class="zone"><a class="status status-later" id="z-later" href="#later"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg>Later</a><span class="zone-note">Not scheduled</span></p>
             <ul>
@@ -359,6 +365,25 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Correcting an inventory import</h2>
+          </div>
+        </div>
+        <ul class="buckets">
+          <li id="next-import-errors">
+            <h3>Import validation errors</h3>
+            <p>Download the saved validation problems from a specimen import that has errors. Use the line, row key and column to find what needs correcting in the source CSV.</p>
+            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#115-downloading-specimen-import-validation-errors">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-import-errors"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </li>
+        </ul>
       </div>
     </section>
 
