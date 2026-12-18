@@ -111,12 +111,12 @@
               <li><a class="node" id="n-next-existing-inventory" href="#next-existing-inventory" aria-describedby="tip-next-existing-inventory"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-box-arrow-in-down"/></svg></span><span class="node-label"><span class="node-num">11.2</span>Existing inventory</span><span class="tip" id="tip-next-existing-inventory" role="tooltip">Import an existing inventory with each aliquot linked to the tube it came from.</span></a></li>
               <li><a class="node" id="n-next-import-rows" href="#next-import-rows" aria-describedby="tip-next-import-rows"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.3</span>Compare import rows</span><span class="tip" id="tip-next-import-rows" role="tooltip">Download the validated rows to compare them with the source inventory.</span></a></li>
               <li><a class="node" id="n-next-import-receipt" href="#next-import-receipt" aria-describedby="tip-next-import-receipt"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.4</span>Import registration receipt</span><span class="tip" id="tip-next-import-receipt" role="tooltip">Match each imported row to the specimen ID it received.</span></a></li>
+              <li><a class="node" id="n-next-import-errors" href="#next-import-errors" aria-describedby="tip-next-import-errors"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.5</span>Import validation errors</span><span class="tip" id="tip-next-import-errors" role="tooltip">Download the saved error list to match problems to the source CSV.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
             <ul>
-              <li><a class="node" id="n-next-import-errors" href="#next-import-errors" aria-describedby="tip-next-import-errors"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.5</span>Import validation errors</span><span class="tip" id="tip-next-import-errors" role="tooltip">Download the saved error list to match problems to the source CSV.</span></a></li>
               <li><a class="node" id="n-next-datamatrix" href="#next-datamatrix" aria-describedby="tip-next-datamatrix"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.1</span>Data Matrix labels</span><span class="tip" id="tip-next-datamatrix" role="tooltip">Print a square two-dimensional code that fits a small tube.</span></a></li>
               <li><a class="node" id="n-next-rack-scan" href="#next-rack-scan" aria-describedby="tip-next-rack-scan"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.2</span>Store a scanned rack</span><span class="tip" id="tip-next-rack-scan" role="tooltip">Upload a rack reader’s file to store or check in its tubes at the positions read.</span></a></li>
               <li><a class="node" id="n-next-audit-codes" href="#next-audit-codes" aria-describedby="tip-next-audit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">12.3</span>Tube codes in box audits</span><span class="tip" id="tip-next-audit-codes" role="tooltip">Audit a box by the codes printed on its tubes.</span></a></li>
@@ -377,6 +377,13 @@
                 <a class="back-to-map" href="#n-next-import-receipt"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-import-errors">
+              <th scope="row">11.5 · Import validation errors</th>
+              <td>
+                <p>Download the saved validation problems from a specimen import that has errors. Use the line, row key and column to find what needs correcting in the source CSV. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#115-downloading-specimen-import-validation-errors">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-import-errors"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -387,17 +394,11 @@
         <div class="section-intro">
           <div>
             <p class="status status-next">Next</p>
-            <h2 id="next-title">Import errors, then labels, fields, connections and visits</h2>
+            <h2 id="next-title">Labels, fields, connections and visits</h2>
           </div>
-          <p>Milestone 11 ends with the import error list. Next comes what a biobank meets in its first hour: two-dimensional labels and rack scans (12), then the fields its studies need (13). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
+          <p>Next comes what a biobank meets in its first hour: two-dimensional labels and rack scans (12), then the fields its studies need (13). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
         </div>
         <ul class="buckets">
-          <li id="next-import-errors">
-            <h3>Import validation errors</h3>
-            <p>Download the saved validation problems from a specimen import that has errors. Use the line, row key and column to find what needs correcting in the source CSV.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#115-downloading-specimen-import-validation-errors">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-import-errors"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
           <li id="next-datamatrix">
             <h3>12.1 · Data Matrix labels</h3>
             <p>Choose a Data Matrix symbol instead of Code 128 when you print specimen, box or rack labels. The symbol encodes only the specimen ID or location code, printed beside it as text, and fits the small flat area of a cryovial. Code 128 stays the default, and each print records which symbol it used.</p>

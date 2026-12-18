@@ -626,3 +626,89 @@ def test_catalogue_export_lists_fields_filters_and_is_audited(people, world):
         exports.export_catalogue(actor=viewer, kind="nonsense", filters={})
     with pytest.raises(PermissionDenied):
         exports.export_catalogue(actor=people["nobody"], kind="unit", filters={})
+
+
+def test_download_import_errors_keeps_the_saved_limit_and_order(client, people, world):
+    uploader = people["technician"]
+    downloader = people["technician2"]
+    bad_row = GOOD.replace("PLASMA", "UNKNOWN")
+    batch = validate(uploader, *(bad_row.replace("R1,", f"ROW-{i},") for i in range(1, 202)))
+    page_url = reverse("specimens:import-detail", args=[batch.pk])
+    csv_url = reverse("specimens:import-errors", args=[batch.pk])
+
+    client.force_login(downloader)
+    page = client.get(page_url)
+    assert csv_url in page.text
+    assert "Showing the first 200 of 201 errors" in page.text
+    response = client.get(csv_url)
+    assert response.status_code == 200
+    assert response["Content-Disposition"] == 'attachment; filename="specimen-import-errors.csv"'
+    assert response["Cache-Control"] == "no-store"
+    assert list(csv.reader(io.StringIO(response.text))) == [
+        ["file_line", "row_key", "column", "problem"],
+        *(
+            [str(i + 1), f"ROW-{i}", "specimen_type", "No specimen type has code UNKNOWN."]
+            for i in range(1, 201)
+        ),
+    ]
+
+    details = {"list": "import errors", "batch": str(batch.pk)}
+    assert (
+        OutputRecord.objects.get(actor=downloader, kind=OutputRecord.Kind.EXPORT).details == details
+    )
+    event = AuditEvent.objects.get(actor=downloader, action="specimens.export")
+    assert event.after == {"count": 200, **details}
+    assert ImportBatch.objects.count() == 1
+    assert not Specimen.objects.exists()
+    assert not Occupancy.objects.exists()
+
+
+def test_import_errors_keep_legacy_record_numbers_and_safe_row_keys(
+    client, people, world, monkeypatch
+):
+    actor = people["technician"]
+    monkeypatch.setattr(importing, "SCHEMA_VERSION", 1)
+    batch = validate(actor, GOOD.replace("R1,", "=ROW,").replace("PLASMA", "UNKNOWN"))
+    client.force_login(actor)
+    response = client.get(reverse("specimens:import-errors", args=[batch.pk]))
+    assert list(csv.reader(io.StringIO(response.text))) == [
+        ["csv_record", "row_key", "column", "problem"],
+        ["2", "'=ROW", "specimen_type", "No specimen type has code UNKNOWN."],
+    ]
+
+
+def test_import_error_download_leaves_file_level_fields_blank(client, people):
+    actor = people["technician"]
+    batch = validate(actor, header="row_key")
+    assert batch.errors
+    client.force_login(actor)
+    response = client.get(reverse("specimens:import-errors", args=[batch.pk]))
+    assert list(csv.reader(io.StringIO(response.text))) == [
+        ["file_line", "row_key", "column", "problem"],
+        *(["", "", "", error["message"]] for error in batch.errors),
+    ]
+
+
+def test_import_error_download_matches_detail_permissions_and_availability(
+    client, people, world, monkeypatch
+):
+    actor = people["technician"]
+    valid = validate(actor, GOOD)
+    invalid = validate(actor, GOOD.replace("PLASMA", "UNKNOWN"))
+    client.force_login(actor)
+    valid_url = reverse("specimens:import-errors", args=[valid.pk])
+    assert valid_url not in client.get(reverse("specimens:import-detail", args=[valid.pk])).text
+    assert client.get(valid_url).status_code == 400
+    invalid_url = reverse("specimens:import-errors", args=[invalid.pk])
+    assert client.post(invalid_url).status_code == 405
+    for role in ("viewer", "nobody"):
+        client.force_login(people[role])
+        assert client.get(invalid_url).status_code == 403
+        with pytest.raises(PermissionDenied):
+            exports.export_import_errors(actor=people[role], batch=invalid)
+
+    monkeypatch.setattr(importing, "SCHEMA_VERSION", invalid.schema_version - 1)
+    client.force_login(actor)
+    assert invalid_url not in client.get(reverse("specimens:import-detail", args=[invalid.pk])).text
+    assert client.get(invalid_url).status_code == 400
+    assert not OutputRecord.objects.exists()

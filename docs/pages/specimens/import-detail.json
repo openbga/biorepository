@@ -19,6 +19,7 @@
     {
       "title": "Fix a file with errors",
       "steps": [
+        "Under [[Errors]], select [[Download errors CSV]] to compare the saved problems with your file.",
         "If a quoting error gives a file line, check the quoted fields in the row starting there. For a row error, use the row key and column. Correct the file and upload it again."
       ]
     },
@@ -67,6 +68,10 @@
         "Inventory totals on files validated with lineage support shows counts by type, lineage, collection and box, as well as exact amounts by specimen type and unit. A dash in the box or collection group counts rows without one. Each primary with at least one child counts as one family. Download totals CSV saves the same values before or after registration. Totals always describe the validated rows."
       ],
       "items": [
+        {
+          "label": "Download errors CSV",
+          "description": "Administrators, managers and technicians can download the saved problems under Errors. The CSV follows saved order and has four columns: file_line (csv_record on earlier imports), row_key, column and problem. File-level errors have blank row fields. The notice on the page gives the retained and total counts when only the first 200 were saved. For comparisons using the CSV text, remove one leading apostrophe from each row key that has one. Each download records who exported the errors, the import and the number exported."
+        },
         {
           "label": "Download rows CSV",
           "description": "Administrators, managers and technicians can download the validated rows of an import that is Ready to commit. The CSV follows file order and includes the source line (CSV record on earlier imports), row key, parent key, lineage, specimen and container codes, exact quantity and unit, collection code, box code and position label. Missing values are blank. For comparisons using the CSV text, remove one leading apostrophe from each row or parent key that has one. The prefix protects formula-like keys and preserves distinct keys. The download records who exported the rows and their count. Registration is a separate step."

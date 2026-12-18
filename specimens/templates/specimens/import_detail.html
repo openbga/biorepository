@@ -28,6 +28,7 @@ form (ImportCommitForm), has_shipment_field (the form offers the optional incomi
 
 {% if file_errors or row_errors %}
 {% panel title="Errors" heading_id="errors-heading" table=True class="mb-3" %}{% fill count %}{{ batch.total_errors }}{% endfill %}
+{% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:import-errors' batch.pk %}">{% icon name="download" %}Download errors CSV</a>{% endfill %}
 {% if batch.errors_truncated %}{% panel_section %}<p class="vr-form-note mb-0" role="status">Showing the first {{ batch.errors|length }} of {{ batch.total_errors }} errors; the rest were counted but not kept. Correct these in your file and upload it again to see any that remain.</p>{% endpanel_section %}{% endif %}
   {% if file_errors %}{% panel_section %}<ul class="mb-0">{% for e in file_errors %}<li>{{ e.message }}</li>{% endfor %}</ul>{% endpanel_section %}{% endif %}
   {% if row_errors %}

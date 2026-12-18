@@ -894,6 +894,17 @@ def import_receipt(request, pk):
 
 
 @staff_role_required(*OPERATE)
+@require_GET
+def import_errors(request, pk):
+    batch = get_object_or_404(ImportBatch, pk=pk)
+    try:
+        content = exports.export_import_errors(actor=request.user, batch=batch)
+    except ValidationError as exc:
+        return HttpResponseBadRequest(exc.messages[0], content_type="text/plain; charset=utf-8")
+    return _csv(content, "specimen-import-errors.csv")
+
+
+@staff_role_required(*OPERATE)
 @require_POST
 def import_commit(request, pk):
     batch = get_object_or_404(ImportBatch, pk=pk)
