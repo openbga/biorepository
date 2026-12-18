@@ -1661,8 +1661,9 @@ Rules for every item in this milestone:
 
 #### 14.3 Sign-in through an institution's identity provider
 
-- **Who and why.** Institutions that require staff to sign in with their institutional account,
-  so that closing that account when someone leaves also ends their access here.
+- **Who and why.** Institutions that require staff to sign in with their institutional account
+  and its password and second-factor rules. Because local password sign-in remains, an
+  administrator still deactivates the account here when someone leaves.
 - **Configure.** The deployment names one or more OpenID Connect providers through environment
   settings (name, issuer URL, client ID and secret), using django-allauth's OpenID Connect
   provider. With none configured, the sign-in page is unchanged.
