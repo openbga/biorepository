@@ -91,6 +91,7 @@ if test_database_name := os.environ.get("TEST_DATABASE_NAME"):
     ):
         raise RuntimeError("TEST_DATABASE_NAME must name a separate test_ database.")
     DATABASES["default"]["TEST"] = {"NAME": test_database_name}
+LABEL_SYMBOLOGY = os.environ.get("LABEL_SYMBOLOGY", "code128")
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",

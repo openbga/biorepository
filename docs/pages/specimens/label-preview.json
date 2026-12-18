@@ -11,6 +11,7 @@
     {
       "title": "Print the labels",
       "steps": [
+        "Under [[Symbol]], select [[Code 128]] or [[Data Matrix]].",
         "Check each label, then select [[Download PDF]]. There is one page per label, in the order shown."
       ]
     },
@@ -23,9 +24,9 @@
     }
   ],
   "good_to_know": [
-    "A label shows only the specimen ID, as text and as a Code 128 barcode.",
+    "A label shows only the specimen ID, as text and as the symbol you choose.",
     "Up to 200 labels at a time. A specimen listed twice prints twice.",
-    "A label marked Does not fit needs a larger label stock, which is a deployment setting."
+    "If a label is marked Does not fit, try the other symbol or ask your administrator about the stock. The entire PDF is blocked until all labels fit."
   ],
   "sections": [
     {
@@ -35,13 +36,17 @@
     {
       "title": "What the page shows",
       "paragraphs": [
-        "Each label shows the specimen ID as text and as a Code 128 barcode, and nothing else: no participant, collection, location or date. The ID is the only link between the physical tube and the record. The page header shows the number of labels and the label stock (name, version and size in millimetres) the PDF will use; print at actual size.",
+        "Each label encodes the specimen ID and prints the same ID as text. The ID is the only link between the physical tube and the record. The page header shows the number of labels and the label stock (name, version and size in millimetres) the PDF will use; print at actual size.",
         "Every staff role can open labels from a specimen record or the specimen list. Administrators, managers and technicians can also open labels directly from a committed import. The import preview identifies the range of specimens in file order. Select the file name above the title to return to the import."
       ],
       "items": [
         {
+          "label": "Symbol",
+          "description": "Choose Code 128 (linear bars) or Data Matrix (a square symbol). The deployment sets which is selected when you open the preview. The PDF uses the symbol selected here."
+        },
+        {
           "label": "Download PDF",
-          "description": "Produces one page per label, in the order shown. A specimen listed twice is printed twice (a reprint). Each successful download is logged with the specimen IDs, count and label stock. Printing a label changes nothing about the specimen and does not record that a label was attached to a tube. If the PDF cannot be produced you return here with a message."
+          "description": "Produces one page per label, in the order shown. A specimen listed twice is printed twice (a reprint). Each successful download is logged with the specimen IDs, count, label stock and symbol. Printing a label changes nothing about the specimen and does not record that a label was attached to a tube. If the PDF cannot be produced you return here with a message."
         },
         {
           "label": "Specimen ID link",
@@ -53,7 +58,7 @@
       "title": "Limits and errors",
       "paragraphs": [
         "From a specimen list or record, choose between 1 and 200 labels. If the selection is empty, exceeds the limit or includes a missing specimen, No labels to preview gives the reason. Choose specimens returns to the list. If an imported specimen is missing, select the file name above the title to return to the import.",
-        "A label whose ID cannot fit the stock is marked Does not fit with the reason, and Download PDF is not offered until the problem is solved; this means a larger label stock is needed, which is a deployment setting."
+        "IDs must have 1 to 32 printable ASCII characters. If the symbol or text needs more space than the stock provides, the preview marks the label Does not fit and gives the reason. Try the other symbol or ask your administrator about larger stock."
       ]
     }
   ],
@@ -67,6 +72,7 @@
     "specimens/labels.py",
     "specimens/list_forms.py",
     "specimens/templates/specimens/label_preview.html",
+    "specimens/templates/specimens/label_symbology.html",
     "specimens/templates/specimens/pdf/labels.html",
     "specimens/tests/test_outputs.py",
     "specimens/importing.py",

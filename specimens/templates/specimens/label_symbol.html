@@ -1,0 +1,8 @@
+{% if matrix %}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ matrix.size_mm }}mm" height="{{ matrix.size_mm }}mm" viewBox="0 0 {{ matrix.size }} {{ matrix.size }}" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+  <rect width="{{ matrix.size }}" height="{{ matrix.size }}" fill="white"/>
+  <g fill="black">
+    {% for x, y in matrix.dark_modules %}<rect x="{{ x }}" y="{{ y }}" width="1" height="1"/>{% endfor %}
+  </g>
+</svg>
+{% else %}{{ barcode }}{% endif %}

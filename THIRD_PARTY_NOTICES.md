@@ -30,6 +30,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Vanilla Calendar Pro 3.4.0 | MIT; https://github.com/uvarov-frontend/vanilla-calendar-pro/blob/v3.4.0/LICENSE; retain bundled LICENSE and the header under static/vendor/vanilla-calendar-pro-3.4.0/ |
 | Geologica (static/fonts/Geologica-Cryo.woff2, subset) | SIL OFL 1.1; Copyright 2020 The Geologisk Project Authors (https://github.com/monokromskriftforlag/geologisk); retain static/fonts/Geologica-OFL.txt |
 | Martian Mono (static/fonts/MartianMono-Cryo.woff2, subset) | SIL OFL 1.1; Copyright 2021 The Martian Mono Project Authors (https://github.com/evilmartians/mono); retain static/fonts/MartianMono-OFL.txt |
+| ZXing-C++ (optional test tool) | Apache-2.0; https://github.com/zxing-cpp/zxing-cpp/blob/v3.2.2/LICENSE |
 | Playwright / pytest-playwright (optional test tools) | Apache-2.0; https://github.com/microsoft/playwright-python/blob/main/LICENSE |
 
 Using the [GNU license compatibility list](https://www.gnu.org/licenses/license-list.html),

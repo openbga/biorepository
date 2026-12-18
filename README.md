@@ -87,7 +87,7 @@ compliance or accreditation.
 - **Holds and disposal:** disposal, use and all-use holds; disposal as a request, a decision by a
   different person who holds the approval permission, and a recorded act that frees the position
   and keeps the record. Staff can export the filtered disposal request register to CSV.
-- **Throughput:** Code 128 label PDFs, scan-to-lookup in the top bar, CSV import with a validation
+- **Throughput:** Code 128 and Data Matrix label PDFs, scan-to-lookup in the top bar, CSV import with a validation
   pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
   review collection and processing times before registration and match each assigned specimen ID
   to its CSV row key and starting file line after registration. If a quoted field is unfinished

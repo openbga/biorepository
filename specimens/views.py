@@ -934,6 +934,24 @@ def import_commit(request, pk):
 # --- labels ---------------------------------------------------------------------------------
 
 
+def _label_symbol_options(request, query, symbology):
+    return [
+        {
+            "label": label,
+            "url": f"{request.path}?{urlencode([*query, ('symbology', value)])}",
+            "selected": value == symbology,
+        }
+        for value, label in labels.SYMBOLOGIES.items()
+    ]
+
+
+def _label_query(request, ids=()):
+    return [
+        *(("id", value) for value in ids),
+        *(("symbology", value) for value in request.GET.getlist("symbology")),
+    ]
+
+
 def _import_label_group(pk, group):
     commit = get_object_or_404(
         ImportCommit.objects.select_related("batch").defer("batch__normalized_rows"),
@@ -954,7 +972,8 @@ def import_label_preview(request, pk, group):
     return _render_label_preview(
         request,
         ids,
-        pdf_url=reverse("specimens:import-label-pdf", args=[pk, group]),
+        pdf_route="specimens:import-label-pdf",
+        pdf_args=[pk, group],
         batch=batch,
         label_range=label_range,
     )
@@ -965,7 +984,11 @@ def import_label_preview(request, pk, group):
 def import_label_pdf(request, pk, group):
     _, ids, _ = _import_label_group(pk, group)
     return _label_pdf_response(
-        request, ids, back=reverse("specimens:import-label-preview", args=[pk, group])
+        request,
+        ids,
+        back=reverse(
+            "specimens:import-label-preview", args=[pk, group], query=_label_query(request)
+        ),
     )
 
 
@@ -1009,18 +1032,25 @@ def location_label_preview(request, kind):
     if kind not in LOCATION_LISTS:
         raise Http404
     stock = labels.default_stock()
-    rows, error, pdf_url = [], "", ""
+    rows, error, pdf_url, symbol_options = [], "", "", []
     try:
         ids = label_ids(request.GET.getlist("id"), noun="location")
-        rows = labels.location_rows(actor=request.user, kind=kind, ids=ids, stock=stock)
+        symbology = labels.select_symbology(request.GET.getlist("symbology"))
+        rows = labels.location_rows(
+            actor=request.user, kind=kind, ids=ids, stock=stock, symbology=symbology
+        )
     except ValidationError as exc:
         error = " ".join(exc.messages)
     else:
+        query = [("id", pk) for pk in ids]
+        symbol_options = _label_symbol_options(request, query, symbology)
         for row in rows:
             row["url"] = _location_url(kind, row["pk"])
         if not any("problem" in row for row in rows):
             pdf_url = reverse(
-                "specimens:location-label-pdf", args=[kind], query=[("id", pk) for pk in ids]
+                "specimens:location-label-pdf",
+                args=[kind],
+                query=[*query, ("symbology", symbology)],
             )
     return render(
         request,
@@ -1029,6 +1059,7 @@ def location_label_preview(request, kind):
             "page_title": "Location labels",
             "stock": stock,
             "items": rows,
+            "symbol_options": symbol_options,
             "error": error,
             "pdf_url": pdf_url,
             "list_url": reverse(f"storage:{kind}-list"),
@@ -1045,7 +1076,10 @@ def location_label_pdf(request, kind):
     values = request.GET.getlist("id")
     try:
         ids = label_ids(values, noun="location")
-        pdf = labels.render_location_labels(actor=request.user, kind=kind, ids=ids)
+        symbology = labels.select_symbology(request.GET.getlist("symbology"))
+        pdf = labels.render_location_labels(
+            actor=request.user, kind=kind, ids=ids, symbology=symbology
+        )
     except (ValidationError, OSError) as exc:
         # The preview names each problem code in place, including very large selections.
         if isinstance(exc, OSError):
@@ -1056,7 +1090,7 @@ def location_label_pdf(request, kind):
             reverse(
                 "specimens:location-label-preview",
                 args=[kind],
-                query=[("id", value) for value in values],
+                query=_label_query(request, values),
             )
         )
     return _labels_response(pdf, "location-labels")
@@ -1069,27 +1103,40 @@ def label_preview(request):
         ids = label_ids(request.GET.getlist("id"))
     except ValidationError as exc:
         return _render_label_preview(request, [], error=" ".join(exc.messages))
-    return _render_label_preview(
-        request, ids, pdf_url=reverse("specimens:label-pdf", query=[("id", pk) for pk in ids])
-    )
+    return _render_label_preview(request, ids)
 
 
-def _render_label_preview(request, ids, *, pdf_url="", error="", batch=None, label_range=""):
+def _render_label_preview(
+    request,
+    ids,
+    *,
+    pdf_route="specimens:label-pdf",
+    pdf_args=None,
+    error="",
+    batch=None,
+    label_range="",
+):
     stock = labels.default_stock()
-    items = []
+    items, symbol_options, pdf_url = [], [], ""
     try:
+        if not error:
+            symbology = labels.select_symbology(request.GET.getlist("symbology"))
         specimens = [] if error else labels.label_specimens(ids)
     except ValidationError as exc:
         error = " ".join(exc.messages)
     except Specimen.DoesNotExist:
         error = "A label request names a specimen that does not exist."
     else:
-        for specimen in specimens:
-            try:
-                barcode, problem = labels.barcode_svg(specimen.accession, stock), ""
-            except ValidationError as exc:
-                barcode, problem = "", " ".join(exc.messages)
-            items.append({"specimen": specimen, "barcode": barcode, "problem": problem})
+        if specimens:
+            query = [] if batch else [("id", pk) for pk in ids]
+            symbol_options = _label_symbol_options(request, query, symbology)
+            pdf_url = reverse(pdf_route, args=pdf_args, query=[*query, ("symbology", symbology)])
+            for specimen in specimens:
+                try:
+                    symbol = labels.label_symbol(specimen.accession, stock, symbology)
+                except ValidationError as exc:
+                    symbol = {"problem": " ".join(exc.messages)}
+                items.append({"specimen": specimen, **symbol})
     return render(
         request,
         "specimens/label_preview.html",
@@ -1097,8 +1144,9 @@ def _render_label_preview(request, ids, *, pdf_url="", error="", batch=None, lab
             "page_title": "Labels",
             "stock": stock,
             "items": items,
+            "symbol_options": symbol_options,
             "error": error,
-            "printable": bool(items) and not any(i["problem"] for i in items),
+            "printable": bool(items) and not any("problem" in item for item in items),
             "pdf_url": pdf_url,
             "batch": batch,
             "label_range": label_range,
@@ -1110,7 +1158,7 @@ def _render_label_preview(request, ids, *, pdf_url="", error="", batch=None, lab
 @require_GET
 def label_pdf(request):
     values = request.GET.getlist("id")
-    back = reverse("specimens:label-preview", query=[("id", value) for value in values])
+    back = reverse("specimens:label-preview", query=_label_query(request, values))
     try:
         ids = label_ids(values)
     except ValidationError as exc:
@@ -1121,9 +1169,8 @@ def label_pdf(request):
 
 def _label_pdf_response(request, ids, *, back):
     try:
-        pdf = labels.render_labels(
-            actor=request.user, specimen_ids=ids, stock=labels.default_stock()
-        )
+        symbology = labels.select_symbology(request.GET.getlist("symbology"))
+        pdf = labels.render_labels(actor=request.user, specimen_ids=ids, symbology=symbology)
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
         return redirect(back)

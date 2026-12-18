@@ -61,12 +61,15 @@ def test_print_is_available_on_each_record_and_both_registers(people, world, cli
     assert not OutputRecord.objects.filter(kind="labels").exists()
 
 
-def test_pdf_and_audit_preserve_order_and_stock(people, world, client):
+@pytest.mark.parametrize("symbology", ["code128", "datamatrix"])
+def test_pdf_and_audit_preserve_order_and_stock(people, world, client, symbology):
     weasyprint_or_skip()
     actor = people["viewer"]
     client.force_login(actor)
-    _, pdf = urls("box", world.box2.pk, world.box.pk)
-    response = client.get(pdf)
+    preview, _ = urls("box", world.box2.pk, world.box.pk)
+    response = client.get(f"{preview}&symbology={symbology}")
+    assert [row["code"] for row in response.context["items"]] == [world.box2.code, world.box.code]
+    response = client.get(response.context["pdf_url"])
     assert response.status_code == 200 and response.content.startswith(b"%PDF")
     assert response["Cache-Control"] == "no-store"
     output = OutputRecord.objects.get(kind="labels")
@@ -76,6 +79,7 @@ def test_pdf_and_audit_preserve_order_and_stock(people, world, client):
     assert output.details == {
         "codes": [world.box2.code, world.box.code],
         "location_kind": "box",
+        "symbology": symbology,
         "stock": labels.default_stock().code,
         "stock_version": labels.default_stock().version,
         "width_mm": "50.8",
@@ -231,4 +235,22 @@ def test_short_stock_identifies_the_code_and_both_dimensions_before_download(
     for page in (client.get(preview), client.get(pdf, follow=True)):
         assert not page.context["pdf_url"]
         assert f"{world.box.code} needs" in page.text and "20.30 mm of height" in page.text
+    assert not OutputRecord.objects.exists()
+
+
+def test_data_matrix_fit_error_preserves_selection_and_blocks_entire_download(
+    people, world, client, settings
+):
+    settings.SPECIMEN_LABEL_STOCK = {"width_mm": "22"}
+    user = people["technician"]
+    long = add_node(people["manager"], world, "SYN-" + "X" * 20)
+    client.force_login(user)
+    preview, pdf = urls("node", world.shelf1.pk, long.pk)
+    preview += "&symbology=datamatrix"
+    response = client.get(f"{pdf}&symbology=datamatrix", follow=True)
+    assert response.redirect_chain == [(preview, 302)]
+    assert not response.context["pdf_url"]
+    assert response.context["items"][0]["matrix"]
+    assert f"{long.code} needs" in response.context["items"][1]["problem"]
+    assert "mm of height" in response.context["items"][1]["problem"]
     assert not OutputRecord.objects.exists()

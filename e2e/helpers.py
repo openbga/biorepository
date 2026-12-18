@@ -304,6 +304,36 @@ def pdf_pages(path) -> int:
     return int(re.search(r"^Pages:\s+(\d+)", done.stdout, re.M).group(1))
 
 
+def read_data_matrix_label(path: Path) -> bytes:
+    """Decode the first PDF page using Poppler and an independent barcode reader."""
+    import zxingcpp
+    from PIL import Image
+
+    prefix = path.with_suffix("")
+    subprocess.run(
+        [
+            _poppler("pdftoppm"),
+            "-f",
+            "1",
+            "-l",
+            "1",
+            "-r",
+            "600",
+            "-singlefile",
+            "-png",
+            str(path),
+            str(prefix),
+        ],
+        capture_output=True,
+        timeout=60,
+        check=True,
+    )
+    with Image.open(prefix.with_suffix(".png")) as image:
+        decoded = zxingcpp.read_barcode(image, formats=zxingcpp.BarcodeFormat.DataMatrix)
+    assert decoded is not None, f"No Data Matrix symbol found on the first page of {path.name}"
+    return decoded.bytes
+
+
 def grid_search(page: Page, label: str):
     """The search box of a list's own filter toolbar (not the lookup in the top bar)."""
     return page.get_by_role("search", name=label).get_by_role("searchbox")
