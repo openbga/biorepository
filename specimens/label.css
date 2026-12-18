@@ -7,3 +7,4 @@ body { font: 7pt / 1.1 "DejaVu Sans Mono", "Menlo", monospace; }
 .label:last-child { break-after: auto; }
 .barcode svg { display: block; margin: 0 auto; }
 .accession { font-size: 9pt; font-weight: bold; letter-spacing: 0.04em; margin-top: 0.8mm; }
+.matrix-code { white-space: pre; }

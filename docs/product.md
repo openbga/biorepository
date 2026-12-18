@@ -58,7 +58,7 @@ application's page help and in [workflows](workflows.md).
 | Scanner CSV observations | UTF-8 CSV (optional BOM), at most 128 KiB, with `box,position,state,accession` columns and exactly one row per snapshotted position. Each row names the same box and an exact position label; state is `empty` or `accession`. Load for review before completing the audit. No device-specific formats or scanner qualification are implied. The upload is not retained; only the reviewed final observations are saved. This interchange format is a working product default |
 | Deviations | Operators report and update an open deviation, with optional excursion and inventory-audit links. Submission requires investigation, corrective action and effectiveness narratives; explain an unknown cause or why action is unnecessary. A manager other than the creator and latest submitter closes or returns the report with a reason; managers may reopen closed reports. Every change retains prior values and attribution. Text-only evidence, no automatic holds, suitability decisions, deadlines or notifications. These are working product defaults |
 | Training | Managers and administrators assign training to active staff accounts and record completion, trainer/provider and evidence. Optional competency assessments and renewal dates are staff declarations. All staff read the register. Corrections and cancellation require a reason and retain earlier evidence; a new assignment records renewal. No fixed curriculum, renewal interval, qualification claim, independent approval or permission gate. These are working product defaults |
-| Labels | Code 128, one specimen ID per label, nothing else printed. Stock 50.8 × 25.4 mm unless the deployment sets `SPECIMEN_LABEL_STOCK`; not yet read with a physical scanner |
+| Labels | Code 128 by default or Data Matrix, one specimen ID or location code per label. Stock 50.8 × 25.4 mm unless the deployment sets `SPECIMEN_LABEL_STOCK`; not yet read with a physical scanner |
 | Operational bounds | 1,000 rows and 2 MiB per import, 200 labels per print, 10,000 rows per export, 1 to 50 children per split, 200 specimens per allocation, pick or shipment, 10 MiB per attachment. Product limits, not standards |
 
 ## What this product claims
@@ -344,7 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
 | 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Built on the development branch |
-| 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Planned, after 11.5 |
+| 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | 12.1 built on the development branch; 12.2 and 12.3 planned |
 | 13. Fields the repository defines | Specimen fields that administrators and managers define, recorded at registration and on the record; the same fields in the specimen import, the Specimens register and its export | Planned, after 12 |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
@@ -901,14 +901,11 @@ Rules for every item in this milestone:
   or a register and open a record from the top bar.
 - **Print.** From a box, rack, shelf or storage unit record, and for up to 200 selected rows of
   the Boxes and the Racks and shelves registers, any role prints a PDF with one label per page:
-  the location's code as text and as a Code 128 barcode, nothing else, on the stock the specimen
-  labels use. The specimen labels' checks apply unchanged: a code of 1 to 32 printable
-  characters whose barcode, at the same bar width, and text fit the stock. A location code may
-  be up to 40 characters, so a code longer than 32 cannot be labelled, and the default 50.8 mm
-  stock fits a barcode of about 12 mixed letters and digits. A code that does not fit is refused
-  and named with the width it needs, and nothing prints; the deployment configures wider stock
-  or the repository shortens the code. Each print is audited with the codes, count, stock and
-  template version, and makes no claim that a label was affixed.
+  the location's code as text and as the symbol selected in the preview (see 12.1). Specimen
+  and location labels share their stock. A printable code has 1 to 32 printable ASCII characters.
+  A location code may be up to 40 characters. If its symbol or text exceeds the configured stock,
+  the preview names the code and gives the dimensions it needs. One failure blocks the whole
+  download. Each download records the codes, count, stock, template version and symbol.
 - **Find.** After the specimen ID and current other identifiers, the top bar checks the
   entered value against box, rack, shelf and storage unit codes. A match opens the record.
   A box opens on its grid. If several kinds of location share a code, the matches are listed.
@@ -1360,7 +1357,7 @@ Rules for every item in this milestone:
 
 Tubes for ultra-low and liquid nitrogen storage often come with a two-dimensional code on the
 side or underneath, and a rack of them can be read in one pass by a reader that writes a file of
-positions and codes. Today the product prints only Code 128 labels and reads a scan file only in
+positions and codes. The product prints Code 128 and Data Matrix labels and reads a scan file only in
 box audits, where it compares the codes with specimen IDs. 9.1 already records a tube's own code
 as an identifier. This milestone prints a square code, stores a rack from its scan file and lets
 a box audit recognise the tube codes. The label comes first because an evaluator prints one in
@@ -1413,6 +1410,8 @@ Rules for every item in this milestone:
   one), and WeasyPrint writes them to the PDF as vector shapes, as it does the Code 128 bars. The
   module size is a product default, and the existing fit check measures the symbol, quiet zone
   and text against the stock. Nothing changes in the container image.
+  The implementation uses sizes from 10 × 10 through 24 × 24, which cover the printable label
+  codes, and a module size of 0.35 mm.
 - **Decoder for tests.** `zxing-cpp` (Apache-2.0; its wheels contain compiled code and need no
   system library) is added to the `dev` dependency group only and listed in
   `THIRD_PARTY_NOTICES.md` as an optional test tool. `uv sync --no-dev` in the image leaves it

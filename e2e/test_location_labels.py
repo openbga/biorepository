@@ -3,7 +3,7 @@
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
-from helpers import pdf_pages, pdf_text, pick, sign_out
+from helpers import pdf_pages, pdf_text, pick, read_data_matrix_label, sign_out
 from playwright.sync_api import Page, expect
 
 from storage.models import Box, LayoutNode
@@ -35,8 +35,15 @@ def test_location_labels_and_box_lookup(page: Page, sign_in_as, tmp_path):
         target.write_bytes(response.body())
         assert pdf_pages(target) == len(expected)
         assert pdf_text(target).split() == expected
+        return target
 
     download(codes, "boxes.pdf")
+    page.get_by_role("navigation", name="Symbol", exact=True).get_by_role(
+        "link", name="Data Matrix"
+    ).click()
+    assert read_data_matrix_label(download(codes, "boxes-data-matrix.pdf")) == codes[0].encode(
+        "ascii"
+    )
     # At this width the lookup used to cover the end of the Setup menu.
     page.set_viewport_size({"width": 1200, "height": 860})
     lookup = page.get_by_role("searchbox", name="ID or code for a specimen or location")
@@ -56,3 +63,9 @@ def test_location_labels_and_box_lookup(page: Page, sign_in_as, tmp_path):
     page.goto(reverse("storage:node-detail", args=[rack.pk]))
     page.get_by_role("link", name="Print label", exact=True).click()
     download([rack.code], "rack.pdf")
+    page.get_by_role("navigation", name="Symbol", exact=True).get_by_role(
+        "link", name="Data Matrix"
+    ).click()
+    page.get_by_role("button", name="Page documentation").click()
+    help_drawer = page.get_by_role("complementary", name="Page documentation")
+    expect(help_drawer.get_by_text("Data Matrix", exact=True)).to_be_visible()

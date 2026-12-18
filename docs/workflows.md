@@ -387,16 +387,25 @@ up to 200 labels per PDF.
 
 ## Labels, lookup and exports
 
-**Specimen labels** print one per PDF page. Each shows only the specimen ID in text and as a
-Code 128 barcode. Any role prints up to 200 at a time. The stock is
-50.8 × 25.4 mm by default, a working assumption; the Django setting `SPECIMEN_LABEL_STOCK` (not
-read from the environment) overrides it. Barcodes have not been read with a scanner. Each print
-is audited with the IDs, count, stock and template version, and makes no claim that a label was affixed.
+In either label preview, choose **Code 128** (linear bars) or **Data Matrix** (a square symbol)
+under **Symbol**. The PDF uses that choice. The default is Code 128. Set the environment variable
+`LABEL_SYMBOLOGY=datamatrix` to preselect Data Matrix. Print at actual size. The default stock
+is 50.8 × 25.4 mm, a working assumption. The Django setting `SPECIMEN_LABEL_STOCK` overrides it.
+The project has tested Data Matrix PDFs with a software decoder. Qualify printed labels with
+your stock, printer and scanner before use.
 
-**Location labels.** Any staff role can preview and print up to 200 codes of one kind at a
-time for units, racks or shelves, or boxes. Each label shows its code in text and as a Code 128
-barcode. A code longer than 32 characters or too wide for the stock blocks the entire PDF.
-The preview identifies the affected codes. The audit trail records downloads.
+**Specimen labels** print one specimen ID per PDF page, in text and as the selected symbol.
+All staff roles can print up to 200 from a specimen record or the register. Operating roles
+can also print from a committed import.
+
+**Location labels** print one location code per PDF page, in text and as the selected symbol.
+All staff roles can print up to 200 locations of one kind at a time. The location may be a unit,
+rack, shelf or box.
+
+Each download records the codes, count, stock, template version and symbol. Label codes must
+have 1 to 32 printable ASCII characters. If any label fails the fit check, the preview names the
+code and blocks the whole download. Try the other symbol or ask your administrator about the
+stock.
 
 **Lookup.** The top bar trims surrounding spaces and first checks the specimen ID regardless
 of case. It then checks current identifiers for an exact match, including case. A single match
@@ -745,7 +754,7 @@ date filters and state transitions.
 | Disposal approvals are brittle by design | Any change to the specimen after approval needs a new request |
 | Stacked holds | The same scope can be placed twice; each needs its own release |
 | Browser selection of boxes | Action forms list every active box; very large repositories would want search |
-| Label output | Code 128 only; not verified with a scanner; stock size is a default |
+| Label output | Code 128 or Data Matrix; stock size is a default |
 | No compliance claim | The audit trail is built to support a quality system; it is not a conformance statement |
 
 ## Electronic record retention

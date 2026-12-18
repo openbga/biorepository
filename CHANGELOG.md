@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-17)
+## December 2026 (2026-12-02 to 2026-12-18)
 
 ### High impact
 
@@ -217,6 +217,14 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Added:** Print Data Matrix labels (2026-12-18, Specimens)
+
+  On a specimen or location label preview, choose Data Matrix to print a square code alongside the specimen ID or location code. Code 128 is the default, and each download records which symbol you used.
+
+  Technical notes:
+
+  > Set `LABEL_SYMBOLOGY=datamatrix` to preselect Data Matrix for specimen and location labels. ZXing-C++ is a test dependency only.
 
 - **Added:** Compare individual inventory import rows before registration (2026-12-17, Imports)
 

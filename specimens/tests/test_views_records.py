@@ -953,7 +953,7 @@ def test_import_label_groups_cover_the_committed_rows_in_order(client, people, w
         assert re.findall(r'aria-label="Barcode for (VP-\d+)"', page) == [
             s.accession for s in expected
         ]
-        assert f'href="{pdf_url}"' in page
+        assert f'href="{pdf_url}?symbology=code128"' in page
         assert f'href="{detail_url}"' in page
 
     assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
@@ -984,7 +984,10 @@ def test_import_group_pdf_records_the_exact_labels_and_actor(client, people, wor
     manager = people["manager"]
     login(client, manager)
     pdf_url = reverse("specimens:import-label-pdf", args=[batch.pk, 2])
-    response = client.get(pdf_url, {"id": specimens[0].pk})
+    preview_url = reverse("specimens:import-label-preview", args=[batch.pk, 2])
+    preview = client.get(preview_url, {"symbology": "datamatrix"})
+    assert preview.context["pdf_url"] == f"{pdf_url}?symbology=datamatrix"
+    response = client.get(f"{preview.context['pdf_url']}&id={specimens[0].pk}")
 
     assert response.status_code == 200 and response.content.startswith(b"%PDF")
     assert response["Content-Type"] == "application/pdf"
@@ -997,6 +1000,7 @@ def test_import_group_pdf_records_the_exact_labels_and_actor(client, people, wor
     audit = AuditEvent.objects.get(action="specimens.labels_printed")
     assert audit.actor == manager and audit.object_id == str(output.pk)
     assert audit.after["count"] == 2 and audit.after["accessions"] == accessions
+    assert output.details["symbology"] == audit.after["symbology"] == "datamatrix"
 
 
 def test_import_group_pdf_error_returns_to_its_preview(client, people, world, settings):
@@ -1160,6 +1164,47 @@ def test_label_pdf_download(client, people, specimens):
     assert response["Content-Disposition"].startswith('inline; filename="labels-')
     response = client.get(reverse("specimens:label-pdf"))
     assert response.url == reverse("specimens:label-preview")
+
+
+def test_specimen_label_symbol_defaults_to_setting_and_can_be_overridden(
+    client, people, specimens, settings
+):
+    login(client, people["viewer"])
+    url = reverse("specimens:label-preview")
+    selection = {"id": [specimens["out"].pk, specimens["stored"].pk]}
+    default = client.get(url, selection)
+    assert default.context["symbol_options"][0]["selected"]
+    assert default.context["pdf_url"].endswith("&symbology=code128")
+    settings.LABEL_SYMBOLOGY = "datamatrix"
+    alternate = client.get(url, selection)
+    assert alternate.context["symbol_options"][1]["selected"]
+    assert alternate.context["pdf_url"].endswith("&symbology=datamatrix")
+    assert [str(item["specimen"].pk) for item in alternate.context["items"]] == [
+        str(pk) for pk in selection["id"]
+    ]
+    override = client.get(alternate.context["symbol_options"][0]["url"])
+    assert override.context["pdf_url"] == default.context["pdf_url"]
+
+
+@pytest.mark.parametrize("symbology", ["unknown", ["code128", "datamatrix"]])
+def test_invalid_label_symbol_does_not_print(client, people, specimens, symbology):
+    login(client, people["viewer"])
+    url = reverse("specimens:label-pdf")
+    result = client.get(url, {"id": specimens["stored"].pk, "symbology": symbology}, follow=True)
+    assert "Choose one label symbol" in html(result)
+    assert not result.context["printable"]
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
+
+
+def test_data_matrix_label_requests_keep_the_batch_limit(client, people, specimens):
+    login(client, people["viewer"])
+    url = reverse("specimens:label-preview")
+    data = {"id": [specimens["stored"].pk] * 200, "symbology": "datamatrix"}
+    assert client.get(url, data).context["printable"]
+    data["id"].append(specimens["stored"].pk)
+    refused = client.get(reverse("specimens:label-pdf"), data, follow=True)
+    assert "Print at most 200 labels" in html(refused)
+    assert not OutputRecord.objects.filter(kind=OutputRecord.Kind.LABELS).exists()
 
 
 def test_record_path_bar_names_the_position_or_the_one_it_left(client, people, specimens):
