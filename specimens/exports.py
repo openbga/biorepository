@@ -361,6 +361,39 @@ def export_import_receipt(*, actor, batch):
     return content
 
 
+def export_import_errors(*, actor, batch):
+    require_role(actor, *OPERATE_ROLES)
+    if batch.schema_version > importing.SCHEMA_VERSION:
+        raise ValidationError(importing.NEWER_FORMAT)
+    if not batch.errors:
+        raise ValidationError("This import has no saved validation errors.")
+
+    content = _csv(
+        (
+            "csv_record" if batch.schema_version == 1 else "file_line",
+            "row_key",
+            "column",
+            "problem",
+        ),
+        (
+            (
+                error.get("line"),
+                _import_row_key(error.get("row_key")),
+                error.get("column"),
+                error["message"],
+            )
+            for error in batch.errors
+        ),
+    )
+    _record(
+        actor,
+        OutputRecord.Kind.EXPORT,
+        len(batch.errors),
+        {"list": "import errors", "batch": str(batch.pk)},
+    )
+    return content
+
+
 def export_catalogue(*, actor, kind, filters, sort="code"):
     require_role(actor, *READ_ROLES)
     queryset = catalogue_queryset(kind, filters, sort)

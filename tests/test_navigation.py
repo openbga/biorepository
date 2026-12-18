@@ -70,6 +70,7 @@ NON_PAGE_ROUTES = {
     "specimens:import-template",
     "specimens:import-totals",
     "specimens:import-rows",
+    "specimens:import-errors",
     "specimens:import-receipt",
     "health",
     "lookup",

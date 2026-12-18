@@ -226,6 +226,10 @@ The same list is shown in the application under What's new.
 
   After committing an import, select Download receipt CSV under Registered specimens to match each source row to its assigned specimen ID. The mapping stays the same as specimens move.
 
+- **Added:** Download specimen import validation errors (2026-12-17, Imports)
+
+  On a specimen import with errors, select Download errors CSV to match the saved problems to the lines, row keys and columns in your file.
+
 - **Added:** Download the recorded moves for a storage transfer (2026-12-17, Storage transfers)
 
   Select Download moves CSV on a saved storage transfer to compare each rack or shelf’s original, destination and recorded return slots with your emergency response records.

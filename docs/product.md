@@ -343,7 +343,7 @@ rule" means no source read states it; it is a design choice.
 | 10.4. Emergency transfer CSV | Download the original and return slots for each rack or shelf in one transfer | Built on the development branch |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
-| 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Next |
+| 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Built on the development branch |
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Planned, after 11.5 |
 | 13. Fields the repository defines | Specimen fields that administrators and managers define, recorded at registration and on the record; the same fields in the specimen import, the Specimens register and its export | Planned, after 12 |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
@@ -1336,8 +1336,8 @@ Rules for every item in this milestone:
 #### 11.5 Downloading specimen import validation errors
 
 - **Who and why.** Staff correcting an inventory CSV can use a spreadsheet to match
-  validation problems to the source file by line and column. Today the import detail shows
-  these problems on screen and retains only the first 200, as covered by
+  validation problems to the source file by line and column. The import detail retains
+  only the first 200 problems, as covered by
   [the import limits test](../specimens/tests/test_import_limits.py).
 - **Download.** Where the specimen import detail shows saved validation errors, staff
   who can view the import can download one CSV record per retained problem in the order saved.
