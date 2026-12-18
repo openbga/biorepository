@@ -1672,8 +1672,11 @@ Rules for every item in this milestone:
   claim; otherwise it is refused and nothing is created. Roles and approval permissions stay
   assigned in the application. A person who set up a second factor here is still asked for it.
   An administrator can unlink a provider from an account. Local password sign-in remains.
-- **Platform.** The sign-in page is shared with OpenBGA Environmental LIMS; the change is made so
-  it can move there, and any divergence is recorded in `docs/architecture.md`.
+- **Platform.** The two products share the platform sign-in page, so this change is ported to
+  OpenBGA Environmental LIMS. The pull request that builds 14.3 lists the platform files it
+  changed so they can be carried over unchanged, and `docs/architecture.md` records the port or
+  any difference that has to remain and why. The item works in this repository only; it
+  prepares the port and records it, and opens no pull request elsewhere.
 - **Basis.** ISBER Best Practices, 5th ed., I2.3.1, p. 131 (access rescinded when someone leaves;
   protection against shared credentials; multi-factor authentication);
   [NIST SP 800-63C-4, Digital Identity Guidelines: Federation and Assertions (July 2025)](https://csrc.nist.gov/pubs/sp/800/63/c/4/final);
