@@ -1401,29 +1401,53 @@ Rules for every item in this milestone:
   characters, a symbol and text that fit the configured stock, up to 200 labels per PDF and one
   label per page. A code that does not fit is named with the size it needs and nothing prints.
 - **Record.** Each print is audited as today, and the entry also records the symbol used.
-- **Dependency.** Python Barcode produces only linear symbols. The item adds one maintained,
-  permissively licensed library that encodes Data Matrix ECC 200 as vector output, with no native
-  system library in the container image, and records it in `THIRD_PARTY_NOTICES.md`. The pull
-  request names the library and its licence for maintainer review.
+- **Encoder (decided 2026-12-18).** Python Barcode draws only linear symbols, and no package in
+  the lock file encodes Data Matrix. The item writes the encoder in the product as one small
+  module in `specimens/` that uses no new runtime package. It encodes in ASCII mode, with digit
+  pairs packed into one codeword, and adds Reed-Solomon error correction over GF(256) with the
+  field polynomial 0x12D. It places modules with the standard ECC 200 placement and supports only
+  the square, single-region sizes from 10 × 10 to 26 × 26. A 32-character code of any printable
+  characters fits in 24 × 24, so the product needs no larger size and no rectangular size. The
+  encoder returns a module matrix. The label template draws it as SVG rectangles inside the
+  label, with a quiet zone of two light modules on every side (the standard asks for at least
+  one), and WeasyPrint writes them to the PDF as vector shapes, as it does the Code 128 bars. The
+  module size is a product default, and the existing fit check measures the symbol, quiet zone
+  and text against the stock. Nothing changes in the container image.
+- **Decoder for tests.** `zxing-cpp` (Apache-2.0; its wheels contain compiled code and need no
+  system library) is added to the `dev` dependency group only and listed in
+  `THIRD_PARTY_NOTICES.md` as an optional test tool. `uv sync --no-dev` in the image leaves it
+  out. A prototype of this encoder, outside the repository, round-tripped 2,124 codes through
+  that decoder with no failure (see the evidence below).
 - **Basis.** ISBER Best Practices, 5th ed., J3.1.1, p. 147 (a specimen ID can be a code such as a
   barcode, including two-dimensional codes on the container, and should have a human-readable
   part), J3.1.2.1, p. 148 (one- or two-dimensional barcodes; two-dimensional readers generally read
   both; pre-coded containers favoured at ultra-low temperatures) and J3.1.5, pp. 149–150
   (containers coded two-dimensionally on the side or bottom are recommended where storage may be
-  automated). Data Matrix ECC 200 is specified in ISO/IEC 16022, which was not read; the encoding
-  is the library's.
+  automated). Data Matrix ECC 200 is specified in ISO/IEC 16022, which was not read. The
+  encoder's correctness rests on the round-trip tests below and on agreement with independent
+  encoders.
 - **Depends on** the specimen labels of milestone 3 and the location labels of 9.3.
 - **Done means.** On the demonstration, a technician selects five specimens on the Specimens
   register, chooses Data Matrix, previews and downloads a PDF with five pages, each carrying one
-  square symbol and the specimen ID as text; a box label prints the same way. Tests show that
-  the symbol for a fixed synthetic ID matches a reference symbol, that Code 128 stays the
-  default, that the audit entry records the symbol, that a code that does not fit is refused
-  with nothing printed and that the limit of 200 holds.
-- **Size.** Medium: one setting, one choice on two previews, a new label template branch and a
-  dependency.
-- **Leaves out** QR codes, a second line of data on the label, reading the printed label with a
-  physical scanner (the repository qualifies its scanners, as for Code 128) and printing on the
-  tube itself.
+  square symbol and the specimen ID as text; a box label prints the same way. Tests show that:
+  - the encoder's matrix for a few fixed synthetic codes equals stored reference matrices;
+  - every code in a fixed set reads back exactly through `zxing-cpp`, and so does a seeded random
+    set of at least 2,000 codes. The fixed set covers 1 and 32 characters, digits only, mixed
+    case, a space, every printable punctuation mark, `VP-` specimen IDs and location codes. Each
+    code is rendered from the module matrix with its quiet zone, and the tests check that the
+    symbol is square, at most 24 × 24 and surrounded by its quiet zone;
+  - Code 128 stays the default;
+  - the audit entry records the symbol;
+  - a code that does not fit is refused with nothing printed;
+  - the limit of 200 holds.
+
+  One browser journey, which already has Poppler, rasterizes a page of the downloaded label PDF
+  and decodes it with `zxing-cpp` to the specimen ID.
+- **Size.** Medium: one setting, one choice on two previews, a label template branch, an encoder
+  of about 160 lines and a test-only dependency.
+- **Leaves out** QR codes, rectangular Data Matrix sizes, encodation modes other than ASCII, a
+  second line of data on the label, reading the printed label with a physical scanner (the
+  repository qualifies its scanners, as for Code 128) and printing on the tube itself.
 
 #### 12.2 Storing a scanned rack
 
@@ -1905,6 +1929,10 @@ for its intended use.
   C.6.1.4–C.6.1.5 and C.6.3. Also NIST SP 800-63C-4 (July 2025), its landing page only, and the
   django-allauth OpenID Connect provider documentation. Both best-practice documents are voluntary
   guidance. Neither mentions pooling specimens, and no source read asks for email summaries.
+  The Data Matrix encoder decision rests on a survey of encoders and a round-trip test made on
+  2026-12-18 outside the repository. A prototype of the in-product encoder and two independent
+  pure-Python encoders were run on 2,124 label codes from 1 to 32 printable characters. Each was
+  decoded by `zxing-cpp` 3.2.2 with no failure, and the prototype's largest symbol was 24 × 24.
   Symbols, scan outcomes, field types, interface routes, token limits, the email summary and the
   visit report are product choices consistent with them. NCI C.6.1.4 also recommends
   project-based access control, which the product does not have; see Later.
