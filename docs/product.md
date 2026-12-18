@@ -344,8 +344,12 @@ rule" means no source read states it; it is a design choice.
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
 | 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Next |
+| 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Planned, after 11.5 |
+| 13. Fields the repository defines | Specimen fields that administrators and managers define, recorded at registration and on the record; the same fields in the specimen import, the Specimens register and its export | Planned, after 12 |
+| 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
-| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps | Not committed |
+| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
 The development branch includes role dashboards and monthly indicators (6) and the complete
 intake, inventory and specimen identification work (8 and 9). Milestone 10 adds retention
@@ -355,6 +359,15 @@ dependencies described below.
 
 The development branch includes batch splits (11.1) and imports of existing inventories with
 links between specimens and their parents (11.2).
+
+Milestones 12 to 15 follow 11.5, in the order a repository evaluating the product meets the
+gaps. In the first hour it prints a label and fills a box: tubes for ultra-low and liquid
+nitrogen storage often carry a two-dimensional code, and racks of them are read whole, so
+labels and rack scans come first (12). Next the repository finds that a descriptor its studies
+need has no field (13). Connecting the product to the institution's other systems and sign-in,
+and telling people about waiting work, matter once it holds real records (14). Saved searches
+and study visits serve repositories that run longitudinal studies (15). Within each milestone
+the smaller, self-contained item comes first, and every item is useful on its own.
 
 The application is in English today. Multiple languages are planned without a date: the
 interface, labels and reports, and notifications in the ten most widely spoken languages by
@@ -1343,6 +1356,455 @@ Rules for every item in this milestone:
   and accounts without a staff role are refused on a direct request, and each successful
   download records the actor, import and exported count.
 
+### Milestone 12: two-dimensional labels and rack scans
+
+Tubes for ultra-low and liquid nitrogen storage often come with a two-dimensional code on the
+side or underneath, and a rack of them can be read in one pass by a reader that writes a file of
+positions and codes. Today the product prints only Code 128 labels and reads a scan file only in
+box audits, where it compares the codes with specimen IDs. 9.1 already records a tube's own code
+as an identifier. This milestone prints a square code, stores a rack from its scan file and lets
+a box audit recognise the tube codes. The label comes first because an evaluator prints one in
+the first hour; the rack scan builds on it and on 8.1; the audit change is the smallest.
+
+Rules for every item in this milestone:
+
+- **Roles.** The existing roles and permissions, unchanged. Any role prints labels, as in 9.3.
+  Storing and checking in stay with `admin`, `manager` and `technician`, as in 8.1.
+- **The specimen ID stays the identifier.** A label encodes the specimen ID or location code, as
+  today. A code printed on the tube by its maker is a 9.1 identifier of a kind whose values are
+  unique. A code read from a scan matches the specimen ID first and then the current identifiers
+  of unique kinds, as the top bar does. A kind that allows repeated values never matches a scan.
+- **One file format.** Scan files use the normalized scanner CSV the box audit already reads
+  (working defaults above). Formats written by particular instruments wait under Exploring until a
+  repository supplies sample files. The software drives no printer, reader or other device.
+- **The single action's rules apply to each specimen.** As in 8.1: each specimen passes the
+  checks it would pass on its own record, rechecked under the lock; a save commits whole or not
+  at all and names what stopped it.
+- **Privacy.** A scan file holds positions and codes only. The demonstration uses synthetic
+  codes.
+- **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, and a
+  changelog entry per item.
+- **Leaves out** for the whole milestone: RFID, a label designer, printer command languages,
+  extra fields on the label, automated stores and reading a scanner directly.
+
+#### 12.1 Data Matrix labels
+
+- **Who and why.** Technicians labelling cryovials and anyone reading them with a
+  two-dimensional imager. A square symbol fits the small flat area of a 0.5 or 2 mL tube where a
+  Code 128 barcode of the same ID would be too long, and it can be read at any angle.
+- **Print.** The specimen label preview and the 9.3 location label preview offer a choice of
+  symbol: Code 128, as today, or Data Matrix (ECC 200). The deployment setting
+  `LABEL_SYMBOLOGY` (`code128` or `datamatrix`, default `code128`) chooses the preselected
+  option, so existing deployments print as before. A Data Matrix label carries the symbol, which
+  encodes exactly the specimen ID or location code, and the same text in human-readable form
+  beside or under it. Nothing else is added. The existing checks apply: 1 to 32 printable
+  characters, a symbol and text that fit the configured stock, up to 200 labels per PDF and one
+  label per page. A code that does not fit is named with the size it needs and nothing prints.
+- **Record.** Each print is audited as today, and the entry also records the symbol used.
+- **Dependency.** Python Barcode produces only linear symbols. The item adds one maintained,
+  permissively licensed library that encodes Data Matrix ECC 200 as vector output, with no native
+  system library in the container image, and records it in `THIRD_PARTY_NOTICES.md`. The pull
+  request names the library and its licence for maintainer review.
+- **Basis.** ISBER Best Practices, 5th ed., J3.1.1, p. 147 (a specimen ID can be a code such as a
+  barcode, including two-dimensional codes on the container, and should have a human-readable
+  part), J3.1.2.1, p. 148 (one- or two-dimensional barcodes; two-dimensional readers generally read
+  both; pre-coded containers favoured at ultra-low temperatures) and J3.1.5, pp. 149–150
+  (containers coded two-dimensionally on the side or bottom are recommended where storage may be
+  automated). Data Matrix ECC 200 is specified in ISO/IEC 16022, which was not read; the encoding
+  is the library's.
+- **Depends on** the specimen labels of milestone 3 and the location labels of 9.3.
+- **Done means.** On the demonstration, a technician selects five specimens on the Specimens
+  register, chooses Data Matrix, previews and downloads a PDF with five pages, each carrying one
+  square symbol and the specimen ID as text; a box label prints the same way. Tests show that
+  the symbol for a fixed synthetic ID matches a reference symbol, that Code 128 stays the
+  default, that the audit entry records the symbol, that a code that does not fit is refused
+  with nothing printed and that the limit of 200 holds.
+- **Size.** Medium: one setting, one choice on two previews, a new label template branch and a
+  dependency.
+- **Leaves out** QR codes, a second line of data on the label, reading the printed label with a
+  physical scanner (the repository qualifies its scanners, as for Code 128) and printing on the
+  tube itself.
+
+#### 12.2 Storing a scanned rack
+
+- **Who and why.** A technician who has filled a rack or box of pre-coded tubes reads it in a rack
+  reader and wants the inventory to match the file, without selecting 96 specimens and typing 96
+  positions. 8.1 stores and checks in several specimens chosen on the register.
+- **Upload.** On an active box record, an operating role chooses Store from a scan file and
+  uploads the normalized scanner CSV for that box: `box,position,state,accession`, one row per
+  position of the box's grid, at most 128 KiB, as in box audits. The `accession` column holds the
+  code read, which may be a specimen ID or a tube's identifier.
+- **Preview.** Nothing is saved yet. Each row is shown with its position, the code read, the
+  specimen it matched and one outcome: already recorded at this position (no change); to store
+  (registered and not yet stored); to check in (checked out); recorded elsewhere (named with its
+  current path and not moved; staff use Relocate); unknown code; not eligible, with the reason the
+  single action would give; position blocked or recorded as holding another specimen; or empty
+  where the records show a specimen. Check-in rows ask for the thaw answer per specimen, as the
+  8.1 check-in does, with one choice that can be applied to all.
+- **Save.** One save stores and checks in every row marked to store or to check in, at its
+  position, through the 8.1 services. Each specimen gets its own custody entry whose reason names
+  the scan file and row. At most 200 specimens change per save, the 8.1 limit; a file that would
+  change more is refused and names the count. The other outcomes change nothing; the page lists
+  them and offers to open a box audit for the box. The file is not kept; the audit trail records
+  its name, a SHA-256 digest and the row count with the save.
+- **Rules.** Validation errors name the row, as the box audit's do. If a position is claimed or a
+  specimen changes between preview and save, the save fails, names it and saves nothing.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (the system should facilitate bulk upload,
+  for example from a spreadsheet or a plate read of bottom-barcoded vials, and automatically
+  assign space for incoming specimens) and J3.1.2.1, p. 148 (pre-coded containers); NCI Best
+  Practices, 4th ed., C.6.2.3, p. 66 (cross-referencing pre-existing physical identifiers such as
+  barcodes). Reading a box in one upload and the outcomes above are product choices.
+- **Depends on** 8.1 (store and check-in services and limits), 9.1 (identifiers of unique kinds)
+  and the scanner CSV parser of box audits.
+- **Done means.** On the demonstration, a technician uploads a synthetic scan file for an empty
+  box naming eight registered, unstored specimens by their container barcodes, one unknown code
+  and one specimen stored in another box. The preview lists eight to store, the unknown code and
+  the specimen recorded elsewhere. After saving, the box grid shows the eight and each history
+  names the file and row. Tests cover two saves claiming the same position, a specimen that gains
+  a use hold after the preview, a code that matches only a kind allowing repeated values, the
+  specimen ID taking precedence, a malformed file named by row, more than 200 changes refused,
+  nothing saved on any failure and a viewer refused.
+- **Size.** Medium: one upload page with a preview, reusing the audit parser and the 8.1
+  services.
+- **Leaves out** registering new specimens from a scan (the specimen import records type, amount
+  and collection), moving specimens recorded elsewhere, reading a whole rack of several boxes in
+  one file and instrument-specific formats.
+
+#### 12.3 Tube codes in box audits
+
+- **Who and why.** After 12.2, staff read racks by the tubes' own codes. A box audit compares each
+  observed value with specimen IDs only (9.1 leaves this out), so a scan of tube codes shows every
+  position as a discrepancy.
+- **Change.** In manual entry and in the scanner CSV, an observed value matches the specimen
+  expected at that position when it equals the specimen ID or a current identifier of a unique
+  kind. The audit shows the value read and the specimen ID it matched. A value that matches a
+  different specimen is a discrepancy naming that specimen. The frozen expected inventory, the
+  completion rules and the rule that audits change no inventory stay as they are. Completed audits
+  keep the results they were completed with.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (the system should enable locating
+  specimens during audits) and J3.1.3.1, p. 149 (traceability to identifiers from other
+  organizations); NCI Best Practices, 4th ed., C.6.2.3, p. 66.
+- **Depends on** 9.1 and box audits (milestone 5); useful without 12.2 for tubes registered with a
+  container barcode.
+- **Done means.** On the demonstration, a manager audits a box of DNA extracts by uploading a scan
+  file of their container barcodes and the audit completes with no discrepancy. With two codes
+  swapped, the audit shows two discrepancies naming both specimens. Tests cover the specimen ID
+  taking precedence, an ended identifier not matching, a kind allowing repeated values not
+  matching and an earlier completed audit unchanged.
+- **Size.** Small: the matching step of the audit and its display.
+- **Leaves out** location checks and pull confirmation, which record what staff found rather than
+  a code.
+
+### Milestone 13: fields the repository defines
+
+The product records a fixed set of descriptors, and 9.2 lets a repository define catalogue
+entries for collection method, additive and processing method. A study often needs one more
+descriptor of the specimen or its handling: the fill level of a tube, minutes on ice before
+processing, the lot of a stabilising reagent, the bench that processed it. Today that needs a code
+change. This milestone lets a repository define such fields. 13.1 defines them and records values
+one specimen at a time; 13.2 brings them into the import, register and export.
+
+Rules for every item in this milestone:
+
+- **Roles.** `admin` and `manager` define fields, as they manage catalogues. `admin`, `manager`
+  and `technician` record a value where none is set. Changing a recorded value is a correction by
+  `admin` or `manager` with a reason, through Correct specimen. `viewer` reads.
+- **A field describes the specimen, not the donor.** Fields hold facts about the specimen or its
+  handling. The definition form and every text value carry the usual warning against identifying
+  or clinical text; the product cannot check what a text contains. There is no date type: a date
+  about a person is an identifier, and the specimen's own times already have fields.
+- **Catalogue rules.** A field has a code, a name, help text, a type, the specimen types it
+  applies to (all when none is chosen), whether an aliquot takes its parent's value, and an active
+  flag. Types: text (up to 200 characters, trimmed), number (exact decimal with 0 to 6 decimal
+  places and a unit written as text), yes or no, and a choice from options, each with its own code
+  and name. A field or option that a specimen uses keeps its code and cannot be deleted; it is
+  retired instead and still shows on the specimens that have it. Definitions have change history
+  and CSV export, as other catalogues do.
+- **Never overwrite.** A correction adds a version with a reason and keeps the earlier value.
+- **No effect on gates.** Field values do not change eligibility, consent checks, holds or stock,
+  and do not appear on labels, pick lists or manifests.
+- **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, and a
+  changelog entry per item.
+- **Leaves out** for the whole milestone: custom forms and workflows, fields on participants,
+  shipments, equipment or other records, required fields, computed fields, and clinical or donor
+  data.
+
+#### 13.1 Defining fields and recording values
+
+- **Who and why.** A manager setting up a new study adds the descriptors its protocol asks for;
+  technicians record them at registration and on the record.
+- **Define.** A Specimen fields catalogue with the attributes above, listed and exported like the
+  9.2 catalogues.
+- **Record.** Register specimen shows the active fields that apply to the chosen specimen type.
+  The specimen record shows them in a panel of their own, each with its value or "Not recorded".
+  An operating role sets a missing value from the record. A split gives each aliquot its parent's
+  value for fields marked to pass to aliquots; derivatives take none. Validation runs on the
+  server: the type, the number of decimal places, an active option, a field that applies to the
+  specimen's type.
+- **Audit.** Definition changes appear in catalogue history; values and corrections appear in the
+  specimen's history with who, when, the old and new value and the reason.
+- **Basis.** ISBER Best Practices, 5th ed., I3.2, pp. 133–134 (the repository identifies and
+  defines the descriptors relevant to its processes; study-specific data stored with specimens
+  supports selection and reporting; predetermined pick-lists are preferred to free text); NCI Best
+  Practices, 4th ed., C.6.3.2, p. 67 (systems may use their own data elements internally and
+  should allow translation to established standards).
+- **Depends on** the specimen catalogues of milestone 2 and the correction flow of 9.2.
+- **Done means.** The demonstration seeds two fields for plasma: a tube fill level (choice of
+  full, partial, low) and minutes on ice (number, 0 decimal places, unit "min"). A technician
+  registers plasma with a fill level, a manager corrects it with a reason and the history shows
+  both values. Tests cover each type's validation, exact decimals, a retired option refused for a
+  new value but still shown, a field that does not apply to the type refused, aliquots taking the
+  value only when the field says so, derivatives taking none, a viewer refused and a retired field
+  keeping its values.
+- **Size.** Medium: one catalogue model with options, a value model with versions, and changes to
+  registration, the record, the split and Correct specimen.
+- **Leaves out** the import, register and export (13.2).
+
+#### 13.2 Fields in imports, the register and exports
+
+- **Who and why.** Staff importing a cohort's specimens and anyone choosing specimens by a field.
+- **Import.** Optional columns `field_CODE` with the active field's exact code, as `identifier_CODE`
+  works. Values are validated as on the form and errors name the row and column. A choice takes the
+  option code. Lineage rows of 11.2 follow the aliquot rule of 13.1.
+- **Register and export.** The Specimens register filters by a field: a choice or yes or no by
+  value, a number by a range, text by containing. Each field is an optional column. The CSV export
+  appends one `field_CODE` column per field, ordered by code, with numbers as exact decimals.
+  The register's count rule applies: a filter's count equals the rows the export writes.
+- **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (bulk upload), I3.2, p. 134 (query
+  capability for all data stored) and I3.10, p. 141 (reports in formats such as CSV).
+- **Depends on** 13.1.
+- **Done means.** On the demonstration, a technician imports a synthetic file with a fill-level
+  column, filters the register to plasma with a low fill level and exports it. Tests cover an
+  unknown field code named by column, an invalid value named by row and column, export columns
+  and order, and the filter count equal to the exported rows.
+- **Size.** Medium: import columns, one filter per type and export columns.
+- **Leaves out** showing fields when allocating and sending them to a recipient, which waits for
+  the decision on specimen data for recipients.
+
+### Milestone 14: connecting other systems and people
+
+A repository that holds real records connects the inventory to other systems, signs staff in with
+their institutional account and expects to be told when work waits for them. The product has no
+programmatic interface, signs people in with a local password and optional second factor, and
+shows waiting work only on dashboards. The order goes from the smallest safe step to the widest:
+a token and one read-only look-up, then lists, then institutional sign-in, then email.
+
+Rules for every item in this milestone:
+
+- **Roles.** The existing roles and permissions, unchanged. An interface call acts as the person
+  who issued the token, and that person's current roles are checked on every call: removing a role
+  or deactivating the account stops access at once.
+- **Read only.** Nothing in this milestone lets another system create, change or delete a record.
+- **Same scope and the same privacy.** Each interface response is built from the queryset of the
+  page it mirrors, with the same server-side checks. In this milestone no response or email
+  carries a participant code, a collection or processing time, or free text staff wrote.
+- **Audit.** Issuing and revoking a token, linking and unlinking a sign-in provider and each email
+  summary sent are audited. Each interface call is logged with the person, token, resource, time
+  and number of records returned.
+- **Conventional.** Plain Django views returning JSON under `/api/v1/`, using django-allauth for
+  sign-in as today; a new framework dependency needs maintainer approval first. Within `v1`
+  changes stay backward compatible.
+- **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, a changelog
+  entry per item, and the interface described in `docs/workflows.md` with synthetic examples.
+- **Leaves out** for the whole milestone: writing through the interface, accounts that are not a
+  person, webhooks, SAML and LDAP, creating accounts or roles from another system, and alarms,
+  which belong to monitoring under Later.
+
+#### 14.1 Access tokens and a specimen look-up
+
+- **Who and why.** A data manager whose script, or an institutional system, needs to know what a
+  specimen is and where it is stored, without copying screens or downloading a register.
+- **Tokens.** On their account page, any staff member creates a personal token with a name and an
+  expiry of up to 365 days (90 by default). Creating one requires the person to confirm their
+  password or second factor again. The value is shown once and stored only as a hash. The person
+  sees their tokens with creation, expiry and last use, and revokes any of them. An administrator
+  lists every token and revokes any with a reason. A person holds at most five active tokens.
+- **Look-up.** `GET /api/v1/specimens/<specimen ID>/` with the token as a bearer credential
+  returns the specimen ID, type and container codes, status, quantity and unit as exact decimal
+  strings, the parent's specimen ID, the current storage path and position or none, the scopes of
+  active holds and current other identifiers. A missing, expired or revoked token gets 401; an
+  account without a staff role gets 403; a specimen the person cannot read gets 404. Only `GET`
+  is allowed. Sessions and cookies are not used.
+- **Basis.** ISBER Best Practices, 5th ed., I3.7.1, pp. 137–138 (functionality to integrate with
+  other systems, for example a public documented API; the system enforces integrity, security and
+  audit trail requirements for external access); NCI Best Practices, 4th ed., C.6.3.4–C.6.3.5,
+  p. 68 (a published, documented, backward-compatible API with a security layer at least as strong
+  as other interfaces) and C.6.1.5, p. 65 (access logs with the user, time and type of access).
+- **Depends on** the platform's accounts and audit trail; nothing else.
+- **Done means.** On the demonstration, a technician creates a token, reads a seeded specimen with
+  a command-line HTTP client, revokes the token and gets 401 on the next call. Tests cover the
+  hash-only storage, expiry, revocation, a removed role, a deactivated account, a viewer allowed to
+  read, a disposed specimen, no participant code in the response, `POST` refused and every call
+  logged.
+- **Size.** Medium: a token model and account page, one authentication check and one view.
+- **Leaves out** lists (14.2) and the connection of an AI assistant, which is a separate proposal.
+
+#### 14.2 Specimen and box lists through the interface
+
+- **Who and why.** Systems that need sets of records: a study database checking which of its
+  participants' specimens are available, or a dashboard reading capacity.
+- **Lists.** `GET /api/v1/specimens/` accepts the Specimens register's filters and sort, validated
+  by the same form, and returns pages of at most 100 records with a link to the next page. A filter
+  error returns 400 and names the field. `GET /api/v1/boxes/<code>/` returns the box's path,
+  grid and, for each position, whether it is free, blocked or holds a specimen ID.
+- **Description.** `GET /api/v1/openapi.json` returns an OpenAPI 3.1 description of every
+  interface route. A test fails when a route is missing from it.
+- **Basis.** As 14.1; NCI C.6.3.4, p. 68 also asks for automated conformance testing.
+- **Depends on** 14.1.
+- **Done means.** On the demonstration, a token lists available plasma in one freezer page by page
+  and reads a box. Tests cover a filter's count equal to the register's, pagination without gaps or
+  repeats while a specimen is added, a filter error, a box code shared with another kind of
+  location, the description listing every route and each call logged with its record count.
+- **Size.** Medium.
+- **Leaves out** other registers, each a small later item, and exports of more than the register's
+  limit.
+
+#### 14.3 Sign-in through an institution's identity provider
+
+- **Who and why.** Institutions that require staff to sign in with their institutional account,
+  so that closing that account when someone leaves also ends their access here.
+- **Configure.** The deployment names one or more OpenID Connect providers through environment
+  settings (name, issuer URL, client ID and secret), using django-allauth's OpenID Connect
+  provider. With none configured, the sign-in page is unchanged.
+- **Sign in.** The sign-in page offers each provider. The first sign-in links the provider account
+  to an existing, active staff account whose email address matches the provider's verified email
+  claim; otherwise it is refused and nothing is created. Roles and approval permissions stay
+  assigned in the application. A person who set up a second factor here is still asked for it.
+  An administrator can unlink a provider from an account. Local password sign-in remains.
+- **Platform.** The sign-in page is shared with OpenBGA Environmental LIMS; the change is made so
+  it can move there, and any divergence is recorded in `docs/architecture.md`.
+- **Basis.** ISBER Best Practices, 5th ed., I2.3.1, p. 131 (access rescinded when someone leaves;
+  protection against shared credentials; multi-factor authentication);
+  [NIST SP 800-63C-4, Digital Identity Guidelines: Federation and Assertions (July 2025)](https://csrc.nist.gov/pubs/sp/800/63/c/4/final);
+  [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html).
+- **Depends on** the platform sign-in.
+- **Done means.** The public demonstration has no provider, and its sign-in page is unchanged.
+  Tests with a stubbed provider cover linking by verified email, refusal for an unverified email,
+  no matching account or an inactive one, roles unchanged after sign-in, the second factor still
+  asked, unlinking and the audit entries. A trial with a real institutional provider waits under
+  Exploring.
+- **Size.** Medium: settings, the sign-in template, an account adapter rule and tests.
+- **Leaves out** turning off local passwords, single logout, SAML and LDAP.
+
+#### 14.4 A daily email of waiting work
+
+- **Who and why.** Approvers and managers who do not open the dashboard every day. Disposal
+  approvals, request decisions and excursion and deviation reviews wait for a second person;
+  service, training, agreement, consent and retention review dates come due.
+- **Choose.** On their account page, a staff member turns on a daily summary (off by default).
+  The option is shown only when the deployment can send email.
+- **Send.** A management command, run once a day by the deployment's scheduler, sends each person
+  who chose it one email listing the counts and oldest ages from their own dashboards' queues,
+  with links. Counts come from the same querysets as the dashboard, so they match it. Nothing is
+  sent when nothing waits, to inactive accounts, or twice on one day.
+- **Rules.** No participant code, specimen detail or free text, only counts, ages and links. The
+  working assumption that nothing is emailed changes to: nothing is emailed to requesters or
+  recipients; staff may choose a daily summary.
+- **Basis.** No source read asks for email summaries; this is a product choice that makes the
+  second-person steps and repository-entered due dates above visible away from the dashboard.
+- **Depends on** the dashboards of milestone 6 and the email settings the platform already has.
+- **Done means.** The demonstration does not send email. Locally, with the console email backend,
+  running the command after seeding prints a summary for the seeded manager whose counts match the
+  manager dashboard. Tests cover matching counts, no email when nothing waits, no email to a
+  person who did not choose it or is inactive, no participant code in the body and one email per
+  day.
+- **Size.** Medium.
+- **Leaves out** an email for each event, temperature alarms, choosing queues one by one, text
+  messages and email to anyone without a staff account.
+
+### Milestone 15: saved searches and study visits
+
+Registers filter and export, but a manager who asks the same question every week builds the
+filter again each time. Longitudinal studies collect at defined visits, and the product records
+the visit as free text. 15.1 saves searches; 15.2 defines a study's visits; 15.3 reports which
+expected specimens have arrived.
+
+Rules for every item in this milestone:
+
+- **Roles.** The existing roles and permissions, unchanged. Visits are defined by `admin` and
+  `manager`, as studies are.
+- **Same scope.** A saved search or a visit report shows only what the person can already read,
+  computed with the register's own queryset.
+- **Privacy.** Visits are named and ordered, with an optional day offset from the first visit; no
+  calendar date is stored for a visit. Participant codes appear only where the Specimens register
+  already shows them.
+- **Never overwrite.** Visit definitions and specimen visit corrections keep earlier values with a
+  reason.
+- **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, and a
+  changelog entry per item.
+- **Leaves out** for the whole milestone: a general query builder across records, scheduling
+  participants, visit windows and reminders, and collection kits (Exploring).
+
+#### 15.1 Saved searches on the Specimens register
+
+- **Who and why.** A manager who checks the same stock each week, for example available plasma
+  from one collection in one freezer, and who wants colleagues to run the same search.
+- **Save.** On the Specimens register, Save search stores the current filters and sort with a
+  name, the owner and who can see it: only the owner, or all staff. A Saved searches menu lists the
+  person's own and shared searches; opening one runs it now. The owner, or an administrator,
+  renames, updates or removes it.
+- **Rules.** The saved filters are validated again when opened; a filter that no longer applies,
+  such as a retired catalogue entry, shows the register's usual error. Saving grants nothing: a
+  shared search shows each person what they can read. Creating, changing, sharing and removing a
+  search are audited.
+- **Basis.** ISBER Best Practices, 5th ed., I3.10, p. 141 (the system should save report
+  specifications for later use, allow them to be modified and shared with other users, and
+  restrict access to reports to users with the required permissions).
+- **Depends on** the Specimens register.
+- **Done means.** On the demonstration, a manager saves and shares a search for available plasma
+  in one freezer; a technician opens it, sees the same count and exports it. Tests cover the
+  filters revalidated, a private search hidden from others, only the owner or an administrator
+  changing it, and the audit entries.
+- **Size.** Small: one model, a dialog and a menu on one register.
+- **Leaves out** other registers (each a small later item), running a search on a schedule and
+  emailing its results.
+
+#### 15.2 Planned visits for a study
+
+- **Who and why.** Managers running longitudinal studies with defined time points, and
+  technicians who choose the visit from a list instead of typing it.
+- **Define.** On a study, a manager defines visits: a code, a name, their order, an optional day
+  offset from the first visit, and the expected specimens per visit as specimen type and count,
+  for example two plasma and one buffy coat at baseline. A visit a specimen uses is retired, not
+  deleted.
+- **Record.** Register specimen and the specimen import (column `visit_code`) offer the visits of
+  the study that governs the chosen collection. The specimen record shows the visit; its name fills
+  the existing visit label. Specimens of studies without visits keep the free-text label. Children
+  take the parent's visit, as they take the 9.2 details. A manager corrects the visit with a reason.
+- **Basis.** NCI Best Practices, 4th ed., C.5.3.2, pp. 63–64 (a participant ID consistent across
+  time points or collection events, time points clearly defined and their timing recorded
+  consistently, and dates turned into times from a reference date where possible); ISBER Best
+  Practices, 5th ed., I3.7.3, pp. 138–139 (visit number among the data that keep a specimen usable)
+  and I3.2, p. 134 (pick-lists rather than free text).
+- **Depends on** studies and collections (milestone 4) and the visit label of 9.2.
+- **Done means.** The demonstration seeds a study with three visits. A technician registers plasma
+  at Month 6 from the list and imports a file with `visit_code`; a manager retires a visit.
+  Tests cover a visit from another study refused, an unknown code named by row and column,
+  children taking the visit, the free-text label still working without visits, and history.
+- **Size.** Medium.
+- **Leaves out** the expected and received report (15.3) and calendar dates.
+
+#### 15.3 Expected and received specimens by visit
+
+- **Who and why.** Study managers checking which participants' visits are complete before
+  answering a request or reporting to the study.
+- **Report.** A Visits page on the study lists the participants with a consent record or a
+  specimen in the study, one row each, and one column per visit. Each cell shows, per expected
+  specimen type, the primary specimens registered against the expected count, and says complete,
+  incomplete or none in words. Aliquots and derivatives are not counted. Staff filter by visit and
+  completeness and export the table as CSV. Each count links to the Specimens register filtered to
+  that participant and visit, with the same count; the item adds a participant filter to the
+  register, with its page help, because the register has none today.
+- **Basis.** NCI Best Practices, 4th ed., C.5.3.2, pp. 63–64; ISBER Best Practices, 5th ed., I3.10,
+  p. 141 (reporting from the inventory system).
+- **Depends on** 15.2, and 9.4 for participants imported before their specimens arrive.
+- **Done means.** On the demonstration, a participant missing a Month 6 buffy coat shows that visit
+  as incomplete, the link opens the matching specimens and the export has the same cells. Tests
+  cover aliquots not counted, a retired visit kept while specimens use it, counts equal to the
+  linked rows and a query count that does not grow with the number of participants.
+- **Size.** Medium.
+- **Leaves out** targets and deadlines, enrolment, and reminders.
+
 ### Later: specimen data for recipients
 
 A recipient needs to know how each specimen it receives was collected, processed and checked.
@@ -1391,6 +1853,23 @@ movement history. It does not prescribe separate building/floor tables or a map 
   a map or room label from a real physical move, which must retain its reason and attribution.
   Plan compatibility and rollback before making associations required.
 
+### Exploring: instrument files, printers and automated stores
+
+Milestone 12 reads one normalized scan file and prints PDF labels. Rack readers write their own
+file layouts, label printers take their own command languages, and automated stores exchange
+picking and storing orders with the inventory. Each needs sample files or the equipment to test
+against, and a repository that uses it. ISBER Best Practices, 5th ed., J3.1.5, pp. 149–150 and
+I3.16, p. 144 describe the labelling and data needs of automation. A trial of 14.3 with a real
+institutional identity provider waits in the same way. Nothing here is scheduled.
+
+### Exploring: collection kits
+
+A repository that supplies collection sites prepares kits of labelled, empty containers, sends
+them and later receives them filled. Kits would assign codes before material exists and track
+containers that are not yet specimens, which the specimen model does not do; 9.1 identifiers and
+8.2 incoming shipments cover the receiving end today. The workflow needs a collection site
+willing to define it. Nothing here is scheduled.
+
 ### Decisions a repository makes before real use
 
 The product leaves these to the repository that runs it: whether real collection dates are
@@ -1415,6 +1894,16 @@ for its intended use.
 | 2026-12-13 | The product is for laboratories anywhere and its presentation names no country market; multiple languages join the roadmap as planned work | Confirmed |
 
 ## Evidence and limits
+
+- Read directly on 2026-12-18 for milestones 12 to 15, in the same two documents: ISBER Best
+  Practices, 5th ed., I2.3.1, I3 introduction, I3.1, I3.2, I3.7.1–I3.7.3, I3.10, J3.1.1–J3.1.5 and
+  J7.2 (on depletion alerts); NCI Best Practices for Biospecimen Resources, 4th ed., B.8.1.4, C.5.3,
+  C.6.1.4–C.6.1.5 and C.6.3. Also NIST SP 800-63C-4 (July 2025), its landing page only, and the
+  django-allauth OpenID Connect provider documentation. Both best-practice documents are voluntary
+  guidance. Neither mentions pooling specimens, and no source read asks for email summaries.
+  Symbols, scan outcomes, field types, interface routes, token limits, the email summary and the
+  visit report are product choices consistent with them. NCI C.6.1.4 also recommends
+  project-based access control, which the product does not have; see Later.
 
 - Read directly on 2026-12-15 for milestone 11 and specimen data for recipients, in the same two
   documents: ISBER Best Practices, 5th ed., I3.1, I3.7.1, I3.7.2, J3.1.3, J3.1.3.1, J7.3.1,
@@ -1484,3 +1973,4 @@ for its intended use.
 | De-identification, limited data sets, data use agreements | [45 CFR 164.514](https://www.ecfr.gov/current/title-45/part-164/section-164.514) |
 | Shipment classification, Category B packaging, dry ice | [49 CFR 173.134](https://www.ecfr.gov/current/title-49/part-173/section-173.134), [173.199](https://www.ecfr.gov/current/title-49/part-173/section-173.199), [173.217](https://www.ecfr.gov/current/title-49/part-173/section-173.217) |
 | Hazmat employee training | [49 CFR 172.704](https://www.ecfr.gov/current/title-49/part-172/section-172.704) |
+| Federated sign-in | [NIST SP 800-63C-4 (July 2025)](https://csrc.nist.gov/pubs/sp/800/63/c/4/final); [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html) |
