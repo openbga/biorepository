@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">25</span></a><span class="zone-note">Milestones 0 through 6, 8 through 11</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">26</span></a><span class="zone-note">Milestones 0 through 6, 8 through 12.2</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -113,12 +113,12 @@
               <li><a class="node" id="n-next-import-receipt" href="#next-import-receipt" aria-describedby="tip-next-import-receipt"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.4</span>Import registration receipt</span><span class="tip" id="tip-next-import-receipt" role="tooltip">Match each imported row to the specimen ID it received.</span></a></li>
               <li><a class="node" id="n-next-import-errors" href="#next-import-errors" aria-describedby="tip-next-import-errors"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">11.5</span>Import validation errors</span><span class="tip" id="tip-next-import-errors" role="tooltip">Download the saved error list to match problems to the source CSV.</span></a></li>
               <li><a class="node" id="n-next-datamatrix" href="#next-datamatrix" aria-describedby="tip-next-datamatrix"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.1</span>Data Matrix labels</span><span class="tip" id="tip-next-datamatrix" role="tooltip">Print a square two-dimensional code that fits a small tube.</span></a></li>
+              <li><a class="node" id="n-next-rack-scan" href="#next-rack-scan" aria-describedby="tip-next-rack-scan"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.2</span>Store a scanned rack</span><span class="tip" id="tip-next-rack-scan" role="tooltip">Upload a rack reader’s file to store or check in its tubes at the positions read.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
             <ul>
-              <li><a class="node" id="n-next-rack-scan" href="#next-rack-scan" aria-describedby="tip-next-rack-scan"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.2</span>Store a scanned rack</span><span class="tip" id="tip-next-rack-scan" role="tooltip">Upload a rack reader’s file to store or check in its tubes at the positions read.</span></a></li>
               <li><a class="node" id="n-next-audit-codes" href="#next-audit-codes" aria-describedby="tip-next-audit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">12.3</span>Tube codes in box audits</span><span class="tip" id="tip-next-audit-codes" role="tooltip">Audit a box by the codes printed on its tubes.</span></a></li>
               <li><a class="node" id="n-next-fields" href="#next-fields" aria-describedby="tip-next-fields"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">13.1</span>Your own specimen fields</span><span class="tip" id="tip-next-fields" role="tooltip">Add a descriptor your study needs, such as tube fill level, without a code change.</span></a></li>
               <li><a class="node" id="n-next-field-imports" href="#next-field-imports" aria-describedby="tip-next-field-imports"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">13.2</span>Fields in imports and exports</span><span class="tip" id="tip-next-field-imports" role="tooltip">Import, filter and export the fields you defined.</span></a></li>
@@ -391,6 +391,13 @@
                 <a class="back-to-map" href="#n-next-datamatrix"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-rack-scan">
+              <th scope="row">12.2 · Storing a scanned rack</th>
+              <td>
+                <p>Upload a rack reader CSV from the box record. The preview shows which tubes can be stored or checked in and which need investigation. Save up to 200 changes together, with the file name and row in each specimen’s custody history. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#122-storing-a-scanned-rack">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-rack-scan"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -401,17 +408,11 @@
         <div class="section-intro">
           <div>
             <p class="status status-next">Next</p>
-            <h2 id="next-title">Rack scans, fields, connections and visits</h2>
+            <h2 id="next-title">Box audits, fields, connections and visits</h2>
           </div>
-          <p>Next comes what a biobank meets in its first hour: rack scans and tube codes in box audits (12), then the fields its studies need (13). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
+          <p>Next comes what a biobank meets in its first hour: tube codes in box audits (12.3), then the fields its studies need (13). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
         </div>
         <ul class="buckets">
-          <li id="next-rack-scan">
-            <h3>12.2 · Storing a scanned rack</h3>
-            <p>Read a box of pre-coded tubes in a rack reader and upload the file on the box record. The preview shows which tubes will be stored or checked in, and which are recorded elsewhere, unknown or not eligible. One save stores up to 200 specimens, each with its own custody entry naming the file and row. Nothing moves without your review.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#122-storing-a-scanned-rack">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-rack-scan"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
           <li id="next-audit-codes">
             <h3>12.3 · Tube codes in box audits</h3>
             <p>A box audit matches a tube’s own code, recorded as an identifier, to the specimen expected at that position. Audits still change no inventory.</p>

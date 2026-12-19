@@ -1193,6 +1193,21 @@ def register_specimen(*, actor, data, occurred_at, reason, incoming_shipment_id=
 # --- placement -----------------------------------------------------------------------------
 
 
+def require_placement_eligible(specimen):
+    _in_custody(specimen)
+    if specimen.open_checkout_id:
+        raise _error(
+            "This specimen is checked out. Record a check-in to return it to storage.",
+            "invalid_transition",
+        )
+    if specimen.status != Specimen.Status.AVAILABLE:
+        raise _error(
+            "Only material with an amount on hand is placed. An exhausted vessel stays where "
+            "it is until it is disposed.",
+            "invalid_transition",
+        )
+
+
 @storage.operation()
 def place_specimen(
     *,
@@ -1211,18 +1226,7 @@ def place_specimen(
     _check_revision(specimen, expected_revision)
     occupancy = _occupancy(specimen)
     _check_occupancy_revision(occupancy, expected_occupancy_revision)
-    _in_custody(specimen)
-    if specimen.open_checkout_id:
-        raise _error(
-            "This specimen is checked out. Record a check-in to return it to storage.",
-            "invalid_transition",
-        )
-    if specimen.status != Specimen.Status.AVAILABLE:
-        raise _error(
-            "Only material with an amount on hand is placed. An exhausted vessel stays where "
-            "it is until it is disposed.",
-            "invalid_transition",
-        )
+    require_placement_eligible(specimen)
     _when(occurred_at, floor=occupancy.last_occurred_at)
     _place_new(actor, specimen, occupancy, position_id, occurred_at, reason)
     _bump(specimen)
@@ -1244,6 +1248,7 @@ class StoreRow:
     expected_revision: int | None
     expected_occupancy_revision: int | None
     position_id: object
+    reason: str = ""
 
 
 def _uuid(value):
@@ -1397,7 +1402,7 @@ def store_specimens(*, actor, box_id, rows, occurred_at, reason):
             expected_occupancy_revision=row.expected_occupancy_revision,
             position_id=position_id,
             occurred_at=occurred_at,
-            reason=reason,
+            reason=row.reason or reason,
         ),
     )
 
@@ -1766,6 +1771,7 @@ class CheckInRow:
     expected_occupancy_revision: int | None
     position_id: object
     thaw_observed: bool | None
+    reason: str = ""
 
 
 @storage.operation()
@@ -1796,7 +1802,7 @@ def check_in_specimens(*, actor, box_id, rows, recipient_id, occurred_at, reason
             recipient_id=recipient_id,
             thaw_observed=row.thaw_observed,
             occurred_at=occurred_at,
-            reason=reason,
+            reason=row.reason or reason,
         ),
     )
 

@@ -11,6 +11,9 @@
 {% if retire_blocked %}<button class="btn btn-outline-danger" type="button" disabled aria-describedby="retire-why">Retire box</button><span class="vr-action-note" id="retire-why">{{ retire_blocked }}</span>{% else %}<a class="btn btn-outline-danger" href="{% url 'storage:retire' 'box' box.pk %}">Retire box</a>{% endif %}
 <a class="btn btn-outline-secondary" href="{% url 'storage:box-edit' box.pk %}">Edit</a>
 {% endif %}
+{% if can_operate and "specimens"|app_installed %}
+{% more_actions %}<li><a class="dropdown-item" href="{% url 'specimens:rack-scan' box.pk %}">{% icon name="upc-scan" %}Store from a scan file</a></li>{% endmore_actions %}
+{% endif %}
 {% if can_operate %}<a class="btn btn-primary" href="{% url 'storage:container-move' 'box' box.pk %}">Move box</a>{% endif %}
 {% endif %}
 {% endblock %}

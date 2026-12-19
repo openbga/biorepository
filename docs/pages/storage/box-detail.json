@@ -35,9 +35,9 @@
       ]
     },
     {
-      "title": "List the specimens in the box",
+      "title": "Store from a rack reader file",
       "steps": [
-        "Select [[Specimens in this box]]."
+        "Select [[More]], then [[Store from a scan file]]. Preview the file before saving the eligible specimens."
       ]
     }
   ],
@@ -146,6 +146,10 @@
         {
           "label": "Move box",
           "description": "Admin, manager and technician roles, active box. Opens the move form."
+        },
+        {
+          "label": "Store from a scan file",
+          "description": "In More for admins, managers and technicians on active boxes. Compare a rack reader CSV with this box and store or check in the eligible specimens after review."
         },
         {
           "label": "Retire box",

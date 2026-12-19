@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import action_views as actions
-from . import views
+from . import rack_scan_views, views
 
 app_name = "specimens"
 
@@ -73,6 +73,7 @@ urlpatterns = [
     # Action forms and the entry grid (action_views)
     path("register/", actions.register, name="specimen-create"),
     path("store/", actions.store, name="store"),
+    path("store/scan/<uuid:pk>/", rack_scan_views.store_from_scan, name="rack-scan"),
     path("split/", actions.split_specimens, name="split-specimens"),
     path("check-out/", actions.check_out_specimens, name="check-out-specimens"),
     path("check-in/", actions.check_in_specimens, name="check-in-specimens"),

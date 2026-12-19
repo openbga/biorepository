@@ -142,6 +142,7 @@ STAFF_NAV = (
         (
             "storage:box-create",
             "storage:box-detail",
+            "specimens:rack-scan",
             "storage:box-edit",
             "storage:container-move",
             "storage:position-block",

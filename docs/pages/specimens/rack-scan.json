@@ -1,0 +1,87 @@
+{
+  "id": "specimens-rack-scan",
+  "routes": ["specimens:rack-scan"],
+  "title": "Store from a scan file",
+  "purpose": "Compare a rack reader’s CSV with the box grid, then store or check in the matched tubes at the positions read.",
+  "summary": "Preview one rack reader file against this box. Save to store or check in the eligible tubes at the positions read.",
+  "tasks": [
+    {
+      "title": "Preview the scan",
+      "steps": [
+        "On the box record, open [[More]] and choose [[Store from a scan file]].",
+        "Select the [[Scanner CSV]] and choose [[Preview scan]]. Review each position and the outcome."
+      ]
+    },
+    {
+      "title": "Record what you put in the box",
+      "steps": [
+        "For check-ins, choose the [[Custodian after check-in]] and answer the thaw question in each row.",
+        "To start with the same answer for each check-in, choose [[Same answer for all]] and [[Apply to all]]. Change any individual answers you need to.",
+        "Select [[Save scan]] to record the storage and check-ins together."
+      ]
+    },
+    {
+      "title": "Follow up on differences",
+      "steps": [
+        "Choose [[Start a box audit]] if you need to investigate differences.",
+        "Choose [[Upload another scan]] to start another preview."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Admins, managers and technicians can use this action on an active box.",
+    "Include one row per position, including empty positions. The file must be UTF-8 and at most 128 KiB.",
+    "Only Store and Check in rows make changes. The preview lists other outcomes so you can follow up.",
+    "A scan can change up to 200 specimens. If the box, a position or a matched specimen changes after preview, upload the file again."
+  ],
+  "sections": [
+    {
+      "title": "Scanner CSV",
+      "paragraphs": [
+        "Use the exact header box,position,state,accession. Use the exact box code and position labels from the box record. For a scanned tube, set state to accession and enter its code as printed in the accession column. For an empty well, set state to empty and leave the last column empty.",
+        "Use one row per position, without blank rows or repeated codes or positions. A code must be 1 to 80 characters, without surrounding spaces. Errors in individual rows name their row number."
+      ],
+      "items": [
+        {"label": "Preview scan", "description": "Checks the file and lists all rows without recording changes."},
+        {"label": "Cancel", "description": "Returns to the box record without saving the scan."}
+      ]
+    },
+    {
+      "title": "Scan preview",
+      "paragraphs": [
+        "The preview shows the file name, box code and counts to store and to check in. Each row shows its source row number, target position, scanned code, matched specimen ID if any, and outcome.",
+        "Specimen IDs match regardless of letter case and take precedence over other identifiers. Other identifiers must match exactly, be current and belong to a kind whose values are unique. A code matching different specimens across unique kinds is ambiguous. Two codes for one specimen in the same file are rejected."
+      ],
+      "items": [
+        {"label": "Store", "description": "A registered, never-stored specimen can be placed in this free position."},
+        {"label": "Check in", "description": "A checked-out specimen can be returned to this free position. Give its thaw answer."},
+        {"label": "Already recorded here or Empty", "description": "The position agrees with the scan."},
+        {"label": "Recorded elsewhere", "description": "The preview shows the current path. Use Relocate on the specimen record if it needs to move."},
+        {"label": "Unknown code or Ambiguous code", "description": "The code has no eligible match or identifies more than one specimen."},
+        {"label": "Position occupied or Position blocked", "description": "The destination cannot be used for this specimen."},
+        {"label": "Recorded specimen missing", "description": "The file reports an empty position that is recorded as occupied."},
+        {"label": "Not eligible", "description": "The row shows the reason the specimen cannot be stored or checked in."},
+        {"label": "Start a box audit", "description": "Opens a new inventory audit for the box. Available if a row needs investigation."}
+      ]
+    },
+    {
+      "title": "Check-ins and saving",
+      "items": [
+        {"label": "Custodian after check-in", "description": "The staff member taking custody for all check-ins in this scan. It starts with your account."},
+        {"label": "Thaw observed", "description": "Required for each check-in. Choose Yes, No or Not known. Only Yes records an observed thaw."},
+        {"label": "Same answer for all and Apply to all", "description": "Fill every check-in row with the selected answer. You can still change individual rows."},
+        {"label": "Save scan", "description": "Places or checks in the eligible specimens together. If a change fails, nothing is saved. Each custody history names the file and row. The box audit trail records the file name, digest and row count. The file itself is discarded."},
+        {"label": "Upload another scan", "description": "Discard this preview and start again."}
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/rack_scan.py",
+    "specimens/rack_scan_views.py",
+    "specimens/services.py",
+    "specimens/templates/specimens/actions/rack_scan.html",
+    "storage/scanner_csv.py",
+    "storage/templates/storage/box_detail.html"
+  ]
+}
