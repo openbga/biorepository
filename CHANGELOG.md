@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-18)
+## December 2026 (2026-12-02 to 2026-12-19)
 
 ### High impact
+
+- **Added:** Store or check in tubes from a rack reader file (2026-12-19, Boxes)
+
+  On an active box, choose Store from a scan file to preview the matches and differences for every position. Save to store or check in the eligible tubes together, with the file name and row in each specimen’s custody history.
 
 - **Added:** Import an existing specimen inventory with its lineage (2026-12-16, Imports)
 

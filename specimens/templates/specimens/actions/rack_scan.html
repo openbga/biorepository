@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if preview %}
+  {% form_page form=form cancel_url=back_url submit_label="Save scan" no_submit=no_changes no_required_note=no_check_ins %}
+    {{ form.review }}
+    <p class="vr-form-note"><strong>{{ preview.file_name }}</strong> · Box <span class="vr-id">{{ box.code }}</span> · To store {{ stores }} · To check in {{ check_ins }}</p>
+    {% if no_changes %}{% notice tone="info" label="No changes to save" %}Review the outcomes below.{% endnotice %}{% endif %}
+    {% url 'quality:audit-create' as audit_url %}
+    {% if has_discrepancies and audit_url %}
+      <p><a href="{{ audit_url }}?box={{ box.pk }}">Start a box audit</a> to investigate differences.</p>
+    {% endif %}
+    {% if check_ins %}
+      <fieldset class="vr-form-section">
+        {% field field=form.recipient %}
+        {% field field=form.thaw_all %}
+      </fieldset>
+    {% endif %}
+    {% panel title="Scan preview" table=True %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table">
+          <thead>
+            <tr>
+              <th scope="col">Row</th><th scope="col">Position</th><th scope="col">Code read</th>
+              <th scope="col">Specimen ID</th><th scope="col">Outcome</th>
+              {% if check_ins %}<th scope="col">Thaw observed</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row, answer in rows %}
+              <tr>
+                <td class="vr-id">{{ row.number }}</td>
+                <th scope="row" class="vr-id">{{ row.label }}</th>
+                <td class="vr-id vr-wrap">{{ row.code|default:"—" }}</td>
+                <td class="vr-id">{{ row.specimen.accession|default:"—" }}</td>
+                <td>{{ row.outcome }}{% if row.detail %}<span class="d-block vr-muted vr-wrap">{{ row.detail }}</span>{% endif %}</td>
+                {% if check_ins %}<td>{% if answer %}{% field field=answer %}{% endif %}</td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endpanel %}
+    {% fill actions %}{% if check_ins %}<button type="submit" name="action" value="apply_thaw" class="btn btn-outline-secondary">Apply to all</button>{% endif %}<a class="btn btn-link" href="{{ upload_url }}">Upload another scan</a>{% endfill %}
+  {% endform_page %}
+{% else %}
+  {% if upload_error %}{% notice tone="warning" label="Preview unavailable" blocking=True focus=True %}{{ upload_error }}{% endnotice %}{% endif %}
+  {% if box.is_active %}
+    {% form_page form=form cancel_url=back_url submit_label="Preview scan" multipart=True %}
+      <p class="vr-form-note">Use the header <code>box,position,state,accession</code>. Enter <code>accession</code> for a position with a code and <code>empty</code> for an empty position.</p>
+      <fieldset class="vr-form-section">{% field field=form.scanner_file %}</fieldset>
+    {% endform_page %}
+  {% else %}
+    {% notice tone="warning" label="Box retired" blocking=True %}Scans can be saved only to an active box.{% endnotice %}
+    {% form_actions cancel_url=back_url no_submit=True %}{% endform_actions %}
+  {% endif %}
+{% endif %}
+{% endblock %}
