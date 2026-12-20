@@ -123,7 +123,7 @@ def test_rejects_invalid_or_incomplete_observations(people, world, kind):
         }[kind]
         rows[0][2:] = ["accession", value]
         if kind == "duplicate_accession":
-            rows[1][2:] = ["accession", value.lower()]
+            rows[1][2:] = ["accession", value]
     with pytest.raises(ValidationError):
         parse_observations(upload_rows(rows), audit=audit)
 
@@ -199,6 +199,24 @@ def evidence_state():
         "positions": list(Position.objects.values()),
         "custody": list(CustodyEvent.objects.values()),
     }
+
+
+def test_upload_rejects_case_variants_of_an_unresolved_code(client, people, world):
+    audit = create(people, world)
+    rows = rows_for(audit)
+    rows[0][2:] = ["accession", "SYNTHETIC-UNKNOWN"]
+    rows[1][2:] = ["accession", "synthetic-unknown"]
+    data = posted_grid(audit)
+    data["scanner_file"] = upload_rows(rows)
+    client.force_login(people["technician"])
+    before = evidence_state()
+    response = client.post(reverse("quality:audit-complete", args=[audit.pk]), data)
+    assert (
+        "cannot appear in more than one position"
+        in response.context["upload_form"].errors["scanner_file"][0]
+    )
+    assert response.context["form"]["accession_0"].value() == data["accession_0"]
+    assert evidence_state() == before
 
 
 @pytest.mark.parametrize("kind", ["invalid", "missing", "oversize"])

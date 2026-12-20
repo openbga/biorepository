@@ -222,6 +222,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Audit boxes using the codes printed on tubes (2026-12-19, Inventory audits)
+
+  Enter tube codes by hand or load them from a scanner CSV. The completed audit keeps the code you read and the specimen ID it matched, so you can identify specimens found out of place.
+
 - **Added:** Print Data Matrix labels (2026-12-18, Specimens)
 
   On a specimen or location label preview, choose Data Matrix to print a square code alongside the specimen ID or location code. Code 128 is the default, and each download records which symbol you used.

@@ -10,7 +10,7 @@
     {
       "title": "Record observations by hand",
       "steps": [
-        "For each position choose Empty or Accession in [[Observed contents]] and type the [[Observed accession]].",
+        "Choose Empty or Code in [[Observed contents]]. For a tube, enter its specimen ID or tube code in [[Observed code]].",
         "Give the [[Completion reason]], and the [[Discrepancy explanation]] if anything differs.",
         "Select [[Complete audit]]."
       ]
@@ -25,6 +25,7 @@
   ],
   "good_to_know": [
     "Every position needs an explicit observation, including empty ones.",
+    "The audit checks specimen IDs first. Tube codes must match the printed case and identify one specimen through a current identifier of a unique kind.",
     "Loading a file does not finish the audit or save a draft. Leaving the page loses unsaved values.",
     "The file format is a project format. Native scanner output is not verified.",
     "Completing changes no inventory."
@@ -47,11 +48,11 @@
         },
         {
           "label": "Observed contents",
-          "description": "Required for every position. Starts at Not yet observed; choose Empty explicitly or choose Accession. Leaving a position unobserved is rejected, even where inventory expects empty."
+          "description": "Required for every position. Starts at Not yet observed. Choose Empty for an empty position or Code for a tube. Every position must be checked."
         },
         {
-          "label": "Observed accession",
-          "description": "Required when Accession is selected, at most 80 characters after trimming surrounding spaces. Enter the exact accession you observed, including an unknown barcode when necessary. Clear the accession when selecting Empty. The same observed accession cannot appear twice in the audit, ignoring letter case."
+          "label": "Observed code",
+          "description": "Required when Code is selected, at most 80 characters after trimming surrounding spaces. Enter the specimen ID or the exact tube code. Clear the code when selecting Empty. Repeated codes are rejected. Codes that differ only in letter case must identify different specimens."
         },
         {
           "label": "Completion reason",
@@ -59,7 +60,7 @@
         },
         {
           "label": "Discrepancy explanation",
-          "description": "Up to 4,000 characters, required if any position differs. Describe missing, unexpected or different contents. Empty positions that agree count as matches. Unknown accessions are retained as discrepancies."
+          "description": "Up to 4,000 characters, required if any position differs. Describe missing, unexpected or different contents. Empty positions that agree count as matches. Unknown or ambiguous codes are retained as discrepancies."
         }
       ]
     },
@@ -67,8 +68,8 @@
       "title": "Load observations from CSV",
       "paragraphs": [
         "Scanner CSV (optional) accepts a normalized project interchange file for one box, encoded as UTF-8 with an optional UTF-8 BOM, at most 128 KiB (131,072 bytes). The exact header is box,position,state,accession in that order. This is a project format; native scanner output and hardware compatibility are not verified.",
-        "Include every snapshotted position exactly once, including empty positions. Each box code and position label must exactly match this audit, including letter case. Rows may be in any order. Use state empty with a blank accession, or state accession with an identifier of 1 to 80 characters and no surrounding whitespace. Unknown identifiers are accepted. Duplicate observed identifiers are rejected ignoring letter case. Blank rows, extra or missing columns, malformed CSV, control characters, unrecognized states, wrong boxes, duplicate positions and incomplete coverage are rejected; nothing is silently omitted or truncated.",
-        "Load observations validates the entire file before replacing all Observed contents and Observed accession entries in the editable grid. It preserves Completion reason and Discrepancy explanation. Review and edit the loaded values before selecting Complete audit. Loading does not finalize the audit, create an audit event or change inventory.",
+        "Include every snapshotted position exactly once, including empty positions. Each box code and position label must exactly match this audit, including letter case. Rows may be in any order. Use state empty with a blank accession, or state accession with an identifier of 1 to 80 characters and no surrounding whitespace. Unknown identifiers are accepted. Duplicate observed codes are rejected. Codes that differ only in letter case must identify different specimens. Blank rows, extra or missing columns, malformed CSV, control characters, unrecognized states, wrong boxes, duplicate positions and incomplete coverage are rejected; nothing is silently omitted or truncated.",
+        "Load observations validates the entire file before replacing all Observed contents and Observed code entries in the editable grid. It preserves Completion reason and Discrepancy explanation. Review and edit the loaded values before selecting Complete audit. Loading does not finalize the audit, create an audit event or change inventory.",
         "A rejected upload keeps the existing grid entries and completion notes. Select the file again after an error. If storage changes or another person finalizes the audit during loading, the submitted values remain visible in disabled controls and loading is blocked. Cancel a stale open audit and start a new one.",
         "The uploaded file is not retained, and there is no saved draft. Only the observations reviewed and submitted through Complete audit become the final audit evidence. Leaving or cancelling loses unsaved loaded values. If a file is selected when Complete audit is pressed, completion is rejected: load and review it first, or clear the file selection to complete the current grid."
       ]
@@ -77,6 +78,7 @@
       "title": "Complete audit and Cancel",
       "paragraphs": [
         "Complete audit validates every position and saves all results in one transaction with its audit event. Match, missing, unexpected and mismatch counts are computed from the frozen expectations and submitted observations. It opens the immutable completed record. These are working product defaults, not repository policy. Audits record evidence only. They never change storage positions, specimen records, quantities, statuses or holds. A discrepancy needs follow-up through the ordinary inventory workflows; it is not a correction.",
+        "The audit saves any matched specimen ID at completion. Specimen IDs take precedence and match regardless of letter case. Other codes match case exactly and must point to one specimen through current identifiers of unique kinds. A code shared by different specimens across unique kinds is ambiguous.",
         "Observations are not saved as a draft. Cancel or leaving the form discards unsaved entries. Validation errors keep submitted values on this form; a storage change prevents saving and requires cancel/re-audit rather than retrying the old snapshot.",
         "Any recorded movement involving this box since creation invalidates completion, even move-out-and-back or backdated movements. Moving an empty box or its ancestor also invalidates it, as do position block changes or retirement/inactive ancestry. Unrelated movement is ignored. Ordinary storage operations are never frozen by an audit.",
         "Completed results cannot be edited. Use New audit of this box from the record to retain a linked follow-up; cancel a stale open audit first."
@@ -92,6 +94,7 @@
     "quality/tests/test_audits.py",
     "templates/quality/complete.html",
     "quality/scanner_import.py",
-    "quality/tests/test_scanner_import.py"
+    "quality/tests/test_scanner_import.py",
+    "specimens/queries.py"
   ]
 }
