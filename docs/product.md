@@ -529,7 +529,8 @@ count opens the matching register. The dashboard has no workflow actions.
   the records counted. A median or share is not a link, and neither is a count no list can
   reproduce: open at month end (the lists filter by today's status), boxes, positions,
   not-found picks and the receipt figures (no list holds receipt items). Specimen flow opens the
-  Specimens register through its custody event and lineage filters.
+  Specimens register through its custody event and lineage filters. Every specimen-flow link,
+  including the two totals, limits results to events recorded by the calculation time.
 - **Presentation.** Tables first. A small server-drawn line per indicator is optional and, if
   present, is decorative beside its table, which stays the text alternative. No targets are
   shown: the repository sets its own.

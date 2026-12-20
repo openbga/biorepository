@@ -33,9 +33,9 @@ class RegisterDateField(forms.DateField):
 
 class RegisterUntilField(forms.DateTimeField):
     """An instant (ISO 8601 with its UTC offset) the register stops at, inclusive. Repository
-    indicators' current-month links set it to the moment their figures were calculated, so the
-    register holds the records counted, not those recorded later that day. No control shows it:
-    the toolbar and the CSV download carry it (`carried_inputs`) and its chip removes it."""
+    indicator links can set it to the moment their figures were calculated so the register
+    holds the records counted. The toolbar and CSV download carry it (`carried_inputs`).
+    Its filter chip removes it."""
 
     _timestamp = re.compile(
         r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}"

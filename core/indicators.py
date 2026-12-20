@@ -170,16 +170,17 @@ def period(now=None):
     return Period(now=now, months=months, recent=recent, prior=prior)
 
 
-def span_url(span, route, start, end, until, extra=None):
-    """The register `route` filtered to the span's records by its date-range filter (query
-    parameters `start` and `end`: the span's local days, both inclusive) and, for the current
-    month, its `until` cutoff: the moment the figures were calculated, so the register lists
-    the records counted and none recorded later that day. `extra` adds the register's other
-    filters (a mapping of query parameters), placed first."""
+def span_url(span, route, start, end, until, extra=None, *, cutoff=None):
+    """Link to the register for the span's inclusive local dates and any recording cutoff.
+
+    A supplied cutoff applies to any span. Otherwise only the current month has one.
+    `extra` adds the register's other query parameters, placed first.
+    """
     query = {**(extra or {}), start: f"{span.first_day:%Y-%m-%d}", end: f"{span.last_day:%Y-%m-%d}"}
-    if span.until is not None:
+    cutoff = cutoff or span.until
+    if cutoff is not None:
         # Repository-local time with its UTC offset: readable, and exact in a repeated hour.
-        query[until] = timezone.localtime(span.until, span.zone).isoformat()
+        query[until] = timezone.localtime(cutoff, span.zone).isoformat()
     return reverse(route, query=query)
 
 
