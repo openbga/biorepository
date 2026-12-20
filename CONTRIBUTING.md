@@ -131,8 +131,8 @@ installation command. On Apple Silicon run the last command as
 ### Continuous integration
 
 GitHub scans incoming commits for secrets on pull requests and pushes to `develop` and `main`.
-Full verification runs on a promotion pull request to `main` once it is ready for review, on the
-proposed merge; use manual dispatch only for a specific candidate or investigation. It runs the
+Open a new promotion pull request to `main`. Full verification runs on it once it is ready for
+review, on the proposed merge; use manual dispatch only for a specific candidate or investigation. It runs the
 checks above, the browser journeys, and a container smoke test that builds the Docker image,
 migrates a disposable PostgreSQL database, renders a PDF and starts Gunicorn for health,
 readiness, sign-in and static checks. These checks never publish or deploy.

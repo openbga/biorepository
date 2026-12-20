@@ -428,7 +428,7 @@ The same list is shown in the application under What's new.
 
 ### Low impact
 
-- **Fixed:** Correct the storage help for location labels and storage unit actions (2026-12-20, Storage)
+- **Fixed:** Correct the storage help for location labels and storage unit actions (2026-12-20, Storage, [#214](https://github.com/openbga/biorepository/pull/214))
 
   The help for storage units, racks, shelves and boxes now says that location labels can use Code 128 or Data Matrix, chosen under Symbol. The storage unit form help names the Nominal temperature field as it appears, and the storage unit help says that technicians can also see Transfer contents.
 
