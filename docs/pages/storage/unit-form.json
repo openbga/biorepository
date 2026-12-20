@@ -12,7 +12,7 @@
       "title": "Create a unit",
       "steps": [
         "Choose the [[Room]], type the [[Code]] and [[Name]], and choose [[Technology]] and [[Storage class]].",
-        "Enter [[Nominal temperature (°C)]] and select [[Create storage unit]]. Add racks from its page."
+        "Enter [[Nominal temperature]] in °C and select [[Create storage unit]]. Add racks from its page."
       ]
     },
     {
@@ -56,7 +56,7 @@
           "description": "Required. Describes the storage conditions. New units offer active classes only; when editing, the unit's current class stays selectable even if it has since been deactivated."
         },
         {
-          "label": "Nominal temperature (°C)",
+          "label": "Nominal temperature",
           "description": "Required. Enter the stated set point in °C with up to two decimal places, for example -160.00. The form accepts values from -273.15 through 9999.99, including both endpoints."
         },
         {

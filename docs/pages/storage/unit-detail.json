@@ -162,7 +162,7 @@
     {
       "title": "Actions",
       "paragraphs": [
-        "Actions are shown to admin and manager roles, and only while the unit is active."
+        "Edit, Save layout as template and Retire storage unit are shown to admin and manager roles, and Transfer contents also to technicians, only while the unit is active."
       ],
       "items": [
         {
@@ -196,7 +196,7 @@
       "items": [
         {
           "label": "Print label",
-          "description": "All staff can preview this storage unit code as text and a Code 128 barcode. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
+          "description": "All staff can preview this storage unit code as text and a Code 128 or Data Matrix symbol, chosen under Symbol. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
         },
         {
           "label": "ID or code",

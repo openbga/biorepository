@@ -336,14 +336,11 @@ rule" means no source read states it; it is a design choice.
 | 3. Throughput | Labels, scan-to-lookup, CSV import, search, exports, full synthetic demo, browser journey | Built |
 | 4. Governance and distribution | Studies and collections, consent records and withdrawal with escalation to destruction while retaining holds, requests with approval, allocation and pick lists, shipments and manifests, receipt, returns, agreements | Built |
 | 5. Equipment and quality | Equipment records, service events and due dates, LN2 level and fill log, temperature readings, reviewed excursions and explicitly selected manual holds from excursions; box inventory audits with manual entry and normalized scanner CSV import; deviations with investigation, corrective action and separate manager review; staff training assignments, completion and assessment evidence, explicit due dates and retained corrections | Built |
-| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built |
-| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built |
-| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built |
-| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them | Built |
-| 10.4. Emergency transfer CSV | Download the original and return slots for each rack or shelf in one transfer | Built on the development branch |
-| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
-| 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
-| 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Built on the development branch |
+| 6. Role dashboards | A dashboard for each role: the bench dashboard for technicians with the shared dashboard frame, the manager dashboard for managers and administrators, the repository status page for viewers, and a repository indicators page for managers | Built on the development branch |
+| 8. Intake and inventory checks | Storing, retrieving, returning and relocating several specimens in one step; incoming shipments verified on receipt; random specimen location checks; quality control results on specimens | Built on the development branch |
+| 9. Identifying and describing specimens | Other identifiers on a specimen, such as a barcode already on the tube or the sender's number, and lookup by them; collection and processing details from catalogues the repository manages; barcode labels for boxes, racks and shelves; participants and consent records from a CSV file | Built on the development branch |
+| 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them, with a CSV of the original and return slots | Built on the development branch |
+| 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system; a registration receipt mapping each committed source row to its specimen ID; the validation problems of a failed import as a CSV | Built on the development branch |
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Specimen fields that administrators and managers define, recorded at registration and on the record; the same fields in the specimen import, the Specimens register and its export | Planned, after 12 |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
@@ -351,16 +348,10 @@ rule" means no source read states it; it is a design choice.
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
-The development branch includes role dashboards and monthly indicators (6) and the complete
-intake, inventory and specimen identification work (8 and 9). Milestone 10 adds retention
-reviews, disposal reason categories, recipient reports, end-of-use records and emergency
-storage transfers. Later and exploring items depend on a demonstrated repository need or the
-dependencies described below.
+Later and exploring items depend on a demonstrated repository need or the dependencies
+described below.
 
-The development branch includes batch splits (11.1) and imports of existing inventories with
-links between specimens and their parents (11.2).
-
-Milestones 12 to 15 follow 11.5, in the order a repository evaluating the product meets the
+Milestones 12 to 15 follow 11, in the order a repository evaluating the product meets the
 gaps. In the first hour it prints a label and fills a box: tubes for ultra-low and liquid
 nitrogen storage often carry a two-dimensional code, and racks of them are read whole, so
 labels and rack scans come first (12). Next the repository finds that a descriptor its studies
