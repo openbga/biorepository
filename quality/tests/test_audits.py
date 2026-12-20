@@ -10,7 +10,8 @@ from django.urls import reverse
 from core.models import AuditEvent
 from quality import services
 from quality.models import AuditFinalization, InventoryAudit
-from specimens.tests.conftest import check_in, check_out, move_box, stored
+from specimens import services as specimen_services
+from specimens.tests.conftest import catalogue, check_in, check_out, fresh, move_box, stored
 from storage.models import Box, Occupancy, Position
 
 pytestmark = pytest.mark.django_db
@@ -96,6 +97,106 @@ def test_mismatch_and_immutable_snapshot(people, world):
     audit.refresh_from_db()
     assert audit.finalization.counts["mismatch"] == 1
     assert audit.positions[0]["expected"].startswith("VP-")
+
+
+@pytest.mark.parametrize("lookup", ["id", "tube", "ended", "repeated", "ambiguous", "wrong_case"])
+def test_manual_observation_resolves_only_a_single_current_specimen(client, people, world, lookup):
+    manager = people["manager"]
+    technician = people["technician"]
+    expected = stored(technician, world)
+    other = stored(technician, world, "A2")
+    tube = catalogue(manager, "identifier_kind", code="TUBE", name="Tube barcode")
+    observed = expected.accession.lower() if lookup == "id" else "Synthetic-Tube-001"
+    owner = other if lookup == "id" else expected
+    if lookup == "repeated":
+        tube = catalogue(
+            manager, "identifier_kind", code="LOT", name="Lot code", unique_values=False
+        )
+    identifier = specimen_services.add_identifier(
+        actor=technician,
+        specimen_id=owner.pk,
+        expected_revision=owner.revision,
+        kind_id=tube.pk,
+        value=observed,
+    )
+    if lookup == "ended":
+        specimen_services.end_identifier(
+            actor=manager,
+            identifier_id=identifier.pk,
+            expected_revision=fresh(owner).revision,
+            reason="Synthetic tube relabeling",
+        )
+    if lookup == "ambiguous":
+        sender = catalogue(manager, "identifier_kind", code="SENDER", name="Sender code")
+        specimen_services.add_identifier(
+            actor=technician,
+            specimen_id=other.pk,
+            expected_revision=other.revision,
+            kind_id=sender.pk,
+            value=observed,
+        )
+    if lookup == "wrong_case":
+        observed = observed.lower()
+
+    audit = create(people, world)
+    codes = {"A1": observed, "A2": other.accession}
+    data = {"reason": "Checked synthetic specimens"}
+    matches = lookup in {"id", "tube"}
+    if not matches:
+        data["discrepancy_explanation"] = "Could not identify the code"
+    for index, position in enumerate(audit.positions):
+        code = codes.get(position["label"], "")
+        data[f"state_{index}"] = "accession" if code else "empty"
+        data[f"accession_{index}"] = code
+
+    client.force_login(technician)
+    assert client.post(reverse("quality:audit-complete", args=[audit.pk]), data).status_code == 302
+    final = AuditFinalization.objects.get(audit=audit)
+    row = next(row for row in final.observations["positions"] if row["label"] == "A1")
+    assert row["observed"] == observed
+    assert row["matched_accession"] == (expected.accession if matches else "")
+    assert row["result"] == ("match" if matches else "mismatch")
+    assert final.counts["mismatch"] == (0 if matches else 1)
+
+
+def test_legacy_result_is_rendered_without_resolving_it_again(client, people, world):
+    technician = people["technician"]
+    specimen = stored(technician, world)
+    audit = create(people, world)
+    code = "SYNTHETIC-LATER-IDENTIFIED"
+    rows = [
+        {
+            "position_id": position["id"],
+            "label": position["label"],
+            "observed": code if position["label"] == "A1" else "",
+            "result": "mismatch" if position["label"] == "A1" else "match",
+        }
+        for position in audit.positions
+    ]
+    final = AuditFinalization.objects.create(
+        audit=audit,
+        outcome="completed",
+        actor=technician,
+        reason="Synthetic earlier audit",
+        counts={"match": len(rows) - 1, "missing": 0, "unexpected": 0, "mismatch": 1},
+        observations={"positions": rows, "discrepancy_explanation": "Earlier unknown code"},
+    )
+    tube = catalogue(people["manager"], "identifier_kind", code="TUBE", name="Tube barcode")
+    specimen_services.add_identifier(
+        actor=technician,
+        specimen_id=specimen.pk,
+        expected_revision=specimen.revision,
+        kind_id=tube.pk,
+        value=code,
+    )
+    client.force_login(people["viewer"])
+    response = client.get(reverse("quality:audit-detail", args=[audit.pk]))
+    assert response.status_code == 200
+    assert f'<span class="vr-id">{code}</span>' in response.text
+    assert '<td class="vr-id">—</td><td>Mismatch</td>' in response.text
+    final.refresh_from_db()
+    assert final.observations["positions"] == rows
+    assert final.counts["mismatch"] == 1
 
 
 @pytest.mark.parametrize("table", ["snapshot", "result"])

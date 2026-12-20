@@ -1,7 +1,6 @@
 """Preview and apply a normalized scanner CSV without retaining the upload."""
 
 import hashlib
-from collections import defaultdict
 from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
@@ -16,8 +15,8 @@ from storage.queries import locations
 from storage.scanner_csv import MAX_UPLOAD_BYTES, parse_scan
 
 from . import services
-from .models import Specimen, SpecimenIdentifier
-from .queries import normalize_accession
+from .models import Specimen
+from .queries import scan_specimen_matches
 
 STORE = "Store"
 CHECK_IN = "Check in"
@@ -39,27 +38,6 @@ class ScanRow:
     @property
     def checking_in(self):
         return self.outcome == CHECK_IN
-
-
-def _matches(codes):
-    accessions = {
-        specimen.accession: specimen
-        for specimen in Specimen.objects.filter(
-            accession__in={normalize_accession(code) for code in codes}
-        ).select_related("occupancy")
-    }
-    alternatives = defaultdict(dict)
-    unresolved = {code for code in codes if normalize_accession(code) not in accessions}
-    for identifier in SpecimenIdentifier.objects.filter(
-        value__in=unresolved, unique_values=True, ended__isnull=True
-    ).select_related("specimen__occupancy"):
-        alternatives[identifier.value][identifier.specimen_id] = identifier.specimen
-    return {
-        code: [accessions[normalize_accession(code)]]
-        if normalize_accession(code) in accessions
-        else list(alternatives[code].values())
-        for code in codes
-    }
 
 
 def _outcome(position, holder, code, matches, paths, moved):
@@ -91,7 +69,7 @@ def _outcome(position, holder, code, matches, paths, moved):
 
 
 def _rows(actor, positions, observations):
-    matches = _matches({code for _, code in observations if code})
+    matches = scan_specimen_matches(actor=actor, codes={code for _, code in observations if code})
     found = {s.pk: s for candidates in matches.values() for s in candidates}
     paths = locations(
         actor=actor,

@@ -60,11 +60,15 @@
         },
         {
           "label": "Positions",
-          "description": "Every snapshot position is shown in grid order: label, expected accession or Empty, and blocked state and reason. Observed accession is Not observed until completion, then the submitted accession or explicit Empty."
+          "description": "Every snapshot position is shown in grid order with its label, expected accession or Empty, and blocked state and reason. Observed code is Not observed until completion, then the submitted code or explicit Empty."
+        },
+        {
+          "label": "Matched specimen ID",
+          "description": "Specimen ID identified by the observed code at completion, even if the specimen belongs in another position. A dash indicates no resolved specimen ID was recorded, including in older audits. Later identifier changes leave the saved result intact."
         },
         {
           "label": "Result",
-          "description": "Match means expected and observed contents agree, including empty/empty. Missing means an expected accession was observed empty. Unexpected means an accession was found in an expected empty position. Mismatch means different accessions at an occupied position. Unknown accessions are allowed evidence."
+          "description": "Match means the observed code identified the expected specimen, or both were empty. Missing means an expected specimen was observed empty. Unexpected means a tube was found in an expected empty position. Mismatch means the observed code did not identify the expected specimen, including unknown or ambiguous codes."
         },
         {
           "label": "Final result",

@@ -77,10 +77,10 @@ class CompleteForm(GroupedForm):
         for index, position in enumerate(audit.positions):
             self.fields[f"state_{index}"] = forms.ChoiceField(
                 label=f"{position['label']}: observed contents",
-                choices=[("", "Not yet observed"), ("empty", "Empty"), ("accession", "Accession")],
+                choices=[("", "Not yet observed"), ("empty", "Empty"), ("accession", "Code")],
             )
             self.fields[f"accession_{index}"] = forms.CharField(
-                label=f"{position['label']}: observed accession",
+                label=f"{position['label']}: observed code",
                 required=False,
                 max_length=services.ACCESSION_LIMIT,
                 widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
@@ -93,18 +93,18 @@ class CompleteForm(GroupedForm):
             state = cleaned.get(f"state_{index}")
             value = cleaned.get(f"accession_{index}", "")
             if state == "accession" and not value:
-                self.add_error(f"accession_{index}", "Enter the observed accession.")
+                self.add_error(f"accession_{index}", "Enter the observed code.")
             if state == "empty" and value:
                 self.add_error(
-                    f"accession_{index}", "Clear the accession when marking the position empty."
+                    f"accession_{index}", "Clear the code when marking the position empty."
                 )
             if state == "accession" and value:
-                if value.casefold() in seen:
+                if value in seen:
                     self.add_error(
                         f"accession_{index}",
-                        "This accession is already recorded in another position.",
+                        "This code is already recorded in another position.",
                     )
-                seen.add(value.casefold())
+                seen.add(value)
             observed[position["id"]] = (
                 value if state == "accession" else "" if state == "empty" else None
             )

@@ -344,7 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system | Built on the development branch |
 | 11.4. Registration receipt for specimen imports | Download a CSV mapping each committed source row to its assigned specimen ID | Built on the development branch |
 | 11.5. Specimen import validation errors | Download the validation problems retained for a failed specimen import | Built on the development branch |
-| 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | 12.1 and 12.2 built on the development branch; 12.3 planned |
+| 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Specimen fields that administrators and managers define, recorded at registration and on the record; the same fields in the specimen import, the Specimens register and its export | Planned, after 12 |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
@@ -1357,10 +1357,8 @@ Rules for every item in this milestone:
 
 Tubes for ultra-low and liquid nitrogen storage often come with a two-dimensional code on the
 side or underneath, and a rack of them can be read in one pass by a reader that writes a file of
-positions and codes. The product prints Code 128 and Data Matrix labels and reads a scan file only in
-box audits, where it compares the codes with specimen IDs. 9.1 already records a tube's own code
-as an identifier. This milestone prints a square code, stores a rack from its scan file and lets
-a box audit recognise the tube codes. The label comes first because an evaluator prints one in
+positions and codes. This milestone adds square Data Matrix labels, storage from a rack scan
+and matching of tube codes during a box audit. It uses the tube identifier recorded in 9.1. The label comes first because an evaluator prints one in
 the first hour; the rack scan builds on it and on 8.1; the audit change is the smallest.
 
 Rules for every item in this milestone:
@@ -1495,15 +1493,15 @@ Rules for every item in this milestone:
 
 #### 12.3 Tube codes in box audits
 
-- **Who and why.** After 12.2, staff read racks by the tubes' own codes. A box audit compares each
-  observed value with specimen IDs only (9.1 leaves this out), so a scan of tube codes shows every
-  position as a discrepancy.
+- **Who and why.** Staff read racks by the tubes' own codes. Before 12.3, a box audit treated
+  those codes as discrepancies because it only compared specimen IDs.
 - **Change.** In manual entry and in the scanner CSV, an observed value matches the specimen
   expected at that position when it equals the specimen ID or a current identifier of a unique
   kind. The audit shows the value read and the specimen ID it matched. A value that matches a
-  different specimen is a discrepancy naming that specimen. The frozen expected inventory, the
-  completion rules and the rule that audits change no inventory stay as they are. Completed audits
-  keep the results they were completed with.
+  different specimen is a discrepancy naming that specimen. Codes that differ only in letter
+  case must identify different specimens. Completion uses the frozen expected inventory and
+  records evidence without changing inventory. Completed audits keep the results they were
+  completed with.
 - **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (the system should enable locating
   specimens during audits) and J3.1.3.1, p. 149 (traceability to identifiers from other
   organizations); NCI Best Practices, 4th ed., C.6.2.3, p. 66.

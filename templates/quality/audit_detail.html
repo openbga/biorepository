@@ -48,9 +48,9 @@ observation), toc, stale, can_operate, history (AuditEvents, oldest first).
 {% panel title="Positions" heading_id="positions-heading" count=rows|length table=True class="mb-3" %}
   {% fill actions %}{% grid_columns_button grid="quality.positions" %}{% endfill %}
   <div class="vr-table-wrap"><table class="table vr-table" data-vr-grid="quality.positions" data-vr-grid-version="1" aria-labelledby="positions-heading">
-    <thead><tr><th scope="col" data-vr-col="position" data-vr-col-locked="true">Position</th><th scope="col" data-vr-col="expected">Expected accession</th><th scope="col" data-vr-col="blocked">Blocked at snapshot</th><th scope="col" data-vr-col="observed">Observed accession</th><th scope="col" data-vr-col="result">Result</th></tr></thead>
+    <thead><tr><th scope="col" data-vr-col="position" data-vr-col-locked="true">Position</th><th scope="col" data-vr-col="expected">Expected accession</th><th scope="col" data-vr-col="blocked">Blocked at snapshot</th><th scope="col" data-vr-col="observed">Observed code</th><th scope="col" data-vr-col="matched">Matched specimen ID</th><th scope="col" data-vr-col="result">Result</th></tr></thead>
     <tbody>
-      {% for row in rows %}<tr><th scope="row" class="vr-id">{{ row.label }}</th><td>{% if row.expected %}<span class="vr-id">{{ row.expected }}</span>{% else %}Empty{% endif %}</td><td>{% if row.blocked %}Yes: {{ row.block_reason }}{% else %}No{% endif %}</td><td>{% if final.outcome == 'completed' %}{% if row.observed %}<span class="vr-id">{{ row.observed }}</span>{% else %}Empty{% endif %}{% else %}Not observed{% endif %}</td><td>{{ row.result|default:"Not recorded"|capfirst }}</td></tr>{% endfor %}
+      {% for row in rows %}<tr><th scope="row" class="vr-id">{{ row.label }}</th><td>{% if row.expected %}<span class="vr-id">{{ row.expected }}</span>{% else %}Empty{% endif %}</td><td>{% if row.blocked %}Yes: {{ row.block_reason }}{% else %}No{% endif %}</td><td>{% if final.outcome == 'completed' %}{% if row.observed %}<span class="vr-id">{{ row.observed }}</span>{% else %}Empty{% endif %}{% else %}Not observed{% endif %}</td><td class="vr-id">{{ row.matched_accession|default:"—" }}</td><td>{{ row.result|default:"Not recorded"|capfirst }}</td></tr>{% endfor %}
     </tbody>
   </table></div>
 {% endpanel %}

@@ -91,13 +91,11 @@ def parse_scan(content, *, box_code, labels, audit=False):
                     "with no surrounding whitespace."
                 )
             if accession:
-                key = accession.casefold() if audit else accession
-                if key in seen:
-                    comparison = " (ignoring letter case)" if audit else ""
+                if accession in seen:
                     raise ValidationError(
-                        f"Row {number}: an observed accession appears more than once{comparison}."
+                        f"Row {number}: an observed accession appears more than once."
                     )
-                seen.add(key)
+                seen.add(accession)
             observed[label] = accession
     except csv.Error:
         raise ValidationError(

@@ -48,11 +48,11 @@ def test_inventory_audit_records_discrepancies_and_viewer_reads_the_evidence(
     for position in audit.positions:
         pick(field(form, f"{position['label']}: observed contents"), "empty")
     pick(field(form, "A2: observed contents"), "accession")
-    field(form, "A2: observed accession").fill("EXAMPLE-UNKNOWN-001")
+    field(form, "A2: observed code").fill("EXAMPLE-UNKNOWN-001")
     field(form, "Completion reason").fill("Synthetic physical inspection completed")
     form.get_by_role("button", name="Complete audit", exact=True).click()
     expect(form).to_contain_text("Explain the discrepancies")
-    expect(field(form, "A2: observed accession")).to_have_value("EXAMPLE-UNKNOWN-001")
+    expect(field(form, "A2: observed code")).to_have_value("EXAMPLE-UNKNOWN-001")
     field(form, "Discrepancy explanation").fill(
         "Synthetic missing vial and unknown label; investigate separately."
     )

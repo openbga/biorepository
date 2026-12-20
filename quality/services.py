@@ -1,6 +1,6 @@
 """Record evidence only: these operations never change specimens or storage."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounts.roles import require_role
 from core.audit import record_event
 from specimens.models import Specimen
+from specimens.queries import scan_specimen_matches
 from storage import services as storage
 from storage.models import Box, MoveMember, Position
 
@@ -171,46 +172,56 @@ def load_scanner_observations(*, actor, audit_id, upload):
             "Storage changed since this audit began. Cancel this audit and start a new one.",
             code="stale_snapshot",
         )
-    return parse_observations(upload, audit=audit)
+    observations = parse_observations(upload, audit=audit)
+    _observations(actor=actor, audit=audit, observations=observations)
+    return observations
 
 
-def _observations(audit, observations):
+def _observations(*, actor, audit, observations):
     if not isinstance(observations, dict) or set(observations) != {
         p["id"] for p in audit.positions
     }:
         raise ValidationError("Check every position exactly once before completing the audit.")
-    rows, seen = [], set()
+    observed_codes = {}
     for position in audit.positions:
         value = observations[position["id"]]
         if value is None:
             raise ValidationError("Check every position; unobserved is different from empty.")
         if not isinstance(value, str) or len(value.strip()) > ACCESSION_LIMIT:
-            raise ValidationError(
-                f"Observed accessions must be at most {ACCESSION_LIMIT} characters."
-            )
-        observed = value.strip()
+            raise ValidationError(f"Observed codes must be at most {ACCESSION_LIMIT} characters.")
+        observed_codes[position["id"]] = value.strip()
+
+    matches = scan_specimen_matches(
+        actor=actor, codes={code for code in observed_codes.values() if code}
+    )
+    rows, seen = [], defaultdict(set)
+    for position in audit.positions:
+        observed = observed_codes[position["id"]]
+        candidates = matches.get(observed, [])
+        specimen = candidates[0] if len(candidates) == 1 else None
         if observed:
-            key = observed.casefold()
-            if key in seen:
+            # Spelling variants are duplicates unless they identify different tubes.
+            specimen_id = specimen.pk if specimen else None
+            previous = seen[observed.casefold()]
+            if previous and (specimen_id is None or None in previous or specimen_id in previous):
                 raise ValidationError(
-                    "An observed accession cannot appear in more than one position."
+                    f"Position {position['label']}: an observed code cannot appear in more than "
+                    "one position."
                 )
-            seen.add(key)
-        expected = position["expected"]
-        result = (
-            "match"
-            if expected == observed
-            else "missing"
-            if not observed
-            else "unexpected"
-            if not expected
-            else "mismatch"
-        )
+            previous.add(specimen_id)
+        expected = position["expected_specimen_id"]
+        if not observed:
+            result = "missing" if expected else "match"
+        elif not expected:
+            result = "unexpected"
+        else:
+            result = "match" if specimen and str(specimen.pk) == expected else "mismatch"
         rows.append(
             {
                 "position_id": position["id"],
                 "label": position["label"],
                 "observed": observed,
+                "matched_accession": specimen.accession if specimen else "",
                 "result": result,
             }
         )
@@ -230,7 +241,7 @@ def complete_audit(*, actor, audit_id, observations, reason, discrepancy_explana
             "the earlier snapshot remains in history.",
             code="stale_snapshot",
         )
-    rows = _observations(audit, observations)
+    rows = _observations(actor=actor, audit=audit, observations=observations)
     counts = {key: 0 for key in ("match", "missing", "unexpected", "mismatch")}
     counts.update(Counter(row["result"] for row in rows))
     if counts["match"] != len(rows) and not explanation:

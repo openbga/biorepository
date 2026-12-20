@@ -685,8 +685,9 @@ time, creator and full reason for each audit number. Open that number in the reg
 position snapshot and any observations or discrepancies.
 
 Inventory audits compare a box with a saved expected inventory. Operators record every position
-as empty or with the identifier they observe, including identifiers the system does not know.
-Discrepancies require an explanation. A completed audit is evidence of the check, not a change to
+as empty or with the code they observe. Completion checks specimen IDs first, then exact current
+identifiers of unique kinds that identify one specimen. The completed audit retains each code and
+any specimen ID it matched. Discrepancies require an explanation. A completed audit is evidence of the check, not a change to
 stock: use the ordinary custody workflows to investigate and correct a location separately.
 
 Working defaults are one active box of at most 400 positions, all observations submitted together,

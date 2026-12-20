@@ -5,6 +5,7 @@ allow-lists; an unknown key is an error, never silently ignored.
 """
 
 import re
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -102,6 +103,35 @@ def normalize_accession(value):
 def current_identifiers():
     """Identifiers not ended: the ones the lookup, search, list column and export use."""
     return SpecimenIdentifier.objects.filter(ended__isnull=True)
+
+
+def scan_specimen_matches(*, actor, codes):
+    """Match specimen IDs first, then exact current identifiers of unique kinds.
+
+    A code can belong to multiple specimens across kinds. Return all such candidates
+    so a caller can treat it as ambiguous.
+    """
+    require_role(actor, *READ_ROLES)
+    accessions = {
+        specimen.accession: specimen
+        for specimen in Specimen.objects.filter(
+            accession__in={normalize_accession(code) for code in codes}
+        ).select_related("occupancy")
+    }
+    alternatives = defaultdict(dict)
+    unresolved = {code for code in codes if normalize_accession(code) not in accessions}
+    for identifier in (
+        current_identifiers()
+        .filter(value__in=unresolved, unique_values=True)
+        .select_related("specimen__occupancy")
+    ):
+        alternatives[identifier.value][identifier.specimen_id] = identifier.specimen
+    return {
+        code: [accessions[normalize_accession(code)]]
+        if normalize_accession(code) in accessions
+        else list(alternatives[code].values())
+        for code in codes
+    }
 
 
 def with_identifiers(specimens):
