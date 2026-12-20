@@ -51,7 +51,7 @@
     "Without filters the list includes exhausted, disposed and distributed specimens.",
     "A typed participant or box code that does not exist shows no rows, never an unfiltered list.",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
-    "A count on Repository indicators opens this list with [[Custody event]] and its dates set. A specimen with several such events is listed once."
+    "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
   ],
   "sections": [
     {
@@ -163,7 +163,7 @@
         },
         {
           "label": "Events up to",
-          "description": "The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. No field shows this filter: it comes with the link of the current month on Repository indicators and appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
+          "description": "The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. Every Specimen flow count on Repository indicators sets this filter, including earlier months and both totals. It appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
         }
       ]
     },

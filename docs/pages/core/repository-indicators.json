@@ -38,7 +38,8 @@
       "title": "Open the records behind a month",
       "steps": [
         "Select a linked count for that month, such as [[Requests decided]], [[Registered]], [[Opened]], [[Closed]], [[Created]] or [[Audits]].",
-        "The register opens filtered to the dates of that month or 12-month period."
+        "The register opens filtered to the dates of that month or 12-month period.",
+        "For [[Specimen flow]], [[Events up to]] keeps the register at the time shown in [[Figures calculated]]."
       ]
     }
   ],
@@ -66,7 +67,7 @@
         {"label": "Requests decided", "description": "The number of requests with a decision recorded in the month or period. Select it to open Requests filtered to decisions recorded between the first and last day of that month or period. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Decision up to chip, so the register lists the same number of requests. A request decided more than once in the period counts once."},
         {"label": "Shipments dispatched", "description": "The number of shipments, not counting cancelled ones, whose dispatch time falls in the month or period. Select it to open Shipments filtered to that dispatch date range, which leaves out cancelled shipments in the same way. For the current month the filter runs from the first of the month to the moment shown as Figures calculated, shown as the Dispatch up to chip, so the register lists the same number of shipments."},
         {"label": "Cases", "description": "The number of elapsed times measured. For decision time, each decision is a case. For approval to dispatch, each dispatched shipment with an approval of its request recorded before the dispatch is a case. Temperature excursions and Deviations have no Cases column: each record under Closed is one case."},
-        {"label": "Registered", "description": "Under Specimen flow: the number of specimens whose registration occurred in the month or period, by the occurrence time on the registration (when the specimen came into the repository's custody), not when it was entered. Select it to open Specimens filtered to Custody event Registered on those dates. For the current month the Events up to chip stops it at the moment shown as Figures calculated, so the register lists the same number of specimens."},
+        {"label": "Registered", "description": "Under Specimen flow: the number of specimens whose registration occurred in the month or period, by the occurrence time on the registration (when the specimen came into the repository's custody), not when it was entered. Select it to open Specimens filtered to Custody event Registered on those dates."},
         {"label": "Dispatched", "description": "Under Specimen flow: the number of specimens with a dispatch in the month or period, by the dispatch time. A specimen dispatched, returned and dispatched again counts once. Select it to open Specimens filtered to Custody event Dispatched on those dates."},
         {"label": "Disposed", "description": "Under Specimen flow: the number of specimens whose disposal was recorded as occurring in the month or period. Select it to open Specimens filtered to Custody event Disposed on those dates."},
         {"label": "Returned", "description": "Under Specimen flow: the number of specimens returned to the repository after distribution in the month or period, by the return time. Select it to open Specimens filtered to Custody event Returned to repository on those dates."},
@@ -105,6 +106,7 @@
       "title": "Specimen flow",
       "paragraphs": [
         "Specimen flow counts specimens with a registration, dispatch, disposal or return custody event in the month, by when the event occurred in the repository's time zone. An event entered late counts in the month it occurred, from the moment it is recorded; one recorded after Figures calculated is not counted yet. A specimen counts once in a column, however many such events it has in the month or period.",
+        "Every Specimen flow link, including earlier months and both totals, opens Specimens with the Events up to chip set to Figures calculated. The register includes events recorded at or before that moment. Reload Repository indicators to count events recorded since.",
         "A custody correction changes only the destination or the people on an event, never its kind or time. A corrected event therefore counts as the specimen's History shows it: once, in the month it occurred. The correction itself is not counted.",
         "All specimens counts primaries, aliquots and derivatives together. Aliquots and derivatives repeats the count for the specimens made from another specimen, so you can see how much of the flow is derived material; select a count there to open Specimens with Lineage set to Aliquots and derivatives as well."
       ]

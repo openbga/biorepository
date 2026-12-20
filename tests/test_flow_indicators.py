@@ -320,6 +320,25 @@ def test_the_current_month_link_stops_at_the_calculation_moment(client, people, 
     assert "Remove events up to" in invalid.text
 
 
+def test_completed_flow_periods_keep_the_calculation_cutoff(client, people, world):
+    on_time = registered(people, world, local(2025, 1, 10, 9))
+    late = registered(people, world, local(2025, 1, 10, 10))
+    for occurred in (local(2025, 6, 10, 9), local(2026, 11, 10, 9)):
+        event(people, on_time, "dispatch", occurred, NOW)
+        event(people, late, "dispatch", occurred, NOW + timedelta(microseconds=1))
+
+    found = table(section(people["manager"], "specimen-flow"), "all")
+    client.force_login(people["manager"])
+    for key in ("2026-11", "recent", "prior"):
+        dispatched = row(found, key)["cells"][1]
+        assert dispatched["value"] == 1
+        response = client.get(dispatched["url"])
+        assert response.status_code == 200
+        listed = response.context["page_obj"]
+        assert listed.paginator.count == dispatched["value"], key
+        assert [specimen.pk for specimen in listed.object_list] == [on_time.pk]
+
+
 def test_no_flow_reads_as_empty(client, people):
     client.force_login(people["manager"])
     response = client.get(URL)

@@ -432,6 +432,10 @@ The same list is shown in the application under What's new.
 
   The help for storage units, racks, shelves and boxes now says that location labels can use Code 128 or Data Matrix, chosen under Symbol. The storage unit form help names the Nominal temperature field as it appears, and the storage unit help says that technicians can also see Transfer contents.
 
+- **Fixed:** Keep specimen flow counts and their drill-downs in sync (2026-12-20, Repository indicators)
+
+  Specimen flow links for earlier months and both 12-month totals now use the time shown in Figures calculated. The Specimens register lists the specimens counted even when staff record a backdated event after opening Repository indicators.
+
 - **Fixed:** Keep register date limits and CSV sorting consistent (2026-12-16, Requests, [#194](https://github.com/openbga/biorepository/pull/194))
 
   Direct CSV downloads from Requests, Shipments and Returns use the register's default order when the link has no sort. Register links that stop at a specific time require a UTC offset so the limit is clear even when the clocks change.

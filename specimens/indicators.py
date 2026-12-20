@@ -26,8 +26,8 @@ from .queries import flow_events
 from .services import READ_ROLES
 
 # Drill-down: the Specimens register's event filter (specimens.list_forms.SpecimenFilter):
-# the event kind, its local dates in TIME_ZONE (both inclusive) and, for the current month, the
-# instant the figures were calculated; rows are distinct specimens. The aliquot and derivative
+# the event kind, its local dates in TIME_ZONE (both inclusive) and the instant the figures
+# were calculated. Rows are distinct specimens. The aliquot and derivative
 # table adds the lineage filter. This is the only place the indicators page names them.
 REGISTER = "specimens:specimen-list"
 EVENT_DATES = ("event_from", "event_to", "event_until")
@@ -96,7 +96,13 @@ def _table(period, counts, key, title, lineages, *, noun, extra=(), empty):
             [
                 link_cell(
                     sum(counts.get((span.key, kind, derived), 0) for derived in lineages),
-                    span_url(span, REGISTER, *EVENT_DATES, extra={"event": kind, **dict(extra)}),
+                    span_url(
+                        span,
+                        REGISTER,
+                        *EVENT_DATES,
+                        extra={"event": kind, **dict(extra)},
+                        cutoff=period.now,
+                    ),
                     f"{noun} {verb}",
                 )
                 for span in period.spans

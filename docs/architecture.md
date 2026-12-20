@@ -92,8 +92,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   and a loader in that app's `indicators` module, like the dashboards' queue sections; the
   drill-down links name the registers' date filters in one place per app. Period bounds are
   UTC instants; only link dates are read in `TIME_ZONE`. The current month's links add the
-  register's hidden "up to" instant filter. `core.register_dates.RegisterUntilField` validates
-  those links across registers using an explicit UTC offset.
+  register's hidden "up to" instant filter. Specimen flow applies the recording cutoff to
+  every span because a backdated event can change an earlier count. The cutoff uses an explicit
+  UTC offset so it identifies the same instant during a repeated local hour.
   A section is one of two table shapes (`duration_table`, `figures_table`), or several
   `figures_table`s under one definition (specimen flow). Specimen flow counts custody events in
   PostgreSQL (grouped by local month and by total) through `specimens.queries.flow_events`, the
