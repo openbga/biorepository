@@ -144,7 +144,7 @@
         },
         {
           "label": "Print labels",
-          "description": "All staff can print up to 200 labels per PDF. Each carries only the location code as text and a Code 128 barcode. If any code does not fit, the preview explains why and the whole download is withheld."
+          "description": "All staff can print up to 200 labels per PDF. Each carries only the location code as text and a Code 128 or Data Matrix symbol, chosen under Symbol in the preview. If any code does not fit, the preview explains why and the whole download is withheld."
         }
       ]
     }

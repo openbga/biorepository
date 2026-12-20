@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-19)
+## December 2026 (2026-12-02 to 2026-12-20)
 
 ### High impact
 
@@ -427,6 +427,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Correct the storage help for location labels and storage unit actions (2026-12-20, Storage, [#214](https://github.com/openbga/biorepository/pull/214))
+
+  The help for storage units, racks, shelves and boxes now says that location labels can use Code 128 or Data Matrix, chosen under Symbol. The storage unit form help names the Nominal temperature field as it appears, and the storage unit help says that technicians can also see Transfer contents.
 
 - **Fixed:** Keep register date limits and CSV sorting consistent (2026-12-16, Requests, [#194](https://github.com/openbga/biorepository/pull/194))
 

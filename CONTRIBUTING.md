@@ -81,10 +81,6 @@ Run application checks locally. For workflow-only changes, run `actionlint` and
 check the affected triggers instead of starting the application. Review the diff
 and verify the changelog locally before opening a PR.
 
-GitHub scans incoming commits for secrets on PRs and pushes to `develop` and `main`.
-Open a new promotion PR to `main`. When ready, it runs application, browser and container checks on
-the proposed merge. Use manual dispatch only for a specific candidate or investigation.
-
 Use the local development environment (`DEBUG=true` and your local `DATABASE_URL`).
 
 ```sh
@@ -134,9 +130,12 @@ installation command. On Apple Silicon run the last command as
 
 ### Continuous integration
 
-Full verification runs the checks above, the browser journeys, and a container smoke test that
-builds the Docker image, migrates a disposable PostgreSQL database, renders a PDF and starts
-Gunicorn for health, readiness, sign-in and static checks. These checks never publish or deploy.
+GitHub scans incoming commits for secrets on pull requests and pushes to `develop` and `main`.
+Open a new promotion pull request to `main`. Full verification runs on it once it is ready for
+review, on the proposed merge; use manual dispatch only for a specific candidate or investigation. It runs the
+checks above, the browser journeys, and a container smoke test that builds the Docker image,
+migrates a disposable PostgreSQL database, renders a PDF and starts Gunicorn for health,
+readiness, sign-in and static checks. These checks never publish or deploy.
 A separate workflow publishes the static presentation in `website/about` to GitHub Pages when it
 changes on `main`.
 

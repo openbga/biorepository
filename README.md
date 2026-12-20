@@ -17,113 +17,35 @@ compliance or accreditation.
 
 ## What it covers
 
-- **Bench dashboard:** technicians start with specimens to put away or return, disposal and
-  distribution work, equipment to check and their own training due. Select a count to open the
-  matching register, or select one of the five specimens longest out of storage to see its
-  custody record. Technicians who can approve disposals or decide requests also see those queues.
-  Managers and administrators can open this page from Manager dashboard.
-- **Manager dashboard:** managers and administrators start with decisions awaiting their review,
-  the age of the oldest item, unallocated requests, returns and withdrawals to follow up. They
-  can open the matching records for expiring consents and agreements, overdue training and
-  maintenance, or find free positions in the five units with the least space available by share.
-- **Repository status** shows viewers how many records are waiting and how long the oldest has
-  waited. Select a count to see the corresponding disposals, specimen requests, reviews,
-  check-outs or holds. Viewers can also check expiring agreements and consents, overdue work,
-  equipment risks and storage units with the least free space.
+- **Dashboards:** technicians start on the bench dashboard, managers and administrators on the
+  manager dashboard and viewers on Repository status. Each shows the work waiting for those roles,
+  and each count opens the matching register. Managers also have monthly repository indicators.
 - **Storage:** sites, rooms, freezers and LN2 tanks (vapor or liquid phase), racks, towers,
-  shelves and boxes, each box with a position grid from a container type. Occupancy is shown per
-  unit, rack and box. The storage unit form accepts its nominal temperature in °C to two decimal
-  places, including the lower limit of −273.15 °C. Select a Free count in a storage list or on a location record to open
-  the available positions there. In **Free positions**, find a rack, shelf or box by its code,
-  name, rack path or storage unit code. In **Boxes** and **Free positions**, a rack or shelf filter follows that
-  location and its contents if the rack moves during a search or CSV download.
-  Open a storage class to find all its active and retired units.
-  The storage unit record and the Racks and shelves, Boxes and Free positions registers show full
-  rack or shelf paths within the unit. Select a box’s holding path to open that rack or shelf.
-  Choose **Boxes in this location** on the rack or shelf to find active and retired boxes there and below it.
-  **Specimens in this location** lists the specimens currently stored in those boxes and lets staff export them to CSV.
-  From the storage unit record, open **Racks and shelves in this unit** or **Boxes in this unit**
-  to search its full inventory, including retired records. Choose **Specimens in this unit**
-  to list or export the specimens currently stored anywhere in the freezer or tank. Select a
-  specimen’s **Location** in that register or on its record to see its well highlighted in the box grid.
-  When adding a rack, shelf or box, choose a location with a free slot of the right kind.
-  Open a container type version to find every box using its grid, or a template version to find
-  every unit created from its layout. Both registers include retired records when opened this way.
-  The Boxes register sorts container types by code and numeric version.
-  On an active box, select the **Blocked** count to see each affected position and the recorded
-  reason. Select a position label in the list to locate its well in the grid.
-  Retired boxes keep their position labels and show every position as unavailable.
-  Staff can search or block positions and move boxes and racks with their contents in one
-  recorded event. When moving a container or correcting its location, staff choose from locations
-  with a free slot that can hold its whole layout. Move and correction forms accept seconds, up to six fractional digits and a UTC
-  offset. The Moves table lists all moves for that container, newest first, with the
-  exact time and UTC offset of each move. A correction identifies the original move by that time.
-  Open History on a storage record and use Next page to see older changes.
-  Templates copy up to four levels of racks and shelves, preserving slot numbers and box grids.
-  Staff can review the proposed codes before saving. The template form flags repeated keys in the same
-  recipe object so a second list of racks or boxes cannot overwrite the first. It also keeps the
-  layout on screen if the schema version or a rack or shelf kind needs correction. Storage lists and catalogues offer CSV
-  downloads for valid selections of up to 10,000 rows. If a selection grows past that limit before download,
-  staff return to the list with their filters and sort order so they can narrow the selection. Each download records
-  its row count in the audit trail.
+  shelves and boxes, each box with a position grid from a container type. Occupancy and free
+  positions are shown per unit, rack and box, with full rack or shelf paths. Staff can block
+  positions, move boxes and racks with their contents in one recorded event, and create units
+  from templates of up to four levels of racks and shelves. Retired boxes keep their position
+  labels and show every position as unavailable.
 - **Specimens:** registration with an opaque ID (`VP-000123` style) that carries no location or
-  participant meaning, a coded participant (no names or record numbers), exact decimal amounts
-  with units kept as a ledger, aliquots and derivatives with their lineage. For a new split, the
-  parent’s amount ledger keeps the quantity as entered, including trailing zeros. At registration, staff can
-  enter collection, processing and registration times to the microsecond and use the source UTC offset
-  when a local time occurs twice. The specimen record shows exact collection, processing and registration
-  times with their UTC offsets. If the system recorded the registration at a different instant, it
-  shows that time too. Administrators and managers can correct collection and processing times with
-  the same precision.
-  Administrators and managers can browse the history of a specimen catalogue entry from its edit form.
+  participant meaning, a coded participant (no names or record numbers), exact collection,
+  processing and registration times with their UTC offsets, exact decimal amounts with units
+  kept as a ledger, aliquots and derivatives with their lineage.
 - **Custody:** check-out and check-in with time out of storage computed from the events, custody
   hand-overs, and freeze-thaw counts that record observed thaws and keep an unknown history marked
-  unknown. Specimen action forms accept times with up to six fractional digits and a source UTC
-  offset. If an entry precedes the latest event, the form shows when that event happened.
-  Specimen History shows exact event times and UTC offsets. Both History and Custody events
-  identify a corrected custody event by its kind and exact occurrence time. When a
-  manager corrects a specimen movement, the form and specimen history identify the original
-  movement by its exact time, kind and recorded route.
+  unknown. Specimen History shows exact event times and UTC offsets.
 - **Holds and disposal:** disposal, use and all-use holds; disposal as a request, a decision by a
   different person who holds the approval permission, and a recorded act that frees the position
-  and keeps the record. Staff can export the filtered disposal request register to CSV.
-- **Throughput:** Code 128 and Data Matrix label PDFs, scan-to-lookup in the top bar, CSV import with a validation
-  pass before anything is committed, filters, sorting, pagination and CSV export. Operators can
-  review collection and processing times before registration and match each assigned specimen ID
-  to its CSV row key and starting file line after registration. If a quoted field is unfinished
-  or has extra text after its closing quote, validation identifies the row’s starting line. It also flags
-  quantity text over 80 characters so the initial ledger entry can retain the complete value. Staff can
-  print labels for every specimen in a committed import, in file order, in groups of up to 200.
-  The specimen CSV gives both the time registration occurred and the time the system recorded it, in UTC.
-  A repeat upload shows when specimens were last registered from identical file contents, even
-  after a later validation. Staff can download the import register to review file states and validation counts.
-  Specimen and temperature-reading CSVs flag local times that repeat or are skipped when clocks change.
-  Both imports reject timestamps with more than six fractional digits and identify the row and column to check.
-  Specimen and distribution lists and catalogues export up to 10,000 matching rows in the
-  selected order and show the row limit when staff need to narrow their filters. The audit
-  trail records the number of data rows in each download. If a disposal request or specimen import
-  selection grows past the limit, the register reopens with the same filters and sort order.
+  and keeps the record.
+- **Throughput:** Code 128 and Data Matrix label PDFs, scan-to-lookup in the top bar, CSV import
+  with a validation pass before anything is committed and a receipt matching each assigned
+  specimen ID to its CSV row, filters, sorting, pagination and CSV export of up to 10,000
+  matching rows. The audit trail records the number of data rows in each download.
 - **Equipment:** a register of the tanks, freezers, monitors and supply dewars that hold or watch
   the specimens, tied to their storage units; service events (maintenance, calibration, repair,
-  mapping, qualification) with a complete service history and links from due dates to the events
-  that set them; an LN2 level and fill log;
-  temperature readings entered or imported from CSV; and temperature excursions reviewed by a
-  second person, with the specimens that were in the unit captured when one is closed. Operators
-  can select affected specimens and place manual holds with a reason. Staff can browse the full audit
-  history on equipment and excursion records. Each excursion lists every effective temperature
-  reading from its start through its end, or through now for an ongoing excursion. Staff can filter and export
-  readings with no recorded limits. Logger CSV validation flags missing or repeated headings and
-  rows with the wrong number of cells. It also flags probe positions over 80 characters and notes
-  over 4,000 before staff record any readings. From the Imports tab, staff can review every reading in a checked
-  CSV in file order and export the filtered register of logger files. Recording the file rechecks each row’s
-  equipment and optional monitor. If either is retired or its current kind is ineligible, the form
-  identifies the row and the whole file stays uncommitted. A committed file links to its
-  current readings, including corrections, for review or CSV export. The preview, readings list,
-  equipment record and excursion show measurement times with fractional seconds and the UTC
-  offset. Staff can enter a reading at that precision and correct other details without changing
-  its measurement time. The readings CSV includes the exact measurement time in UTC.
-  If an equipment, inventory audit, deviation or training CSV exceeds 10,000 rows at download
-  time, staff return to its register with their filters and sort order so they can narrow the selection. The limits,
+  mapping, qualification) with a complete service history and due dates; an LN2 level and fill
+  log; temperature readings entered or imported from a checked CSV; and temperature excursions
+  reviewed by a second person, with the specimens that were in the unit captured when one is
+  closed. Operators can select affected specimens and place manual holds with a reason. The limits,
   low levels and due dates are the repository's own: the product sets none, and it does not
   monitor or raise alarms.
 - **Inventory audits:** check one box against a saved inventory snapshot, enter observations
@@ -147,18 +69,14 @@ compliance or accreditation.
   requests decided by a different person who holds the request decision permission, allocation
   against what the records permit, pick lists, shipments with the shipper's declarations and
   manifests frozen at dispatch, receipt confirmation, returns held for a manager's review, and
-  agreements (MTA, DUA). Each study, consent, agreement, request and shipment has a browsable
-  audit history. Administrators and managers can also review changes to distribution catalogue entries.
-  Specimens that leave are recorded as distributed, and their time away is
+  agreements (MTA, DUA). Specimens that leave are recorded as distributed, and their time away is
   kept apart from time out of storage. The software records what the shipper declares and what the
   repository's records say; it never classifies a shipment or decides consent, and nothing is
   emailed.
 - **Platform:** sign-in with optional authenticator-app two-factor, four staff roles
   (administrator, repository manager, technician, viewer), announcements, an append-only
   audit trail with the values before and after and a reason, in-application help for every page,
-  light and dark themes. Cancelling a form opened from an action menu returns keyboard focus
-  to the menu button. On Record retention, staff can read every revision of the repository’s
-  statement and the reason it changed.
+  light and dark themes.
 
 Corrections add a record with a reason. Events (custody, moves, check-outs, disposals) are
 append-only and specimens are never deleted. [Workflow rules and limits](docs/workflows.md)
