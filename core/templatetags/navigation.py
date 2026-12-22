@@ -517,6 +517,9 @@ STAFF_NAV = (
 ACCOUNT_ROUTES = frozenset(
     {
         "whats-new",
+        "account_tokens",
+        "account_token_create",
+        "account_token_revoke",
         "account_password",
         "account_change_password",
         "account_set_password",

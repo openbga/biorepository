@@ -20,6 +20,8 @@ from django.urls import URLResolver, get_resolver
 
 # view name -> dialog size: lg for most forms; xl for wide forms, entry grids and review tables.
 FORM_SURFACES = {
+    "account_token_create": "lg",
+    "account_token_revoke": "lg",
     "account_change_password": "lg",
     "account_set_password": "lg",
     "mfa_activate_totp": "lg",

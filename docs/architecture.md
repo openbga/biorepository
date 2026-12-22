@@ -356,6 +356,13 @@ the initial assumption; never commit bootstrap credentials. Allauth supplies log
 verification and MFA mechanisms; repository roles and record authorization remain application
 policy. Use CSRF protection, secure sessions, HTTPS and explicit trusted hosts/origins.
 
+The Biorepository account menu also offers personal access tokens for the read-only
+[specimen interface](workflows.md#personal-access-tokens-and-specimen-lookup). Allauth
+confirms the password or second factor before issuance. The shared form dialog can display
+a one-time result before returning to the list. API requests ignore cookies and grid
+preferences. The request log adds internal account and token IDs and the result count for
+these calls. No client framework or separate identity store is needed.
+
 ### Records and history
 
 Store Decimal values with declared scale/precision, original supplied text and units as distinct

@@ -18,3 +18,13 @@ class User(AbstractUser):
             ("approve_disposal", "Can approve specimen disposal"),
             ("approve_distribution", "Can record specimen request decisions"),
         ]
+
+
+class AccessToken(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name="access_tokens")
+    name = models.CharField(max_length=80)
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(editable=False)
+    expires_at = models.DateTimeField(editable=False)
+    last_used_at = models.DateTimeField(null=True, editable=False)
+    revoked_at = models.DateTimeField(null=True, editable=False)

@@ -177,6 +177,8 @@ class GridPreferenceMiddleware:
                 pass  # over the per-user limit, or not storable: the request still applied it
 
     def process_view(self, request, view_func, view_args, view_kwargs):
+        if request.path_info.startswith("/api/"):
+            return None  # Do not resolve the session user or change API parameters.
         user = getattr(request, "user", None)
         match = request.resolver_match
         if request.method != "GET" or user is None or not user.is_authenticated or match is None:

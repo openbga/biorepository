@@ -1,0 +1,48 @@
+{
+  "id": "accounts-token-create",
+  "routes": ["account_token_create"],
+  "title": "New access token",
+  "purpose": "Create a personal credential for a program to read individual specimens.",
+  "summary": "Create a token for a script that needs to look up specimens. Copy the value before you close the dialog.",
+  "tasks": [
+    {
+      "title": "Create a token",
+      "steps": [
+        "Enter a [[Name]] that identifies the script and set [[Expires after]] in days.",
+        "Enter your [[Current password]] or, if available, an [[Authentication code]].",
+        "Select [[Create token]]."
+      ]
+    },
+    {
+      "title": "Keep the token safe",
+      "steps": [
+        "Copy the value into secure storage for your script.",
+        "Select [[Done]] to return to Access tokens."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Even an administrator cannot see the value again. If you miss it, revoke the token and create another.",
+    "A token can read individual specimens, including their other identifiers and locations. It cannot change records.",
+    "If you already have five active tokens, revoke one or wait for one to expire."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Name", "description": "Required. Use up to 80 characters. Administrators can read this name. Leave out secrets and personal details."},
+        {"label": "Expires after", "description": "Required. Choose a whole number of days from 1 to 365. The default is 90 days from creation."},
+        {"label": "Current password and Authentication code", "description": "Confirm again for each token. Enter your current password. If you have two-factor authentication, you can enter a fresh code instead. Use only one method. After an error, reenter the credential."},
+        {"label": "Create token", "description": "Saves a token for your own private staff account and records the action. The limit of five is checked again at save. Cancel closes the form without creating a token."},
+        {"label": "Access token created", "description": "Copy the complete value once. Only a hash is stored. Done takes you back to the list. Revoke any token you no longer need."}
+      ]
+    },
+    {
+      "title": "Using a token",
+      "paragraphs": [
+        "Use HTTPS. Send GET /api/v1/specimens/VP-000001/ with the specimen ID you need and an Authorization header containing Bearer, a space and the token. Keep the token out of URLs. The interface checks your current access and logs each call."
+      ]
+    }
+  ],
+  "sources": ["accounts/token_views.py", "accounts/token_forms.py", "accounts/tokens.py", "templates/account/token_form.html", "specimens/api.py", "config/urls.py", "accounts/tests/test_tokens.py"]
+}

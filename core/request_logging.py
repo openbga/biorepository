@@ -1,11 +1,11 @@
 """One safe access-log line per request, correlated with any error logged during it.
 
-Logs only method, matched URL route pattern, status, duration and a server-generated request
+Logs method, matched URL route pattern, status, duration and a server-generated request
 ID. The raw path is never logged: URL segments carry reset and confirmation tokens and record
 identifiers, so the route pattern (for example ``accounts/confirm-email/<key>/``) is logged
 instead, and unmatched paths show as ``<unmatched>``. Query strings, bodies, cookies, headers,
-users and results are never read. The ID is always generated here, never taken from a client
-header; it is also returned in the X-Request-ID response header so a user can quote it.
+usernames and results are never read. API views supply numeric account and token IDs and a count.
+The request ID is always generated here and returned in the X-Request-ID response header.
 
 Django's own request/security error records embed the raw path or request details, and
 exception messages can too. The filter below rewrites those records to route, status and
@@ -72,13 +72,18 @@ class RequestLogMiddleware:
             response = self.get_response(request)
             response["X-Request-ID"] = request_id
             status = response.status_code
+            access = ""
+            if hasattr(request, "api_access"):
+                user_id, token_id, count = request.api_access
+                access = f" user_id={user_id or '-'} token_id={token_id or '-'} records={count}"
             logger.log(
                 logging.ERROR if status >= 500 else logging.INFO,
-                "method=%s route=%s status=%s duration_ms=%.1f",
+                "method=%s route=%s status=%s duration_ms=%.1f%s",
                 quote(request.method[:16], safe=""),
                 route_label(request),
                 status,
                 (time.monotonic() - started) * 1000,
+                access,
             )
             return response
         finally:

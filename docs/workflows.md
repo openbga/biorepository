@@ -54,6 +54,56 @@ it grants no role. There are no client or portal accounts.
 Every server-side read and write checks the role again; a hidden or disabled button is never the
 protection.
 
+## Personal access tokens and specimen lookup
+
+From your account menu, open **Access tokens** and choose **New access token**. Give it a
+name and a lifetime of 1 to 365 days (default 90). Confirm your current password or enter a
+fresh two-factor code if enrolled. Copy the value before closing the dialog. Only its hash
+is stored. Each staff member can have five active tokens. Shared demonstration accounts
+cannot create or use them. To try this locally, seed without `--announce-accounts`.
+
+Use the specimen ID, including the prefix and leading zeros. Send the token only in the
+Authorization header over HTTPS. For example, with the value supplied to the shell in
+`SPECIMEN_TOKEN`, pass the header to curl on standard input so the value stays out of
+its command arguments.
+
+```sh
+printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
+  curl --header @- https://repository.example.invalid/api/v1/specimens/VP-000001/
+```
+
+A successful GET returns one JSON object. A synthetic example follows.
+
+```json
+{
+  "specimen_id": "VP-000001", "type": "PLASMA", "container": "CRYOVIAL-2ML",
+  "status": "available", "quantity": "0.123456", "unit": "mL", "parent_id": null,
+  "storage": {
+    "site": "EXAMPLE", "room": "CRYO", "unit": "VP-01",
+    "nodes": ["T-01", "T-01-S1"], "box": "BOX-001", "position": "A1"
+  },
+  "holds": ["use"], "identifiers": [{"kind": "TUBE", "value": "TUBE-007"}]
+}
+```
+
+The quantity is an exact decimal string in the recorded unit. The parent ID for a primary
+specimen and the storage object for a specimen without a position are null. Holds list active
+scopes only. Identifiers include current values only. Disposed records remain readable.
+The response omits participant, collection and processing details and staff notes.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 401 | Missing, unknown, expired or revoked token, inactive account or shared demonstration account |
+| 403 | The owner no longer has a staff role |
+| 404 | No readable specimen with that ID |
+| 405 | Only GET is allowed |
+
+Each call checks current access without a browser session and writes an [access log entry](operations.md#logs).
+**Last used** counts an authorized lookup even if it finds no specimen. Signing out or
+changing a password leaves tokens in place. **Revoke** ends access immediately. Administrators
+can review all tokens and must give a reason to revoke another person’s token. Both creation
+and revocation are audited.
+
 ## Disposal approval
 
 Approving or rejecting a disposal needs the explicit permission `accounts | approve_disposal`,
@@ -832,7 +882,7 @@ stamp with the current time.
 viewer accounts by role and their shared password, for a public demonstration; see the README. It
 never lists `demo_admin` and refuses to publish a password that opens that account. The listed
 accounts become shared demonstration accounts: whoever signs in to one cannot open its password,
-email address or two-factor pages, and no password-reset link is mailed for it. Nothing else sets
+email address, access token or two-factor pages, and no password-reset link is mailed for it. Nothing else sets
 that restriction, and no page removes it.
 
 `reset_demo` erases every record and seeds again, only on a deployment that opts in and holds the

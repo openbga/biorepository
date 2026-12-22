@@ -156,3 +156,29 @@ def test_email_addresses_page_opens_add_email_in_the_dialog(page: Page, person):
     expect(page.get_by_text("e2e.account@example.invalid", exact=False).first).to_be_visible()
     assert person.emailaddress_set.filter(email="e2e.account@example.invalid").exists()
     assert page.console_errors == []
+
+
+def test_personal_token_shown_once_then_revoked(page: Page, person):
+    sign_in(page, person.username, PASSWORD)
+    open_from_menu(page, "Access tokens")
+    dialog = page.locator("#vr-form-dialog")
+    page.locator(".vr-page-actions").get_by_role("link", name="New access token").press("Enter")
+    expect(field(dialog, "Name")).to_be_focused()
+    field(dialog, "Name").fill("Test script")
+    field(dialog, "Current password").fill(PASSWORD)
+    dialog.get_by_role("button", name="Create token").press("Enter")
+    expect(dialog.get_by_text("Copy your token now")).to_be_visible()
+    # Check the one-time result without exposing it in assertion output.
+    expect(dialog.locator("#vr-form-title")).to_be_focused()
+    secret = dialog.locator("[data-vr-one-time]")
+    assert secret.evaluate("element => element.textContent.length") == 43
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted:true}))")
+    assert secret.evaluate("element => element.textContent.length") == 0
+    page.keyboard.press("Escape")
+    row = page.get_by_role("row").filter(has_text="Test script")
+    expect(row).to_contain_text("Active")
+    row.get_by_role("link", name=re.compile("Revoke")).press("Enter")
+    expect(field(dialog, "Reason")).to_be_focused()
+    dialog.get_by_role("button", name="Revoke access token").press("Enter")
+    expect(row).to_contain_text("Revoked")
+    expect(row.get_by_role("link")).to_have_count(0)

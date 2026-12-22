@@ -7,8 +7,10 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
+from accounts import token_views
 from accounts import views as account_views
 from core import announcement_views, dashboards, lookups, preferences, views
+from specimens import api
 
 
 @never_cache
@@ -30,6 +32,9 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    path("accounts/tokens/", token_views.token_list, name="account_tokens"),
+    path("accounts/tokens/new/", token_views.token_create, name="account_token_create"),
+    path("accounts/tokens/<int:pk>/revoke/", token_views.token_revoke, name="account_token_revoke"),
     path("", views.dashboard, name="dashboard"),
     path(
         "dashboards/manager/",
@@ -46,6 +51,7 @@ urlpatterns = [
     ),
     path("dashboards/overview/", views.dashboard_overview, name="dashboard-overview"),
     path("dashboards/indicators/", views.repository_indicators, name="repository-indicators"),
+    path("api/v1/specimens/<str:accession>/", api.specimen_lookup, name="api-specimen"),
     path("health/", views.health, name="health"),
     path("whats-new/", views.whats_new, name="whats-new"),
     path("repository/record-retention/", views.record_retention, name="record-retention"),

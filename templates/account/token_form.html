@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% url 'account_tokens' as list_url %}{% breadcrumbs section="Access tokens" section_url=list_url current=page_title %}{% endblock %}
+{% block content %}
+{% url 'account_tokens' as list_url %}
+{% if value %}
+  {% panel title="Copy your token now" %}
+    <p>This is the only time you can see this value. Store it securely. Anyone with it can look up specimens as you.</p>
+    <code class="text-break user-select-all" data-vr-one-time hx-history="false">{{ value }}</code>
+    <div><a class="btn btn-primary" data-vr-form-done href="{{ list_url }}">Done</a></div>
+  {% endpanel %}
+{% elif token %}
+  {% notice tone="warning" label="Permanent" %}Programs using <strong>{{ token.name }}</strong> ({{ token.owner.username }}, created {{ token.created_at|date:"Y-m-d H:i:s" }}) will lose access immediately.{% endnotice %}
+  {% form_page form=form cancel_url=list_url submit_label="Revoke access token" destructive=True no_required_note=not_required %}{% endform_page %}
+{% else %}
+  {% form_page form=form cancel_url=list_url submit_label="Create token" note="You can have up to five active tokens. Confirm your identity each time you create one." %}{% endform_page %}
+{% endif %}
+{% endblock %}

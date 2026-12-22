@@ -3,6 +3,19 @@
 (function () {
   "use strict";
 
+  // A dialog result lives in the list document, which the browser can restore on Back.
+  window.addEventListener("pagehide", function () {
+    document.querySelectorAll("[data-vr-one-time]").forEach(function (value) {
+      value.textContent = "";
+    });
+  });
+  window.addEventListener("pageshow", function (event) {
+    var done = event.persisted && document.querySelector("a[data-vr-form-done]");
+    if (done) {
+      window.location.replace(done.href);
+    }
+  });
+
   function init() {
     var element = document.getElementById("vr-form-dialog");
     var registry = document.getElementById("vr-form-routes");
@@ -341,6 +354,12 @@
         return;
       }
       currentUrl = page.getAttribute("data-vr-form-url") || currentUrl;
+      // A one-time result must be read before navigating to the updated list.
+      var done = page.querySelector("a[data-vr-form-done]");
+      if (done) {
+        dirty = false;
+        directDestination = done.href;
+      }
       retryUrl = null;
       var header = page.querySelector(".vr-page-header");
       if (header) {
