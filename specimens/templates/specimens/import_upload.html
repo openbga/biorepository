@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui %}
 {% comment %}
 Upload a CSV file for validation (form dialog). Validation registers nothing; the import page
-shows errors and a preview. Context: form (ImportUploadForm), columns, required.
+shows errors and a preview. Context: form (ImportUploadForm), columns, required, identifier_columns, field_columns.
 {% endcomment %}
 {% block breadcrumbs %}{% url 'specimens:import-list' as list_url %}{% breadcrumbs section="Imports" section_url=list_url current=page_title %}{% endblock %}
 {% block content %}
@@ -31,6 +31,18 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required.
       <li>Child rows take the participant, collection, times, prior thaws, collection method, additive and visit from their parent. Leave those cells blank. Aliquots also take the processing method and use their parent’s type and unit. Give a procedure reference only to record a different one.</li>
       <li>Optional identifier columns use <code>identifier_CODE</code> with the exact identifier kind code. Enter up to 80 characters as printed, with no donor details. Spaces at either end are dropped. Leave unused values blank or omit the column.</li>
       {% for column, kind in identifier_columns.items %}<li><code>{{ column }}</code> · {{ kind.name }}. {% if kind.unique_values %}Use each value on only one specimen.{% else %}Values may repeat.{% endif %}</li>{% empty %}<li>No active identifier kinds. A manager can add them in Specimen catalogues.</li>{% endfor %}
+      {% if field_columns %}
+      <li>Optional <code>field_CODE</code> columns use the exact specimen field code. Omit unused columns or leave cells blank. Keep clinical and identifying details out of text.</li>
+      {% for column, definition in field_columns.items %}
+      <li><code>{{ column }}</code> · {{ definition.name }}{% if definition.type_codes %} ({{ definition.type_codes }}){% endif %}.
+        {% if definition.field_type == "number" %}{% if definition.decimal_places %}Enter a number in {{ definition.unit }} with up to {{ definition.decimal_places }} decimal place{{ definition.decimal_places|pluralize }}.{% else %}Enter a whole number in {{ definition.unit }}.{% endif %}
+        {% elif definition.field_type == "boolean" %}Enter <code>yes</code> or <code>no</code>.
+        {% elif definition.field_type == "choice" %}Use {% for code, label in definition.options.items %}<code>{{ code }}</code> ({{ label }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+        {% else %}Use one line of up to 200 characters.{% endif %}
+        {% if definition.inherit %}Leave blank for aliquots. They take the parent’s value.{% endif %}
+      </li>
+      {% endfor %}
+      {% endif %}
     </ul>
   </details>
 {% endform_page %}

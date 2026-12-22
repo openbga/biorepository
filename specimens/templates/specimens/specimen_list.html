@@ -3,7 +3,7 @@
 {% comment %}
 Specimens list: server search, filters, sort and pagination over specimens.queries.specimen_queryset.
 Context: page_obj (rows include current occupancy paths, .held and .current_identifiers), filter_form, q, sort,
-inline, more, more_open, carried (an indicators link's cutoff), invalid_cutoffs, error_body, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
+inline, more, more_open, definitions (optional field columns), carried (an indicators link's cutoff), invalid_cutoffs, error_body, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
 Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
 opens Store specimens in a box for them (specimens:store, which disables rows it cannot store),
 their pull list (specimens:pull-list, in walking order, from which Record check-out starts),
@@ -53,6 +53,9 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           <th scope="col" data-vr-col="custodian" data-vr-col-label="Custodian">Custodian</th>
           {% sort_header label="Collected" asc="collected_at" desc="-collected_at" first="desc" col="collected_at" %}
           {% sort_header label="Registered" asc="registered_at" desc="-registered_at" first="desc" col="registered_at" hidden=True %}
+          {% for definition in definitions %}
+          <th scope="col" class="text-wrap{% if definition.unit %} text-end{% endif %}" data-vr-col="field_{{ definition.pk.hex }}" data-vr-col-hidden>{{ definition.name }} ({{ definition.code }}){% if definition.unit %} · {{ definition.unit }}{% endif %}</th>
+          {% endfor %}
         </tr></thead>
         <tbody>
           {% for row in page_obj %}
@@ -74,6 +77,9 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
             <td>{% if row.custodian %}{{ row.custodian.get_full_name|default:row.custodian.get_username }}{% else %}<span class="vr-muted">Outside the repository</span>{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.collected_at|date:'c' }}">{{ row.collected_at|date:"Y-m-d H:i" }}</time></td>
             <td class="vr-nowrap"><time datetime="{{ row.registered_at|date:'c' }}">{{ row.registered_at|date:"Y-m-d H:i" }}</time></td>
+            {% for definition, item in row.field_cells %}
+            {% if definition.unit %}<td class="text-end vr-id">{{ item.value|default:"—" }}</td>{% else %}<td class="text-wrap text-break">{{ item.display|default:"—" }}</td>{% endif %}
+            {% endfor %}
           </tr>
           {% endfor %}
         </tbody>

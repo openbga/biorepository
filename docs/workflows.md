@@ -356,6 +356,13 @@ Optional `identifier_CODE` columns use the exact code of an active identifier ki
 specimen import template includes these columns. Values keep their case and punctuation.
 Use the row and column named in the validation result to correct the file.
 
+Optional `field_CODE` columns use the exact code of an active specimen field. For example,
+enter `LOW` in `field_FILL` for the demonstration’s low fill level. Use **Column guide** for
+options, units and precision. Leave inherited fields blank on aliquot rows. Derivatives
+inherit none. Check **Specimen fields** under **Rows as read** before committing. On **Specimens**,
+use **More filters** to find current values and **Columns** to show them. **Export CSV**
+includes every field in code order, even if retired or hidden.
+
 The original thirteen import headers remain valid. Add any of `collection_method`,
 `additive` and `processing_method` for catalogue codes, `procedure_reference` for a reference
 up to 160 characters and `visit_label` for a label up to 40. If a code changes, is reassigned

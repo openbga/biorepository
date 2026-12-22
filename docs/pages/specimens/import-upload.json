@@ -11,6 +11,7 @@
       "title": "Prepare the file",
       "steps": [
         "Select [[Download the CSV template]] and fill one row per specimen.",
+        "Check [[Column guide]] for specimen fields. For a choice, enter the option code, such as LOW for a low fill level.",
         "If a value includes a comma, line break or double quote, enclose the field in double quotes. Write each double quote inside it twice."
       ]
     },
@@ -36,7 +37,7 @@
       "items": [
         {
           "label": "Download the CSV template",
-          "description": "Download specimen-import-template.csv with the standard headers, optional collection, processing and lineage columns, and a column for each active identifier kind."
+          "description": "Download specimen-import-template.csv with the standard headers, optional collection, processing and lineage columns, and a column for each active identifier kind and specimen field."
         },
         {
           "label": "CSV file",
@@ -107,6 +108,10 @@
           "description": "Optional. Use one line per field. Enter up to 160 characters for the procedure reference and version, and up to 40 for the visit label. Leave identifying information out of both fields."
         },
         {
+          "label": "field_CODE",
+          "description": "Optional. Use the exact active field code, such as field_FILL, only for applicable specimen types. Leave unknown values blank. Use an active option code, lowercase yes or no, a decimal in the listed unit without the unit text, or one line of up to 200 characters. Spaces at either end are dropped. Omit clinical and identifying details. The Column guide lists the options, units and decimal places. Leave fields marked to pass to aliquots blank on aliquot rows. They take the parent’s value. Aliquots can have their own values for other fields. Derivatives inherit no specimen fields and can have their own values."
+        },
+        {
           "label": "identifier_CODE",
           "description": "Optional. Replace CODE with the exact active identifier kind code, such as identifier_CONTAINER-BARCODE or identifier_SENDER-ID. Each column can be omitted or left blank. Use up to 80 printable characters. Spaces at the ends are dropped. Capitals and interior spaces count. Never include identifying donor details."
         }
@@ -120,6 +125,8 @@
     }
   ],
   "sources": [
+    "specimens/tests/test_field_imports.py",
+    "specimens/models.py",
     "specimens/urls.py",
     "specimens/views.py",
     "specimens/services.py",

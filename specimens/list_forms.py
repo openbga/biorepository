@@ -83,8 +83,48 @@ class CodeChoiceField(forms.CharField):
         return obj
 
 
+def _field_filters(definition):
+    label = f"{definition.name} ({definition.code})"
+    if not definition.is_active:
+        label += " — retired"
+    name = f"field_{definition.code}"
+    if definition.field_type == "number":
+        for bound, suffix in (("min", "from"), ("max", "to")):
+            yield (
+                f"field_{bound}_{definition.code}",
+                forms.DecimalField(
+                    label=f"{label} {suffix}",
+                    required=False,
+                    max_digits=18,
+                    decimal_places=6,
+                    widget=forms.NumberInput(
+                        attrs={"inputmode": "decimal", "unit": definition.unit}
+                    ),
+                ),
+            )
+    elif definition.field_type == "text":
+        yield (
+            f"field_text_{definition.code}",
+            forms.CharField(
+                label=f"{label} contains",
+                required=False,
+                max_length=200,
+                help_text="Omit identifying and clinical information.",
+            ),
+        )
+    elif definition.field_type == "boolean":
+        yield name, forms.ChoiceField(label=label, required=False, choices=YES_NO)
+    else:
+        choices = [
+            ("", "Any"),
+            *((k, f"{v} ({k})") for k, v in definition.options.items()),
+            *((k, f"{v} ({k}) — retired") for k, v in definition.retired_options.items()),
+        ]
+        yield name, forms.ChoiceField(label=label, required=False, choices=choices)
+
+
 class SpecimenFilter(ListFilter):
-    """Query keys equal specimens.queries.SPECIMEN_FILTERS, so cleaned data is passed as is."""
+    """Pass validated register and specimen field filters through to the shared query."""
 
     status = forms.ChoiceField(
         label="Status", choices=[("", "Any status"), *Specimen.Status.choices], required=False
@@ -201,13 +241,39 @@ class SpecimenFilter(ListFilter):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget = forms.TextInput(attrs={"placeholder": "Part of an ID or code"})
+        self.definitions = list(SpecimenField.objects.order_by("code"))
+        self.field_names = []
+        for definition in self.definitions:
+            for name, control in _field_filters(definition):
+                self.fields[name] = control
+                self.field_names.append(name)
+        self.more = (*self.MORE, *self.field_names)
 
     def clean(self):
         cleaned = super().clean()
         if hasattr(self.data, "getlist"):
-            for key in ("collection_method", "additive", "processing_method", "visit_label"):
+            for key in (
+                "collection_method",
+                "additive",
+                "processing_method",
+                "visit_label",
+                *self.field_names,
+            ):
                 if len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
+        if any(key.startswith("field_") and key not in self.fields for key in self.data):
+            self.add_error(
+                None, "An unknown specimen field filter was supplied. Apply the filters again."
+            )
+        for definition in self.definitions:
+            if definition.field_type == "number":
+                lower = cleaned.get(f"field_min_{definition.code}")
+                upper_key = f"field_max_{definition.code}"
+                upper = cleaned.get(upper_key)
+                if lower is not None and upper is not None and upper < lower:
+                    self.add_error(
+                        upper_key, "Enter an upper limit at least as large as the lower limit."
+                    )
         validate_date_range(self, "event_from", "event_to")
         return cleaned
 
@@ -216,7 +282,7 @@ class SpecimenFilter(ListFilter):
         data = self.cleaned_data
         return {
             name: data[name]
-            for name in ("q", *self.INLINE, *self.MORE, *self.HIDDEN)
+            for name in ("q", *self.INLINE, *self.more, *self.HIDDEN)
             if data.get(name) not in (None, "")
         }
 
@@ -623,8 +689,8 @@ class ImportUploadForm(GroupedForm, forms.Form):
     file = forms.FileField(
         label="CSV file",
         help_text=(
-            "UTF-8 CSV with all standard headers. Identifier columns are optional. "
-            "Up to 2 MiB and 1,000 rows."
+            "UTF-8 CSV with all standard headers. Identifier and specimen field columns "
+            "are optional. Up to 2 MiB and 1,000 rows."
         ),
         widget=forms.ClearableFileInput(attrs={"accept": ".csv,text/csv"}),
     )
