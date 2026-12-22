@@ -162,8 +162,9 @@ origin, for example `https://staff.example.invalid`. Use the same settings for t
 and scheduler. Run `python manage.py send_daily_summaries` once a day with your scheduler.
 The packaged deployment leaves mail disabled and creates no scheduled job.
 
-Monitor the exit status. A failed calculation or delivery produces a nonzero exit after
-the other accounts have been processed. The audit trail records attempts and mail backend
+The SMTP backend uses a 30-second socket timeout for these messages. Monitor the exit status.
+A failed calculation or delivery produces a nonzero exit after the other accounts have been
+processed. The audit trail records attempts and mail backend
 acceptance separately. Each nonempty summary reserves the account's day in `TIME_ZONE`
 before contacting the backend. If delivery fails or its outcome is uncertain, a rerun that
 day skips that account. Check the mail provider's records for delivery.

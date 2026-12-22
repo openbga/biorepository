@@ -32,7 +32,7 @@ def workspace(request):
         "repository": Repository.objects.first(),
         "user_roles": roles,
         "offer_summary": offer_summary,
-        "summary_ready": (
+        "summary_address": (
             offer_summary
             and getattr(request.resolver_match, "view_name", None) == "account_email"
             and summaries.verified_primary(user)

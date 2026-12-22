@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.mail import send_mail
+from django.core.mail import get_connection, send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.timesince import timesince
@@ -21,9 +21,11 @@ def available():
 
 
 def verified_primary(user):
-    return user.emailaddress_set.filter(
-        email__iexact=user.email, primary=True, verified=True
-    ).exists()
+    return (
+        user.emailaddress_set.filter(email__iexact=user.email, primary=True, verified=True)
+        .values_list("email", flat=True)
+        .first()
+    )
 
 
 @transaction.atomic
@@ -68,32 +70,43 @@ def _body(user):
     return "\n\n".join(lines)
 
 
-@transaction.atomic
+@transaction.atomic(durable=True)
 def _prepare(user_id):
     # Both preference edits and competing schedulers serialize on this account.
     user = User.objects.select_for_update().get(pk=user_id)
-    if user.credentials_locked or not has_role(user, *ROLES) or not verified_primary(user):
+    if user.credentials_locked or not has_role(user, *ROLES):
         return None
     choice = user.daily_summary
-    today = timezone.localdate()
-    if not choice.enabled or choice.last_attempt_on == today:
+    if not choice.enabled or choice.last_attempt_on == timezone.localdate():
         return None
     body = _body(user)
     if not body:
+        return None
+    # Verification belongs to allauth's address row. Use that exact address, and
+    # reserve the day at dispatch even if the query crossed local midnight.
+    recipient = verified_primary(user)
+    today = timezone.localdate()
+    if not recipient or choice.last_attempt_on == today:
         return None
     # Commit the day before contacting the mail server. Even if it accepts mail and
     # then disconnects, a second run must not send another copy.
     choice.last_attempt_on = today
     choice.save(update_fields=["last_attempt_on"])
     record_event(actor=user, action="summary.attempt", obj=choice, after={"day": today.isoformat()})
-    return choice, body
+    return choice, recipient, body
 
 
 def send_summary(user_id):
     if not available() or not (prepared := _prepare(user_id)):
         return False
-    choice, body = prepared
-    sent = send_mail("OpenBGA Biorepository · Waiting work", body, None, [choice.user.email])
+    choice, recipient, body = prepared
+    sent = send_mail(
+        "OpenBGA Biorepository · Waiting work",
+        body,
+        None,
+        [recipient],
+        connection=get_connection(timeout=30),
+    )
     if not sent:
         raise RuntimeError("The mail backend did not accept the summary.")
     with transaction.atomic():

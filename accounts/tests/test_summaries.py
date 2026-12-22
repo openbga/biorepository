@@ -79,6 +79,8 @@ def test_summary_matches_home_queues_and_follows_current_permissions(
     call_command("seed_demo")
     manager = User.objects.get(username="demo_manager")
     address = verify(manager)
+    manager.email = manager.email.upper()
+    manager.save(update_fields=["email"])
     client.force_login(manager)
     queues = client.get("/").context["queues"]
     assert any(q["key"] == "request_decide" and q["count"] for q in queues)
@@ -90,7 +92,7 @@ def test_summary_matches_home_queues_and_follows_current_permissions(
     summaries.set_summary(actor=manager, enabled=True)
     call_command("send_daily_summaries")
     (message,) = mailoutbox
-    assert message.to == [manager.email]
+    assert message.to == [address.email]
     for row in queues:
         line = f"{row['label']}: {row['count']}"
         assert (line in message.body) == bool(row["count"])
@@ -160,10 +162,10 @@ def test_backend_failure_is_isolated_and_does_not_leak_or_duplicate(
     monkeypatch.setattr(timezone, "now", lambda: now)
     send = summaries.send_mail
 
-    def fail_one(subject, body, sender, recipients):
+    def fail_one(subject, body, sender, recipients, **kwargs):
         if recipients == [first.email]:
             raise OSError(first.email)
-        return send(subject, body, sender, recipients)
+        return send(subject, body, sender, recipients, **kwargs)
 
     monkeypatch.setattr(summaries, "send_mail", fail_one)
     with pytest.raises(CommandError):
@@ -195,3 +197,55 @@ def test_overlapping_commands_reserve_one_send(make_user, monkeypatch, mailoutbo
         assert sorted(r.result(timeout=10) for r in results) == [False, True]
     assert len(mailoutbox) == 1
     assert AuditEvent.objects.filter(action="summary.sent").count() == 1
+
+
+def test_recipient_must_still_be_verified_after_calculation(make_user, monkeypatch, mailoutbox):
+    user = make_user("changed", "viewer")
+    address = verify(user)
+    summaries.set_summary(actor=user, enabled=True)
+
+    def change_address(actor):
+        address.verified = False
+        address.save()
+        return waiting(actor)
+
+    monkeypatch.setattr(summaries, "home_queues", change_address)
+    call_command("send_daily_summaries")
+    assert not mailoutbox
+    assert DailySummary.objects.get().last_attempt_on is None
+
+
+def test_calculation_crossing_midnight_reserves_the_new_day(make_user, monkeypatch, mailoutbox):
+    user = make_user("overnight", "viewer")
+    verify(user)
+    summaries.set_summary(actor=user, enabled=True)
+    tomorrow = timezone.localdate() + timedelta(days=1)
+
+    def cross_midnight(actor):
+        monkeypatch.setattr(timezone, "localdate", lambda: tomorrow)
+        return waiting(actor)
+
+    monkeypatch.setattr(summaries, "home_queues", cross_midnight)
+    call_command("send_daily_summaries")
+    call_command("send_daily_summaries")
+    assert len(mailoutbox) == 1
+    assert DailySummary.objects.get().last_attempt_on == tomorrow
+
+
+def test_stalled_smtp_connection_has_a_timeout(make_user, monkeypatch, settings):
+    settings.EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    user = make_user("timeout", "viewer")
+    verify(user)
+    summaries.set_summary(actor=user, enabled=True)
+    monkeypatch.setattr(summaries, "home_queues", waiting)
+    timeouts = []
+
+    def stalled(*args, **kwargs):
+        timeouts.append(kwargs.get("timeout"))
+        raise TimeoutError
+
+    monkeypatch.setattr("smtplib.SMTP", stalled)
+    with pytest.raises(CommandError):
+        call_command("send_daily_summaries")
+    assert timeouts == [30]
+    assert not AuditEvent.objects.filter(action="summary.sent").exists()

@@ -155,7 +155,11 @@ if DAILY_SUMMARY_ORIGIN:
     try:
         URLValidator(schemes=["http", "https"] if DEBUG else ["https"])(DAILY_SUMMARY_ORIGIN)
         origin = urlsplit(DAILY_SUMMARY_ORIGIN)
-        if origin.username is not None or origin.path or origin.query or origin.fragment:
+        if (
+            origin.username is not None
+            or origin.port == 0
+            or DAILY_SUMMARY_ORIGIN != f"{origin.scheme}://{origin.netloc}"
+        ):
             raise ValueError
     except ValidationError, ValueError:
         raise ImproperlyConfigured(
