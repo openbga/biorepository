@@ -84,6 +84,7 @@ def test_catalogue_registration_and_correction(client, people, world):
     assert first.actor == tech and first.value == "FULL"
     assert "Not recorded" in client.get(page.url).text
     record = reverse("specimens:record-fields", args=[specimen.pk])
+    assert f'href="{record}"' in client.get(page.url).text
     add = {"expected_revision": specimen.revision, supplied(number, "").field: "0"}
     assert client.post(record, add).status_code == 302
     assert client.post(record, add).status_code == 422
@@ -104,11 +105,12 @@ def test_catalogue_registration_and_correction(client, people, world):
     event = AuditEvent.objects.get(action="specimens.specimen_corrected")
     assert event.before["Field FILL"] == "Full (FULL)"
     assert event.after["Field FILL"] == "Low (LOW)"
+    define(manager, "LOT", "text")  # A gap remains, but only operating roles can fill it.
     client.force_login(people["viewer"])
     assert client.post(record, add).status_code == 403
     history = client.get(page.url).text
     assert all(s in history for s in ("Full (FULL)", "Low (LOW)", data["reason"]))
-    assert "Record fields" not in history
+    assert f'href="{record}"' not in history
     assert client.get(reverse("specimens:specimen-field-edit", args=[fill.pk])).status_code == 403
 
 
