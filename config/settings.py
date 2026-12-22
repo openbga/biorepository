@@ -1,7 +1,10 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.validators import URLValidator
 
 from config.oidc import provider_apps
 from core.security_headers import DEFAULT_CONTENT_SECURITY_POLICY
@@ -144,6 +147,23 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.invalid")
+# The scheduled command has no request from which to build absolute links.
+DAILY_SUMMARY_ORIGIN = os.environ.get(
+    "DAILY_SUMMARY_ORIGIN", "http://127.0.0.1:8000" if DEBUG else ""
+).rstrip("/")
+if DAILY_SUMMARY_ORIGIN:
+    try:
+        URLValidator(schemes=["http", "https"] if DEBUG else ["https"])(DAILY_SUMMARY_ORIGIN)
+        origin = urlsplit(DAILY_SUMMARY_ORIGIN)
+        if origin.username is not None or origin.path or origin.query or origin.fragment:
+            raise ValueError
+    except ValidationError, ValueError:
+        raise ImproperlyConfigured(
+            "DAILY_SUMMARY_ORIGIN must be the site's HTTPS origin."
+        ) from None
+if os.environ.get("ALLOW_DEMO_RESET", "").lower() == "true":
+    DAILY_SUMMARY_ORIGIN = ""
+
 # Emailed one-time sign-in codes; offered only when mail can actually be delivered.
 ACCOUNT_LOGIN_BY_CODE_ENABLED = EMAIL_BACKEND != "django.core.mail.backends.dummy.EmailBackend"
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 300

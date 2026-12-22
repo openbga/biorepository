@@ -1,0 +1,24 @@
+{% extends "account/email.html" %}
+{% load ui %}
+{% block content %}
+{{ block.super }}
+{% if offer_summary %}
+  {% url 'account_daily_summary' as summary_url %}
+  {% panel title="Daily summary" class="vr-narrow mt-3" %}
+    {% fill actions %}
+      {% if user.daily_summary.enabled %}
+        {% post_button action=summary_url label="Turn off daily summary" name="summary" value="off" small=True %}
+      {% elif summary_ready %}
+        {% post_button action=summary_url label="Turn on daily summary" name="summary" value="on" small=True %}
+      {% else %}
+        <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Turn on daily summary</button>
+      {% endif %}
+    {% endfill %}
+    <p>Get one email on days when work is waiting on your dashboard. It includes counts, the age of the oldest items and links to the lists.</p>
+    <p>
+      {% if user.daily_summary.enabled %}{% status label="On" tone="success" %}{% else %}{% status label="Off" tone="neutral" %}{% endif %}
+      {% if summary_ready %}Summaries go to your verified primary address, {{ user.email }}.{% else %}You need a verified primary email address to receive summaries.{% endif %}
+    </p>
+  {% endpanel %}
+{% endif %}
+{% endblock %}

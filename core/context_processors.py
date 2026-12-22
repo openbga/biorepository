@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AnonymousUser
 
-from accounts.roles import effective_roles
+from accounts import summaries
+from accounts.roles import ROLES, effective_roles
 
 from .form_surfaces import form_route_patterns, is_dialog_request, surface_for_request
 from .models import Repository
@@ -22,9 +23,19 @@ def form_presentation(request):
 
 
 def workspace(request):
-    roles = effective_roles(getattr(request, "user", AnonymousUser()))
+    user = getattr(request, "user", AnonymousUser())
+    roles = effective_roles(user)
+    offer_summary = (
+        bool(roles.intersection(ROLES)) and not user.credentials_locked and summaries.available()
+    )
     return {
         "repository": Repository.objects.first(),
         "user_roles": roles,
+        "offer_summary": offer_summary,
+        "summary_ready": (
+            offer_summary
+            and getattr(request.resolver_match, "view_name", None) == "account_email"
+            and summaries.verified_primary(user)
+        ),
         "page_documentation": documentation_for_request(request),
     }

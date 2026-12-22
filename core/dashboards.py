@@ -195,11 +195,16 @@ def _read(key, load, *args, **kwargs):
         return None
 
 
-def _section_data(section, user):
+def _section_rows(section, user):
     rows = []
     for app in section.apps:
         if apps.is_installed(app):
             rows.extend(import_string(f"{app}.dashboard.{section.loader}")(user))
+    return rows
+
+
+def _section_data(section, user):
+    rows = _section_rows(section, user)
     data = {"rows": rows, "empty": not any(row["count"] for row in rows)}
     if section.key == "specimens" and rows:
         from specimens.dashboard import longest_checkouts
@@ -252,15 +257,36 @@ def _add_bench_details(context, user):
         )
 
 
-def _manager_journey(user, section_rows):
-    from specimens.dashboard import in_storage, journey_work
+def _manager_work(user):
+    from specimens.dashboard import journey_work
 
     work = journey_work(user)
     if apps.is_installed("distribution"):
         from distribution.dashboard import bench_work
 
         work.extend(bench_work(user))
+    return work
+
+
+def _manager_journey(user, section_rows):
+    from specimens.dashboard import in_storage
+
+    work = _manager_work(user)
     return work, journey(section_rows + work, in_storage(user))
+
+
+def home_queues(user):
+    """The home page's queues only. Fail the whole summary if any calculation fails."""
+    from accounts.roles import effective_roles
+
+    roles = effective_roles(user)
+    page = default_dashboard(roles)
+    if not roles.intersection(page.roles):
+        raise PermissionDenied
+    rows = [row for section in page.sections for row in _section_rows(section, user)]
+    if page == MANAGER and apps.is_installed("specimens"):
+        rows.extend(_manager_work(user))
+    return rows
 
 
 def dashboard_context(page, user):

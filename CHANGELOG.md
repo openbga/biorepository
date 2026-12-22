@@ -10,6 +10,14 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Get a daily email when work is waiting (2026-12-22, Email addresses)
+
+  Open Email addresses in your account menu to turn on a daily summary for your verified primary address. Each nonempty dashboard queue has a count, the oldest age when available and a link to the list. You receive nothing on days when all queues are empty.
+
+  Technical notes:
+
+  > Apply accounts migration 0004. Configure outgoing mail and DAILY_SUMMARY_ORIGIN, then schedule python manage.py send_daily_summaries once a day. See Daily staff summaries in docs/operations.md.
+
 - **Added:** Import, filter and export specimen fields (2026-12-22, Specimens)
 
   Use the specimen import template to load values for fields your repository defines. On Specimens,

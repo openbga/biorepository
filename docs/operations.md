@@ -154,6 +154,26 @@ current one.
 A migration that must be reverted needs a deliberately written reverse or a staged fix, not a
 blind restore. Take a backup before each deploy that adds migrations.
 
+## Daily staff summaries
+
+To offer [daily summaries](workflows.md#daily-staff-summaries), apply migrations, configure
+outgoing mail as in `.env.example` and set `DAILY_SUMMARY_ORIGIN` to the staff site's HTTPS
+origin, for example `https://staff.example.invalid`. Use the same settings for the web service
+and scheduler. Run `python manage.py send_daily_summaries` once a day with your scheduler.
+The packaged deployment leaves mail disabled and creates no scheduled job.
+
+Monitor the exit status. A failed calculation or delivery produces a nonzero exit after
+the other accounts have been processed. The audit trail records attempts and mail backend
+acceptance separately. Each nonempty summary reserves the account's day in `TIME_ZONE`
+before contacting the backend. If delivery fails or its outcome is uncertain, a rerun that
+day skips that account. Check the mail provider's records for delivery.
+
+For a local preview, use a fresh synthetic database, `DEBUG=true` and the default console
+backend. Run `seed_demo` without `--announce-accounts` and then `send_daily_summaries`.
+Only this local seed opts the new synthetic manager in with a verified example address.
+Links default to `http://127.0.0.1:8000` in debug mode. Shared accounts, the dummy backend
+and deployments with `ALLOW_DEMO_RESET=true` cannot send summaries.
+
 ## Institutional sign-in
 
 Leave `OIDC_PROVIDERS` unset for the public demonstration. On every deployment, install

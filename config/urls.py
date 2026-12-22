@@ -84,6 +84,7 @@ urlpatterns = [
         for app in ("storage", "specimens", "equipment", "distribution", "quality")
         if apps.is_installed(app)
     ),
+    path("accounts/daily-summary/", account_views.daily_summary, name="account_daily_summary"),
     path("accounts/password/", account_views.password, name="account_password"),
     # Mount sign-in only. Self-service social signup and connection management stay closed.
     path("accounts/", include("allauth.account.urls")),

@@ -71,12 +71,13 @@ compliance or accreditation.
   manifests frozen at dispatch, receipt confirmation, returns held for a manager's review, and
   agreements (MTA, DUA). Specimens that leave are recorded as distributed, and their time away is
   kept apart from time out of storage. The software records what the shipper declares and what the
-  repository's records say; it never classifies a shipment or decides consent, and nothing is
-  emailed.
+  repository's records say. It never classifies a shipment or decides consent. Requesters and
+  recipients receive no email.
 - **Platform:** local or [institutional sign-in](docs/operations.md#institutional-sign-in)
   with optional authenticator-app two-factor, four staff roles
-  (administrator, repository manager, technician, viewer), announcements, an append-only
-  audit trail with the values before and after and a reason, in-application help for every page,
+  (administrator, repository manager, technician, viewer), announcements, optional
+  [daily staff summaries](docs/workflows.md#daily-staff-summaries), an append-only audit trail
+  with the values before and after and a reason, in-application help for every page,
   light and dark themes.
 
 Corrections add a record with a reason. Events (custody, moves, check-outs, disposals) are
@@ -226,7 +227,8 @@ and trusted HTTPS origin from Render's `RENDER_EXTERNAL_HOSTNAME`; no manual ori
 needed for the Render domain. Set comma-separated `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`
 for additional custom domains/origins. HTTPS and secure cookies are enabled when `DEBUG=false`.
 Set SMTP settings/`EMAIL_BACKEND` for real reset and sign-in-code mail; the packaged default
-disables mail delivery until configured. In the service shell, run
+disables mail delivery until configured. [Daily summaries](docs/operations.md#daily-staff-summaries)
+also need a site origin and scheduler. In the service shell, run
 `python manage.py setup_repository --repository-name "Your Repository Name" --admin-username owner --admin-email owner@repository.example`
 and follow the [repository setup steps](#set-up-your-repository). Never embed passwords in the
 image or Blueprint.

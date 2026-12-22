@@ -182,3 +182,18 @@ def test_personal_token_shown_once_then_revoked(page: Page, person):
     dialog.get_by_role("button", name="Revoke access token").press("Enter")
     expect(row).to_contain_text("Revoked")
     expect(row.get_by_role("link")).to_have_count(0)
+
+
+def test_daily_summary_from_account_menu(page: Page, person, settings):
+    settings.DAILY_SUMMARY_ORIGIN = "https://staff.example.invalid"
+    person.email = "summary@example.invalid"
+    person.save()
+    person.emailaddress_set.create(email=person.email, verified=True, primary=True)
+    sign_in(page, person.username, PASSWORD)
+    open_from_menu(page, "Email addresses")
+    page.get_by_role("button", name="Turn on daily summary").press("Enter")
+    expect(page.get_by_text("Daily summary turned on.")).to_be_visible()
+    page.get_by_role("button", name="Turn off daily summary").press("Enter")
+    expect(page.get_by_text("Daily summary turned off.")).to_be_visible()
+    page.locator(".vr-topbar [data-vr-documentation-toggle]").click()
+    expect(page.locator("#vr-documentation")).to_contain_text("Turn on daily summary")
