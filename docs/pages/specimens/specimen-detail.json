@@ -227,6 +227,14 @@
         {
           "label": "History",
           "description": "Every recorded change to this specimen, newest at the bottom of the list, with who made it, why and what changed. Times use the repository time zone and show seconds, any fractional seconds and the UTC offset. A custody correction names the event it corrects and gives that event’s exact time. A correction saved through Relocate specimen identifies the movement it corrects by its exact time, UTC offset, kind and recorded route. The recording time and movement reference identify the original even when two trips share all those details. Adding an identifier and ending one are listed as Identifier added and Identifier ended, with the kind and value (and, when ended, the reason). For children registered together with their parent from a CSV, the parent’s history names the import and records that no amount was taken."
+        },
+        {
+          "label": "Specimen fields",
+          "description": "The panel appears when a field applies or a recorded value remains. Each row shows its name, code and current value with unit, or Not recorded. Values remain visible after a field or option is retired or the type changes. History shows who entered and corrected values, when and why."
+        },
+        {
+          "label": "Record fields",
+          "description": "Administrators, managers and technicians can fill gaps for specimens in repository custody. A manager or administrator can replace recorded values through Correct specimen with a reason. Values do not affect eligibility, holds or available stock."
         }
       ]
     },
@@ -259,6 +267,8 @@
     "quality/qc_record.py",
     "quality/qc_services.py",
     "quality/templates/quality/_specimen_results.html",
-    "specimens/record_links.py"
+    "specimens/record_links.py",
+    "specimens/models.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

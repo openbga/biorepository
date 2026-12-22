@@ -38,6 +38,7 @@ from .models import (
     RetentionReview,
     Specimen,
     SpecimenContainerType,
+    SpecimenField,
     SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
@@ -551,6 +552,27 @@ def movement_reference(move):
     return f"Recorded {recorded} · Reference {move.pk}"
 
 
+def specimen_fields(*, actor, specimen=None):
+    """Applicable definitions plus values retained after retirement or a type change."""
+    require_role(actor, *READ_ROLES)
+    current = {}
+    definitions = SpecimenField.objects.filter(is_active=True)
+    if specimen:
+        current = {
+            v.definition_id: v for v in specimen.field_values.filter(replacement__isnull=True)
+        }
+        definitions = SpecimenField.objects.filter(Q(is_active=True) | Q(pk__in=current))
+    rows = []
+    for definition in definitions.prefetch_related("specimen_types"):
+        entry = current.get(definition.pk)
+        active = definition.is_active and (
+            not specimen or definition.applies_to(specimen.specimen_type_id)
+        )
+        if active or entry:
+            rows.append((definition, entry, active))
+    return rows
+
+
 def specimen_history(*, actor, specimen_id):
     """Every event of one specimen, oldest first, with storage moves merged in once."""
     require_role(actor, *READ_ROLES)
@@ -780,14 +802,27 @@ def specimen_history(*, actor, specimen_id):
                     sort_id=str(decision.pk),
                 )
             )
+    for entry in specimen.field_values.filter(previous=None).select_related("actor", "definition"):
+        items.append(
+            HistoryItem(
+                entry.recorded_at,
+                entry.recorded_at,
+                "field_recorded",
+                "Specimen field recorded",
+                entry.actor,
+                entry.reason,
+                changes=[(entry.definition.code, None, entry.display)],
+                sort_id=str(entry.pk),
+            )
+        )
     for correction in Correction.objects.filter(specimen=specimen).select_related("actor"):
         changes = [
             (
-                name.replace("_", " ").capitalize(),
+                name if name.startswith("Field ") else name.replace("_", " ").capitalize(),
                 correction.before.get(name),
-                correction.after.get(name),
+                value["display"] if isinstance(value, dict) else value,
             )
-            for name in correction.after
+            for name, value in correction.after.items()
         ]
         items.append(
             HistoryItem(
@@ -943,6 +978,7 @@ CATALOGUE_MODELS = {
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
+    "specimen_field": SpecimenField,
     "identifier_kind": IdentifierKind,
     "collection_method": CollectionMethod,
     "additive": Additive,
@@ -977,6 +1013,8 @@ def catalogue_queryset(kind, filters, sort="code"):
     if key not in CATALOGUE_SORTS or (key == "name" and kind == "participant"):
         raise ValidationError("Unknown sort.", code="invalid")
     queryset = CATALOGUE_MODELS[kind].objects.all()
+    if kind == "specimen_field":
+        queryset = queryset.prefetch_related("specimen_types")
     if kind == "collection":
         queryset = with_latest_review(queryset)
         if filters.get("review_due"):

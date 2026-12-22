@@ -37,6 +37,7 @@ from .models import (
     RetentionReview,
     Specimen,
     SpecimenContainerType,
+    SpecimenField,
     SpecimenType,
 )
 from .queries import DISPOSAL_STATES, EVENT_KINDS, REVIEW_HORIZON_DAYS, disposal_queryset
@@ -384,6 +385,27 @@ CODE_HELP = "Up to 40 letters, digits, '.', '_' or '-'. Stored in capitals."
 UNIT_CODE_HELP = "Up to 16 characters, starting with a letter. Unit codes keep their case (mL, uL)."
 
 
+class OptionsField(forms.CharField):
+    def __init__(self, **kwargs):
+        super().__init__(required=False, widget=forms.Textarea(attrs={"rows": 3}), **kwargs)
+
+    def prepare_value(self, value):
+        if isinstance(value, dict):
+            return "\n".join(f"{key} {label}" for key, label in value.items())
+        return value
+
+    def clean(self, value):
+        options = {}
+        for line in super().clean(value).splitlines():
+            if not line.strip():
+                continue
+            parts = line.split(maxsplit=1)
+            if len(parts) != 2 or parts[0] in options:
+                raise ValidationError("Use one distinct code and name per line, such as LOW Low.")
+            options[parts[0]] = parts[1]
+        return options
+
+
 class CatalogueForm(GroupedForm, forms.Form):
     """Create or edit one specimen catalogue entry. Fields follow services.CATALOGUE_FIELDS."""
 
@@ -429,6 +451,50 @@ class CatalogueForm(GroupedForm, forms.Form):
                 initial=True,
                 help_text="Clear for whole-number units such as count.",
             )
+        if kind == "specimen_field":
+            fields.update(
+                help_text=forms.CharField(
+                    label="Help text",
+                    max_length=500,
+                    required=False,
+                    help_text="Describe the specimen or its handling only. No clinical details. "
+                    + NO_IDENTIFYING_TEXT,
+                ),
+                field_type=forms.ChoiceField(
+                    label="Type", choices=[("", "Choose"), *SpecimenField.Kind.choices]
+                ),
+                specimen_types=forms.ModelMultipleChoiceField(
+                    queryset=SpecimenType.objects.all(),
+                    widget=forms.CheckboxSelectMultiple,
+                    required=False,
+                    help_text="Leave all unchecked to apply to every specimen type.",
+                ),
+                inherit=forms.BooleanField(
+                    label="Pass the value to aliquots",
+                    required=False,
+                    help_text="Only active values carry over. Derivatives start without values.",
+                ),
+                unit=forms.CharField(
+                    max_length=40,
+                    required=False,
+                    help_text="Required for numbers only, for example min.",
+                ),
+                decimal_places=forms.TypedChoiceField(
+                    choices=[("", "Choose"), *((str(n), n) for n in range(7))],
+                    coerce=int,
+                    empty_value=None,
+                    required=False,
+                    help_text="Required for numbers only. Choose 0 for whole numbers.",
+                ),
+                options=OptionsField(
+                    label="Options",
+                    help_text="One code and name per line, for example LOW Low.",
+                ),
+                retired_options=OptionsField(
+                    label="Retired options",
+                    help_text="Move an option here with its code and name to stop offering it.",
+                ),
+            )
         if kind == "identifier_kind":
             fields["unique_values"] = forms.BooleanField(
                 label="Unique values",
@@ -458,7 +524,10 @@ class CatalogueForm(GroupedForm, forms.Form):
         self.fields.update(fields)
         if in_use:
             for name in self.frozen_fields():
-                self.fields[name].disabled = True
+                # A field may have acquired its first value while this editor was open.
+                # Pass submitted settings through to the locked in-use check in that case.
+                if kind != "specimen_field" or name not in self.data:
+                    self.fields[name].disabled = True
 
     def frozen_fields(self):
         return ["code", *CATALOGUE_FROZEN.get(self.kind, ())]
@@ -469,6 +538,18 @@ class CatalogueForm(GroupedForm, forms.Form):
         for name in ("name", "dimension", "fractional", "unique_values"):
             if hasattr(obj, name):
                 data[name] = getattr(obj, name)
+        if kind == "specimen_field":
+            for name in (
+                "help_text",
+                "field_type",
+                "inherit",
+                "unit",
+                "decimal_places",
+                "options",
+                "retired_options",
+            ):
+                data[name] = getattr(obj, name)
+            data["specimen_types"] = list(obj.specimen_types.all())
         if kind == "container_type":
             if obj.nominal_capacity is not None:
                 data["nominal_capacity"] = format(obj.nominal_capacity.normalize(), "f")
@@ -486,12 +567,36 @@ class CatalogueForm(GroupedForm, forms.Form):
             "fractional",
             "unique_values",
         )
+        if self.kind == "specimen_field":
+            return (
+                (
+                    "Details",
+                    (
+                        "code",
+                        "name",
+                        "help_text",
+                        "field_type",
+                        "specimen_types",
+                        "inherit",
+                        "is_active",
+                    ),
+                ),
+                ("Numbers", ("unit", "decimal_places")),
+                ("Choices", ("options", "retired_options")),
+                ("Reason", ("reason",)),
+            )
         return (("Details", (*details, "is_active")), ("Reason", ("reason",)))
 
     def values(self):
         """The values for services.save_specimen_catalogue (frozen fields left out)."""
         data = self.cleaned_data
-        skip = set(self.frozen_fields()) if self.in_use else set()
+        skip = {k for k, control in self.fields.items() if control.disabled}
+        if self.kind == "specimen_field":
+            values = {
+                k: v for k, v in data.items() if k not in skip | {"reason", "expected_revision"}
+            }
+            values["specimen_types"] = [t.pk for t in data["specimen_types"]]
+            return values
         values = {}
         for name in ("code", "name", "nominal_capacity", "capacity_unit", "dimension"):
             if name in self.fields and name not in skip:

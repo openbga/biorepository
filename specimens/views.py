@@ -475,6 +475,7 @@ def specimen_detail(request, pk):
     execution = getattr(specimen, "disposal", None)
     can_operate = has_role(user, *OPERATE)
     live = can_operate and not specimen.is_disposed
+    field_rows = queries.specimen_fields(actor=user, specimen=specimen)
     children = list(
         Specimen.objects.filter(parent=specimen)
         .select_related("specimen_type", "unit", "occupancy")
@@ -553,6 +554,10 @@ def specimen_detail(request, pk):
             else None,
             "history": queries.specimen_history(actor=user, specimen_id=specimen.pk),
             "live": live,
+            "field_rows": field_rows,
+            "record_fields": live
+            and not specimen.is_distributed
+            and any(not row[1] for row in field_rows),
             **flags(user),
         },
     )
@@ -1261,6 +1266,7 @@ CATALOGUE_TABS = {
     "specimen_type": ("specimen-type", "Specimen types", "specimen type"),
     "container_type": ("container-type", "Specimen containers", "specimen container"),
     "unit": ("unit", "Units", "unit"),
+    "specimen_field": ("specimen-field", "Specimen fields", "specimen field"),
     "identifier_kind": ("identifier-kind", "Identifier kinds", "identifier kind"),
     "collection_method": ("collection-method", "Collection methods", "collection method"),
     "additive": ("additive", "Additives and preservatives", "additive or preservative"),
@@ -1412,6 +1418,7 @@ def catalogue_edit(request, kind, pk=None):
     title = f"Edit {obj.code}" if obj else f"New {noun}"
     frozen = {
         "unit": "code, dimension and fractional",
+        "specimen_field": "code, type, unit and decimal places",
         "identifier_kind": "code and Unique values",
     }.get(kind, "code")
     return render(

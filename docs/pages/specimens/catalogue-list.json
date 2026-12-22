@@ -10,7 +10,8 @@
     "specimens:collection-method-list",
     "specimens:additive-list",
     "specimens:processing-method-list",
-    "specimens:disposal-category-list"
+    "specimens:disposal-category-list",
+    "specimens:specimen-field-list"
   ],
   "title": "Specimen catalogues",
   "purpose": "Review the entries used to register and identify specimens, describe collection and processing, and record disposal reasons.",
@@ -97,6 +98,10 @@
         {
           "label": "Disposal reasons",
           "description": "Categories offered beside the required free-text reason on a disposal request. Each has a code and a name. Earlier requests keep the code and name chosen at the time."
+        },
+        {
+          "label": "Specimen fields",
+          "description": "Optional details your repository defines about specimens or their handling. Export CSV includes the help text, active and retired options with codes, unit and decimal places, specimen types and whether aliquots take the value."
         }
       ]
     },
@@ -144,6 +149,10 @@
         {
           "label": "Latest review, Outcome and Next review",
           "description": "Collections show the most recent review date, the decision and the next date, if set. Open the date or Reviews to see the full history. The CSV includes all three values."
+        },
+        {
+          "label": "Type, Specimen types and Pass to aliquots",
+          "description": "On Specimen fields, check the kind of value, the unit and precision for a number, which specimens use the field (All includes future types), and whether new aliquots copy it."
         }
       ]
     },
@@ -167,6 +176,7 @@
     "specimens/tests/test_views_records.py",
     "specimens/models.py",
     "specimens/tests/test_retention.py",
-    "specimens/dashboard.py"
+    "specimens/dashboard.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

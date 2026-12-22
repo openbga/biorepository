@@ -1513,9 +1513,9 @@ Rules for every item in this milestone:
 The product records a fixed set of descriptors, and 9.2 lets a repository define catalogue
 entries for collection method, additive and processing method. A study often needs one more
 descriptor of the specimen or its handling: the fill level of a tube, minutes on ice before
-processing, the lot of a stabilising reagent, the bench that processed it. Today that needs a code
-change. This milestone lets a repository define such fields. 13.1 defines them and records values
-one specimen at a time; 13.2 brings them into the import, register and export.
+processing, the lot of a stabilising reagent, the bench that processed it. A repository can now
+define these fields and record values one specimen at a time (13.1). Import, register filters
+and export follow in 13.2.
 
 Rules for every item in this milestone:
 

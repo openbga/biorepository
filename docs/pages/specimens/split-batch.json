@@ -47,7 +47,8 @@
         {"label": "Procedure", "description": "Optional. This reference appears on each child. Leaving it blank copies each parent’s procedure reference."},
         {"label": "Derivatives only", "description": "Choose Child type, Child unit and Processing method for derivatives. Taken from each parent is its debit in its own unit. Leave these fields blank for aliquots."},
         {"label": "Made at", "description": "One event time for all splits. Use repository time or give an explicit UTC offset. The time cannot be in the future or before the latest recorded event of a parent or destination."},
-        {"label": "Reason", "description": "Required for the history. Keep donor-identifying information out of the reason and procedure."}
+        {"label": "Reason", "description": "Required for the history. Keep donor-identifying information out of the reason and procedure."},
+        {"label": "Specimen fields", "description": "Each new aliquot copies its own parent’s current values for applicable fields marked Pass the value to aliquots. Retired fields and options stay on the parent. Derivatives start without values. A later correction changes only the specimen you correct."}
       ]
     },
     {
@@ -66,6 +67,7 @@
     "specimens/forms.py",
     "specimens/services.py",
     "specimens/templates/specimens/actions/split_batch.html",
-    "specimens/tests/test_batch_split.py"
+    "specimens/tests/test_batch_split.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

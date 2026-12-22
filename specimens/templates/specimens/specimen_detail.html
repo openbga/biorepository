@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% load specimens ui %}
 {% comment %}
-Specimen record: alerts that need action, facts, other identifiers, aliquots and derivatives,
+Specimen record: alerts that need action, facts, specimen fields, identifiers and lineage,
 amount ledger, holds,
 disposal requests, custody events, thaw records, then the full history. Header actions come from
 specimens.views._record_actions: destructive (Request disposal), primary (the next step for the
 state) and the More menu; a state-blocked action carries its reason. Context: specimen (with
 held), location (path dict or None), state, destructive, primary, more,
+field_rows (definition, value, active), record_fields (can fill gaps),
 card_actions (enabled actions by key), identifiers (current first, then ended, with kind,
 recorded_by and ended__actor), children, store_children (an operating role may store
 the children without a position together: Store specimens in a box), ledger, initial, custody, thaws, holds,
@@ -88,6 +89,22 @@ A distributed specimen has no custodian and no position: both read "Outside the 
     {% if distribution_rows or distribution_links %}{% fact label="Distribution" wide=True %}{% if distribution_rows %}<ul class="list-unstyled mb-1">{% for row in distribution_rows %}<li><a class="vr-id" href="{{ row.url }}">{{ row.label }}</a> {% status label=row.status_label tone=row.status_tone plain=True %}</li>{% endfor %}</ul>{% endif %}{% if distribution_links %}<ul class="list-unstyled mb-0 small">{% for link in distribution_links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}</ul>{% endif %}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
+
+{% if field_rows %}
+{% panel title="Specimen fields" heading_id="fields-heading" table=True class="mb-3" %}{% fill actions %}{% if record_fields %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:record-fields' specimen.pk %}">Record fields</a>{% endif %}{% endfill %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="fields-heading">
+      <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+      <tbody>{% for definition, entry, active in field_rows %}
+        <tr>
+          <th scope="row">{{ definition.name }} <span class="vr-id">{{ definition.code }}</span>{% if not active %} {% status label="Inactive for this specimen" tone="neutral" plain=True %}{% endif %}</th>
+          <td class="text-break">{% if entry %}{{ entry.display }}{% if entry.value in definition.retired_options %} {% status label="Retired option" tone="neutral" plain=True %}{% endif %}{% else %}<span class="vr-muted">Not recorded</span>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+{% endpanel %}
+{% endif %}
 
 {% panel title="Other identifiers" heading_id="identifiers-heading" table=True class="mb-3" %}{% fill count %}{{ identifiers|length }}{% endfill %}{% fill actions %}{% if card_actions.identifier_add %}<a class="btn btn-sm btn-outline-secondary" href="{{ card_actions.identifier_add.url }}">{{ card_actions.identifier_add.label }}</a>{% endif %}{% endfill %}
 {% if identifiers %}

@@ -102,6 +102,10 @@
         {
           "label": "Box, Position",
           "description": "Optional: give both to store that new specimen now in a free position, or neither. Two rows cannot use the same position; an occupied position is reported on that row. If you assign a position, Made at must be at or after the last move of its box or any rack or shelf holding it."
+        },
+        {
+          "label": "Specimen fields",
+          "description": "Each new aliquot copies its own parent’s current values for applicable fields marked Pass the value to aliquots. Retired fields and options stay on the parent. Derivatives start without values. A later correction changes only the specimen you correct."
         }
       ]
     },
@@ -128,6 +132,9 @@
     "accounts/roles.py",
     "specimens/templates/specimens/actions/derive.html",
     "specimens/templates/specimens/actions/_context.html",
-    "specimens/tests/test_views_actions.py"
+    "specimens/tests/test_views_actions.py",
+    "specimens/models.py",
+    "specimens/queries.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }
