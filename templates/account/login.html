@@ -35,10 +35,11 @@
       {% endif %}
       {% for institution in institutions %}
         {% provider_login_url institution as start_url %}
-        <form action="{{ start_url }}" method="post">
-          {% csrf_token %}
-          {% element button type="submit" tags="prominent,login,outline,primary" %}{% blocktranslate with name=institution.name %}Sign in with {{ name }}{% endblocktranslate %}{% endelement %}
-        </form>
+        {% with form_id="oidc-"|add:institution.sub_id %}
+          {# form: button-target #}
+          <form id="{{ form_id }}" action="{{ start_url }}" method="post" hidden>{% csrf_token %}</form>
+          {% element button type="submit" form=form_id tags="prominent,login,outline,primary" %}{% blocktranslate with name=institution.name %}Sign in with {{ name }}{% endblocktranslate %}{% endelement %}
+        {% endwith %}
       {% endfor %}
     {% endelement %}
   {% endif %}
