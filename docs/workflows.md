@@ -54,6 +54,19 @@ it grants no role. There are no client or portal accounts.
 Every server-side read and write checks the role again; a hidden or disabled button is never the
 protection.
 
+## Daily staff summaries
+
+When your repository offers daily email, open your account menu and select **Email addresses**.
+Check that your primary address is verified, then choose **Turn on daily summary**. Choose
+**Turn off daily summary** on the same page to stop. If you change your primary address,
+summaries follow the verified address that matches your account.
+
+The scheduled check uses your current home dashboard and permissions. For example, a manager
+with one request to decide sees **Requests awaiting my decision** with a count of 1, the age
+of the request and a link to that list. The email omits empty queues, specimen details,
+participant codes and notes. If all queues are empty, you get no email. The lists show current
+records when you open them, so their counts may have changed.
+
 ## Personal access tokens and specimen lookup
 
 From your account menu, open **Access tokens** and choose **New access token**. Give it a
@@ -855,7 +868,7 @@ date filters and state transitions.
 | Roles, disposal authority and request decisions | Defaults (product scope); each repository decides who holds them |
 | No thresholds | No limit on time out of storage, time away, thaw count or hold age; none is flagged. Temperature limits, low levels and due dates exist only where the repository typed them |
 | Consent is what the repository records | The software compares requests with the records it was given; it does not decide consent, read consent forms or contact participants, and it has no override of a blocked step |
-| No requester accounts | Requests are entered and decided by staff; nothing is emailed or sent to a recipient |
+| No requester accounts | Staff enter and decide requests. Only staff can receive daily summaries |
 | Distribution declarations | Shipping classification, refrigerant and training are recorded as the shipper declares them; nothing classifies a shipment or blocks on them. The manifest's fields are working defaults |
 | No recall | A withdrawal lists material already distributed and records follow-up; it recalls nothing |
 | Allocation reserves the specimen, not its position | Others can still move or use allocated material; a disposal hold stops only its disposal. Allocation is whole-container |

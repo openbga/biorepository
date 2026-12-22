@@ -5,8 +5,15 @@
   ],
   "title": "Email addresses",
   "purpose": "Manage the email addresses associated with your own account.",
-  "summary": "Manage the email addresses of your own account: which one is primary, which are verified, and which to add or remove.",
+  "summary": "Manage your email addresses, verify an address and choose which one is primary. If your site offers daily summaries, you can turn them on or off here.",
   "tasks": [
+    {
+      "title": "Get a daily summary of waiting work",
+      "steps": [
+        "Check that your primary address shows [[Verified]]. If needed, select the address, choose [[Re-send verification]] and follow the link. Use [[Make primary]] to choose that address.",
+        "Select [[Turn on daily summary]]. To stop the emails, select [[Turn off daily summary]]."
+      ]
+    },
     {
       "title": "Add an email address",
       "steps": [
@@ -29,6 +36,7 @@
     }
   ],
   "good_to_know": [
+    "You get a summary only when your dashboard has work waiting. The email leaves out participant codes, specimen details and notes.",
     "Re-sending a link does not verify the address. Only following the link does.",
     "You cannot remove the primary address while other addresses remain. Make another one primary first.",
     "Two-factor authentication needs every address on the account verified, and it blocks adding addresses while it is on.",
@@ -39,6 +47,23 @@
       "title": "Records and selection",
       "paragraphs": [
         "Requires a signed-in account and shows only its authentication addresses, ordered by email. Each radio row displays the address, Verified or Unverified, and Primary when applicable. The primary address, or the only address, is preselected; no selected address means the action leaves the list unchanged. On opening the page, an account email created through administration is synchronized into an unverified address record if missing."
+      ]
+    },
+    {
+      "title": "Daily summary",
+      "items": [
+        {
+          "label": "On / Off",
+          "description": "Available to staff with a repository role when the site offers daily email. Off by default. Delivery requires an active, private account and a verified primary address matching your account email. If the address changes, delivery follows the new verified primary address. Without one, delivery pauses even if the setting is On."
+        },
+        {
+          "label": "Turn on daily summary",
+          "description": "Disabled until your primary address is verified and matches your account email. Sends at most one email per repository day when your home dashboard has work waiting. The scheduled check uses your current roles and approval permissions. Each nonempty queue shows its count, the oldest age where available and a link to the filtered list. The list can change before you open it."
+        },
+        {
+          "label": "Turn off daily summary",
+          "description": "Stops future summaries, including after a change of address. Turning the summary back on does not request another email today. The audit trail records your choice and delivery attempts."
+        }
       ]
     },
     {
@@ -80,6 +105,12 @@
     "uv.lock",
     "accounts/models.py",
     "core/form_dialog.py",
-    "core/form_surfaces.py"
+    "core/form_surfaces.py",
+    "templates/account/email.html",
+    "core/context_processors.py",
+    "accounts/views.py",
+    "accounts/summaries.py",
+    "core/dashboards.py",
+    "accounts/management/commands/send_daily_summaries.py"
   ]
 }

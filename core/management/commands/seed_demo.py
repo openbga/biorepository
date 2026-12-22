@@ -2,12 +2,14 @@ import logging
 import os
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 
+from accounts import summaries
 from accounts.models import User
 from accounts.roles import ROLES
 from core.announcements import save_announcement
@@ -119,6 +121,16 @@ class Command(BaseCommand):
                 user.groups.add(group)
                 if role in APPROVERS:
                     user.user_permissions.add(*approvals)
+                if (
+                    role == "manager"
+                    and not options["announce_accounts"]
+                    and settings.DEBUG
+                    and settings.EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend"
+                    and summaries.available()
+                ):
+                    # Local console preview only, on a fresh synthetic account.
+                    user.emailaddress_set.create(email=user.email, primary=True, verified=True)
+                    summaries.set_summary(actor=user, enabled=True)
         if options.get("announce_accounts"):
             posted = self._announce_accounts(password)
             self.stdout.write(

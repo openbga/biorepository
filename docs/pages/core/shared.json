@@ -52,7 +52,7 @@
         },
         {
           "label": "Account menu",
-          "description": "Shows the signed-in name and repository roles. Password and Two-factor authentication show your settings and open changes in a dialog. Staff can create and revoke personal tokens under Access tokens. Shared demonstration accounts see a notice instead of these links. Their password, email addresses and two-factor settings cannot be changed, and they cannot use personal tokens. Opening account settings returns them home with a notice. No password-reset link is mailed to them. Sign out ends the session."
+          "description": "Shows the signed-in name and repository roles. Password and Two-factor authentication show your settings and open changes in a dialog. When daily summaries are available, open Email addresses to manage delivery to your verified primary address. Staff can create and revoke personal tokens under Access tokens. Shared demonstration accounts see a notice instead of these links. Their password, email addresses and two-factor settings cannot be changed, and they cannot use personal tokens. Opening account settings returns them home with a notice. No password-reset link is mailed to them. Sign out ends the session."
         },
         {
           "label": "Forms",
@@ -106,6 +106,7 @@
     "static/css/app.css",
     "e2e/test_keyboard_focus.py",
     "templates/includes/user_menu.html",
+    "accounts/summaries.py",
     "templates/includes/theme_menu.html",
     "templates/includes/whats_new_button.html",
     "static/js/whats-new.js",

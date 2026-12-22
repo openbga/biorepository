@@ -20,6 +20,7 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "account_daily_summary": "POST action on Email addresses",
     "openid_connect_login": "POST to start institutional sign-in",
     "openid_connect_callback": "Return from the institution to the sign-in flow",
     "api-specimen": "Bearer-only specimen JSON response",

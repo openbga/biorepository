@@ -52,6 +52,7 @@ ENTRANCE_ROUTES = {
 
 # Not pages: POST-only actions that redirect, and downloads, PDFs, archives and probes.
 NON_PAGE_ROUTES = {
+    "account_daily_summary",
     "openid_connect_login",
     "openid_connect_callback",
     "api-specimen",

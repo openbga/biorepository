@@ -19,7 +19,7 @@ repository should check against its own policy before it holds real records. Ite
 | Human specimens first; nothing in the model prevents animal or other material | Specimen types, containers and units are catalogues the repository manages, not code |
 | No donor identifiers are stored. A participant is a coded ID with no name, contact, record number or birth date (expensive to change) | No identity tables. Free-text fields warn against identifying text. Re-identification, if any, happens outside the system |
 | Collection and processing times are stored exactly, with time zone | Suits synthetic data and evaluation. Whether real dates must be coarsened or shifted is the repository's data-governance decision; changing precision is a schema change |
-| Staff-only access | No requester or investigator accounts and no billing. Requests are entered and decided by staff; nothing is emailed |
+| Staff-only access | No requester or investigator accounts and no billing. Staff enter and decide requests. Staff can choose a daily summary. Requesters and recipients receive no email |
 | No regulatory claim | See "What this product claims". Electronic signatures are not implemented |
 | Roles: administrator, repository manager, technician, viewer (expensive to change) | Admin implies the other three. Few sources describe biorepository roles, so the list is a starting point |
 | Viewers have read-only access to operational records, including consent and agreement documents. They can export CSV and print labels. Catalogue entry history is available to administrators and managers | A repository that treats agreements as confidential would narrow this |
@@ -343,7 +343,7 @@ rule" means no source read states it; it is a design choice.
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system; a registration receipt mapping each committed source row to its specimen ID; the validation problems of a failed import as a CSV | Built on the development branch |
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
-| 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | 14.1 through 14.3 built on the development branch. 14.4 planned |
+| 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
@@ -1713,14 +1713,14 @@ for setup and the limits of testing with a simulated provider.
   approvals, request decisions and excursion and deviation reviews wait for a second person;
   service, training, agreement, consent and retention review dates come due.
 - **Choose.** On their account page, a staff member turns on a daily summary (off by default).
-  The option is shown only when the deployment can send email.
+  The option appears under Email addresses when daily mail is configured. Delivery requires a
+  verified primary address.
 - **Send.** A management command, run once a day by the deployment's scheduler, sends each person
-  who chose it one email listing the counts and oldest ages from their own dashboards' queues,
+  who chose it one email listing the counts and oldest ages from their home dashboard’s queues,
   with links. Counts come from the same querysets as the dashboard, so they match it. Nothing is
   sent when nothing waits, to inactive accounts, or twice on one day.
-- **Rules.** No participant code, specimen detail or free text, only counts, ages and links. The
-  working assumption that nothing is emailed changes to: nothing is emailed to requesters or
-  recipients; staff may choose a daily summary.
+- **Rules.** No participant code, specimen detail or free text, only counts, ages and links.
+  Only staff may opt in. Requesters and recipients receive no email.
 - **Basis.** No source read asks for email summaries; this is a product choice that makes the
   second-person steps and repository-entered due dates above visible away from the dashboard.
 - **Depends on** the dashboards of milestone 6 and the email settings the platform already has.

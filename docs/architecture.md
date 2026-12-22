@@ -384,6 +384,12 @@ the search, registration cutoff and last sort key encrypted with Fernet, using a
 to the token and deployment. A signed but readable link would expose participant codes,
 free text or a collection time. No client framework or separate identity store is needed.
 
+Daily summaries are specific to the Biorepository dashboard queues. The account menu
+opens allauth's Email addresses page, extended with a personal opt-in. A deployment scheduler
+runs the [daily command](operations.md#daily-staff-summaries). The database records an attempt
+before mail leaves the application, then records acceptance separately. This favors avoiding
+duplicates when a mail server disconnects without confirming delivery.
+
 ### Records and history
 
 Store Decimal values with declared scale/precision, original supplied text and units as distinct

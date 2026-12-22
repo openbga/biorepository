@@ -28,3 +28,11 @@ class AccessToken(models.Model):
     expires_at = models.DateTimeField(editable=False)
     last_used_at = models.DateTimeField(null=True, editable=False)
     revoked_at = models.DateTimeField(null=True, editable=False)
+
+
+class DailySummary(models.Model):
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, primary_key=True, related_name="daily_summary"
+    )
+    enabled = models.BooleanField(default=False)
+    last_attempt_on = models.DateField(null=True)
