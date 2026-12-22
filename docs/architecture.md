@@ -357,11 +357,14 @@ verification and MFA mechanisms; repository roles and record authorization remai
 policy. Use CSRF protection, secure sessions, HTTPS and explicit trusted hosts/origins.
 
 The Biorepository account menu also offers personal access tokens for the read-only
-[specimen interface](workflows.md#personal-access-tokens-and-specimen-lookup). Allauth
+[specimen and box interface](workflows.md#personal-access-tokens-and-specimen-lookup). Allauth
 confirms the password or second factor before issuance. The shared form dialog can display
 a one-time result before returning to the list. API requests ignore cookies and grid
 preferences. The request log adds internal account and token IDs and the result count for
-these calls. No client framework or separate identity store is needed.
+these calls. The list reuses the Specimens register filters and order. Its next link carries
+the search, registration cutoff and last sort key encrypted with Fernet, using a key specific
+to the token and deployment. A signed but readable link would expose participant codes,
+free text or a collection time. No client framework or separate identity store is needed.
 
 ### Records and history
 

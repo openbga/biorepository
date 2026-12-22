@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">33</span></a><span class="zone-note">Milestones 0 through 6, 8 through 13 and 14.1</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">34</span></a><span class="zone-note">Milestones 0 through 6, 8 through 13, 14.1 and 14.2</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -118,12 +118,12 @@
               <li><a class="node" id="n-next-fields" href="#next-fields" aria-describedby="tip-next-fields"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">13.1</span>Your own specimen fields</span><span class="tip" id="tip-next-fields" role="tooltip">Add a descriptor your study needs, such as tube fill level, without a code change.</span></a></li>
               <li><a class="node" id="n-next-field-imports" href="#next-field-imports" aria-describedby="tip-next-field-imports"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">13.2</span>Fields in imports and exports</span><span class="tip" id="tip-next-field-imports" role="tooltip">Import, filter and export the fields you defined.</span></a></li>
               <li><a class="node" id="n-next-api-tokens" href="#next-api-tokens" aria-describedby="tip-next-api-tokens"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">14.1</span>Access tokens</span><span class="tip" id="tip-next-api-tokens" role="tooltip">Let a script look up a specimen with a personal token you can revoke.</span></a></li>
+              <li><a class="node" id="n-next-api-lists" href="#next-api-lists" aria-describedby="tip-next-api-lists"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-arrow-up"/></svg></span><span class="node-label"><span class="node-num">14.2</span>Specimen and box lists</span><span class="tip" id="tip-next-api-lists" role="tooltip">Read filtered specimen lists and box grids from another system.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
             <ul>
-              <li><a class="node" id="n-next-api-lists" href="#next-api-lists" aria-describedby="tip-next-api-lists"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-arrow-up"/></svg></span><span class="node-label"><span class="node-num">14.2</span>Specimen and box lists</span><span class="tip" id="tip-next-api-lists" role="tooltip">Read filtered specimen lists and box grids from another system.</span></a></li>
               <li><a class="node" id="n-next-sso" href="#next-sso" aria-describedby="tip-next-sso"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">14.3</span>Institutional sign-in</span><span class="tip" id="tip-next-sso" role="tooltip">Sign in with your institution’s account through OpenID Connect.</span></a></li>
               <li><a class="node" id="n-next-email" href="#next-email" aria-describedby="tip-next-email"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"/></svg></span><span class="node-label"><span class="node-num">14.4</span>Daily email of waiting work</span><span class="tip" id="tip-next-email" role="tooltip">Choose a daily email of the approvals, reviews and due dates waiting for you.</span></a></li>
               <li><a class="node" id="n-next-saved-searches" href="#next-saved-searches" aria-describedby="tip-next-saved-searches"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.1</span>Saved searches</span><span class="tip" id="tip-next-saved-searches" role="tooltip">Save a Specimens register search and share it with colleagues.</span></a></li>
@@ -426,6 +426,13 @@
                 <a class="back-to-map" href="#n-next-api-tokens"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-api-lists">
+              <th scope="row">14.2 · Specimen and box lists through the interface</th>
+              <td>
+                <p>Use the Specimens register’s filters and sort order to read up to 100 specimens per page. Look up a box by code to see free and blocked positions and the specimen ID in each occupied position. <a href="https://github.com/openbga/biorepository/blob/develop/docs/workflows.md#specimen-lists-and-box-positions">See examples and the OpenAPI description</a>.</p>
+                <a class="back-to-map" href="#n-next-api-lists"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -436,17 +443,11 @@
         <div class="section-intro">
           <div>
             <p class="status status-next">Next</p>
-            <h2 id="next-title">Connections, saved searches and visits</h2>
+            <h2 id="next-title">Sign-in, email, saved searches and visits</h2>
           </div>
-          <p>Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
+          <p>Institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
         </div>
         <ul class="buckets">
-          <li id="next-api-lists">
-            <h3>14.2 · Specimen and box lists through the interface</h3>
-            <p>List specimens with the Specimens register’s filters, page by page, and read a box’s positions. A published description lists every route.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#142-specimen-and-box-lists-through-the-interface">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-api-lists"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
           <li id="next-sso">
             <h3>14.3 · Sign-in through your institution</h3>
             <p>A deployment can offer sign-in through its institution’s OpenID Connect provider. The first sign-in links to an existing staff account with the same verified email address. Roles stay assigned in the application.</p>
