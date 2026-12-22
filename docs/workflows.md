@@ -93,10 +93,10 @@ The response omits participant, collection and processing details and staff note
 
 | HTTP status | Meaning |
 | --- | --- |
-| 400 | Invalid list parameters or too many matches. Check `fields` or narrow the search |
+| 400 | Invalid parameters, filters too long to page or too many matches. Check `fields` or narrow the search |
 | 401 | Missing, unknown, expired or revoked token, inactive account or shared demonstration account |
 | 403 | The owner no longer has a staff role |
-| 404 | No readable specimen with that ID or box with that code |
+| 404 | No readable specimen with that ID or active box with that code |
 | 405 | Only GET is allowed |
 
 Each call checks current access without a browser session and writes an [access log entry](operations.md#logs).
@@ -131,12 +131,15 @@ printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
   Changes to existing records are live and can change membership or order.
 - Narrow searches with more than 10,000 matches. For invalid parameters, HTTP 400 names the
   fields, for example `{"detail":"Invalid parameters.","fields":["status"]}`. An unknown
-  parameter gives `query`. For an invalid `cursor`, restart the search.
+  parameter gives `query`. For an invalid `cursor`, restart the search. If the next link would
+  exceed the server’s request limit, shorten the filters and try again.
 - Keep search URLs private. Filters can contain participant codes. The application access log omits the query string.
   Next links keep the search terms encrypted.
 
-**`GET /api/v1/boxes/BOX-001/`** looks up a box even if a rack has the same code. The response
-includes its path and dimensions, then every position in row and column order. Here is a synthetic grid.
+**`GET /api/v1/boxes/BOX-001/`** looks up an active box even if a rack has the same code.
+Retired boxes return 404. The response includes the path, dimensions and positions in row and
+column order. An occupied position stays occupied even if the specimen ID is unavailable
+(null). Here is a synthetic grid.
 
 ```json
 {

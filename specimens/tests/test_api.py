@@ -1,7 +1,10 @@
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from itertools import count
 
 import pytest
+from django.db import connection, transaction
 from django.test import Client
 from django.urls import get_resolver, reverse
 from django.utils import timezone
@@ -9,6 +12,7 @@ from django.utils import timezone
 from specimens import exports, services
 from specimens.list_forms import SpecimenFilter
 from storage import services as storage
+from storage.tests.conftest import new_item, place
 
 from .conftest import (
     PASSWORD,
@@ -190,7 +194,12 @@ def test_list_shares_register_selection_and_lookup_fields(people, world, client,
     assert "records=0" in caplog.messages[-1]
 
 
-def test_next_link_preserves_ties_filters_and_initial_registration_cutoff(people, world, client):
+@pytest.mark.django_db(transaction=True)
+def test_next_link_preserves_ties_filters_and_committed_registrations(
+    people, world, client, monkeypatch
+):
+    numbers = count(999975)
+    monkeypatch.setattr(services, "next_accession", lambda: f"VP-{next(numbers):06d}")
     tech = people["technician"]
     headers = {"Authorization": f"Bearer {issue(tech)}"}
     others = {"Authorization": f"Bearer {issue(tech)}"}
@@ -201,13 +210,25 @@ def test_next_link_preserves_ties_filters_and_initial_registration_cutoff(people
         "visit_label": "SYN-VISIT",
         "sort": "-quantity",
         "per_page": 25,
+        "q": " " * 6500 + "VP-",  # valid request, too long if copied verbatim into a cursor
     }
-    response = client.get("/api/v1/specimens/", params, headers=headers)
+
+    def first_page():
+        try:
+            return Client().get("/api/v1/specimens/", params, headers=headers)
+        finally:
+            connection.close()
+
+    # An uncommitted registration already has a timestamp when the reader starts.
+    with transaction.atomic(), ThreadPoolExecutor(max_workers=1) as reader:
+        register(tech, world, quantity="0.25", visit_label="SYN-VISIT")
+        response = reader.submit(first_page).result(timeout=15)
     first = response.json()
     assert first["count"] == 27 and len(first["results"]) == 25
     assert "SYN-VISIT" not in response.text and world.participant.code not in response.text
     url = first["next"]
     assert url.startswith("/api/v1/specimens/?cursor=")
+    assert len(f"GET {url} HTTP/1.1") <= 8190
     assert client.get(url, headers=others).status_code == 400
     assert client.get(url + "&sort=type", headers=headers).status_code == 400
     for quantity in ("2", "0.5"):
@@ -288,6 +309,24 @@ def test_box_uses_only_box_codes_and_counts_every_position(people, world, client
         for c in range(1, 4)
     ]
     assert client.get("/api/v1/boxes/T-01/", headers=headers).status_code == 404
+
+
+def test_retired_boxes_and_unlinked_claims_never_offer_free_space(people, world, client):
+    manager = people["manager"]
+    headers = {"Authorization": f"Bearer {issue(manager)}"}
+    place(manager, new_item(manager), world.position("A1"))
+    response = client.get(reverse("api-box", args=[world.box.code]), headers=headers)
+    first = response.json()["positions"][0]
+    assert first["state"] == "occupied" and first["specimen_id"] is None
+    storage.retire_storage(
+        actor=manager,
+        kind="box",
+        object_id=world.box2.pk,
+        expected_revision=world.box2.revision,
+        reason="Synthetic replacement",
+    )
+    response = client.get(reverse("api-box", args=[world.box2.code]), headers=headers)
+    assert response.status_code == 404
 
 
 def test_description_covers_all_routes_and_register_filters(people, client, caplog):

@@ -109,7 +109,7 @@ def _get(summary, schema, *, parameter=None, listing=False):
     if listing:
         parameters = _parameters()
         responses["400"] = _response(
-            "Invalid parameters or too many matches",
+            "Invalid parameters, excessive link length or too many matches",
             {
                 "type": "object",
                 "required": ["detail"],
@@ -135,7 +135,7 @@ def description():
                 {"$ref": "#/components/schemas/Specimen"},
                 parameter="accession",
             ),
-            "/api/v1/boxes/{code}/": _get("Read box positions", BOX, parameter="code"),
+            "/api/v1/boxes/{code}/": _get("Read active box positions", BOX, parameter="code"),
             "/api/v1/openapi.json": _get("Read the OpenAPI description", {"type": "object"}),
         },
     }

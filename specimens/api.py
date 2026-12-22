@@ -9,6 +9,7 @@ from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import F, OuterRef, Q, Subquery
+from django.db.models.functions import Length
 from django.http import JsonResponse, QueryDict
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +19,8 @@ from django.views.decorators.csrf import csrf_exempt
 
 from accounts.roles import require_role
 from accounts.tokens import bearer_token
-from storage import lists as storage_lists
+from storage.lists import ACTIVE_POSITIONS
+from storage.models import Position
 
 from . import exports, queries, services
 from .list_forms import SpecimenFilter
@@ -129,7 +131,7 @@ def specimen_list(request, token):
     key = salted_hmac("specimens.api.v1.cursor", token.digest, algorithm="sha256")
     cipher = Fernet(urlsafe_b64encode(key.digest()))
     params = request.GET
-    cutoff = timezone.now().isoformat()
+    cutoff = None
     after = None
     if "cursor" in params:
         if len(params) != 1 or len(params.getlist("cursor")) != 1:
@@ -138,7 +140,8 @@ def specimen_list(request, token):
             query, cutoff, after = json.loads(cipher.decrypt(params["cursor"]))
         except InvalidToken, ValueError:
             return _invalid("cursor")
-        params = QueryDict(query)
+        params = QueryDict(mutable=True)
+        params.update(query)
 
     form = SpecimenFilter(params)
     if params.keys() - form.fields.keys():
@@ -153,7 +156,15 @@ def specimen_list(request, token):
         return _invalid(*sorted(errors))
 
     size = form.cleaned_data["per_page"] or 25
-    rows = queries.specimen_queryset(form.filters(), sort).filter(registered_at__lte=cutoff)
+    rows = queries.specimen_queryset(form.filters(), sort).alias(width=Length("accession"))
+    # Registration, imports and splits allocate VP numbers under the same storage
+    # gate. Only a committed number is a safe boundary: an in-flight import can
+    # already have registration timestamps. Compare length first past VP-999999.
+    if cutoff is None:
+        cutoff = rows.order_by("-width", "-accession").values_list("accession", flat=True).first()
+        if cutoff is None:
+            return _success(request, token, {"count": 0, "next": None, "results": []}, 0)
+    rows = rows.filter(Q(width__lt=len(cutoff)) | Q(width=len(cutoff), accession__lte=cutoff))
     count = rows[: exports.MAX_ROWS + 1].count()
     if count > exports.MAX_ROWS:
         return JsonResponse(
@@ -172,9 +183,13 @@ def specimen_list(request, token):
     if len(page) > size:
         page.pop()
         last = page[-1]
-        state = [params.urlencode(), cutoff, [str(last.sort_value), str(last.pk)]]
-        cursor = cipher.encrypt(json.dumps(state).encode()).decode()
+        # Encode text once, without percent escapes or form padding.
+        query = {k: v.strip() for k, v in params.items() if v.strip()}
+        state = [query, cutoff, [str(last.sort_value), str(last.pk)]]
+        cursor = cipher.encrypt(json.dumps(state, ensure_ascii=False).encode()).decode()
         next_url = reverse("api-specimens", query={"cursor": cursor})
+        if len(f"GET {next_url} HTTP/1.1".encode()) > 8190:  # Gunicorn limit in Dockerfile
+            return JsonResponse({"detail": "Shorten the filters to page results."}, status=400)
     results = _records(token.owner, page)
     return _success(
         request, token, {"count": count, "next": next_url, "results": results}, len(results)
@@ -183,26 +198,24 @@ def specimen_list(request, token):
 
 @_read_only
 def box_lookup(request, token, code):
-    box = (
-        storage_lists.boxes()
-        .select_related("node__unit__room__site")
-        .filter(code=code.upper())
-        .first()
-    )
-    if not box:
-        return JsonResponse({"detail": "Box not found."}, status=404)
-    unit = box.node.unit
-    # Read claims and specimen IDs in the same statement as the blocked flags.
+    # Read the active grid, its path, claims and specimen IDs in one snapshot.
     occupant = Specimen.objects.filter(occupancy_id=OuterRef("occupancy__pk"))
-    cells = box.positions.annotate(specimen_id=Subquery(occupant.values("accession"))).order_by(
-        "row", "column"
+    cells = (
+        Position.objects.filter(ACTIVE_POSITIONS, box__code=code.upper())
+        .select_related("box__node__unit__room__site", "box__container_type")
+        .annotate(claim=F("occupancy__pk"), specimen_id=Subquery(occupant.values("accession")))
+        .order_by("row", "column")
     )
+    if not cells:
+        return JsonResponse({"detail": "Active box not found."}, status=404)
+    box = cells[0].box
+    unit = box.node.unit
     positions = [
         {
             "row": cell.row,
             "column": cell.column,
             "label": cell.label,
-            "state": "occupied" if cell.specimen_id else "blocked" if cell.blocked else "free",
+            "state": "occupied" if cell.claim else "blocked" if cell.blocked else "free",
             "specimen_id": cell.specimen_id,
         }
         for cell in cells

@@ -41,7 +41,7 @@
       "title": "Using a token",
       "paragraphs": [
         "Use HTTPS. Send GET /api/v1/specimens/VP-000001/ with the specimen ID you need and an Authorization header containing Bearer, a space and the token. Keep the token out of URLs. The interface checks your current access and logs each call.",
-        "GET /api/v1/specimens/ lists matching specimens, up to 100 per page. Follow the next link with the same token. GET /api/v1/boxes/BOX-001/ shows each position as free, blocked or occupied, with the specimen ID when occupied.",
+        "GET /api/v1/specimens/ lists matching specimens, up to 100 per page. Follow the next link with the same token. GET /api/v1/boxes/BOX-001/ shows each position in an active box as free, blocked or occupied. Occupied positions include the specimen ID when available. Retired boxes return no grid.",
         "GET /api/v1/openapi.json describes the routes and filters. If a filter is invalid, correct it and start the search again."
       ]
     }

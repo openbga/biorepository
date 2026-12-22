@@ -4,7 +4,6 @@ type: added
 impact: high
 title: Read specimen lists and box positions from a script
 area: Access tokens
-link: account_tokens
 ---
 Your personal access tokens can now read filtered pages of specimens and see which box positions are free, blocked or occupied. Review your tokens in the account menu and revoke any you no longer need.
 
