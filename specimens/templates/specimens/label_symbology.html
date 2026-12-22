@@ -1,8 +1,0 @@
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <span id="label-symbol-label" class="small fw-semibold">Symbol</span>
-  <nav class="nav nav-pills" aria-labelledby="label-symbol-label">
-    {% for option in symbol_options %}
-    <a class="nav-link py-1 px-2{% if option.selected %} active{% endif %}" href="{{ option.url }}"{% if option.selected %} aria-current="page"{% endif %}>{{ option.label }}</a>
-    {% endfor %}
-  </nav>
-</div>

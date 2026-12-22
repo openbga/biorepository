@@ -196,7 +196,7 @@
       "items": [
         {
           "label": "Print label",
-          "description": "All staff can preview this storage unit code as text and a Code 128 or Data Matrix symbol, chosen under Symbol. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
+          "description": "All staff can preview this storage unit code as text and a Code 128 or Data Matrix symbol. Use the tabs above the preview to choose the symbol. Open Download PDF and print at actual size. The download is recorded. Check the stock width if the code does not fit."
         },
         {
           "label": "ID or code",
@@ -226,6 +226,7 @@
     "specimens/list_forms.py",
     "specimens/queries.py",
     "specimens/views.py",
+    "specimens/templates/specimens/location_label_preview.html",
     "specimens/labels.py",
     "storage/transfers.py",
     "storage/tests/test_transfers.py"
