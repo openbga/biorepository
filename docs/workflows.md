@@ -394,8 +394,8 @@ up to 200 labels per PDF.
 
 ## Labels, lookup and exports
 
-In either label preview, choose **Code 128** (linear bars) or **Data Matrix** (a square symbol)
-under **Symbol**. The PDF uses that choice. The default is Code 128. Set the environment variable
+In either label preview, select the **Code 128** (linear bars) or **Data Matrix** (square symbol)
+tab above the labels. The PDF uses that choice. The default is Code 128. Set the environment variable
 `LABEL_SYMBOLOGY=datamatrix` to preselect Data Matrix. Print at actual size. The default stock
 is 50.8 × 25.4 mm, a working assumption. The Django setting `SPECIMEN_LABEL_STOCK` overrides it.
 The project has tested Data Matrix PDFs with a software decoder. Qualify printed labels with

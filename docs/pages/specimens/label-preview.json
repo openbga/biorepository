@@ -11,7 +11,7 @@
     {
       "title": "Print the labels",
       "steps": [
-        "Under [[Symbol]], select [[Code 128]] or [[Data Matrix]].",
+        "Select the [[Code 128]] or [[Data Matrix]] tab above the labels.",
         "Check each label, then select [[Download PDF]]. There is one page per label, in the order shown."
       ]
     },
@@ -41,8 +41,8 @@
       ],
       "items": [
         {
-          "label": "Symbol",
-          "description": "Choose Code 128 (linear bars) or Data Matrix (a square symbol). The deployment sets which is selected when you open the preview. The PDF uses the symbol selected here."
+          "label": "Code 128 and Data Matrix",
+          "description": "The highlighted tab shows which symbol the PDF will use. Code 128 uses linear bars. Data Matrix uses a square symbol. The deployment sets the default. Switching tabs keeps the same labels in the same order."
         },
         {
           "label": "Download PDF",
@@ -72,7 +72,7 @@
     "specimens/labels.py",
     "specimens/list_forms.py",
     "specimens/templates/specimens/label_preview.html",
-    "specimens/templates/specimens/label_symbology.html",
+    "templates/includes/section_tabs.html",
     "specimens/templates/specimens/pdf/labels.html",
     "specimens/tests/test_outputs.py",
     "specimens/importing.py",

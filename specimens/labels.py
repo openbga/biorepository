@@ -18,6 +18,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.template.loader import render_to_string
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from accounts.roles import require_role
@@ -125,18 +126,28 @@ def _matrix_symbol(code, stock):
             f"{code} needs {width} mm of stock width and {height} mm of height including margins. "
             f"Selected stock is {stock.width_mm} × {stock.height_mm} mm."
         )
-    return {
-        "matrix": {
-            "size": modules,
-            "size_mm": str(size_mm),
-            "dark_modules": [
-                (x, y)
-                for y, row in enumerate(matrix, MATRIX_QUIET_MODULES)
-                for x, dark in enumerate(row, MATRIX_QUIET_MODULES)
-                if dark
-            ],
-        }
-    }
+    # Both previews and the PDF use the same vector barcode. Only geometry enters the SVG.
+    dark_modules = format_html_join(
+        "",
+        '<rect x="{}" y="{}" width="1" height="1"/>',
+        (
+            (x, y)
+            for y, row in enumerate(matrix, MATRIX_QUIET_MODULES)
+            for x, dark in enumerate(row, MATRIX_QUIET_MODULES)
+            if dark
+        ),
+    )
+    svg = format_html(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="{mm}mm" height="{mm}mm" '
+        'viewBox="0 0 {size} {size}" aria-hidden="true" focusable="false" '
+        'shape-rendering="crispEdges">'
+        '<rect width="{size}" height="{size}" fill="white"/>'
+        '<g fill="black">{cells}</g></svg>',
+        mm=size_mm,
+        size=modules,
+        cells=dark_modules,
+    )
+    return {"barcode": svg, "matrix": True}
 
 
 def label_symbol(code, stock, symbology, *, location=False):

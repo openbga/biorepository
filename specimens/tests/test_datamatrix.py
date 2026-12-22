@@ -3,6 +3,7 @@
 import random
 import string
 from decimal import Decimal
+from xml.etree import ElementTree
 
 import pytest
 import zxingcpp
@@ -86,11 +87,16 @@ def test_decode_printable_ascii_with_label_quiet_zone():
     quiet = MATRIX_QUIET_MODULES
     assert quiet == 2
     for code in codes:
-        symbol = label_symbol(code, stock, DATA_MATRIX)["matrix"]
-        size = symbol["size"]
+        # Decode the rectangles sent to the preview and the PDF, including the quiet zone.
+        svg = ElementTree.fromstring(label_symbol(code, stock, DATA_MATRIX)["barcode"])
+        size = int(svg.attrib["viewBox"].split()[-1])
+        assert svg.attrib["viewBox"] == f"0 0 {size} {size}"
+        assert svg.attrib["width"] == svg.attrib["height"] == f"{size * Decimal('0.35')}mm"
         assert 10 <= size - 2 * quiet <= 24 and size % 2 == 0
         image = Image.new("L", (size * scale, size * scale), 255)
-        for x, y in symbol["dark_modules"]:
+        for rect in svg.findall("{*}g[@fill='black']/{*}rect"):
+            assert rect.attrib["width"] == rect.attrib["height"] == "1"
+            x, y = int(rect.attrib["x"]), int(rect.attrib["y"])
             assert quiet <= x < size - quiet and quiet <= y < size - quiet
             image.paste(0, (x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
         decoded = zxingcpp.read_barcode(image, formats=zxingcpp.BarcodeFormat.DataMatrix)

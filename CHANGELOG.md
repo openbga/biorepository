@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-21)
+## December 2026 (2026-12-02 to 2026-12-22)
 
 ### High impact
 
@@ -435,6 +435,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Changed:** Choose the barcode above the label preview (2026-12-22, Specimens)
+
+  In specimen and location label previews, use the Code 128 and Data Matrix tabs above the labels. The highlighted tab shows which symbol the PDF will use.
 
 - **Fixed:** Correct the storage help for location labels and storage unit actions (2026-12-20, Storage, [#214](https://github.com/openbga/biorepository/pull/214))
 

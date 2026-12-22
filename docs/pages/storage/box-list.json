@@ -152,7 +152,7 @@
         },
         {
           "label": "Print labels",
-          "description": "All staff can print up to 200 labels per PDF. Each carries only the location code as text and a Code 128 or Data Matrix symbol, chosen under Symbol in the preview. If any code does not fit, the preview explains why and the whole download is withheld."
+          "description": "All staff can print up to 200 labels per PDF. Each carries only the location code as text and a Code 128 or Data Matrix symbol. Use the tabs above the preview to choose the symbol. If any code does not fit, the preview explains why and the whole download is withheld."
         }
       ]
     }
@@ -174,6 +174,7 @@
     "templates/includes/list_results.html",
     "storage/tests/test_views.py",
     "storage/tests/test_concurrency.py",
+    "specimens/templates/specimens/location_label_preview.html",
     "specimens/labels.py",
     "specimens/views.py"
   ]

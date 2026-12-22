@@ -944,7 +944,7 @@ def _label_symbol_options(request, query, symbology):
         {
             "label": label,
             "url": f"{request.path}?{urlencode([*query, ('symbology', value)])}",
-            "selected": value == symbology,
+            "current": value == symbology,
         }
         for value, label in labels.SYMBOLOGIES.items()
     ]

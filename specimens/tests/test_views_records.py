@@ -1173,11 +1173,11 @@ def test_specimen_label_symbol_defaults_to_setting_and_can_be_overridden(
     url = reverse("specimens:label-preview")
     selection = {"id": [specimens["out"].pk, specimens["stored"].pk]}
     default = client.get(url, selection)
-    assert default.context["symbol_options"][0]["selected"]
+    assert 'aria-current="page">Code 128</a>' in default.text
     assert default.context["pdf_url"].endswith("&symbology=code128")
     settings.LABEL_SYMBOLOGY = "datamatrix"
     alternate = client.get(url, selection)
-    assert alternate.context["symbol_options"][1]["selected"]
+    assert 'aria-current="page">Data Matrix</a>' in alternate.text
     assert alternate.context["pdf_url"].endswith("&symbology=datamatrix")
     assert [str(item["specimen"].pk) for item in alternate.context["items"]] == [
         str(pk) for pk in selection["id"]

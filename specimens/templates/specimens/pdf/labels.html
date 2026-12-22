@@ -3,7 +3,7 @@
 Label sheet for WeasyPrint (specimens/labels.py), one label per page: the barcode and the
 human-readable code, nothing else. The stylesheet (specimens/label.css, page size from the
 label stock) is passed by the renderer, so this document links nothing.
-Context: rows contain the code and its Code 128 SVG or Data Matrix modules.
+Context: rows contain the code and its Code 128 or Data Matrix SVG.
 {% endcomment %}
 <html lang="en">
 <head>
@@ -13,7 +13,7 @@ Context: rows contain the code and its Code 128 SVG or Data Matrix modules.
 <body>
 {% for row in rows %}
 <section class="label">
-  <div class="barcode">{% include "specimens/label_symbol.html" with matrix=row.matrix barcode=row.barcode only %}</div>
+  <div class="barcode">{{ row.barcode }}</div>
   <div class="accession{% if row.matrix %} matrix-code{% endif %}">{{ row.code }}</div>
 </section>
 {% endfor %}
