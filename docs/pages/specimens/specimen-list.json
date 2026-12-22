@@ -18,6 +18,7 @@
       "steps": [
         "Type part of a specimen ID, other identifier, participant code or collection code in [[Search]].",
         "Narrow with [[Status]], [[Specimen type]] or [[On hold]], or open [[More filters]], then select [[Apply]].",
+        "Use [[More filters]] to match the current value of a specimen field. Select [[Apply]], then use [[Columns]] to show the field or [[Export CSV]] to download all matches.",
         "For a stored specimen, select its path under [[Location]] to see its well highlighted in the box grid."
       ]
     },
@@ -162,6 +163,10 @@
           "description": "The last day, included, on which the custody event occurred. An end before the start is refused with “The end date is before the start date.”"
         },
         {
+          "label": "Specimen fields",
+          "description": "Find each field by name and code under More filters. Choose an option or Yes or No, enter part of the text ignoring capitals, or enter a lower or upper limit in the displayed unit. Both limits are inclusive. The upper limit must be at least the lower limit. Only current values match, including those on retired fields or options. A missing value never matches a field filter. Leave clinical and identifying details out of searches."
+        },
+        {
           "label": "Events up to",
           "description": "The link must give the date and time with a UTC offset, for example 2026-11-01T01:30:00-04:00. Every Specimen flow count on Repository indicators sets this filter, including earlier months and both totals. It appears as a chip with the repository date, time and time zone. It lists only events recorded at or before that moment, the moment the figures were calculated, so the list holds the specimens counted. Apply, sorting and Export CSV keep it; remove the chip to include events recorded since. If its value is not a valid moment, the list shows no rows and a message naming it, with a link that removes only this limit."
         }
@@ -171,6 +176,7 @@
       "title": "Columns, sorting and paging",
       "paragraphs": [
         "Click Specimen ID, Status, Type, Amount, Collected or Registered to sort; click again to reverse. The default order is by specimen ID, and ties keep a stable order. Choose 25, 50 or 100 rows per page (default 25). Other identifiers, Collection and Registered are hidden until you show them. The column menu shows or hides every column except Specimen ID and the selection box.",
+        "New specimen fields start hidden, even if you saved a layout earlier. Use Columns to show each one. A dash means no recorded value. Numbers use the unit in the heading and choices show the recorded label and code.",
         "Amounts are exact decimals with their unit, for example 0.5 mL, never rounded. The amount shown is the balance of the amount ledger on the specimen's record."
       ],
       "items": [
@@ -237,7 +243,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Downloads the specimens that match the current search, filters and sort as a CSV file named specimens-date-time.csv. The columns are ID, status, type, container, amount and unit, participant and collection codes, parent ID and derivation kind, collected, processing and registered times in UTC, custodian user name (blank while distributed), checked-out and on-hold (yes or no) and location. The registration_occurred_at_utc column gives the time from the registration custody event. It is blank if the event is missing. The earlier registered_at_utc column gives the system recording time. Both times keep fractional seconds. The next five columns give the collection method, additive and processing method codes, procedure reference and visit label, even when hidden in the table. The export then adds one column for each identifier kind in Specimen catalogues, active or not, in code order, named identifier_ followed by the kind's code (for example identifier_CONTAINER-BARCODE), holding the specimen's current value of that kind or blank. Status is written as its code: available, exhausted, disposed or distributed. Cells that start with =, +, - or @ are prefixed with an apostrophe so spreadsheets do not run them. Export CSV appears when the filters are valid and at most 10,000 specimens match. For a larger selection, the list shows the limit. If the selection grows past the limit before you download, you return to the same filters with an error. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
+          "description": "Downloads the specimens that match the current search, filters and sort as a CSV file named specimens-date-time.csv. The columns are ID, status, type, container, amount and unit, participant and collection codes, parent ID and derivation kind, collected, processing and registered times in UTC, custodian user name (blank while distributed), checked-out and on-hold (yes or no) and location. The registration_occurred_at_utc column gives the time from the registration custody event. It is blank if the event is missing. The earlier registered_at_utc column gives the system recording time. Both times keep fractional seconds. The next five columns give the collection method, additive and processing method codes, procedure reference and visit label, even when hidden in the table. The export then adds one column for each identifier kind in Specimen catalogues, active or not, in code order, named identifier_ followed by the kind's code (for example identifier_CONTAINER-BARCODE), holding the specimen's current value of that kind or blank. The final columns are field_CODE in field code order, including retired fields, even when hidden. They contain the current text, option code, yes or no, or exact decimal in the field’s unit. Missing values are blank. Status is written as its code: available, exhausted, disposed or distributed. Text cells that start with =, +, - or @ are prefixed with an apostrophe so spreadsheets do not run them. Export CSV appears when the filters are valid and at most 10,000 specimens match. For a larger selection, the list shows the limit. If the selection grows past the limit before you download, you return to the same filters with an error. The audit trail records who downloaded the selection, the filters and the number of data rows in the file. With no matches, the CSV contains only the header and the audit count is zero."
         },
         {
           "label": "Print labels",
@@ -277,6 +283,10 @@
     }
   ],
   "sources": [
+    "static/js/grid.js",
+    "core/preferences.py",
+    "specimens/tests/test_field_imports.py",
+    "specimens/models.py",
     "specimens/urls.py",
     "specimens/views.py",
     "storage/templates/storage/box_detail.html",

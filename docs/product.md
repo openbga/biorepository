@@ -342,7 +342,7 @@ rule" means no source read states it; it is a design choice.
 | 10. Retention, use after shipment and emergencies | Recorded retention reviews of collections with a next review date, and disposal reason categories; reports from recipients and the end of use of shipped material; moving a storage unit's racks and shelves to another unit in one step and returning them, with a CSV of the original and return slots | Built on the development branch |
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system; a registration receipt mapping each committed source row to its specimen ID; the validation problems of a failed import as a CSV | Built on the development branch |
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
-| 13. Fields the repository defines | Administrators and managers define fields that staff record at registration or on the specimen record (13.1). Import, register filters and export follow in 13.2. | 13.1 built on the development branch, 13.2 planned |
+| 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Planned, after 13 |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
@@ -1514,8 +1514,8 @@ The product records a fixed set of descriptors, and 9.2 lets a repository define
 entries for collection method, additive and processing method. A study often needs one more
 descriptor of the specimen or its handling: the fill level of a tube, minutes on ice before
 processing, the lot of a stabilising reagent, the bench that processed it. A repository can now
-define these fields and record values one specimen at a time (13.1). Import, register filters
-and export follow in 13.2.
+define these fields and record values one specimen at a time (13.1) or import values, filter
+the register and export matching specimens (13.2).
 
 Rules for every item in this milestone:
 

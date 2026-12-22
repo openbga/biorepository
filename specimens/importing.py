@@ -15,6 +15,7 @@ import re
 from collections import Counter, defaultdict, deque
 from datetime import datetime, timedelta
 from decimal import Decimal
+from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -47,6 +48,7 @@ from .models import (
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenField,
     SpecimenIdentifier,
     SpecimenType,
 )
@@ -55,9 +57,11 @@ from .services import (
     MAX_BASELINE_THAWS,
     MAX_QUANTITY_TEXT,
     OPERATE_ROLES,
+    FieldInput,
     IdentifierInput,
     Registration,
     _error,
+    _field_value,
     detail_text,
     need_reason,
     normalize_identifier,
@@ -101,6 +105,7 @@ INHERITED_COLUMNS = (
 )
 REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit")
 IDENTIFIER_PREFIX = "identifier_"
+FIELD_PREFIX = "field_"
 MAX_ROWS = 1000
 MAX_ERRORS = 200  # errors kept on a batch; error_count holds how many were found
 SHOWN = 40  # characters of a supplied value repeated in an error
@@ -111,7 +116,8 @@ EXPIRY = timedelta(hours=24)
 # v5 adds optional specimen details. The original thirteen headers are still sufficient.
 # v6 adds optional lineage. Only new workers can commit a lineage preview.
 LINEAGE_SCHEMA = 6
-SCHEMA_VERSION = LINEAGE_SCHEMA
+# v7 adds repository-defined field values and their definition revisions.
+SCHEMA_VERSION = 7
 NEWER_FORMAT = (
     "A newer application version validated this file. Open it in that version before "
     "registering specimens. This version cannot read all its columns."
@@ -125,9 +131,16 @@ def identifier_columns():
     }
 
 
+def field_columns():
+    return {
+        f"{FIELD_PREFIX}{field.code}": field
+        for field in SpecimenField.objects.filter(is_active=True).prefetch_related("specimen_types")
+    }
+
+
 def template_csv():
     """Header plus one obviously synthetic example row (for the upload page download)."""
-    columns = identifier_columns()
+    columns = (*identifier_columns(), *field_columns())
     return (
         ",".join((*COLUMNS, *DETAIL_COLUMNS, *LINEAGE_COLUMNS, *columns))
         + "\n"
@@ -193,7 +206,9 @@ def _identifier_checks(rows):
     return checks
 
 
-def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks, catalogues):
+def _validate_row(
+    number, row, now, seen_keys, seen_positions, identifier_checks, catalogues, fields
+):
     """Return (normalized dict, [errors]) for one CSV row."""
     errors = []
     out = {"line": number}
@@ -294,6 +309,36 @@ def _validate_row(number, row, now, seen_keys, seen_positions, identifier_checks
                 out[column] = {"id": str(obj.pk), "code": obj.code}
             except ValueError as exc:
                 fail(column, str(exc))
+    for column, definition in fields.items():
+        if definition is None:
+            fail(
+                column, "Unknown or inactive specimen field. Use its exact code from the template."
+            )
+            continue
+        if not row[column]:
+            continue
+        if out.get("derivation") == Specimen.Kind.ALIQUOT and definition.inherit:
+            fail(column, "Leave blank. This field comes from the parent row.")
+            continue
+        if "specimen_type" in out and not definition.applies_to(UUID(out["specimen_type"]["id"])):
+            fail(column, "This field does not apply to the specimen type.")
+            continue
+        item = FieldInput(definition.pk, definition.revision, row[column])
+        try:
+            value, _, display = _field_value(definition, item)
+        except ValidationError as exc:
+            fail(column, " ".join(exc.messages))
+            continue
+        out.setdefault("fields", []).append(
+            {
+                "id": str(definition.pk),
+                "revision": definition.revision,
+                "code": definition.code,
+                "value": value,
+                "display": display,
+                "inherit": definition.inherit,
+            }
+        )
     unit = None
     if row.get("unit"):
         try:
@@ -412,6 +457,7 @@ def parse(csv_bytes):
         and h not in DETAIL_COLUMNS
         and h not in LINEAGE_COLUMNS
         and not (h.startswith(IDENTIFIER_PREFIX) and len(h) <= len(IDENTIFIER_PREFIX) + 40)
+        and not (h.startswith(FIELD_PREFIX) and len(h) <= len(FIELD_PREFIX) + 40)
     ]
     missing = [c for c in COLUMNS if c not in header]
     if unknown:
@@ -505,6 +551,9 @@ def _resolve_lineage(raw, normalized, errors, first_lines):
         if row["line"] in invalid:
             continue
         if row["derivation"] == Specimen.Kind.ALIQUOT:
+            for item in parent.get("fields", ()):
+                if item["inherit"]:
+                    row.setdefault("fields", []).append(item)
             for column in ("specimen_type", "unit"):
                 if row[column] != parent[column]:
                     fail(row, column, "An aliquot uses its parent's specimen type and unit.")
@@ -574,6 +623,9 @@ def validate_import(*, actor, csv_bytes, filename=""):
     )
     seen_keys, seen_positions = {}, {}
     identifiers = _identifier_checks(rows)
+    headers = [key for key in rows[0][1] if key.startswith(FIELD_PREFIX)] if rows else []
+    definitions = field_columns() if headers else {}
+    fields = {key: definitions.get(key) for key in headers}
     catalogues = {}
     for column, model in DETAIL_CATALOGUES.items():
         codes = {row[column].upper() for _, row in rows if row.get(column)}
@@ -581,7 +633,7 @@ def validate_import(*, actor, csv_bytes, filename=""):
             catalogues[column] = model.objects.in_bulk(codes, field_name="code")
     for line, row in rows:
         out, row_errors = _validate_row(
-            line, row, now, seen_keys, seen_positions, identifiers, catalogues
+            line, row, now, seen_keys, seen_positions, identifiers, catalogues, fields
         )
         normalized.append(out)
         errors.extend(row_errors)
@@ -649,6 +701,10 @@ def _registration(row, actor):
         baseline_thaws=row.get("baseline_thaws"),
         custodian_id=actor.pk,
         position_id=(row.get("position") or {}).get("id"),
+        field_values=tuple(
+            FieldInput(UUID(item["id"]), item["revision"], item["value"])
+            for item in row.get("fields", ())
+        ),
         identifiers=tuple(
             IdentifierInput(item["id"], item["revision"], item["value"])
             for item in row.get("identifiers", ())
@@ -758,24 +814,25 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
             )
         try:
             with transaction.atomic():
+                data = _registration(row, actor)
                 specimen = register_in_operation(
                     actor=actor,
-                    data=_registration(row, actor),
+                    data=data,
                     detail_entries=details,
                     imported_origin=imported_origin,
                     occurred_at=now,
                     reason=f"{reason} (import row {row['row_key']})",
                 )
         except ValidationError as exc:
-            column = next(
-                (
-                    f"{IDENTIFIER_PREFIX}{item['code']}: "
-                    for item in row.get("identifiers", ())
-                    if IdentifierInput.field_name(item["id"], item["revision"])
-                    in getattr(exc, "error_dict", {})
-                ),
-                "",
-            )
+            columns = {
+                item.field: f"{prefix}{ref['code']}: "
+                for items, refs, prefix in (
+                    (data.identifiers, row.get("identifiers", ()), IDENTIFIER_PREFIX),
+                    (data.field_values, row.get("fields", ()), FIELD_PREFIX),
+                )
+                for item, ref in zip(items, refs, strict=True)
+            }
+            column = next((columns[k] for k in getattr(exc, "error_dict", {}) if k in columns), "")
             problems.append(
                 f"{batch.line_label} {row['line']} ({row['row_key']}): "
                 f"{column}{' '.join(exc.messages)}"

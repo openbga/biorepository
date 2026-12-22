@@ -54,3 +54,41 @@ def test_grid_columns_and_page_size_are_saved_per_user(page: Page, demo):
     expect(rows_per_page(page)).to_contain_text("50")
     assert "Custodian" not in column_headers(page)
     assert page.console_errors == []
+
+
+def test_new_specimen_fields_start_hidden_and_large_layouts_persist(page: Page, demo):
+    from specimens.services import save_specimen_catalogue
+
+    manager = make_user("pref_fields", PASSWORD, "manager")
+    sign_in(page, manager.username, PASSWORD)
+    page.goto(LIST)
+    columns = page.get_by_role("button", name="Columns", exact=True)
+    dialog = page.get_by_role("dialog", name="Columns")
+    columns.click()
+    dialog.get_by_role("checkbox", name="Custodian", exact=True).uncheck()
+    page.keyboard.press("Escape")
+    settled(page)
+    original = column_headers(page)
+
+    # More than 60 columns including the built-in ones, added after the layout was saved.
+    for n in range(44):
+        save_specimen_catalogue(
+            actor=manager,
+            kind="specimen_field",
+            object_id=None,
+            expected_revision=None,
+            values={"code": f"SYN{n}", "name": f"Synthetic {n}", "field_type": "text"},
+            reason="",
+        )
+    page.reload()
+    settled(page)
+    assert column_headers(page) == original
+    columns.click()
+    label = "Synthetic 43 (SYN43)"
+    dialog.get_by_role("checkbox", name=label, exact=True).check()
+    page.keyboard.press("Escape")
+    settled(page)
+    page.reload()
+    settled(page)
+    assert column_headers(page) == [*original, label]
+    assert page.console_errors == []

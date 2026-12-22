@@ -29,8 +29,9 @@ from .models import (
     OutputRecord,
     RetentionReview,
     Specimen,
+    SpecimenField,
 )
-from .queries import catalogue_queryset, current_identifiers, specimen_queryset
+from .queries import catalogue_queryset, current_identifiers, specimen_queryset, with_field_values
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
@@ -40,6 +41,8 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 def safe_cell(value):
     if value is None:
         return ""
+    if isinstance(value, Decimal):
+        return format(value, "f")  # Signed numeric values are numbers, never formulas.
     if hasattr(value, "isoformat"):
         return value.astimezone(UTC).isoformat()
     text = str(value)
@@ -69,7 +72,11 @@ def _quantity(value):
 
 
 def _selection(filters):
-    return {key: str(getattr(value, "pk", value)) for key, value in filters.items() if value}
+    return {
+        key: str(getattr(value, "pk", value))
+        for key, value in filters.items()
+        if value or isinstance(value, Decimal)
+    }
 
 
 SPECIMEN_HEADER = (
@@ -101,8 +108,7 @@ SPECIMEN_HEADER = (
 
 
 def export_specimens(*, actor, filters, sort="accession"):
-    """The fixed columns, then one `identifier_<KIND CODE>` column per identifier kind in the
-    catalogue (code order, inactive kinds too) with the specimen's current value or blank."""
+    """Fixed columns, then current identifiers and field values in code order, retired too."""
     require_role(actor, *READ_ROLES)
     identifiers = (
         current_identifiers()
@@ -122,12 +128,14 @@ def export_specimens(*, actor, filters, sort="accession"):
     )
     # Select the matching values in the same statement as the filter. Used codes are
     # immutable so a subsequent catalogue read can safely include unused kinds as well.
-    specimens = _bounded_rows(queryset)
+    specimens = _bounded_rows(with_field_values(queryset))
     kinds = list(IdentifierKind.objects.order_by("code").values_list("code", flat=True))
+    fields = list(SpecimenField.objects.order_by("code").values_list("code", "field_type"))
     rows = []
     for s in specimens:
         position = s.occupancy.position
         values = {item["code"]: item["value"] for item in s.exported_identifiers}
+        recorded = {item["code"]: item["value"] for item in s.current_fields}
         rows.append(
             (
                 s.accession,
@@ -155,9 +163,20 @@ def export_specimens(*, actor, filters, sort="accession"):
                 s.procedure_reference,
                 s.visit_label,
                 *(values.get(code, "") for code in kinds),
+                *(
+                    Decimal(recorded[code])
+                    if kind == "number" and code in recorded
+                    else recorded.get(code, "")
+                    for code, kind in fields
+                ),
             )
         )
-    data = _csv((*SPECIMEN_HEADER, *(f"identifier_{code}" for code in kinds)), rows)
+    header = (
+        *SPECIMEN_HEADER,
+        *(f"identifier_{code}" for code in kinds),
+        *(f"field_{code}" for code, _ in fields),
+    )
+    data = _csv(header, rows)
     _record(
         actor, OutputRecord.Kind.EXPORT, len(rows), {"filters": _selection(filters), "sort": sort}
     )

@@ -29,10 +29,8 @@ CLIENT_KEYS = re.compile(r"^grid:")  # what the page hands to its scripts
 
 
 def _columns(value):
-    return (
-        isinstance(value, list)
-        and len(value) <= 60
-        and all(isinstance(item, str) and COLUMN_ID.match(item) for item in value)
+    return isinstance(value, list) and all(
+        isinstance(item, str) and COLUMN_ID.match(item) for item in value
     )
 
 
@@ -40,8 +38,15 @@ def clean(key, value):
     """The value if it is valid for the key, else None."""
     if GRID_KEY.match(key):
         if isinstance(value, dict) and set(value) == {"order", "hidden"}:
-            if _columns(value["order"]) and _columns(value["hidden"]):
+            if not _columns(value["order"]) or not _columns(value["hidden"]):
+                return None
+            # The specimen grid grows with its catalogue. Bound larger layouts by
+            # the existing request size, including when reading them back.
+            if max(len(value["order"]), len(value["hidden"])) <= 60:
                 return value
+            if key.startswith("grid:specimens.specimens:"):
+                if len(json.dumps(value, separators=(",", ":"))) <= MAX_BODY:
+                    return value
         return None
     if PAGE_KEY.match(key):
         if not isinstance(value, dict) or not set(value) <= {"per_page", "sort"}:

@@ -9,8 +9,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import ValidationError
 from django.db.models import Exists, F, OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
+from django.db.models.functions import JSONObject
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
@@ -39,6 +41,7 @@ from .models import (
     Specimen,
     SpecimenContainerType,
     SpecimenField,
+    SpecimenFieldValue,
     SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
@@ -184,9 +187,32 @@ def flow_events(kind=None, start=None, end=None, until=None):
     return on_local_dates(events, "occurred_at", start, end)
 
 
+def current_field_values():
+    """Only the last version, including for retired fields and options."""
+    return SpecimenFieldValue.objects.filter(specimen=OuterRef("pk"), replacement__isnull=True)
+
+
+def with_field_values(queryset):
+    """Read the values in the same statement that tests the filters."""
+    entries = current_field_values().values(
+        item=JSONObject(code="definition__code", value="value", display="display")
+    )
+    return queryset.annotate(current_fields=ArraySubquery(entries))
+
+
+# Catalogue codes are uppercase, so none can collide with a range or text prefix.
+FIELD_FILTER = re.compile(r"field_(?:(min|max|text)_)?([A-Z0-9][A-Z0-9._-]{0,39})")
+FIELD_LOOKUPS = {
+    None: "value",
+    "text": "value__icontains",
+    "min": "number__gte",
+    "max": "number__lte",
+}
+
+
 def specimen_queryset(filters, sort="accession"):
     """The authorized-list queryset for the allow-listed filters and sort (no pagination)."""
-    if not isinstance(filters, dict) or set(filters) - SPECIMEN_FILTERS:
+    if not isinstance(filters, dict):
         raise ValidationError("Unknown filter.", code="invalid")
     descending = isinstance(sort, str) and sort.startswith("-")
     key = sort.removeprefix("-") if isinstance(sort, str) else None
@@ -207,6 +233,16 @@ def specimen_queryset(filters, sort="accession"):
         )
     )
     values = {k: v for k, v in filters.items() if v not in (None, "", [], ())}
+    for name in filters.keys() - SPECIMEN_FILTERS:
+        match = FIELD_FILTER.fullmatch(name) if isinstance(name, str) else None
+        if not match:
+            raise ValidationError("Unknown filter.", code="invalid")
+        if name in values:
+            operation, code = match.groups()
+            entries = current_field_values().filter(
+                definition__code=code, **{FIELD_LOOKUPS[operation]: values[name]}
+            )
+            queryset = queryset.filter(Exists(entries))
     if text := values.get("q"):
         text = str(text).strip()
         queryset = queryset.filter(

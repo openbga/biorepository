@@ -166,6 +166,8 @@ def specimen_list(request):
     form = SpecimenFilter(request.GET)
     if form.is_valid():
         queryset = queries.specimen_queryset(form.filters(), grid.sort)
+        if form.definitions:
+            queryset = queries.with_field_values(queryset)
         chips = active_filters(request, form, checked="Yes")
     else:
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
@@ -180,6 +182,8 @@ def specimen_list(request):
     }
     now = timezone.now()
     for row in rows:
+        fields = {item["code"]: item for item in getattr(row, "current_fields", ())}
+        row.field_cells = [(d, fields.get(d.code)) for d in form.definitions]
         since, kind = out_since.get(row.open_checkout_id, (None, None))
         row.out_for = queries.format_duration(now - since) if since else ""
         row.returned = kind == CustodyEvent.Kind.RETURN  # in hand after a return, as on the record
@@ -196,12 +200,14 @@ def specimen_list(request):
             "active_filters": chips,
             "filtered": bool(chips),
             "inline": [form[name] for name in SpecimenFilter.INLINE],
-            "more": [form[name] for name in SpecimenFilter.MORE],
-            "more_open": any(form[name].value() for name in SpecimenFilter.MORE),
+            "definitions": form.definitions,
+            "more": [form[name] for name in form.more],
+            "more_open": any(form[name].value() for name in form.more),
             # The event cutoff a Repository indicators link carries (SpecimenFilter.HIDDEN).
             "carried": carried_inputs(request, form, grid.sort),
             "invalid_cutoffs": invalid_cutoffs(request, form),
             "error_body": cutoff_error_body(form)
+            or " ".join(form.non_field_errors())
             or "Correct the highlighted filter above. No results are shown until every filter "
             "is valid.",
             **_export_action(form, page_obj, grid.sort, "specimens:export"),
@@ -767,6 +773,7 @@ def import_upload(request):
             "form": form,
             "columns": importing.COLUMNS,
             "identifier_columns": importing.identifier_columns(),
+            "field_columns": importing.field_columns(),
             "required": importing.REQUIRED,
         },
         status=422 if request.method == "POST" and form.errors else 200,
@@ -834,6 +841,7 @@ def import_detail(request, pk):
             "totals": importing.reconciliation_rows(batch),
             "has_lineage": any(row.get("parent_row_key") for row in batch.normalized_rows),
             "has_identifiers": any(row.get("identifiers") for row in batch.normalized_rows),
+            "has_fields": any(row.get("fields") for row in batch.normalized_rows),
             "has_details": any(
                 row.get(key) for row in batch.normalized_rows for key in importing.DETAIL_COLUMNS
             ),

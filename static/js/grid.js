@@ -137,7 +137,9 @@
   function applyLayout(grid, layout) {
     grid.dt.colReorder.order(resolveOrder(grid, layout && layout.order), true);
     grid.columns.forEach(function (col) {
-      var hidden = layout ? layout.hidden.indexOf(col.id) !== -1 : hiddenByDefault(col);
+      // A saved order predates any columns it doesn't list, such as a new specimen field.
+      var known = layout && layout.order.indexOf(col.id) !== -1;
+      var hidden = known ? layout.hidden.indexOf(col.id) !== -1 : hiddenByDefault(col);
       grid.dt.column(col.id + ":name").visible(col.locked ? true : !hidden, false);
     });
     grid.dt.columns.adjust();

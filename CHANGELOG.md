@@ -10,6 +10,17 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Import, filter and export specimen fields (2026-12-22, Specimens)
+
+  Use the specimen import template to load values for fields your repository defines. On Specimens,
+  use More filters to find matching values and Columns to show them. Export CSV includes all specimen
+  fields, even the ones you hide.
+
+  Technical notes:
+
+  > Specimen exports append one field_CODE column per field in code order. Older application versions
+  > cannot register version 7 import previews. Earlier previews remain usable.
+
 - **Added:** Define and record your own specimen fields (2026-12-21, Specimens)
 
   Managers can define optional fields under Specimen catalogues and choose which values pass to aliquots. Staff can enter values at registration or on the specimen record. Correct specimen keeps the earlier value and the reason for each change.

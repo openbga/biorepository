@@ -732,14 +732,16 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
         tmp_path / "template.csv",
     )
     header = template.decode("utf-8-sig").splitlines()[0]
-    assert header.endswith(",identifier_CONTAINER-BARCODE,identifier_SENDER-ID")
+    assert header.endswith(
+        ",identifier_CONTAINER-BARCODE,identifier_SENDER-ID,field_FILL,field_ICE"
+    )
     values = ("BC-SYN-Import-11", "SYN-Partner-11")
     assert (
         ",collection_method,additive,processing_method,procedure_reference,visit_label," in header
     )
     row = (
         "SYN-11,PLASMA,CRYOVIAL-2ML,1.50,mL,2026-01-02T09:00:00Z,,,,,,,0,"
-        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6,,," + ",".join(values)
+        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6,,," + ",".join((*values, "LOW", "0"))
     )
     filename = "synthetic-identifiers.csv"
     field(form, "CSV file").set_input_files(
@@ -762,6 +764,18 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
         scan.fill(value)
         scan.press("Enter")
         expect(heading).to_have_text(imported)
+
+    page.goto(reverse("specimens:specimen-list"))
+    toolbar = page.get_by_role("search", name="Filter specimens")
+    toolbar.get_by_role("button", name="More filters").click()
+    pick(field(toolbar, "Specimen type"), str(SpecimenType.objects.get(code="PLASMA").pk))
+    pick(field(toolbar, "Tube fill level (FILL)"), "LOW")
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.locator("main .vr-row-link")).to_have_text([imported])
+    export = page.get_by_role("link", name="Export CSV", exact=True)
+    saved = save_download(page, export.click, tmp_path / "synthetic-fields.csv")
+    (match,) = csv.DictReader(io.StringIO(saved.decode("utf-8-sig")))
+    assert (match["accession"], match["field_FILL"], match["field_ICE"]) == (imported, "LOW", "0")
     sign_out(page)
 
     specimen = Specimen.objects.filter(status="available", identifiers__isnull=True).first()
