@@ -73,7 +73,8 @@ compliance or accreditation.
   kept apart from time out of storage. The software records what the shipper declares and what the
   repository's records say; it never classifies a shipment or decides consent, and nothing is
   emailed.
-- **Platform:** sign-in with optional authenticator-app two-factor, four staff roles
+- **Platform:** local or [institutional sign-in](docs/operations.md#institutional-sign-in)
+  with optional authenticator-app two-factor, four staff roles
   (administrator, repository manager, technician, viewer), announcements, an append-only
   audit trail with the values before and after and a reason, in-application help for every page,
   light and dark themes.

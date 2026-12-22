@@ -15,6 +15,7 @@ rules:
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 from django import forms
 from django.contrib import admin
 from django.contrib.admin.utils import unquote
@@ -131,8 +132,46 @@ class AccountCreationForm(AccessRules, AdminUserCreationForm):
     pass
 
 
+admin.site.unregister([SocialAccount, SocialApp, SocialToken])
+
+
+class InstitutionInline(admin.TabularInline):
+    model = SocialAccount
+    verbose_name = "institutional sign-in"
+    verbose_name_plural = "Institutional sign-ins"
+    fields = readonly_fields = ("provider", "date_joined")
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(User)
 class AccountAdmin(SuperuserOnly, UserAdmin):
+    def get_inlines(self, request, obj):
+        if obj and self._allowed(request) and obj.socialaccount_set.exists():
+            return [InstitutionInline]
+        return []
+
+    def save_formset(self, request, form, formset, change):
+        # Django wraps the entire change form in one atomic block.
+        formset.save(commit=False)
+        for link in formset.deleted_objects:
+            # Another administrator may already have removed the same link.
+            removed, _ = form.instance.socialaccount_set.filter(pk=link.pk).delete()
+            if not removed:
+                continue
+            record_event(
+                actor=request.user,
+                action="account.institution_unlinked",
+                obj=form.instance,
+                before={"provider": link.provider, "link_id": link.pk},
+                reason="Django admin",
+            )
+
     form = AccountChangeForm
     add_form = AccountCreationForm
     list_display = (

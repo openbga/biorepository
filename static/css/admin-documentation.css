@@ -41,6 +41,8 @@
 }
 .vr-documentation-admin .vr-documentation h2,
 .vr-documentation-admin .vr-documentation h3 { color: var(--body-fg); }
+/* Admin does not load app.css. Reserve room for the shared help step counter. */
+.vr-documentation-admin .vr-help-steps li { padding-inline-start: var(--vr-help-step-size); }
 .vr-documentation-admin .vr-documentation table { border-collapse: collapse; }
 .vr-documentation-admin .vr-documentation :is(th, td) { border-bottom: 1px solid var(--border-color); }
 .vr-documentation-admin .vr-documentation th { text-transform: none; font-size: inherit; }

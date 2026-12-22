@@ -343,7 +343,7 @@ rule" means no source read states it; it is a design choice.
 | 11. Processing and existing inventories | Splitting several specimens into aliquots or derivatives in one step; bringing in an existing inventory with its aliquots and derivatives linked to their parents, with totals and validated rows to compare against the earlier system; a registration receipt mapping each committed source row to its specimen ID; the validation problems of a failed import as a CSV | Built on the development branch |
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
-| 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | 14.1 and 14.2 built on the development branch. 14.3 and 14.4 planned |
+| 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | 14.1 through 14.3 built on the development branch. 14.4 planned |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
@@ -1599,7 +1599,8 @@ Rules for every item in this milestone:
 A repository that holds real records connects the inventory to other systems, signs staff in with
 their institutional account and expects to be told when work waits for them. Scripts can read individual specimens,
 filtered lists and box grids.
-Staff sign in with a local password and optional second factor and see waiting work on dashboards. The order goes from the smallest safe step to the widest:
+Staff can sign in locally or through a configured institution, with an optional local second
+factor, and see waiting work on dashboards. The order goes from the smallest safe step to the widest:
 a token and one read-only look-up, then lists, then institutional sign-in, then email.
 
 Rules for every item in this milestone:
@@ -1673,6 +1674,9 @@ Rules for every item in this milestone:
   limit.
 
 #### 14.3 Sign-in through an institution's identity provider
+
+**Built on the development branch.** See [Institutional sign-in](operations.md#institutional-sign-in)
+for setup and the limits of testing with a simulated provider.
 
 - **Who and why.** Institutions that require staff to sign in with their institutional account
   and its password and second-factor rules. Because local password sign-in remains, an

@@ -33,6 +33,12 @@
       "steps": [
         "Clear [[Active]] and save. Accounts are never deleted."
       ]
+    },
+    {
+      "title": "Unlink an institutional sign-in",
+      "steps": [
+        "Under [[Institutional sign-ins]], check [[Delete?]] beside the provider and select [[Save]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -119,6 +125,26 @@
       ]
     },
     {
+      "title": "Institutional sign-ins",
+      "paragraphs": [
+        "Shown on existing accounts with links. Only a successful institutional sign-in can add a link. You cannot change a link here. Each account can have one link per provider."
+      ],
+      "items": [
+        {
+          "label": "Provider",
+          "description": "The configured identifier for the institution. Check it before removing the link."
+        },
+        {
+          "label": "Date joined",
+          "description": "When the staff account first linked to this institutional identity."
+        },
+        {
+          "label": "Delete?",
+          "description": "Removes only this link when you save and records the change in the audit trail. It leaves the account and its password in place. A verified email match can link again. Clear Active to stop sign-in when someone leaves."
+        }
+      ]
+    },
+    {
       "title": "Save and navigation",
       "items": [
         {
@@ -156,6 +182,8 @@
     "config/settings.py",
     "uv.lock",
     "accounts/tests/test_admin.py",
-    "templates/admin/base_site.html"
+    "templates/admin/base_site.html",
+    "accounts/oidc.py",
+    "accounts/tests/test_oidc.py"
   ]
 }
