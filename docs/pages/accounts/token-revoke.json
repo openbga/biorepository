@@ -1,0 +1,37 @@
+{
+  "id": "accounts-token-revoke",
+  "routes": ["account_token_revoke"],
+  "title": "Revoke access token",
+  "purpose": "End access through a token permanently.",
+  "summary": "Stop a program from using this token. Check the name, owner and creation time before you confirm.",
+  "tasks": [
+    {
+      "title": "Revoke a token",
+      "steps": [
+        "Check the token details in the warning.",
+        "Enter a [[Reason]] if you are revoking someone else’s token.",
+        "Select [[Revoke access token]]."
+      ]
+    },
+    {
+      "title": "Keep the current token",
+      "steps": ["Select [[Cancel]] to return without revoking the token."]
+    }
+  ],
+  "good_to_know": [
+    "Revocation is permanent. The next call with this token will fail.",
+    "Other tokens and browser sessions stay active.",
+    "To restore access, the owner needs to create a new token and update the script."
+  ],
+  "sections": [
+    {
+      "title": "Confirmation and access",
+      "items": [
+        {"label": "Permanent", "description": "Identifies the token by name, owner’s username and creation time in the repository’s time zone."},
+        {"label": "Reason", "description": "Optional for your own token. Only an administrator can revoke another person’s token and must give a reason. Use up to 500 characters. Leave out secrets and personal details."},
+        {"label": "Revoke access token", "description": "Checks access and token status again, records the revocation and reason in the audit trail and returns to Access tokens. If the token has already expired or been revoked, cancel and refresh the list."}
+      ]
+    }
+  ],
+  "sources": ["accounts/token_views.py", "accounts/token_forms.py", "accounts/tokens.py", "templates/account/token_form.html", "accounts/tests/test_tokens.py"]
+}

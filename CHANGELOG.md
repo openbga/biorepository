@@ -21,6 +21,14 @@ The same list is shown in the application under What's new.
   > Specimen exports append one field_CODE column per field in code order. Older application versions
   > cannot register version 7 import previews. Earlier previews remain usable.
 
+- **Added:** Look up a specimen from a script (2026-12-22, Access tokens)
+
+  Open Access tokens in your account menu to create a personal token for read-only specimen lookups. You can check when it was last used and revoke it. Administrators can revoke another person’s token with a reason.
+
+  Technical notes:
+
+  > Apply accounts migration 0003_access_token before enabling the new pages. Forward the Authorization header over HTTPS to GET /api/v1/specimens/<specimen ID>/. See docs/workflows.md for the response and error codes.
+
 - **Added:** Define and record your own specimen fields (2026-12-21, Specimens)
 
   Managers can define optional fields under Specimen catalogues and choose which values pass to aliquots. Staff can enter values at registration or on the specimen record. Correct specimen keeps the earlier value and the reason for each change.

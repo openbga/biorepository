@@ -159,7 +159,8 @@ sign-in page that lists the manager, technician and viewer accounts and `DEMO_PA
 anyone can read them. It leaves out `demo_admin`, which manages announcements and accounts, and
 refuses to run while `DEMO_PASSWORD` opens that account: set a different `DEMO_ADMIN_PASSWORD` (at
 least 12 characters) before the first seed. The listed accounts become shared demonstration
-accounts: whoever signs in cannot change their password, email addresses or two-factor settings.
+accounts. Visitors cannot create or use [personal access tokens](docs/workflows.md#personal-access-tokens-and-specimen-lookup)
+or change the account’s password, email addresses or two-factor settings.
 A database that is emptied and seeded again gets the same announcement back; on an existing
 database the seed leaves an announcement an administrator changed or withdrew as it is.
 `reset_demo` erases a demonstration database and seeds it again on a schedule (the public

@@ -20,6 +20,7 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "api-specimen": "Bearer-only specimen JSON response",
     "dashboard-overview": "Retired dashboard redirects to the role home",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",

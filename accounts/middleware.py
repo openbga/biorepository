@@ -1,4 +1,4 @@
-"""Shared demonstration accounts keep the credentials their deployment published.
+"""Account access and shared demonstration credentials.
 
 `seed_demo --announce-accounts` publishes one password for several accounts and marks them
 `credentials_locked`. Anyone can sign in to them, so nobody may change the password, the email
@@ -12,7 +12,7 @@ from django.shortcuts import redirect
 ALLOWED_ROUTES = frozenset({"account_login", "account_logout"})
 REFUSAL = (
     "This is a shared demonstration account. Its password, email addresses and two-factor "
-    "settings cannot be changed."
+    "settings cannot be changed. Personal access tokens are unavailable."
 )
 
 
@@ -35,3 +35,14 @@ class LockedCredentialsMiddleware:
             return None
         messages.warning(request, REFUSAL)
         return redirect("dashboard")
+
+
+def ignore_api_cookies(get_response):
+    """Isolate the bearer interface before session, CSRF and message middleware."""
+
+    def middleware(request):
+        if request.path_info.startswith("/api/"):
+            request.COOKIES = {}
+        return get_response(request)
+
+    return middleware

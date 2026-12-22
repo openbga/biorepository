@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load ui %}
+{% block page_intro %}<p class="vr-page-intro">{% if admin %}Review all staff tokens for read-only specimen lookups.{% else %}Let a script look up individual specimens with your current access.{% endif %}</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'account_token_create' %}">{% icon name="plus-lg" %}New access token</a>{% endblock %}
+{% block content %}
+{% panel title="Access tokens" heading_id="tokens-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter tokens" placeholder="Name or username" grid="accounts.tokens" %}
+  {% url 'account_token_create' as create_url %}
+  {% list_results items=page_obj invalid=invalid action_url=create_url action_label="New access token" noun="tokens" filtered=q clear_url=request.path empty_title="No access tokens yet" empty_body="Create a token to look up a specimen from a script." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="accounts.tokens" data-vr-grid-version="1" aria-labelledby="tokens-heading">
+      <thead><tr>
+        {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+        {% sort_header label="Owner" asc="owner" desc="-owner" col="owner" %}
+        <th scope="col" data-vr-col="status" data-vr-col-label="Status" data-vr-col-locked>Status</th>
+        {% sort_header label="Created" asc="created" desc="-created" col="created" first="desc" %}
+        {% sort_header label="Expires" asc="expires" desc="-expires" col="expires" %}
+        {% sort_header label="Last used" asc="used" desc="-used" col="used" first="desc" %}
+        <th scope="col" class="text-end" data-vr-col="actions" data-vr-col-label="Actions" data-vr-col-locked><span class="visually-hidden">Actions</span></th>
+      </tr></thead>
+      <tbody>
+        {% for token in page_obj %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ token.name }}</th>
+          <td class="vr-wrap">{{ token.owner.username }}</td>
+          <td>{% if token.revoked_at %}{% status label="Revoked" tone="neutral" plain=True %}{% elif token.expires_at <= now %}{% status label="Expired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</td>
+          <td class="vr-nowrap"><time datetime="{{ token.created_at|date:'c' }}">{{ token.created_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap"><time datetime="{{ token.expires_at|date:'c' }}">{{ token.expires_at|date:"Y-m-d H:i" }}</time></td>
+          <td class="vr-nowrap">{% if token.last_used_at %}<time datetime="{{ token.last_used_at|date:'c' }}">{{ token.last_used_at|date:"Y-m-d H:i" }}</time>{% else %}Never{% endif %}</td>
+          <td class="text-end">{% if not token.revoked_at and token.expires_at > now %}<a class="btn btn-sm btn-outline-danger" href="{% url 'account_token_revoke' token.pk %}">Revoke<span class="visually-hidden"> {{ token.name }} ({{ token.owner.username }})</span></a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

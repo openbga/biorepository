@@ -12,6 +12,8 @@ pytestmark = pytest.mark.django_db
 
 SETTINGS_PAGES = (
     "account_password",
+    "account_tokens",
+    "account_token_create",
     "account_change_password",
     "account_set_password",
     "account_email",
@@ -32,6 +34,11 @@ def plain_static_storage(settings):
     }
 
 
+def topbar(client):
+    # The help drawer explains the shared-account notice to everyone.
+    return client.get(reverse("dashboard")).content.decode().split("</header>", 1)[0]
+
+
 def test_shared_account_cannot_reach_any_account_setting(client, make_user):
     shared = make_user("shared_technician", "technician", credentials_locked=True)
     client.force_login(shared)
@@ -49,9 +56,9 @@ def test_shared_account_cannot_reach_any_account_setting(client, make_user):
     assert shared.check_password(PASSWORD)
     assert not shared.emailaddress_set.filter(email="visitor@example.invalid").exists()
 
-    menu = client.get(reverse("dashboard")).content.decode()
+    menu = topbar(client)
     assert "Shared demonstration account" in menu
-    for name in ("account_password", "account_change_password", "mfa_index"):
+    for name in ("account_password", "account_change_password", "mfa_index", "account_tokens"):
         assert f'href="{reverse(name)}"' not in menu, name
 
     # Signing out still works, and a reset link is never mailed for a shared account.
@@ -66,8 +73,10 @@ def test_other_accounts_keep_their_account_settings(client, make_user):
     client.force_login(own)
     assert client.get(reverse("account_change_password")).status_code == 200
     assert client.get(reverse("mfa_index")).status_code == 200
-    menu = client.get(reverse("dashboard")).content.decode()
-    assert f'href="{reverse("account_password")}"' in menu and "Shared demonstration" not in menu
+    menu = topbar(client)
+    assert "Shared demonstration" not in menu
+    for name in ("account_password", "mfa_index", "account_tokens"):
+        assert f'href="{reverse(name)}"' in menu, name
     client.post(reverse("account_logout"))
     client.post(reverse("account_reset_password"), {"email": own.email})
     assert len(mail.outbox) == 1

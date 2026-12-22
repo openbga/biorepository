@@ -52,7 +52,7 @@
         },
         {
           "label": "Account menu",
-          "description": "Shows the signed-in name and repository roles. Password and Two-factor authentication open account settings pages that show their state; the change itself opens in a dialog. A shared demonstration account, one whose password the deployment publishes on the sign-in page, shows a note instead of those two links: its password, email addresses and two-factor settings cannot be changed, opening those pages returns to the home page with a notice, and no password-reset link is mailed for it. Sign out ends the session."
+          "description": "Shows the signed-in name and repository roles. Password and Two-factor authentication show your settings and open changes in a dialog. Staff can create and revoke personal tokens under Access tokens. Shared demonstration accounts see a notice instead of these links. Their password, email addresses and two-factor settings cannot be changed, and they cannot use personal tokens. Opening account settings returns them home with a notice. No password-reset link is mailed to them. Sign out ends the session."
         },
         {
           "label": "Forms",
