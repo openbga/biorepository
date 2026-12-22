@@ -10,6 +10,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | Django | BSD-3-Clause; https://github.com/django/django/blob/main/LICENSE |
 | Django admin bundled assets (jQuery, Select2, XRegExp, admin icons), collected with the static files | MIT; retain the licence files that ship with them under admin/js/vendor/*/, admin/css/vendor/select2/ and admin/img/ |
 | django-allauth | MIT; https://github.com/pennersr/django-allauth/blob/main/LICENSE |
+| django-allauth[socialaccount] dependencies | oauthlib and idna (BSD-3-Clause), requests (Apache-2.0), PyJWT, charset-normalizer and urllib3 (MIT), certifi (MPL-2.0). Retain the installed licence files. |
 | fido2 (via django-allauth[mfa]) | BSD-2-Clause OR Apache-2.0 OR MPL-2.0 (Yubico); retain COPYING, COPYING.APLv2, COPYING.MPLv2 |
 | qrcode (via django-allauth[mfa]) | BSD-3-Clause (Lincoln Loop), including code under the MIT license (Kazuhiko Arase); "QR Code" is a registered trademark of DENSO WAVE INCORPORATED |
 | cryptography | Apache-2.0 OR BSD-3-Clause; retain LICENSE, LICENSE.APACHE, LICENSE.BSD (wheels bundle OpenSSL, Apache-2.0) |

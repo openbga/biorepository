@@ -37,6 +37,18 @@ The same list is shown in the application under What's new.
 
   > Use GET /api/v1/specimens/ for lists, /api/v1/boxes/<code>/ for box grids and /api/v1/openapi.json for the interface description. Follow each next link unchanged with the same token. The cryptography package already installed for sign-in is now a direct dependency for encrypted page links.
 
+- **Added:** Sign in with your institution (2026-12-22, Sign in)
+
+  If your repository offers institutional sign-in, choose your institution on the sign-in page.
+  The first sign-in links your verified institutional email to your existing staff account.
+  Your local password, second factor and permissions stay the same.
+
+  Technical notes:
+
+  > Install the locked dependencies and run migrate to add django-allauth’s socialaccount tables.
+  > Leave OIDC_PROVIDERS unset to keep local sign-in only. See Institutional sign-in in
+  > docs/operations.md for provider configuration and unlinking.
+
 - **Added:** Define and record your own specimen fields (2026-12-21, Specimens)
 
   Managers can define optional fields under Specimen catalogues and choose which values pass to aliquots. Staff can enter values at registration or on the specimen record. Correct specimen keeps the earlier value and the reason for each change.

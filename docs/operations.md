@@ -154,6 +154,51 @@ current one.
 A migration that must be reverted needs a deliberately written reverse or a staged fix, not a
 blind restore. Take a backup before each deploy that adds migrations.
 
+## Institutional sign-in
+
+Leave `OIDC_PROVIDERS` unset for the public demonstration. On every deployment, install
+the locked dependencies and run `python manage.py migrate` even if you leave sign-in
+unchanged. Keep the new allauth tables if you roll back the application.
+
+Register a confidential web client with each institution. Use the authorization code flow
+with PKCE (S256), scopes `openid email`, and the exact HTTPS callback for that provider ID,
+for example `https://repository.example.invalid/accounts/oidc/campus/login/callback/`.
+Set `OIDC_PROVIDERS` as one JSON object in your deployment's secret settings. This example
+configures one provider named Example campus.
+
+```json
+{
+  "campus": {
+    "name": "Example campus",
+    "issuer": "https://campus.example.invalid",
+    "client_id": "replace-with-client-id",
+    "secret": "replace-with-client-secret"
+  }
+}
+```
+
+Use a stable key of 1 to 64 lowercase letters, digits or hyphens for each distinct issuer.
+The name appears on the button. Use the exact HTTPS issuer from discovery. The provider
+must publish HTTPS authorization, token and UserInfo endpoints and return an ID token and
+matching UserInfo subject. The registered client must be the only ID token audience and
+the authorized party if specified. Supply an email with boolean `email_verified` set to true
+in UserInfo or in the ID token with no conflicting UserInfo address.
+Only configure providers you trust to verify **every staff address they can assert**,
+including administrators' addresses. Check address reassignment practices before enabling
+the provider. Keep secrets and callback query strings out of logs.
+
+The first sign-in requires exactly one matching account email (case-insensitive), an active
+repository role and any enrolled local second factor. Shared demonstration accounts cannot
+link. Each account can link one identity per provider. Later sign-ins use the linked identity,
+even if the email changes. The provider cannot grant roles or approval permissions.
+
+To remove a link, a superuser opens **Users**, selects the account, marks the provider for
+deletion under **Institutional sign-ins** and saves. Linking and unlinking are audited.
+A matching verified identity can link again. **Deactivate the local account when someone
+leaves.** Local passwords remain available and local sign-out leaves institutional sessions
+open. The project has tested a simulated provider only. Verify sign-in, second factors and
+offboarding with synthetic accounts at your own institution before use.
+
 ## Sign-in limits behind a proxy
 
 Failed sign-ins, password resets and sign-in code requests are limited per account and per

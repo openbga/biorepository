@@ -356,6 +356,24 @@ the initial assumption; never commit bootstrap credentials. Allauth supplies log
 verification and MFA mechanisms; repository roles and record authorization remain application
 policy. Use CSRF protection, secure sessions, HTTPS and explicit trusted hosts/origins.
 
+Institutional sign-in (14.3, 2026-12-22) is prepared for the shared platform. No change
+was made in Environmental LIMS. Carry over the sign-in template, provider configuration,
+account adapter, URLs, admin inline, dependency extra, tests and help together. The local
+staff-role check and exclusion of shared demonstration accounts depend on this product's
+account model and must follow the receiving product's staff boundary. The public demo
+configures no provider. See [deployment settings](operations.md#institutional-sign-in).
+The admin help drawer reserves room for step numbers because admin does not load the
+application spacing tokens.
+
+The [allauth OpenID Connect provider](https://docs.allauth.org/en/latest/socialaccount/providers/openid_connect.html)
+handles the code exchange. The initial verified email match is read-only until allauth
+finishes any local MFA challenge. This preserves local passwords and avoids writing provider
+profiles before authentication succeeds. Each link stores a digest of the
+[issuer and subject](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)
+in the bounded allauth UID field. Email can change or be reassigned. The provider key and
+local link ID identify the link in the audit trail. No self-service connection management
+or provider credential administration is exposed.
+
 The Biorepository account menu also offers personal access tokens for the read-only
 [specimen and box interface](workflows.md#personal-access-tokens-and-specimen-lookup). Allauth
 confirms the password or second factor before issuance. The shared form dialog can display

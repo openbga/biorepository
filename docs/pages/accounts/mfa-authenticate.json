@@ -63,7 +63,8 @@
     {
       "title": "Limits",
       "paragraphs": [
-        "A successful code proves this account’s enrolled factor, not a qualification or role. The committed configuration does not offer trusted-browser skipping. Reauthentication is considered recent for five minutes; normal sign-in and sensitive-action policies remain distinct."
+        "A successful code proves this account’s enrolled factor, not a qualification or role. The committed configuration does not offer trusted-browser skipping. Reauthentication is considered recent for five minutes; normal sign-in and sensitive-action policies remain distinct.",
+        "Institutional sign-in also requires this check. The first link is saved only after you pass it. If the provider or account changes during the check, you may need to sign in again."
       ]
     }
   ],
@@ -71,6 +72,8 @@
     "config/settings.py",
     "templates/allauth/layouts/base.html",
     "templates/allauth/layouts/manage.html",
-    "uv.lock"
+    "uv.lock",
+    "accounts/oidc.py",
+    "accounts/tests/test_oidc.py"
   ]
 }

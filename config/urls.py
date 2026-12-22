@@ -7,7 +7,7 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
-from accounts import token_views
+from accounts import oidc, token_views
 from accounts import views as account_views
 from core import announcement_views, dashboards, lookups, preferences, views
 from specimens import api
@@ -85,6 +85,14 @@ urlpatterns = [
         if apps.is_installed(app)
     ),
     path("accounts/password/", account_views.password, name="account_password"),
-    path("accounts/", include("allauth.urls")),
+    # Mount sign-in only. Self-service social signup and connection management stay closed.
+    path("accounts/", include("allauth.account.urls")),
+    path("accounts/2fa/", include("allauth.mfa.urls")),
+    path("accounts/oidc/<slug:provider_id>/login/", oidc.start, name="openid_connect_login"),
+    path(
+        "accounts/oidc/<slug:provider_id>/login/callback/",
+        oidc.callback,
+        name="openid_connect_callback",
+    ),
     path("admin/", admin.site.urls),
 ]
