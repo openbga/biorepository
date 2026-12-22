@@ -176,7 +176,7 @@
       "title": "Columns, sorting and paging",
       "paragraphs": [
         "Click Specimen ID, Status, Type, Amount, Collected or Registered to sort; click again to reverse. The default order is by specimen ID, and ties keep a stable order. Choose 25, 50 or 100 rows per page (default 25). Other identifiers, Collection and Registered are hidden until you show them. The column menu shows or hides every column except Specimen ID and the selection box.",
-        "Use Columns to show an optional column for each specimen field. A dash means no recorded value. Numbers use the unit in the heading and choices show the recorded label and code.",
+        "New specimen fields start hidden, even if you saved a layout earlier. Use Columns to show each one. A dash means no recorded value. Numbers use the unit in the heading and choices show the recorded label and code.",
         "Amounts are exact decimals with their unit, for example 0.5 mL, never rounded. The amount shown is the balance of the amount ledger on the specimen's record."
       ],
       "items": [
@@ -283,6 +283,8 @@
     }
   ],
   "sources": [
+    "static/js/grid.js",
+    "core/preferences.py",
     "specimens/tests/test_field_imports.py",
     "specimens/models.py",
     "specimens/urls.py",

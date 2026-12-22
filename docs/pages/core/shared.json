@@ -81,7 +81,7 @@
         },
         {
           "label": "Columns",
-          "description": "Opens column visibility and order preferences. Use the controls to show/hide or move supported columns, or Reset columns to restore the defaults. Columns marked Always shown are locked. These preferences stay in this browser and do not change permissions or the underlying records."
+          "description": "Opens column visibility and order preferences. Use the controls to show/hide or move supported columns, or Reset columns to restore the defaults. Columns marked Always shown are locked. Your account remembers the layout. A column added later starts with its default visibility. Changing the layout leaves permissions and records unchanged."
         }
       ]
     },
@@ -93,6 +93,7 @@
     }
   ],
   "sources": [
+    "core/preferences.py",
     "templates/includes/brand.html",
     "templates/layouts/document.html",
     "core/grids.py",

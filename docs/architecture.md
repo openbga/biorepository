@@ -164,6 +164,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   shipments, the link written with a registration and the specimen record's shipment link), and
   `specimens.record_links.SECTION_SOURCES` and `QC_RESULT_SOURCES` (quality registers its quality
   control results section and batched latest-result reader). The box map's held wells come through the existing `{% attach_specimens %}` seam.
+- `static/js/grid.js` uses the declared visibility of columns added after a layout was saved.
+  The Specimens register can grow past 60 columns as fields are defined. Its layouts in
+  `core/preferences.py` are bounded by the existing request size instead of the fixed column count.
 - `core/grids.py` exposes the sorted queryset before pagination so the training register
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.
