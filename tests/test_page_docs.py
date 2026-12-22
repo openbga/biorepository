@@ -21,6 +21,9 @@ from core.page_docs import (
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
     "api-specimen": "Bearer-only specimen JSON response",
+    "api-specimens": "Bearer-only specimen list JSON response",
+    "api-box": "Bearer-only box grid JSON response",
+    "api-openapi": "Bearer-only OpenAPI description",
     "dashboard-overview": "Retired dashboard redirects to the role home",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",

@@ -4,7 +4,7 @@
 {% url 'account_tokens' as list_url %}
 {% if value %}
   {% panel title="Copy your token now" %}
-    <p>This is the only time you can see this value. Store it securely. Anyone with it can look up specimens as you.</p>
+    <p>This is the only time you can see this value. Store it securely. Anyone with it can read specimen lists and box positions as you.</p>
     <code class="text-break user-select-all" data-vr-one-time hx-history="false">{{ value }}</code>
     <div><a class="btn btn-primary" data-vr-form-done href="{{ list_url }}">Done</a></div>
   {% endpanel %}

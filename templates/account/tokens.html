@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load ui %}
-{% block page_intro %}<p class="vr-page-intro">{% if admin %}Review all staff tokens for read-only specimen lookups.{% else %}Let a script look up individual specimens with your current access.{% endif %}</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{% if admin %}Review staff tokens for read-only access to specimens and box positions.{% else %}Let a script read specimens and box positions with your current access.{% endif %}</p>{% endblock %}
 {% block page_actions %}<a class="btn btn-primary" href="{% url 'account_token_create' %}">{% icon name="plus-lg" %}New access token</a>{% endblock %}
 {% block content %}
 {% panel title="Access tokens" heading_id="tokens-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter tokens" placeholder="Name or username" grid="accounts.tokens" %}
   {% url 'account_token_create' as create_url %}
-  {% list_results items=page_obj invalid=invalid action_url=create_url action_label="New access token" noun="tokens" filtered=q clear_url=request.path empty_title="No access tokens yet" empty_body="Create a token to look up a specimen from a script." %}
+  {% list_results items=page_obj invalid=invalid action_url=create_url action_label="New access token" noun="tokens" filtered=q clear_url=request.path empty_title="No access tokens yet" empty_body="Create a token to read specimens and box positions from a script." %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="accounts.tokens" data-vr-grid-version="1" aria-labelledby="tokens-heading">
       <thead><tr>

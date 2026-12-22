@@ -2,8 +2,8 @@
   "id": "accounts-token-create",
   "routes": ["account_token_create"],
   "title": "New access token",
-  "purpose": "Create a personal credential for a program to read individual specimens.",
-  "summary": "Create a token for a script that needs to look up specimens. Copy the value before you close the dialog.",
+  "purpose": "Create a personal credential for a program to read specimens and box positions.",
+  "summary": "Create a token for a script that needs to read specimens and box positions. Copy the value before you close the dialog.",
   "tasks": [
     {
       "title": "Create a token",
@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "Even an administrator cannot see the value again. If you miss it, revoke the token and create another.",
-    "A token can read individual specimens, including their other identifiers and locations. It cannot change records.",
+    "A token can list specimens, including their other identifiers and locations, and read box positions. It cannot change records.",
     "If you already have five active tokens, revoke one or wait for one to expire."
   ],
   "sections": [
@@ -40,7 +40,9 @@
     {
       "title": "Using a token",
       "paragraphs": [
-        "Use HTTPS. Send GET /api/v1/specimens/VP-000001/ with the specimen ID you need and an Authorization header containing Bearer, a space and the token. Keep the token out of URLs. The interface checks your current access and logs each call."
+        "Use HTTPS. Send GET /api/v1/specimens/VP-000001/ with the specimen ID you need and an Authorization header containing Bearer, a space and the token. Keep the token out of URLs. The interface checks your current access and logs each call.",
+        "GET /api/v1/specimens/ lists matching specimens, up to 100 per page. Follow the next link with the same token. GET /api/v1/boxes/BOX-001/ shows each position in an active box as free, blocked or occupied. Occupied positions include the specimen ID when available. Retired boxes return no grid.",
+        "GET /api/v1/openapi.json describes the routes and filters. If a filter is invalid, correct it and start the search again."
       ]
     }
   ],

@@ -29,6 +29,14 @@ The same list is shown in the application under What's new.
 
   > Apply accounts migration 0003_access_token before enabling the new pages. Forward the Authorization header over HTTPS to GET /api/v1/specimens/<specimen ID>/. See docs/workflows.md for the response and error codes.
 
+- **Added:** Read specimen lists and box positions from a script (2026-12-22, Access tokens)
+
+  Your personal access tokens can now read filtered pages of specimens and see which box positions are free, blocked or occupied. Review your tokens in the account menu and revoke any you no longer need.
+
+  Technical notes:
+
+  > Use GET /api/v1/specimens/ for lists, /api/v1/boxes/<code>/ for box grids and /api/v1/openapi.json for the interface description. Follow each next link unchanged with the same token. The cryptography package already installed for sign-in is now a direct dependency for encrypted page links.
+
 - **Added:** Define and record your own specimen fields (2026-12-21, Specimens)
 
   Managers can define optional fields under Specimen catalogues and choose which values pass to aliquots. Staff can enter values at registration or on the specimen record. Correct specimen keeps the earlier value and the reason for each change.

@@ -93,16 +93,65 @@ The response omits participant, collection and processing details and staff note
 
 | HTTP status | Meaning |
 | --- | --- |
+| 400 | Invalid parameters, filters too long to page or too many matches. Check `fields` or narrow the search |
 | 401 | Missing, unknown, expired or revoked token, inactive account or shared demonstration account |
 | 403 | The owner no longer has a staff role |
-| 404 | No readable specimen with that ID |
+| 404 | No readable specimen with that ID or active box with that code |
 | 405 | Only GET is allowed |
 
 Each call checks current access without a browser session and writes an [access log entry](operations.md#logs).
-**Last used** counts an authorized lookup even if it finds no specimen. Signing out or
+**Last used** counts authorized calls including invalid searches and missing records. Signing out or
 changing a password leaves tokens in place. **Revoke** ends access immediately. Administrators
 can review all tokens and must give a reason to revoke another person’s token. Both creation
 and revocation are audited.
+
+### Specimen lists and box positions
+
+Existing and new tokens can read all four routes. Use the same bearer header as above on every
+GET, including **`/api/v1/openapi.json`** for the OpenAPI 3.1 description. It lists the filter
+names and formats for this deployment, including repository-defined fields.
+
+To list available plasma in one storage unit, apply the filters on **Specimens**. Copy the
+`type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
+`participant`, which take codes. This example uses synthetic UUIDs.
+
+```sh
+printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
+  curl --header @- --get https://repository.example.invalid/api/v1/specimens/ \
+    --data-urlencode status=available --data-urlencode sort=-registered_at \
+    --data-urlencode type=00000000-0000-4000-8000-000000000001 \
+    --data-urlencode storage_unit=00000000-0000-4000-8000-000000000002
+```
+
+- Send each filter once. The default sort is `accession`. Prefix a sort with `-` for descending
+  order. Choose `per_page=25` (default), `50` or `100`. Browser preferences do not apply.
+- The response gives the matching `count`, a `results` array of the specimen objects shown above
+  and a `next` link. Follow that relative URL unchanged on the same host with the same token
+  until `next` is null. A new registration after the first page stays out of that search.
+  Changes to existing records are live and can change membership or order.
+- Narrow searches with more than 10,000 matches. For invalid parameters, HTTP 400 names the
+  fields, for example `{"detail":"Invalid parameters.","fields":["status"]}`. An unknown
+  parameter gives `query`. For an invalid `cursor`, restart the search. If the next link would
+  exceed the server’s request limit, shorten the filters and try again.
+- Keep search URLs private. Filters can contain participant codes. The application access log omits the query string.
+  Next links keep the search terms encrypted.
+
+**`GET /api/v1/boxes/BOX-001/`** looks up an active box even if a rack has the same code.
+Retired boxes return 404. The response includes the path, dimensions and positions in row and
+column order. An occupied position stays occupied even if the specimen ID is unavailable
+(null). Here is a synthetic grid.
+
+```json
+{
+  "path": {"site":"EXAMPLE","room":"CRYO","unit":"VP-01","nodes":["T-01"],"box":"BOX-001"},
+  "grid": {"rows":1,"columns":3},
+  "positions": [
+    {"row":1,"column":1,"label":"A1","state":"occupied","specimen_id":"VP-000001"},
+    {"row":1,"column":2,"label":"A2","state":"blocked","specimen_id":null},
+    {"row":1,"column":3,"label":"A3","state":"free","specimen_id":null}
+  ]
+}
+```
 
 ## Disposal approval
 
