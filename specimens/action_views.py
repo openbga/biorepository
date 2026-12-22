@@ -51,6 +51,7 @@ from .forms import (
     RegisterForm,
     RelocateForm,
     RelocateSpecimensForm,
+    SpecimenFieldsForm,
     SplitBatchForm,
     SplitPositionFormSet,
     StoreForm,
@@ -354,6 +355,7 @@ def register(request):
             custodian_id=data["custodian"].pk,
             position_id=_position_id(data),
             identifiers=data["identifiers"],
+            field_values=data["field_values"],
         )
         try:
             specimen = services.register_specimen(
@@ -708,6 +710,29 @@ def hold_release(request, pk):
 
 @staff_role_required(*OPERATE)
 @ACTION_METHODS
+def record_fields(request, pk):
+    specimen = _specimen(pk)
+    return _action(
+        request,
+        specimen,
+        SpecimenFieldsForm,
+        title="Record fields",
+        submit="Record fields",
+        occupancy=False,
+        blocked=_away(specimen),
+        notes=("Fill in missing specimen fields. A manager can correct a recorded value.",),
+        run=lambda d: services.record_specimen_fields(
+            actor=request.user,
+            specimen_id=specimen.pk,
+            expected_revision=d["expected_revision"],
+            field_values=d["field_values"],
+        ),
+        success=f"Recorded fields for {specimen.accession}.",
+    )
+
+
+@staff_role_required(*OPERATE)
+@ACTION_METHODS
 def identifier_add(request, pk):
     specimen = _specimen(pk)
     no_kinds = (
@@ -929,9 +954,10 @@ def correct(request, pk):
 
     def run(data):
         names = form_holder["form"].changes()
-        if not names:
+        if not names and not data["field_values"]:
             raise ValidationError("Nothing to correct: the values are unchanged.")
         values = services.CorrectionValues(
+            field_values=data["field_values"],
             fields=frozenset(names),
             detail_revisions=_detail_revisions(data),
             **{

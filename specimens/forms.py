@@ -36,8 +36,15 @@ from .models import (
     SpecimenContainerType,
     SpecimenType,
 )
-from .queries import movement_label, movement_reference
-from .services import MAX_BASELINE_THAWS, MAX_BATCH, MAX_CHILDREN, TEXT_LIMIT, IdentifierInput
+from .queries import movement_label, movement_reference, specimen_fields
+from .services import (
+    MAX_BASELINE_THAWS,
+    MAX_BATCH,
+    MAX_CHILDREN,
+    TEXT_LIMIT,
+    FieldInput,
+    IdentifierInput,
+)
 
 SUGGESTIONS = 12
 
@@ -265,7 +272,7 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-INTAKE_FORM_VERSION = 3
+INTAKE_FORM_VERSION = 4
 
 
 class IntakeForm(ActionForm):
@@ -333,7 +340,94 @@ class DetailChoiceField(forms.ModelChoiceField):
         return entry
 
 
-class SpecimenDetailsForm(IntakeForm):
+def _descriptor_control(definition, entry, *, registering):
+    label = f"{definition.name} ({definition.code})"
+    help_text = [definition.help_text]
+    if definition.field_type in ("boolean", "choice"):
+        choices = {"yes": "Yes", "no": "No"}
+        if definition.field_type == "choice":
+            choices = {k: f"{v} ({k})" for k, v in definition.options.items()}
+            if entry:
+                retired = " — retired" if entry.value not in choices else ""
+                choices[entry.value] = entry.display + retired
+        control = forms.ChoiceField(choices=[("", "Choose"), *choices.items()])
+    else:
+        control = forms.CharField(max_length=200)
+        if definition.field_type == "number":
+            control.widget.attrs["inputmode"] = "decimal"
+            control.suffix = definition.unit
+            help_text.append(f"Maximum decimal places: {definition.decimal_places}.")
+        else:
+            help_text.append("No clinical details. " + NO_IDENTIFYING_TEXT)
+    if registering:
+        control.widget.attrs["data-specimen-types"] = " ".join(
+            str(t.pk) for t in definition.specimen_types.all()
+        )
+        if definition.type_codes:
+            help_text.append(f"Applies to {definition.type_codes}.")
+    control.label = label
+    control.required = False
+    control.help_text = " ".join(filter(None, help_text))
+    return control
+
+
+class SpecimenFieldsForm(IntakeForm):
+    """Register new values, fill gaps on a record, or correct recorded values."""
+
+    correcting = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.descriptors = {}
+        for definition, entry, active in specimen_fields(actor=self.actor, specimen=self.specimen):
+            if not active or bool(entry) != self.correcting:
+                continue
+            item = FieldInput(
+                definition.pk,
+                definition.revision,
+                entry.value if entry else "",
+                entry.pk if entry else None,
+            )
+            self.descriptors[item.field] = item
+            self.fields[item.field] = _descriptor_control(
+                definition, entry, registering=self.specimen is None
+            )
+            self.initial[item.field] = item.value
+        names = list(self.descriptors)
+        for name in self.data:
+            if (
+                name.startswith("descriptor_")
+                and name not in self.descriptors
+                and self.data.get(name)
+            ):
+                self.fields[name] = forms.CharField(label="Previous entry", required=False)
+                names.append(name)
+        self.groups = (*self.groups[:-1], ("Specimen fields", names), *self.groups[-1:])
+
+    def clean(self):
+        data = super().clean()
+        values = []
+        for key in self.data:
+            if not key.startswith("descriptor_") or key not in data:
+                continue
+            item = self.descriptors.get(key)
+            value = data[key]
+            if not item:
+                self.add_error(
+                    key, "This field or its value changed. Reopen the form and check the record."
+                )
+            elif value != item.value:
+                if not value:
+                    self.add_error(key, "Enter a replacement value.")
+                else:
+                    values.append(
+                        FieldInput(item.definition_id, item.revision, value, item.previous_id)
+                    )
+        data["field_values"] = tuple(values)
+        return data
+
+
+class SpecimenDetailsForm(SpecimenFieldsForm):
     collection_method = DetailChoiceField(
         label="Collection method", queryset=CollectionMethod.objects, required=False
     )
@@ -1020,6 +1114,7 @@ INHERITED = ("participant", "collection", "collected_at")
 
 
 class CorrectForm(SpecimenDetailsForm):
+    correcting = True
     has_times = True
     time_format = forms.CharField(widget=forms.HiddenInput, initial="iso8601")
     specimen_type = forms.ModelChoiceField(label="Specimen type", queryset=SpecimenType.objects)

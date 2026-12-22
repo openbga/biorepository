@@ -352,6 +352,27 @@
     });
   });
 
+  // Registration also works without JavaScript. Keep a typed value visible after a type
+  // change so the operator can clear it or return to the original type before submitting.
+  function showSpecimenFields() {
+    document.querySelectorAll("form [data-specimen-types]").forEach(function (control) {
+      var type = control.form.elements.namedItem("specimen_type");
+      var types = control.dataset.specimenTypes;
+      var group = control.closest(".vr-field");
+      group.hidden = !control.value && !!types && !types.split(" ").includes(type.value);
+      var section = group.closest(".vr-form-section");
+      section.hidden = !section.querySelector(".vr-field:not([hidden])");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", showSpecimenFields);
+  document.addEventListener("htmx:load", showSpecimenFields);
+  document.addEventListener("change", function (event) {
+    if (event.target.name === "specimen_type" || event.target.hasAttribute("data-specimen-types")) {
+      showSpecimenFields();
+    }
+  });
+
   // Django formsets: a button[data-formset-add="<prefix>"] appends a copy of
   // <template id="<prefix>-empty"> (the formset's empty_form) to #<prefix>-rows and keeps
   // TOTAL_FORMS accurate. "__num__" in the template becomes the 1-based row number.

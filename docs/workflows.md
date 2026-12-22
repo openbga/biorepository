@@ -173,6 +173,13 @@ offset uses the repository time zone. If clocks went back, use the source UTC of
 which occurrence you mean. The custodian defaults to the person registering the specimen.
 Registration is also how a received specimen enters the system unplaced, to wait for a position.
 
+**Specimen fields.** A manager or administrator can define optional descriptors under Specimen
+catalogues. Staff can record them at registration or fill gaps from the specimen record. A
+manager or administrator replaces a recorded value through Correct specimen with a reason.
+Retiring a field or option preserves earlier entries. At a split, aliquots copy the current
+values of applicable fields marked to pass to aliquots, excluding retired fields and options.
+Derivatives start without values. Later corrections never propagate to other specimens.
+
 **Collection and processing details.** Staff can choose the collection method, additive or
 preservative and processing method and enter the repository’s procedure number and version
 and a visit label. These details are optional. Leave unknown values blank. Keep identifying

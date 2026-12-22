@@ -1,0 +1,62 @@
+{
+  "id": "specimens-record-fields",
+  "routes": [
+    "specimens:record-fields"
+  ],
+  "title": "Record fields",
+  "purpose": "Record missing specimen details.",
+  "summary": "Fill gaps in the optional fields your repository defines for this specimen type. Administrators, managers and technicians can record values.",
+  "tasks": [
+    {
+      "title": "Fill a gap",
+      "steps": [
+        "Check the specimen ID and enter one or more missing values.",
+        "Select [[Record fields]] and check the values on the specimen record."
+      ]
+    },
+    {
+      "title": "Replace a recorded value",
+      "steps": [
+        "On the specimen record a manager or administrator can select [[Correct specimen]] and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only missing values appear here. You can leave individual fields blank.",
+    "Never enter identifying or clinical information.",
+    "New values do not change stock, holds or eligibility."
+  ],
+  "sections": [
+    {
+      "title": "Specimen and fields",
+      "paragraphs": [
+        "Check the ID, status and storage or custody details before you enter values. The form lists missing active fields for this type with their codes and any guidance.",
+        "Use up to 200 characters of text on one line. Spaces at the ends are trimmed. Never enter identifying or clinical details. For numbers, use the unit shown, up to 12 whole digits and no more than the stated decimal places. Choose Yes or No, or an active option, for lists."
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Record fields",
+          "description": "Enter at least one value. The save adds all the entries together with your name and the time. A distributed specimen must return first. A disposed record is final. If someone changes the specimen, field or value before you save, reopen the record and check it."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to the specimen without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/models.py",
+    "specimens/queries.py",
+    "specimens/services.py",
+    "specimens/tests/test_specimen_fields.py",
+    "specimens/urls.py",
+    "specimens/action_views.py",
+    "specimens/forms.py",
+    "specimens/templates/specimens/actions/form.html",
+    "specimens/templates/specimens/actions/_context.html"
+  ]
+}

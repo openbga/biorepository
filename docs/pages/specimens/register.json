@@ -131,6 +131,10 @@
         {
           "label": "Reason",
           "description": "Required, up to 2,000 characters. Kept in the history with the change. Starts as “Received for storage”. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        },
+        {
+          "label": "Specimen fields",
+          "description": "After choosing a specimen type, fill in any applicable fields your repository defines. They are optional. Use up to 200 characters of text on one line. Spaces at the ends are trimmed. Never enter identifying or clinical details. For numbers, use the unit shown, up to 12 whole digits and no more than the stated decimal places. Choose Yes or No, or an active option, for lists. If you change the type, clear any entries that no longer apply. If the definition changes, reopen the form and check the source."
         }
       ]
     },
@@ -159,6 +163,9 @@
     "specimens/templates/specimens/specimen_list.html",
     "specimens/arrivals.py",
     "distribution/incoming_services.py",
-    "distribution/tests/test_incoming_specimen_links.py"
+    "distribution/tests/test_incoming_specimen_links.py",
+    "specimens/models.py",
+    "specimens/queries.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

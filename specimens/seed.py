@@ -37,6 +37,7 @@ from .models import (
     QuantityUnit,
     Specimen,
     SpecimenContainerType,
+    SpecimenField,
     SpecimenType,
 )
 from .services import ChildSpec, Registration
@@ -87,6 +88,28 @@ def seed_catalogues(*, actor):
         for code, name, dim, frac in UNITS
     }
     types = seed_specimen_types(actor=actor)
+    _get_or_create(
+        actor,
+        "specimen_field",
+        SpecimenField,
+        "FILL",
+        name="Tube fill level",
+        field_type="choice",
+        options={"FULL": "Full", "PARTIAL": "Partial", "LOW": "Low"},
+        specimen_types=[types["PLASMA"].pk],
+    )
+    _get_or_create(
+        actor,
+        "specimen_field",
+        SpecimenField,
+        "ICE",
+        name="Minutes on ice",
+        field_type="number",
+        decimal_places=0,
+        unit="min",
+        inherit=True,
+        specimen_types=[types["PLASMA"].pk],
+    )
     vial = _get_or_create(
         actor,
         "container_type",

@@ -92,6 +92,10 @@
         {
           "label": "Reason",
           "description": "Required, up to 2,000 characters. Kept in the history with the change. Why the details were wrong. Do not enter names, record numbers, birth dates, contact details or other text that could identify a donor."
+        },
+        {
+          "label": "Specimen fields",
+          "description": "Change an existing value for an active field that applies to this specimen. Keep the current value or supply a replacement. A retired choice may stay as it is. Use up to 200 characters of text on one line. Spaces at the ends are trimmed. Never enter identifying or clinical details. For numbers, use the unit shown, up to 12 whole digits and no more than the stated decimal places. Choose Yes or No, or an active option, for lists. Give the reason. The history keeps both values. To fill a gap, use Record fields on the specimen. If another person has edited the field or its value, reopen the form."
         }
       ]
     },
@@ -112,6 +116,9 @@
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",
     "specimens/templates/specimens/actions/_context.html",
-    "specimens/tests/test_views_actions.py"
+    "specimens/tests/test_views_actions.py",
+    "specimens/models.py",
+    "specimens/queries.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

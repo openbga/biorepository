@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">27</span></a><span class="zone-note">Milestones 0 through 6, 8 through 12</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">31</span></a><span class="zone-note">Milestones 0 through 6, 8 through 12 and 13.1</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -115,12 +115,12 @@
               <li><a class="node" id="n-next-datamatrix" href="#next-datamatrix" aria-describedby="tip-next-datamatrix"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.1</span>Data Matrix labels</span><span class="tip" id="tip-next-datamatrix" role="tooltip">Print a square two-dimensional code that fits a small tube.</span></a></li>
               <li><a class="node" id="n-next-rack-scan" href="#next-rack-scan" aria-describedby="tip-next-rack-scan"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-upc-scan"/></svg></span><span class="node-label"><span class="node-num">12.2</span>Store a scanned rack</span><span class="tip" id="tip-next-rack-scan" role="tooltip">Upload a rack reader’s file to store or check in its tubes at the positions read.</span></a></li>
               <li><a class="node" id="n-next-audit-codes" href="#next-audit-codes" aria-describedby="tip-next-audit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clipboard-check"/></svg></span><span class="node-label"><span class="node-num">12.3</span>Tube codes in box audits</span><span class="tip" id="tip-next-audit-codes" role="tooltip">Audit a box by the codes printed on its tubes.</span></a></li>
+              <li><a class="node" id="n-next-fields" href="#next-fields" aria-describedby="tip-next-fields"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">13.1</span>Your own specimen fields</span><span class="tip" id="tip-next-fields" role="tooltip">Add a descriptor your study needs, such as tube fill level, without a code change.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
             <ul>
-              <li><a class="node" id="n-next-fields" href="#next-fields" aria-describedby="tip-next-fields"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pencil-square"/></svg></span><span class="node-label"><span class="node-num">13.1</span>Your own specimen fields</span><span class="tip" id="tip-next-fields" role="tooltip">Add a descriptor your study needs, such as tube fill level, without a code change.</span></a></li>
               <li><a class="node" id="n-next-field-imports" href="#next-field-imports" aria-describedby="tip-next-field-imports"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">13.2</span>Fields in imports and exports</span><span class="tip" id="tip-next-field-imports" role="tooltip">Import, filter and export the fields you defined.</span></a></li>
               <li><a class="node" id="n-next-api-tokens" href="#next-api-tokens" aria-describedby="tip-next-api-tokens"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">14.1</span>Access tokens</span><span class="tip" id="tip-next-api-tokens" role="tooltip">Let a script look up a specimen with a personal token you can revoke.</span></a></li>
               <li><a class="node" id="n-next-api-lists" href="#next-api-lists" aria-describedby="tip-next-api-lists"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-arrow-up"/></svg></span><span class="node-label"><span class="node-num">14.2</span>Specimen and box lists</span><span class="tip" id="tip-next-api-lists" role="tooltip">Read filtered specimen lists and box grids from another system.</span></a></li>
@@ -405,6 +405,13 @@
                 <a class="back-to-map" href="#n-next-audit-codes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-fields">
+              <th scope="row">13.1 · Fields your repository defines</th>
+              <td>
+                <p>Managers define optional specimen fields for text, numbers with units, yes or no answers and choices. Staff enter values at registration or on the specimen record. Corrections keep the earlier values and the reason. Managers can choose which fields pass to aliquots. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#131-defining-fields-and-recording-values">Read the requirements</a></p>
+                <a class="back-to-map" href="#n-next-fields"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -417,15 +424,9 @@
             <p class="status status-next">Next</p>
             <h2 id="next-title">Fields, connections and visits</h2>
           </div>
-          <p>Next come the fields a biobank’s studies need (13). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
+          <p>Next comes importing, filtering and exporting specimen fields (13.2). Connections to other systems, institutional sign-in and email (14) matter once you hold real records. Saved searches and study visits (15) serve longitudinal studies. Each item is useful on its own.</p>
         </div>
         <ul class="buckets">
-          <li id="next-fields">
-            <h3>13.1 · Fields your repository defines</h3>
-            <p>Managers define fields for chosen specimen types: text, an exact number with its unit, yes or no, or a choice from a list. Staff record values at registration or on the record, and a correction keeps the earlier value with its reason. Fields describe the specimen, not the donor, and have no date type.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#131-defining-fields-and-recording-values">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-fields"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
           <li id="next-field-imports">
             <h3>13.2 · Fields in imports, the register and exports</h3>
             <p>Import a field’s values with a column per field, filter the Specimens register by them and export them to CSV. Errors name the row and column.</p>

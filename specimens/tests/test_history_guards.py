@@ -29,14 +29,16 @@ pytestmark = pytest.mark.django_db
 migration = importlib.import_module("specimens.migrations.0002_history_triggers_and_accession")
 identifiers = importlib.import_module("specimens.migrations.0006_identifiers")
 HISTORY_TABLES = (
-    migration.HISTORY_TABLES + identifiers.HISTORY_TABLES + ("specimens_retentionreview",)
+    migration.HISTORY_TABLES
+    + identifiers.HISTORY_TABLES
+    + ("specimens_retentionreview", "specimens_specimenfieldvalue")
 )
 details = importlib.import_module("specimens.migrations.0007_specimen_details")
 UNDELETABLE_TABLES = (
     migration.UNDELETABLE_TABLES
     + identifiers.UNDELETABLE_TABLES
     + details.UNDELETABLE_TABLES
-    + ("specimens_disposalcategory",)
+    + ("specimens_disposalcategory", "specimens_specimenfield")
 )
 # Never deleted, and changed only by being ended once (trigger in migration 0006).
 END_ONLY_TABLES = ("specimens_specimenidentifier",)
@@ -69,6 +71,13 @@ def history(people, world):
         note="Synthetic review",
     )
     parent = stored(t, world, quantity="3")
+    definition = catalogue(m, "specimen_field", code="LOT", name="Reagent lot", field_type="text")
+    services.record_specimen_fields(
+        actor=t,
+        specimen_id=parent.pk,
+        expected_revision=parent.revision,
+        field_values=[services.FieldInput(definition.pk, definition.revision, "SYN-001")],
+    )
     check_out(t, parent, t, occurred_at=ago(200))
     derive(t, parent, [child(world, "1")], "1", occurred_at=ago(190))
     held = hold(t, parent, "disposal", occurred_at=ago(180))

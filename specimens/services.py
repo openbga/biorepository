@@ -67,6 +67,8 @@ from .models import (
     RetentionReview,
     Specimen,
     SpecimenContainerType,
+    SpecimenField,
+    SpecimenFieldValue,
     SpecimenIdentifier,
     SpecimenType,
     ThawEvent,
@@ -128,6 +130,18 @@ class IdentifierInput:
 
 
 @dataclass(frozen=True)
+class FieldInput:
+    definition_id: uuid.UUID
+    revision: int
+    value: str
+    previous_id: uuid.UUID | None = None
+
+    @property
+    def field(self):
+        return f"descriptor_{self.definition_id}_{self.revision}_{self.previous_id or 'new'}"
+
+
+@dataclass(frozen=True)
 class Registration:
     """Input for one newly registered specimen."""
 
@@ -151,6 +165,7 @@ class Registration:
     procedure_reference: str = ""
     visit_label: str = ""
     detail_revisions: dict[str, int] = field(default_factory=dict)
+    field_values: tuple[FieldInput, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -168,7 +183,7 @@ class ChildSpec:
 
 @dataclass(frozen=True)
 class CorrectionValues:
-    """Only the fields named in `fields` are corrected; the others are ignored."""
+    """Only named metadata and supplied repository field values are corrected."""
 
     fields: frozenset = field(default_factory=frozenset)
     specimen_type_id: object = None
@@ -184,6 +199,7 @@ class CorrectionValues:
     procedure_reference: str = ""
     visit_label: str = ""
     detail_revisions: dict[str, int] = field(default_factory=dict)
+    field_values: tuple[FieldInput, ...] = ()
 
 
 # --- small helpers -------------------------------------------------------------------------
@@ -557,6 +573,7 @@ CATALOGUES = {
     "specimen_type": SpecimenType,
     "container_type": SpecimenContainerType,
     "unit": QuantityUnit,
+    "specimen_field": SpecimenField,
     "identifier_kind": IdentifierKind,
     "collection_method": CollectionMethod,
     "additive": Additive,
@@ -569,6 +586,19 @@ CATALOGUE_FIELDS = {
     "specimen_type": ("code", "name", "is_active"),
     "container_type": ("code", "name", "nominal_capacity", "capacity_unit", "is_active"),
     "unit": ("code", "name", "dimension", "fractional", "is_active"),
+    "specimen_field": (
+        "code",
+        "name",
+        "help_text",
+        "field_type",
+        "specimen_types",
+        "inherit",
+        "unit",
+        "decimal_places",
+        "options",
+        "retired_options",
+        "is_active",
+    ),
     "identifier_kind": ("code", "name", "unique_values", "is_active"),
     "collection_method": ("code", "name", "is_active"),
     "additive": ("code", "name", "is_active"),
@@ -581,13 +611,18 @@ CATALOGUE_NOUNS = {
     "specimen_type": "specimen type",
     "container_type": "container type",
     "unit": "unit",
+    "specimen_field": "specimen field",
     "identifier_kind": "identifier kind",
     "collection_method": "collection method",
     "additive": "additive or preservative",
     "processing_method": "processing method",
 }
 # Fields that cannot change once records use the entry (beside the code).
-CATALOGUE_FROZEN = {"unit": ("dimension", "fractional"), "identifier_kind": ("unique_values",)}
+CATALOGUE_FROZEN = {
+    "specimen_field": ("field_type", "unit", "decimal_places"),
+    "unit": ("dimension", "fractional"),
+    "identifier_kind": ("unique_values",),
+}
 
 
 def normalize_code(value, field="code"):
@@ -612,6 +647,8 @@ def _unit_code(value, field="code"):
 def catalogue_in_use(kind, obj):
     if obj is None or obj.pk is None:
         return False
+    if kind == "specimen_field":
+        return obj.entries.exists()
     if kind == "disposal_category":
         return obj.requests.exists()
     if kind == "collection" and obj.reviews.exists():
@@ -635,6 +672,65 @@ def catalogue_in_use(kind, obj):
     return False
 
 
+def _field_definition(values, obj):
+    def setting(name, default=""):
+        return values.get(name, getattr(obj, name, default))
+
+    kind = setting("field_type")
+    if kind not in SpecimenField.Kind.values:
+        raise _error("Choose a field type.", "invalid", "field_type")
+    unit = _text(setting("unit"), "unit", 40, required=kind == "number", label="a unit")
+    places = setting("decimal_places", None)
+    if kind == "number":
+        if type(places) is not int or not 0 <= places <= 6:
+            raise _error("Choose 0 to 6 decimal places.", "invalid", "decimal_places")
+    elif unit or places is not None:
+        raise _error("Only numbers have units and decimal places.", "invalid", "unit")
+    data = {
+        "field_type": kind,
+        "help_text": _text(setting("help_text"), "help_text", 500, required=False),
+        "inherit": bool(setting("inherit", False)),
+        "unit": unit,
+        "decimal_places": places,
+    }
+    codes = set()
+    for name in ("options", "retired_options"):
+        options = setting(name, {})
+        if not isinstance(options, dict) or (options and kind != "choice"):
+            raise _error("Only choice fields take options.", "invalid", name)
+        data[name] = {}
+        for key, label in options.items():
+            code = normalize_code(key, name)
+            if code in codes:
+                raise _error(f"Use {code} only once.", "invalid", name)
+            codes.add(code)
+            data[name][code] = _text(label, name, 160, label="an option name")
+    if kind == "choice" and setting("is_active", True) and not data["options"]:
+        raise _error("Give an active option or retire the field.", "required", "options")
+    if obj and obj.field_type == "choice":
+        removed = (obj.options.keys() | obj.retired_options.keys()) - codes
+        # A post-disposal annotation is history, never an effective value.
+        if removed and (
+            obj.entries.filter(value__in=removed).exists()
+            or any(
+                Correction.objects.filter(
+                    annotation=True, after__contains={f"Field {obj.code}": {"option": code}}
+                ).exists()
+                for code in removed
+            )
+        ):
+            raise _error(
+                "Move used options to Retired options to keep their codes.", "invalid", "options"
+            )
+    if "specimen_types" in values or not obj:
+        ids = set(values.get("specimen_types", ()))
+        types = list(SpecimenType.objects.filter(pk__in=ids))
+        if len(ids) != len(types):
+            raise _error("Choose existing specimen types.", "invalid", "specimen_types")
+        data["specimen_types"] = types
+    return data
+
+
 def _catalogue_values(kind, values, obj):
     allowed = CATALOGUE_FIELDS[kind]
     unknown = set(values) - set(allowed)
@@ -648,6 +744,8 @@ def _catalogue_values(kind, values, obj):
         data["name"] = _text(values["name"], "name", limit, label="a name")
     if "is_active" in values:
         data["is_active"] = bool(values["is_active"])
+    if kind == "specimen_field":
+        data.update(_field_definition(values, obj))
     if kind == "unit":
         if "dimension" in values:
             if values["dimension"] not in QuantityUnit.Dimension.values:
@@ -716,9 +814,12 @@ def save_specimen_catalogue(*, actor, kind, object_id, expected_revision, values
     else:
         reason = (reason or "").strip() or INITIAL_REASON
     data = _catalogue_values(kind, values or {}, obj)
+    types = data.pop("specimen_types", None)
     if obj is None:
         obj = model(created_by=actor, **data)
         _save_unique(obj, "code", f"This code is already used by another {noun}.")
+        if types:
+            obj.specimen_types.set(types)
         _audit(
             actor,
             f"specimens.{kind}_created",
@@ -729,7 +830,8 @@ def save_specimen_catalogue(*, actor, kind, object_id, expected_revision, values
         return obj
     before = _catalogue_state(kind, obj)
     changed = {k: v for k, v in data.items() if _comparable(getattr(obj, k)) != _comparable(v)}
-    if not changed:
+    types_changed = types is not None and set(types) != set(obj.specimen_types.all())
+    if not changed and not types_changed:
         raise _error("Nothing to save: no value changed.", "invalid_transition")
     frozen = {"code", *CATALOGUE_FROZEN.get(kind, ())}
     if frozen & set(changed) and catalogue_in_use(kind, obj):
@@ -744,6 +846,8 @@ def save_specimen_catalogue(*, actor, kind, object_id, expected_revision, values
         setattr(obj, key, value)
     obj.revision += 1
     _save_unique(obj, "code", f"This code is already used by another {noun}.")
+    if types_changed:
+        obj.specimen_types.set(types)
     _audit(
         actor,
         f"specimens.{kind}_changed",
@@ -762,6 +866,9 @@ def _comparable(value):
 def _catalogue_state(kind, obj):
     data = {}
     for name in CATALOGUE_FIELDS[kind]:
+        if name == "specimen_types":
+            data[name] = obj.type_codes or "All"
+            continue
         value = getattr(obj, name)
         data[name] = str(value.pk) if hasattr(value, "pk") else value
     data["revision"] = obj.revision
@@ -1168,6 +1275,8 @@ def register_in_operation(
             },
             reason=reason,
         )
+    if data.field_values:
+        _record_fields(actor, specimen, data.field_values, reason)
     for item in data.identifiers:
         _record_initial_identifier(actor, specimen, item, item.field)
     if data.position_id:
@@ -2162,6 +2271,20 @@ def derive_specimens(
         baseline_reason = (
             f"Derived from {parent.accession}, which had {child_baseline} known thaw(s) at the time"
         )
+    inherited_fields = []
+    if kind == Derivation.Kind.ALIQUOT:
+        for entry in (
+            parent.field_values.filter(
+                replacement__isnull=True, definition__inherit=True, definition__is_active=True
+            )
+            .select_related("definition")
+            .prefetch_related("definition__specimen_types")
+        ):
+            definition = entry.definition
+            if definition.applies_to(parent.specimen_type_id) and (
+                definition.field_type != "choice" or entry.value in definition.options
+            ):
+                inherited_fields.append((definition, entry))
     created = []
     for child, specimen_type, container_type, unit, quantity in specs:
         specimen, child_occupancy = _create_specimen(
@@ -2191,6 +2314,17 @@ def derive_specimens(
             baseline_reason=baseline_reason,
             derivation=derivation,
         )
+        for definition, entry in inherited_fields:
+            _write_field(
+                actor,
+                specimen,
+                definition,
+                entry.value,
+                entry.number,
+                entry.display,
+                reason,
+                revision=entry.definition_revision,
+            )
         try:
             DerivationChild.objects.create(
                 derivation=derivation, child=specimen, quantity=quantity, unit=unit
@@ -3168,6 +3302,97 @@ def execute_disposal(
 # --- corrections ---------------------------------------------------------------------------
 
 
+def _field_value(definition, item):
+    name = item.field
+    value = _text(item.value, name, 200)
+    display = value
+    number = None
+    if definition.field_type == "number":
+        places = definition.decimal_places
+        if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)", value):
+            raise _error("Enter an exact decimal number.", "invalid", name)
+        number = parse_quantity(value, None, name, allow_negative=True, allow_zero=True)
+        if len(value.partition(".")[2]) > places:
+            raise _error(f"Use up to 12 whole digits and {places} decimal places.", "invalid", name)
+        display = f"{value} {definition.unit}"
+    elif definition.field_type == "choice":
+        if value not in definition.options:
+            raise _error("Choose an active option.", "invalid", name)
+        display = f"{definition.options[value]} ({value})"
+    elif definition.field_type == "boolean":
+        if value not in ("yes", "no"):
+            raise _error("Choose Yes or No.", "invalid", name)
+        display = value.capitalize()
+    elif "\r" in value or "\n" in value:
+        raise _error("Use one line of text.", "invalid", name)
+    return value, number, display
+
+
+def _write_field(
+    actor, specimen, definition, value, number, display, reason, previous=None, *, revision=None
+):
+    entry = SpecimenFieldValue.objects.create(
+        specimen=specimen,
+        definition=definition,
+        definition_revision=revision or definition.revision,
+        previous=previous,
+        value=value,
+        number=number,
+        display=display,
+        actor=actor,
+        reason=reason,
+    )
+    if previous is None:
+        _audit(
+            actor,
+            "specimens.field_recorded",
+            specimen,
+            after={definition.code: display},
+            reason=reason,
+        )
+    return entry
+
+
+def _record_fields(actor, specimen, items, reason, *, correcting=False):
+    """Under the gate. Check both the definition and the value version the user saw."""
+    before, after = {}, {}
+    for item in items:
+        definition = _active(SpecimenField, item.definition_id, item.field, "field", item.revision)
+        if (
+            not definition
+            or item.revision is None
+            or not definition.applies_to(specimen.specimen_type_id)
+        ):
+            raise _error("This field does not apply to the specimen type.", "invalid", item.field)
+        previous = specimen.field_values.filter(
+            definition=definition, replacement__isnull=True
+        ).first()
+        if bool(previous) != correcting or item.previous_id != getattr(previous, "pk", None):
+            raise _error("This value changed. Reopen the record.", "stale_revision", item.field)
+        value, number, display = _field_value(definition, item)
+        if previous:
+            if previous.value == value:
+                continue
+            key = f"Field {definition.code}"
+            before[key], after[key] = previous.display, display
+            if specimen.is_disposed and definition.field_type == "choice":
+                after[key] = {"option": value, "display": display}
+        if not specimen.is_disposed:
+            _write_field(actor, specimen, definition, value, number, display, reason, previous)
+    return before, after
+
+
+@storage.operation()
+def record_specimen_fields(*, actor, specimen_id, expected_revision, field_values):
+    require_role(actor, *OPERATE_ROLES)
+    specimen = _lock_specimen(specimen_id)
+    _check_revision(specimen, expected_revision)
+    _in_custody(specimen)
+    if not field_values:
+        raise _error("Enter at least one missing value.", "required")
+    _record_fields(actor, specimen, field_values, "Recorded on specimen")
+
+
 def _correction_display(name, value):
     if value is None:
         return None
@@ -3184,7 +3409,7 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
     require_role(actor, *MANAGE_ROLES)
     reason = need_reason(reason)
     names = set(values.fields)
-    if not names or names - set(CORRECTABLE_FIELDS):
+    if (not names and not values.field_values) or names - set(CORRECTABLE_FIELDS):
         raise _error("Choose what to correct.", "invalid")
     specimen = _lock_specimen(specimen_id)
     _check_revision(specimen, expected_revision)
@@ -3208,8 +3433,6 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
         for name, value in proposed.items()
         if _comparable(getattr(specimen, name)) != _comparable(value)
     }
-    if not changed:
-        raise _error("Nothing to correct: the values are unchanged.", "invalid_transition")
     if specimen.parent_id and set(changed) & set(INHERITED_FIELDS):
         raise _error(
             "Participant, collection and collection time come from the parent specimen. "
@@ -3248,6 +3471,13 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
             )
         for name, value in changed.items():
             setattr(specimen, name, value)
+    old_fields, new_fields = _record_fields(
+        actor, specimen, values.field_values, reason, correcting=True
+    )
+    if not changed and not new_fields:
+        raise _error("Nothing to correct: the values are unchanged.", "invalid_transition")
+    before.update(old_fields)
+    after.update(new_fields)
     correction = Correction.objects.create(
         specimen=specimen,
         actor=actor,
@@ -3256,8 +3486,10 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
         after=_json(after),
         annotation=annotation,
     )
-    _touch(actor, specimen, occupancy, tz.now(), reason)
-    _bump(specimen, *([] if annotation else list(changed)))
+    # A descriptor has its own versions. It must not invalidate a disposal approval.
+    if changed or annotation:
+        _touch(actor, specimen, occupancy, tz.now(), reason)
+        _bump(specimen, *([] if annotation else list(changed)))
     _audit(
         actor,
         "specimens.specimen_annotated" if annotation else "specimens.specimen_corrected",

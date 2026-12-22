@@ -284,6 +284,82 @@ class IdentifierKind(Definition):
         return f"{self.code} · {self.name}"
 
 
+class SpecimenField(Definition):
+    class Kind(models.TextChoices):
+        TEXT = "text", "Text"
+        NUMBER = "number", "Number"
+        BOOLEAN = "boolean", "Yes or no"
+        CHOICE = "choice", "Choice"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    code = models.CharField(max_length=40, unique=True)
+    name = models.CharField(max_length=160)
+    help_text = models.CharField(max_length=500, blank=True)
+    field_type = models.CharField(max_length=10, choices=Kind)
+    specimen_types = models.ManyToManyField(SpecimenType, blank=True)
+    inherit = models.BooleanField(default=False)
+    unit = models.CharField(max_length=40, blank=True)
+    decimal_places = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Each map holds option code -> name. Both are versioned with the definition.
+    options = models.JSONField(default=dict, blank=True)
+    retired_options = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [
+            _code_check("sp_field_code"),
+            models.CheckConstraint(
+                condition=(
+                    Q(field_type="number", decimal_places__isnull=False, decimal_places__lte=6)
+                    & ~Q(unit="")
+                    | Q(
+                        field_type__in=["text", "boolean", "choice"],
+                        decimal_places__isnull=True,
+                        unit="",
+                    )
+                ),
+                name="sp_field_precision",
+            ),
+        ]
+
+    @property
+    def type_codes(self):
+        return ", ".join(t.code for t in self.specimen_types.all())
+
+    def applies_to(self, type_id):
+        types = list(self.specimen_types.all())
+        return not types or any(t.pk == type_id for t in types)
+
+
+class SpecimenFieldValue(models.Model):
+    """A recorded value or replacement. Keep the exact label and unit seen at entry."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    specimen = models.ForeignKey("Specimen", on_delete=models.PROTECT, related_name="field_values")
+    definition = models.ForeignKey(SpecimenField, on_delete=models.PROTECT, related_name="entries")
+    definition_revision = models.PositiveIntegerField()
+    previous = models.OneToOneField(
+        "self", null=True, on_delete=models.PROTECT, related_name="replacement"
+    )
+    value = models.CharField(max_length=200)
+    number = _quantity(null=True)
+    display = models.CharField(max_length=250)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(default=timezone.now)
+    reason = models.TextField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("specimen", "definition"),
+                condition=Q(previous__isnull=True),
+                name="sp_field_first_value",
+            ),
+            _reason_check("sp_field_reason"),
+            _reason_check("sp_field_value", "value"),
+        ]
+
+
 # --- specimen --------------------------------------------------------------------------------
 
 

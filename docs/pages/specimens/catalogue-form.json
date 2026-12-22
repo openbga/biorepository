@@ -20,7 +20,9 @@
     "specimens:processing-method-create",
     "specimens:processing-method-edit",
     "specimens:disposal-category-create",
-    "specimens:disposal-category-edit"
+    "specimens:disposal-category-edit",
+    "specimens:specimen-field-create",
+    "specimens:specimen-field-edit"
   ],
   "title": "Catalogue entry form",
   "purpose": "Add an entry to one of the specimen catalogues, or change an existing one.",
@@ -101,6 +103,30 @@
         {
           "label": "Reason / Reason for the change",
           "description": "Required when changing, optional when creating; up to 2,000 characters. Do not enter names, record numbers, birth dates or other text that could identify a donor."
+        },
+        {
+          "label": "Help text",
+          "description": "On Specimen fields, give optional guidance of up to 500 characters. Describe the specimen or its handling only. Never include clinical or identifying details in definitions, choices or values."
+        },
+        {
+          "label": "Type",
+          "description": "Choose Text, Number, Yes or no, or Choice. Once a value has been recorded you cannot change the code, type, unit or decimal places."
+        },
+        {
+          "label": "Specimen types",
+          "description": "Check every type that needs this field. Leave all unchecked for every type, including future types. Removing a type preserves values already recorded."
+        },
+        {
+          "label": "Pass the value to aliquots",
+          "description": "Tick to copy the current value when staff make aliquots. Later corrections apply only to the specimen corrected. Derivatives start without values."
+        },
+        {
+          "label": "Unit and Decimal places",
+          "description": "For Number only, enter a unit of up to 40 characters and choose 0 to 6 decimal places. The system rejects extra places without rounding."
+        },
+        {
+          "label": "Options and Retired options",
+          "description": "For Choice, enter one code and name per line, for example LOW Low. Each code follows the field code rules and must be unique within this field. A name can have up to 160 characters. Move a line to Retired options to keep a used code while excluding it from new values. Move it back to offer it again. Keep at least one active option while the field is active."
         }
       ]
     },
@@ -132,6 +158,7 @@
     "specimens/models.py",
     "specimens/tests/test_views_records.py",
     "templates/includes/form_dialog.html",
-    "specimens/tests/test_retention.py"
+    "specimens/tests/test_retention.py",
+    "specimens/tests/test_specimen_fields.py"
   ]
 }

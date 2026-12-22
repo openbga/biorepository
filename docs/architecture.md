@@ -257,6 +257,12 @@ record and other apps through `specimens.record_links`, filled in `QualityConfig
 (`latest_qc_results(user, specimen_ids)`, the latest effective result per test for many specimens
 in a constant number of queries, empty for a user who may not read them).
 
+Specimen fields (13.1) use the specimen catalogue and the storage gate. Field values have
+their own append-only versions. Before disposal, editing these values alone leaves the specimen
+and occupancy revisions unchanged to preserve any approval. Registration uses a small addition to
+the shared app script to filter optional fields by specimen type. The server checks applicability
+again on save.
+
 Other identifiers on a specimen (a container barcode, a sender's identifier; #153) belong to
 `specimens`. An `IdentifierKind` is a specimen catalogue entry whose code and `unique_values` are
 fixed once an identifier uses it. A `SpecimenIdentifier` row keeps the value as printed (outer

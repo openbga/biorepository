@@ -405,7 +405,11 @@ def export_catalogue(*, actor, kind, filters, sort="code"):
         row = []
         for name in fields:
             value = getattr(obj, name)
-            if name in ("last_reviewed_on", "next_review_on") and value:
+            if name == "specimen_types":
+                value = obj.type_codes or "All"
+            elif name in ("options", "retired_options"):
+                value = "\n".join(f"{code} {label}" for code, label in value.items())
+            elif name in ("last_reviewed_on", "next_review_on") and value:
                 value = value.isoformat()
             elif name == "review_outcome" and value:
                 value = RetentionReview.Outcome(value).label
