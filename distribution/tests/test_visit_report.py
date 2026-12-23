@@ -237,7 +237,8 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
-    assert "No visits to report" in client.get(url, {"completeness": "all_complete"}).text
+    empty = client.get(url, {"completeness": "all_complete"})
+    assert "No visits to report" in empty.text and export not in empty.text
     assert client.get(export, {"completeness": "all_complete"}).status_code == 400
     plan(people["manager"], dist.study, world, name="=Synthetic")
     for query in ({"visit": uuid4()}, {"completeness": ["invalid", "complete"]}, {"extra": "1"}):
