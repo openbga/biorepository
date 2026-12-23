@@ -15,7 +15,12 @@ from accounts.roles import ROLES
 from core.announcements import save_announcement
 from core.demo_clock import FOUNDED_DAYS
 from core.models import Announcement, Repository
-from distribution.seed import seed_distribution, seed_foundation, seed_full_distribution
+from distribution.seed import (
+    seed_distribution,
+    seed_foundation,
+    seed_full_distribution,
+    seed_visit_plan,
+)
 from equipment.seed import seed_equipment, seed_full_equipment
 from quality.seed import seed_full_quality
 from specimens.seed import seed_specimens
@@ -143,16 +148,14 @@ class Command(BaseCommand):
         # Storage, then specimens and their events.
         seed_storage(actor=User.objects.get(username="demo_manager"))
         # The first journey, through the specimen services; idempotent by the DEMO collection.
-        seed_specimens(
-            manager=User.objects.get(username="demo_manager"),
-            technician=User.objects.get(username="demo_technician"),
-        )
-        # Equipment records of the first tank and freezer; idempotent by asset ID.
         manager = User.objects.get(username="demo_manager")
         technician = User.objects.get(username="demo_technician")
+        study = seed_visit_plan(manager=manager)
+        seed_specimens(manager=manager, technician=technician, planned=study is not None)
+        # Equipment records of the first tank and freezer; idempotent by asset ID.
         seed_equipment(manager=manager, technician=technician)
         # Requests, an agreement, consent records and one shipment through its receipt and return.
-        seed_distribution(manager=manager, technician=technician)
+        seed_distribution(manager=manager, technician=technician, study=study)
         if options.get("full"):
             from ._demo_full import seed_full_demo  # loaded only when asked
 

@@ -141,6 +141,10 @@ class StudyVisit(models.Model):
     is_active = models.BooleanField(default=True)
     revision = models.PositiveIntegerField(default=1)
 
+    def __str__(self):
+        suffix = "" if self.is_active else " (retired)"
+        return f"{self.study.code} · {self.name} ({self.code}){suffix}"
+
     class Meta:
         ordering = ["position", "code"]
         constraints = [

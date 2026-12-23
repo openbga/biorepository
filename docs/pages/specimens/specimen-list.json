@@ -132,6 +132,10 @@
           "description": "Choose how the specimen was processed."
         },
         {
+          "label": "Study visit",
+          "description": "Choose the planned visit by study code, visit name or visit code. This matches the exact visit even after a rename or retirement. A matching label alone is insufficient. A count on the study’s Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
+        },
+        {
           "label": "Visit label",
           "description": "Enter the full label, ignoring case. Baseline does not match Baseline 2. Omit identifying information."
         },
@@ -330,6 +334,9 @@
     "specimens/tests/test_register_event_filter.py",
     "core/register_dates.py",
     "specimens/tests/test_identifiers.py",
-    "specimens/tests/test_detail_imports.py"
+    "specimens/tests/test_detail_imports.py",
+    "core/lookups.py",
+    "distribution/models.py",
+    "distribution/tests/test_visit_report.py"
   ]
 }

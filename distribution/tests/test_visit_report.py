@@ -1,0 +1,184 @@
+"""Study visits count registered primaries, including when a plan changes."""
+
+import csv
+import io
+import re
+from html import unescape
+from uuid import uuid4
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from core.models import AuditEvent
+from distribution import governance_views, services
+from distribution.models import OutputRecord
+from specimens.models import Participant
+from specimens.tests.test_import_export import commit
+from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
+
+from .conftest import register
+from .test_study_visits import plan
+
+pytestmark = pytest.mark.django_db
+
+
+def report(study, **query):
+    return reverse("distribution:study-visits", args=[study.pk], query=query)
+
+
+def download(response):
+    assert response.status_code == 200 and response["Cache-Control"] == "no-store"
+    return list(csv.reader(io.StringIO(response.content.decode())))
+
+
+def test_planned_visit_matches_register_even_after_rename_and_retirement(
+    client, people, dist, world
+):
+    manager, tech = people["manager"], people["technician"]
+    # Same label without a plan and on a different visit must not inflate the count.
+    register(tech, world, visit_label="Month 6")
+    visit = plan(manager, dist.study, world)
+    other = plan(manager, dist.study, world, code="OTHER")
+    register(tech, world, visit_id=other.pk, detail_revisions={"visit_id": 1})
+    commit(tech, validate(tech, dict(PRIMARY, visit_code="M6"), ALIQUOT, DERIVATIVE))
+    plan(
+        manager,
+        dist.study,
+        world,
+        visit_id=visit.pk,
+        is_active=False,
+        name="Six months",
+        expected={world.plasma.pk: 1, world.serum.pk: 1},
+    )
+    plan(manager, dist.study, world, code="UNUSED", is_active=False)
+    client.force_login(people["viewer"])
+    page = client.get(report(dist.study))
+    assert [v.code for v in page.context["visits"]] == ["M6", "OTHER"]
+    page = client.get(report(dist.study, visit=visit.pk, completeness="incomplete"))
+    assert page.context["page_obj"].paginator.count == 1
+    assert "Six months" in page.text and "(retired)" in page.text
+    links = re.findall(r'href="([^"]+\?participant=[^"]+)"', page.text)
+    assert len(links) == 2
+    for href, expected in zip(links, [1, 0], strict=True):
+        linked = client.get(unescape(href))
+        assert linked.context["filter_form"].is_valid()
+        assert linked.context["page_obj"].paginator.count == expected
+        for specimen in linked.context["page_obj"]:
+            assert specimen.visit_id == visit.pk and specimen.derivation_kind == "primary"
+        assert len(download(client.get(linked.context["export_url"]))) == expected + 1
+    assert download(client.get(page.context["export_url"])) == [
+        ["Participant", "Six months (M6) (retired)"],
+        ["P-000123", "Incomplete · PLASMA 1/1 · SERUM 0/1"],
+    ]
+    record = OutputRecord.objects.get(kind="export")
+    assert record.actor == people["viewer"] and record.count == 1
+    assert record.details["study"] == str(dist.study.pk)
+    assert record.details["filters"] == {"visit": str(visit.pk), "completeness": "incomplete"}
+    assert AuditEvent.objects.get(action="distribution.exported").object_id == str(record.pk)
+
+
+def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
+    manager = people["manager"]
+    visit = plan(manager, dist.study, world, expected={world.plasma.pk: 1})
+    plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
+    for _ in range(2):
+        register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    client.force_login(manager)
+    url = report(dist.study)
+    client.get(url)  # warm shared page caches
+    with CaptureQueriesContext(connection) as first:
+        page = client.get(url)
+    assert len(page.context["page_obj"]) == 1
+    outsiders = Participant.objects.create(code="SYN-OTHER", created_by=manager)
+    participants = Participant.objects.bulk_create(
+        Participant(code=f"SYN-{i:02}", created_by=manager) for i in range(26)
+    )
+    for person in participants:
+        services.record_consent(
+            actor=manager,
+            participant_id=person.pk,
+            study_id=dist.study.pk,
+            form_id=dist.form.pk,
+            decision="refused",
+            answers={},
+            consented_on=dist.consent.current_record.consented_on,
+            signer="participant",
+            documentation="signed",
+            source_reference="Synthetic file",
+            restrictions="",
+            expires_on=None,
+            expected_revision=None,
+            reason="Synthetic refusal",
+        )
+    with CaptureQueriesContext(connection) as many:
+        page = client.get(url)
+    assert len(many) == len(first)
+    assert page.context["page_obj"].paginator.count == 27
+    assert len(page.context["page_obj"]) == 25
+    rows = download(client.get(page.context["export_url"]))
+    assert rows[0] == ["Participant", "Baseline (BASE)", "Month 6 (M6)"]
+    assert rows[1] == ["P-000123", "None · PLASMA 0/2", "Complete · PLASMA 2/1"]
+    assert rows[-1][0] == "SYN-25" and len(rows) == 28
+    assert outsiders.code not in str(rows)
+    for params, count in [
+        ({"completeness": "complete"}, 1),
+        ({"completeness": "none"}, 27),
+        ({"completeness": "none", "visit": visit.pk}, 26),
+        ({"q": "syn-2", "sort": "-participant"}, 6),
+    ]:
+        result = client.get(report(dist.study, **params))
+        assert result.context["page_obj"].paginator.count == count
+        if "sort" in params:
+            assert download(client.get(result.context["export_url"]))[1][0] == "SYN-25"
+
+
+def test_visit_membership_survives_an_ended_collection_link(client, people, dist, world):
+    manager = people["manager"]
+    visit = plan(manager, dist.study, world)
+    client.force_login(manager)
+    url = report(dist.study, q="SYN-")
+    for code in ("SYN-VISIT", "SYN-COLLECTION"):
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        if code == "SYN-VISIT":
+            register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+        else:
+            register(manager, world)
+    assert client.get(url).context["page_obj"].paginator.count == 2
+    dist.study.refresh_from_db()
+    services.end_collection_link(
+        actor=manager,
+        link_id=dist.study.collection_links.get().pk,
+        expected_revision=dist.study.revision,
+        reason="Synthetic study change",
+    )
+    assert [p.code for p in client.get(url).context["page_obj"]] == ["SYN-VISIT"]
+
+
+def test_report_refuses_unauthorized_invalid_or_oversize_exports(
+    client, people, dist, world, monkeypatch
+):
+    url = report(dist.study)
+    export = reverse("distribution:study-visits-export", args=[dist.study.pk])
+    for address in (url, export):
+        assert client.get(address).status_code == 302
+    client.force_login(people["nobody"])
+    for address in (url, export):
+        assert client.get(address).status_code == 403
+    client.force_login(people["technician"])
+    assert "No visits to report" in client.get(url).text
+    assert client.get(export).status_code == 400
+    plan(people["manager"], dist.study, world, name="=Synthetic")
+    for query in ({"visit": uuid4()}, {"completeness": ["invalid", "complete"]}, {"extra": "1"}):
+        response = client.get(url, query)
+        assert response.context["filter_form"].errors and not response.context["page_obj"]
+        assert not response.context["export_url"]
+        assert client.get(export, query).status_code == 400
+    monkeypatch.setattr(governance_views, "EXPORT_CAP", 0)
+    assert client.get(url).context["exceeded_export_limit"] == "0"
+    assert client.get(export).status_code == 302
+    assert not OutputRecord.objects.exists()
+    assert download(client.get(export, {"q": "SYN-ABSENT"})) == [
+        ["Participant", "'=Synthetic (M6)"]
+    ]

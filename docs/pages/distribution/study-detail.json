@@ -14,6 +14,13 @@
       ]
     },
     {
+      "title": "Check which specimens have arrived",
+      "steps": [
+        "Under [[Study visits]], select [[Visits]] to compare registered specimens with the plan.",
+        "Select a count to open the matching primary specimens."
+      ]
+    },
+    {
       "title": "Plan a study visit",
       "steps": [
         "As an administrator or manager, select [[Add visit]] under [[Study visits]].",
@@ -88,7 +95,8 @@
       "title": "Study visits",
       "paragraphs": [
         "Visits appear in order, then by code. Each row shows the visit code and name, order, optional days from the first visit, expected counts by specimen type and Active or Retired status. A dash means no day offset was recorded.",
-        "Administrators and managers can select Add visit or open a code to change a visit with a reason. Only active visits are offered at registration or import for the collections this study currently governs. Retiring a visit preserves earlier records."
+        "Administrators and managers can select Add visit or open a code to change a visit with a reason. Only active visits are offered at registration or import for the collections this study currently governs. Retiring a visit preserves earlier records.",
+        "Visits opens the report for all staff. Check counts by participant, filter by visit and completeness or export the matching rows as CSV. Retired visits stay in the report while specimens use them."
       ]
     },
     {
@@ -129,6 +137,7 @@
     "templates/includes/history_panel.html",
     "core/audit.py",
     "templates/core/_record_history.html",
-    "templates/includes/pagination.html"
+    "templates/includes/pagination.html",
+    "distribution/templates/distribution/governance/study_visits.html"
   ]
 }

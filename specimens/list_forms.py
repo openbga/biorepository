@@ -13,6 +13,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from accounts.roles import can_approve_disposal
+from core import lookups
 from core.grids import GridRequest
 from core.register_dates import RegisterDateField, RegisterUntilField, validate_date_range
 from storage.forms import GroupedForm
@@ -253,7 +254,17 @@ class SpecimenFilter(ListFilter):
             for name, control in _field_filters(definition):
                 self.fields[name] = control
                 self.field_definitions[name] = definition
-        self.more = (*self.MORE, *self.field_definitions)
+        more = list(self.MORE)
+        if "study-visits" in lookups.LOOKUPS:
+            self.fields["visit"] = forms.ModelChoiceField(
+                label="Study visit",
+                required=False,
+                empty_label="Any study visit",
+                queryset=lookups.study_visits(),
+                widget=lookups.RemoteSelect("study-visits"),
+            )
+            more.insert(more.index("visit_label"), "visit")
+        self.more = (*more, *self.field_definitions)
 
     def clean(self):
         cleaned = super().clean()
@@ -263,10 +274,13 @@ class SpecimenFilter(ListFilter):
                 "additive",
                 "processing_method",
                 "visit_label",
+                "visit",
                 *self.field_definitions,
             ):
-                if len(self.data.getlist(key)) > 1:
+                if key in self.fields and len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
+        if "visit" in self.data and "visit" not in self.fields:
+            self.add_error(None, "Study visits are unavailable. Clear the filters and try again.")
         if any(key.startswith("field_") and key not in self.fields for key in self.data):
             self.add_error(
                 None, "An unknown specimen field filter was supplied. Apply the filters again."

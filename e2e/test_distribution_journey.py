@@ -114,6 +114,36 @@ def setup_world():
     return categories, Participant.objects.get(code="P-000123")
 
 
+def test_viewer_checks_month_six_receipts(page: Page, sign_in_as, tmp_path):
+    from django.urls import reverse
+
+    from distribution.models import Study
+
+    sign_in_as("viewer")
+    study = Study.objects.get(code="DEMO-STUDY")
+    page.goto(reverse("distribution:study-detail", args=[study.pk]))
+    page.get_by_role("link", name="Visits", exact=True).click()
+    expect(page.get_by_role("rowheader")).to_have_count(3)
+    pick(page.locator("select[name=visit]"), label="Month 6 (M6)")
+    pick(page.locator("select[name=completeness]"), "incomplete")
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.get_by_role("rowheader")).to_have_text("P-000123")
+    expect(page.locator("tbody")).to_contain_text("0/1 Buffy coat")
+    with page.expect_download() as download:
+        page.get_by_role("link", name="Export CSV").click()
+    path = tmp_path / "visits.csv"
+    download.value.save_as(path)
+    assert path.read_text().splitlines() == [
+        "Participant,Month 6 (M6)",
+        "P-000123,Incomplete · BUFFY-COAT 0/1 · PLASMA 2/2",
+    ]
+    page.get_by_role("link", name=re.compile("Plasma.*2 of 2")).click()
+    expect(page.locator("main tbody tr")).to_have_count(2)
+    expect(page.locator("main")).to_contain_text("Month 6 (M6)")
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.locator("main tbody tr")).to_have_count(2)
+
+
 def test_add_and_retire_study_visit(page: Page, sign_in_as):
     from django.urls import reverse
 

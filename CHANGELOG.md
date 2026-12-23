@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### High impact
 
+- **Added:** Check which specimens have arrived at each study visit (2026-12-23, Studies)
+
+  Open Visits on a study to compare primary specimens with the expected counts for each participant. Filter by visit and completeness, select a count to see the matching specimens or export the table as CSV. The new Study visit filter on Specimens also works in saved searches and through the specimen list API.
+
 - **Added:** Choose a planned study visit when registering specimens (2026-12-23, Studies)
 
   Managers can define visits and expected specimen counts on a study. Choose the visit after selecting a collection or enter its code in the specimen CSV. Aliquots and derivatives keep their parent’s recorded visit.

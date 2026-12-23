@@ -126,7 +126,8 @@ names and formats for this deployment, including repository-defined fields.
 
 To list available plasma in one storage unit, apply the filters on **Specimens**. Copy the
 `type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
-`participant`, which take codes. This example uses synthetic UUIDs.
+`participant`, which take codes. For a planned study visit use `visit` with its UUID from
+the register URL. Use `visit_label` to match recorded text. This example uses synthetic UUIDs.
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
@@ -493,6 +494,12 @@ the collection has no active visits. A planned visit fills the label from its na
 Leave both visit fields blank for child rows. If the visit or governing study changes
 before commit, check the file and validate it again. A manager can correct an individual
 specimen’s visit with a reason.
+
+On **Studies**, open a study and choose **Visits**. In a fresh demonstration, filter
+**DEMO-STUDY** to **Month 6 (M6)** and **Incomplete**. Participant P-000123 has both expected
+plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary specimens in
+**Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
+specimens that have since left storage. They say nothing about consent or availability.
 
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See

@@ -1,0 +1,103 @@
+{
+  "id": "distribution-study-visits",
+  "routes": [
+    "distribution:study-visits"
+  ],
+  "title": "Visits",
+  "purpose": "Compare the primary specimens registered for each participant with the study’s current plan.",
+  "summary": "Check which specimens have arrived for each participant at each study visit. Select a count to see the matching primary specimens.",
+  "tasks": [
+    {
+      "title": "Find visits with missing specimens",
+      "steps": [
+        "Choose a [[Visit]] and set [[Completeness]] to [[Incomplete]].",
+        "Select [[Apply]] to see participants with some expected specimens still missing.",
+        "Choose [[None]] and apply again to find participants with no expected specimens registered."
+      ]
+    },
+    {
+      "title": "Check a count",
+      "steps": [
+        "Find the participant code and visit, then select the count beside the specimen type.",
+        "In [[Specimens]], select a specimen ID to check its record."
+      ]
+    },
+    {
+      "title": "Download the table",
+      "steps": [
+        "Apply the filters you want and select [[Export CSV]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Counts include primary specimens that have left storage. A complete visit does not mean the specimens are available for use.",
+    "A matching visit label alone never counts. Staff must choose the planned visit at registration, in an import or in a correction.",
+    "With [[All visits]], one matching visit keeps the participant in the table. Read across the row to see the other visits.",
+    "Changing a visit plan can change completeness. The report uses the latest expected counts."
+  ],
+  "sections": [
+    {
+      "title": "Study and participants",
+      "paragraphs": [
+        "Every staff role can read the report and export it. Select the study code in the breadcrumb to return to the study or Studies to choose another.",
+        "Each coded participant appears once if they have a consent record of any status for this study, a specimen in a collection it currently governs or a specimen assigned to one of its visits. A recorded visit stays with the original study if the collection changes studies. Specimens without a participant have no row.",
+        "If the study has no visits to report, a manager or administrator can add one on the study. If there are no participants yet, check the consent records and specimen registrations."
+      ]
+    },
+    {
+      "title": "Reading the table",
+      "items": [
+        {
+          "label": "Participant",
+          "description": "The coded identifier. Select the heading to switch between ascending and descending code order. The initial order is ascending."
+        },
+        {
+          "label": "Visit columns",
+          "description": "Visit name and code, ordered by the study plan and then code. A retired visit remains visible and marked retired while any specimen uses it."
+        },
+        {
+          "label": "Registered / expected",
+          "description": "For each expected type, shown by name and code, the first number counts primary specimens assigned to this participant and visit in any status. The second is the current expected count. Aliquots, derivatives, other types and free-text labels do not contribute. Select a count, even zero, to open Specimens with that participant, study visit, type and primary lineage."
+        },
+        {
+          "label": "Complete, Incomplete, None",
+          "description": "Complete means every type meets or exceeds its count. Incomplete means at least one expected specimen arrived and at least one is missing. None means no primary specimens of the expected types arrived."
+        }
+      ]
+    },
+    {
+      "title": "Filters and download",
+      "items": [
+        {
+          "label": "Search, Visit, Completeness",
+          "description": "Search matches part of a participant code, ignoring case. Visit limits the columns to one visit. Completeness keeps participants with at least one displayed visit in that state. By default all visits and states are included."
+        },
+        {
+          "label": "Apply, Clear all",
+          "description": "Apply returns to the first page. Remove an individual filter with its chip or choose Clear all. If no participants match, change or clear the filters. An invalid filter shows no results or export until corrected or cleared."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 participants. Paging keeps the filters. The page remembers your sort and page size."
+        },
+        {
+          "label": "Export CSV",
+          "description": "Download all matching rows in the selected order, one column per displayed visit, with status and received/expected counts by type code. No matches gives a header only. Narrow the filters if more than 10,000 participants match. The audit records who exported the study, the selection and row count."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/governance_lists.py",
+    "distribution/governance_views.py",
+    "distribution/models.py",
+    "distribution/templates/distribution/governance/study_visits.html",
+    "distribution/exports.py",
+    "distribution/tests/test_visit_report.py",
+    "specimens/queries.py",
+    "specimens/list_forms.py",
+    "core/grids.py",
+    "core/preferences.py"
+  ]
+}

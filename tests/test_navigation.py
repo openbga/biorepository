@@ -103,6 +103,7 @@ NON_PAGE_ROUTES = {
     "distribution:attachment",
     "distribution:export",
     "distribution:catalogue-export",
+    "distribution:study-visits-export",
 }
 
 # Items whose label does not yet equal the title (h1) of the page they open. The page title is

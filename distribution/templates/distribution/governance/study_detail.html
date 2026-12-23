@@ -43,7 +43,9 @@ categories), consent_counts [(status, label, count)], consent_total, toc, histor
   {% else %}{% empty_state title="No collection is governed by this study" body="Link the collections whose specimens this study's consent basis governs. Unlinked material cannot be distributed." %}{% endif %}
 {% endpanel %}
 
-{% panel title="Study visits" heading_id="visits-heading" table=True class="mb-3" %}{% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:study-visit-add' study.pk %}">{% icon name="plus-lg" %}Add visit</a>{% endif %}{% endfill %}
+{% panel title="Study visits" heading_id="visits-heading" table=True class="mb-3" %}{% fill actions %}
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:study-visits' study.pk %}">Visits</a>
+  {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:study-visit-add' study.pk %}">{% icon name="plus-lg" %}Add visit</a>{% endif %}{% endfill %}
   {% list_results items=visits empty_title="No planned visits" empty_body="Staff can enter a visit label when registering specimens." %}
   <div class="vr-table-wrap"><table class="table vr-table">
     <thead><tr><th scope="col">Visit</th><th scope="col">Order</th><th scope="col">Days from first visit</th><th scope="col">Expected specimens</th><th scope="col">Status</th></tr></thead>

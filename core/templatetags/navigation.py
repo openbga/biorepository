@@ -379,6 +379,7 @@ STAFF_NAV = (
             "distribution:study-create",
             "distribution:study-detail",
             "distribution:study-edit",
+            "distribution:study-visits",
             "distribution:study-visit-add",
             "distribution:study-visit-edit",
             "distribution:study-collection-link",
