@@ -108,7 +108,12 @@ class VisitFilter(ListFilter):
     visit = forms.ChoiceField(label="Visit", required=False)
     completeness = _choice(
         "Completeness",
-        [("complete", "Complete"), ("incomplete", "Incomplete"), ("none", "None")],
+        [
+            ("complete", "Complete"),
+            ("incomplete", "Incomplete"),
+            ("none", "None"),
+            ("missing", "Incomplete or none"),
+        ],
         "Any completeness",
     )
 
@@ -349,10 +354,11 @@ def visit_rows(study, visits, cleaned):
     if state := cleaned["completeness"]:
         by_id = {v.pk: v for v in visits}
         statuses = {key: visit_status(by_id[key[1]], amounts) for key, amounts in counts.items()}
-        if state == "none":
-            # Absent pairs are also None. Only exclude people with arrivals at every visit.
-            arrivals = Counter(p for (p, _), status in statuses.items() if status != "none")
-            people = people.exclude(pk__in=[p for p, n in arrivals.items() if n == len(visits)])
+        if state in {"none", "missing"}:
+            # Absent pairs count as None. Exclude only people whose visits all fail to match.
+            matches = {"none", "incomplete"} if state == "missing" else {"none"}
+            unmatched = Counter(p for (p, _), s in statuses.items() if s not in matches)
+            people = people.exclude(pk__in=[p for p, n in unmatched.items() if n == len(visits)])
         else:
             people = people.filter(pk__in={p for (p, _), s in statuses.items() if s == state})
     return people, counts

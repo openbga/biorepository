@@ -297,6 +297,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find visits with missing specimens in one search (2026-12-23, Studies)
+
+  On a study’s Visits report, choose Incomplete or none under Completeness to find participants missing some or all expected specimens. Each participant appears once in the report and CSV, even if several visits match.
+
 - **Added:** Audit boxes using the codes printed on tubes (2026-12-19, Inventory audits)
 
   Enter tube codes by hand or load them from a scanner CSV. The completed audit keeps the code you read and the specimen ID it matched, so you can identify specimens found out of place.
