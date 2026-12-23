@@ -374,6 +374,10 @@ def _specimens():
         .first()
     )
     if pullable:
+        # Rack scanning starts on a box, outside a specimens-only crawl.
+        openers["specimens:rack-scan"] = reverse(
+            "storage:box-detail", args=[pullable.occupancy.position.box_id]
+        )
         openers["specimens:check-out-specimens"] = reverse(
             "specimens:pull-list", query=[("id", pullable.pk)]
         )
@@ -434,12 +438,6 @@ def prepare(password):
     manager = User.objects.get(username="demo_manager")
     technician = User.objects.get(username="demo_technician")
     admin = User.objects.get(username="demo_admin")
-    searches.save(
-        actor=manager,
-        name="Synthetic stock",
-        shared=False,
-        parameters={"status": "available", "sort": "accession"},
-    )
     secret = _accounts(password)
     save_announcement(
         actor=admin,
@@ -455,6 +453,23 @@ def prepare(password):
     openers.update({r: ("demo_manager", p) for r, p in _equipment(technician).items()})
     openers.update({r: ("demo_manager", p) for r, p in _specimens().items()})
     openers.update({r: ("demo_manager", p) for r, p in _transfer(manager).items()})
+    # Edit a saved search and exercise the register's selection from its live results.
+    stock = searches.save(
+        actor=manager,
+        name="Synthetic stock",
+        shared=False,
+        parameters={
+            "status": "available",
+            "placed": "no",
+            "checked_out": "no",
+            "held": "no",
+            "sort": "accession",
+        },
+    )
+    openers["specimens:split-specimens"] = (
+        "demo_manager",
+        reverse("specimens:specimen-list", query={"saved": stock.pk}),
+    )
     openers["announcement-edit"] = ("demo_admin", reverse("announcement-list"))
     openers["account_set_password"] = (NO_PASSWORD, reverse("account_password"))
     openers["mfa_activate_totp"] = (WITHOUT_APP, reverse("mfa_index"))
