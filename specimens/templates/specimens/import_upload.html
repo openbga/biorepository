@@ -27,6 +27,10 @@ shows errors and a preview. Context: form (ImportUploadForm), columns, required,
       <li>Keep these headers, even for empty columns: {% for c in columns %}<code>{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
       <li>Optional catalogue codes are <code>collection_method</code>, <code>additive</code> and <code>processing_method</code>. Use active entries only.</li>
       <li>Optional single-line text fields are <code>procedure_reference</code> (up to 160 characters) and <code>visit_label</code> (up to 40). Leave out identifying information. Omit unused optional columns or leave the cells blank.</li>
+      <li>For a planned visit, give its <code>visit_code</code> and <code>collection_code</code>. Leave <code>visit_label</code> blank. Use a free-text label only for collections without active visits.</li>
+      {% for collection, visits in visit_choices.items %}
+      <li>Visits for <code>{{ collection }}</code> · {% for visit in visits %}<code>{{ visit.code }}</code> ({{ visit.name }}){% if not forloop.last %}, {% endif %}{% endfor %}</li>
+      {% endfor %}
       <li>For a child of another row in this file, give its <code>parent_row_key</code> and enter <code>aliquot</code> or <code>derivative</code> in <code>derivation</code>. Enter the amount each container currently holds.</li>
       <li>Child rows take the participant, collection, times, prior thaws, collection method, additive and visit from their parent. Leave those cells blank. Aliquots also take the processing method and use their parent’s type and unit. Give a procedure reference only to record a different one.</li>
       <li>Optional identifier columns use <code>identifier_CODE</code> with the exact identifier kind code. Enter up to 80 characters as printed, with no donor details. Spaces at either end are dropped. Leave unused values blank or omit the column.</li>

@@ -57,7 +57,7 @@
         {"label": "Box", "description": "Optional. Choose one active box for the children that will be stored now."},
         {"label": "Review splits", "description": "Checks the recipe against each parent and shows the planned debits. With a box selected, proposes free, unblocked positions in fill order, parent by parent. If only part of the batch fits, the notice shows how many positions are free. Review again after changing the recipe, parents or box."},
         {"label": "Position", "description": "Change the position label for an individual child in the selected box, or clear it to leave the child unstored. A position is checked again on save. Two children cannot share a position."},
-        {"label": "Record splits", "description": "Saves the whole batch at once. Each parent gets a derivation and ledger entry. Each child gets its own registration, lineage and custody history, plus a placement if assigned a position. Labels opens in child order with Download PDF."},
+        {"label": "Record splits", "description": "Saves the whole batch at once. Each parent gets a derivation and ledger entry. Each child takes the parent’s recorded visit and label, even for a retired visit. Each child gets its own registration, lineage and custody history, plus a placement if assigned a position. Labels opens in child order with Download PDF."},
         {"label": "Cancel", "description": "When opened from the register, returns focus to Split specimens and keeps your filters and selected rows. Cancelling before recording leaves the specimens as they were."}
       ]
     }

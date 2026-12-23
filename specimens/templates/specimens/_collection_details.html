@@ -4,7 +4,7 @@
   {% if item.additive %}<div><span class="vr-muted">Additive</span> {{ item.additive.code }}</div>{% endif %}
   {% if item.processing_method %}<div><span class="vr-muted">Processing</span> {{ item.processing_method.code }}</div>{% endif %}
   {% if item.procedure_reference %}<div><span class="vr-muted">Procedure</span> {{ item.procedure_reference }}</div>{% endif %}
-  {% if item.visit_label %}<div><span class="vr-muted">Visit</span> {{ item.visit_label }}</div>{% endif %}
+  {% if item.visit_label %}<div><span class="vr-muted">Visit</span> {{ item.visit_label }}{% if item.visit_code %} ({{ item.visit_code.code }}){% endif %}</div>{% endif %}
 {% else %}
   <span class="vr-muted">None recorded</span>
 {% endif %}

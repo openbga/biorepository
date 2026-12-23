@@ -4,13 +4,20 @@
     "distribution:study-detail"
   ],
   "title": "Study",
-  "purpose": "Read one study: its approval and consent basis, the collections it governs, its consent form versions and how many consents it has by status.",
-  "summary": "One study: its approval and consent basis, the collections it governs, its consent form versions and its consents by status.",
+  "purpose": "Read one study: its approval and consent basis, the collections it governs, its visits, its consent form versions and how many consents it has by status.",
+  "summary": "One study: its approval and consent basis, the collections it governs, its visits, its consent form versions and its consents by status.",
   "tasks": [
     {
       "title": "Govern a collection",
       "steps": [
         "Admin and manager: select [[Link collection]]."
+      ]
+    },
+    {
+      "title": "Plan a study visit",
+      "steps": [
+        "As an administrator or manager, select [[Add visit]] under [[Study visits]].",
+        "To edit or retire a visit, select its code."
       ]
     },
     {
@@ -78,6 +85,13 @@
       ]
     },
     {
+      "title": "Study visits",
+      "paragraphs": [
+        "Visits appear in order, then by code. Each row shows the visit code and name, order, optional days from the first visit, expected counts by specimen type and Active or Retired status. A dash means no day offset was recorded.",
+        "Administrators and managers can select Add visit or open a code to change a visit with a reason. Only active visits are offered at registration or import for the collections this study currently governs. Retiring a visit preserves earlier records."
+      ]
+    },
+    {
       "title": "Consent forms",
       "paragraphs": [
         "Each form version with its kind, the categories it asks and whether it is active. The code opens the form's edit page for admin and manager; Add consent form opens the consent form catalogue form with the study chosen."
@@ -92,7 +106,7 @@
     {
       "title": "History",
       "paragraphs": [
-        "History shows who edited the study or changed a collection link, when it happened and any reason recorded.",
+        "History shows who edited the study, a visit or a collection link, when it happened and any reason recorded.",
         "Select History to expand or collapse it. Page 1 shows the latest changes, with up to 50 entries per page. Within each page, entries run from oldest to newest. Next page and Last page lead to older changes. Previous page and First page lead back to newer ones. Page links keep History open."
       ]
     },
@@ -109,6 +123,7 @@
     "accounts/roles.py",
     "distribution/governance_views.py",
     "distribution/models.py",
+    "distribution/services.py",
     "distribution/templates/distribution/governance/study_detail.html",
     "distribution/templates/distribution/governance/_link_row.html",
     "templates/includes/history_panel.html",

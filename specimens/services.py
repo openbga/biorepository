@@ -40,7 +40,7 @@ from core.timezones import as_utc_instant, format_recorded_time
 from storage import services as storage
 from storage.models import Box, MoveMember, Occupancy, Position
 
-from . import arrivals
+from . import arrivals, visits
 from .models import (
     IDENTIFIER_MAX_LENGTH,
     QUANTITY_DIGITS,
@@ -97,6 +97,7 @@ CORRECTABLE_FIELDS = (
     "processing_method",
     "procedure_reference",
     "visit_label",
+    "visit_id",
 )
 LINEAGE_FIXED_FIELDS = (
     "specimen_type",
@@ -164,6 +165,7 @@ class Registration:
     processing_method_id: object = None
     procedure_reference: str = ""
     visit_label: str = ""
+    visit_id: uuid.UUID | None = None
     detail_revisions: dict[str, int] = field(default_factory=dict)
     field_values: tuple[FieldInput, ...] = ()
 
@@ -198,6 +200,7 @@ class CorrectionValues:
     processing_method_id: object = None
     procedure_reference: str = ""
     visit_label: str = ""
+    visit_id: uuid.UUID | None = None
     detail_revisions: dict[str, int] = field(default_factory=dict)
     field_values: tuple[FieldInput, ...] = ()
 
@@ -1035,6 +1038,7 @@ def _create_specimen(
     processing_method=None,
     procedure_reference="",
     visit_label="",
+    visit_id=None,
     parent=None,
     derivation_kind=Specimen.Kind.PRIMARY,
     baseline_count=None,
@@ -1067,6 +1071,7 @@ def _create_specimen(
         processing_method=processing_method,
         procedure_reference=procedure_reference,
         visit_label=visit_label,
+        visit_id=visit_id,
         parent=parent,
         derivation_kind=derivation_kind,
         **stored_times,
@@ -1165,7 +1170,14 @@ def _place_new(actor, specimen, occupancy, position_id, occurred_at, reason):
 
 
 def register_in_operation(
-    *, actor, data, occurred_at, reason, detail_entries=None, imported_origin=None
+    *,
+    actor,
+    data,
+    occurred_at,
+    reason,
+    detail_entries=None,
+    imported_origin=None,
+    visit_choices=None,
 ):
     """Register under the gate. Imports can pass a parent created earlier in the same batch."""
     parent = None
@@ -1213,6 +1225,14 @@ def register_in_operation(
             actor=actor,
             reason=reason,
         )
+    label = detail_text(data.visit_label, "visit_label")
+    if data.visit_id or label:
+        options = ()
+        if collection:
+            if visit_choices is None:
+                visit_choices = visits.choices(actor, [collection.pk])
+            options = visit_choices.get(collection.pk, ())
+        label = visits.resolve(options, data.visit_id, data.detail_revisions.get("visit_id"), label)
     specimen, occupancy = _create_specimen(
         actor=actor,
         occurred_at=occurred_at,
@@ -1251,7 +1271,8 @@ def register_in_operation(
             prefetched=detail_entries,
         ),
         procedure_reference=detail_text(data.procedure_reference, "procedure_reference"),
-        visit_label=detail_text(data.visit_label, "visit_label"),
+        visit_label=label,
+        visit_id=data.visit_id,
         participant=participant,
         collection=collection,
         baseline_count=baseline,
@@ -2307,6 +2328,7 @@ def derive_specimens(
             processing_method=processing_method,
             procedure_reference=procedure or parent.procedure_reference,
             visit_label=parent.visit_label,
+            visit_id=parent.visit_id,
             parent=parent,
             derivation_kind=kind,
             baseline_count=child_baseline,
@@ -3428,6 +3450,23 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
         else:
             value = getattr(values, name)
         proposed[name] = value
+    collection_id = (
+        _comparable(proposed["collection"]) if "collection" in names else specimen.collection_id
+    )
+    if names & {"visit_id", "visit_label"} or collection_id != specimen.collection_id:
+        if specimen.visit_id and "visit_id" not in names:
+            raise _error(
+                "Clear the recorded visit or select a visit for this collection.",
+                "invalid",
+                "visit_id",
+            )
+        label = proposed.get("visit_label", "" if "visit_id" in names else specimen.visit_label)
+        options = (
+            visits.choices(actor, [collection_id]).get(collection_id, ()) if collection_id else ()
+        )
+        proposed["visit_label"] = visits.resolve(
+            options, proposed.get("visit_id"), values.detail_revisions.get("visit_id"), label
+        )
     changed = {
         name: value
         for name, value in proposed.items()

@@ -43,6 +43,23 @@ categories), consent_counts [(status, label, count)], consent_total, toc, histor
   {% else %}{% empty_state title="No collection is governed by this study" body="Link the collections whose specimens this study's consent basis governs. Unlinked material cannot be distributed." %}{% endif %}
 {% endpanel %}
 
+{% panel title="Study visits" heading_id="visits-heading" table=True class="mb-3" %}{% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:study-visit-add' study.pk %}">{% icon name="plus-lg" %}Add visit</a>{% endif %}{% endfill %}
+  {% list_results items=visits empty_title="No planned visits" empty_body="Staff can enter a visit label when registering specimens." %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Visit</th><th scope="col">Order</th><th scope="col">Days from first visit</th><th scope="col">Expected specimens</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for visit in visits %}
+      <tr>
+        <th scope="row">{% if can_manage %}<a class="vr-row-link vr-id" href="{% url 'distribution:study-visit-edit' study.pk visit.pk %}">{{ visit.code }}</a>{% else %}<span class="vr-id">{{ visit.code }}</span>{% endif %} {{ visit.name }}</th>
+        <td class="vr-id">{{ visit.position }}</td>
+        <td class="vr-id">{{ visit.day_offset|default_if_none:"—" }}</td>
+        <td class="vr-wrap">{% for item in visit.expected %}<span class="vr-id">{{ item.count }}</span> {{ item.specimen_type.name }} <span class="vr-muted vr-id">{{ item.specimen_type.code }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td>{% if visit.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endlist_results %}
+{% endpanel %}
+
 {% panel title="Consent forms" heading_id="forms-heading" table=True class="mb-3" %}{% fill count %}{{ consent_forms|length }}{% endfill %}{% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'distribution:consent-form-create' %}?study={{ study.pk }}">{% icon name="plus-lg" %}Add consent form</a>{% endif %}{% endfill %}
   {% list_results items=consent_forms empty_title="No consent forms recorded" empty_body="Add each version of the consent form participants decide on, with the categories it asks." %}
   <div class="vr-table-wrap"><table class="table vr-table">

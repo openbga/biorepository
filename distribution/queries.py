@@ -15,6 +15,7 @@ from django.utils import timezone as tz
 
 from accounts.roles import require_role
 from specimens.models import Hold, Specimen
+from specimens.visits import Visit
 from storage import queries as storage_queries
 from storage import services as storage
 
@@ -32,6 +33,7 @@ from .models import (
     SpecimenRequest,
     Study,
     StudyCollection,
+    StudyVisit,
     WithdrawalFollowUp,
 )
 
@@ -74,6 +76,21 @@ class Governance:
 
     study: Study | None
     consent: Consent | None
+
+
+def study_visit_choices(actor, collection_ids=None):
+    """One query for a form, file preview or locked commit, including shared studies."""
+    require_role(actor, *READ_ROLES)
+    links = Q(study__collection_links__ended_at__isnull=True, study__collection_links__isnull=False)
+    if collection_ids is not None:
+        links &= Q(study__collection_links__collection_id__in=collection_ids)
+    rows = StudyVisit.objects.filter(links, is_active=True).values_list(
+        "study__collection_links__collection_id", "id", "revision", "code", "name", "study__code"
+    )
+    result = defaultdict(list)
+    for collection, *values in rows:
+        result[collection].append(Visit(*values))
+    return result
 
 
 def _studies_by_collection(collection_ids):

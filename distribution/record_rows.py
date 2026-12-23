@@ -11,7 +11,7 @@ from accounts.roles import has_role
 
 from . import queries
 from .incoming_models import IncomingShipmentSpecimen
-from .models import Allocation, Consent, ShipmentItem
+from .models import Allocation, Consent, ShipmentItem, StudyVisit
 from .services import READ_ROLES
 from .templatetags.distribution import MODELS, TONES
 
@@ -20,6 +20,17 @@ def specimen_rows(user, specimen):
     if not has_role(user, *READ_ROLES):
         return []
     rows, seen = [], set()
+    if specimen.visit_id:
+        visit = StudyVisit.objects.select_related("study").get(pk=specimen.visit_id)
+        rows.append(
+            {
+                "label": f"{visit.study.code} · {visit.code} · {specimen.visit_label}",
+                "url": reverse("distribution:study-detail", args=[visit.study_id])
+                + "#visits-heading",
+                "status_label": "Study visit" if visit.is_active else "Retired visit",
+                "status_tone": "neutral",
+            }
+        )
     allocations = (
         Allocation.objects.filter(specimen_id=specimen.pk)
         .select_related("request")

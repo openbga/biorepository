@@ -176,6 +176,8 @@ FORM_SURFACES = {
     "distribution:return-review": "lg",
     "distribution:study-create": "lg",
     "distribution:study-edit": "lg",
+    "distribution:study-visit-add": "lg",
+    "distribution:study-visit-edit": "lg",
     "distribution:study-collection-link": "lg",
     "distribution:study-collection-end": "lg",
     "distribution:consent-create": "lg",

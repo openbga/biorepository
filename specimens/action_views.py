@@ -200,11 +200,14 @@ def _page(
 
 
 def _detail_revisions(data):
-    return {
+    revisions = {
         key: data[key].revision
         for key in ("collection_method", "additive", "processing_method")
         if data.get(key)
     }
+    if "visit_revision" in data:
+        revisions["visit_id"] = data["visit_revision"]
+    return revisions
 
 
 def _action(
@@ -349,6 +352,7 @@ def register(request):
             detail_revisions=_detail_revisions(data),
             procedure_reference=data["procedure_reference"],
             visit_label=data["visit_label"],
+            visit_id=data.get("visit_id"),
             participant_id=data["participant"].pk if data.get("participant") else None,
             collection_id=data["collection"].pk if data.get("collection") else None,
             baseline_thaws=data.get("baseline_thaws"),

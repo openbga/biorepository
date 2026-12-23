@@ -11,7 +11,7 @@
       "title": "Register a specimen",
       "steps": [
         "Choose the [[Specimen type]] and [[Specimen container]], and type the [[Amount]] exactly as measured with its [[Unit]].",
-        "Under Collection and processing, choose any known methods and additive. Add the [[Procedure reference]] and [[Visit label]] when supplied.",
+        "Choose the [[Collection]] and any [[Study visit]] it offers. Otherwise use [[Visit label]]. Add known methods, additive and [[Procedure reference]].",
         "Enter [[Collected]] and [[Registered]], and the prior thaws or leave [[Unknown]] ticked.",
         "Select [[Register specimen]]. The new record opens with its ID."
       ]
@@ -97,8 +97,12 @@
           "description": "Enter the repository’s procedure number and version on one line, up to 160 characters. Keep the document in its usual system. Omit identifying information."
         },
         {
+          "label": "Study visit",
+          "description": "Optional. Choose an active visit from the study that governs the selected collection. Its name becomes the visit label. If a visit or link changed, check the collection and reopen the form to choose again. Clear any typed label when choosing a visit."
+        },
+        {
           "label": "Visit label",
-          "description": "Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
+          "description": "Use free text only when the collection has no active visits. Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
         },
         {
           "label": "Collected",
@@ -152,6 +156,8 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "specimens/visits.py",
+    "distribution/queries.py",
     "core/form_fields.py",
     "core/timezones.py",
     "specimens/services.py",

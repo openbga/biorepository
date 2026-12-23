@@ -129,6 +129,42 @@ class Study(models.Model):
         return self.code
 
 
+class StudyVisit(models.Model):
+    """A planned time point. The study revision serializes edits to its visit plan."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    study = models.ForeignKey(Study, on_delete=models.PROTECT, related_name="visits")
+    code = models.CharField(max_length=40)
+    name = models.CharField(max_length=40)
+    position = models.PositiveIntegerField()
+    day_offset = models.IntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["position", "code"]
+        constraints = [
+            models.UniqueConstraint(fields=["study", "code"], name="dist_visit_code"),
+            models.CheckConstraint(condition=Q(code__regex=CODE_PATTERN), name="dist_visit_format"),
+            models.CheckConstraint(condition=Q(position__gt=0), name="dist_visit_order"),
+        ]
+
+
+class VisitExpectation(models.Model):
+    visit = models.ForeignKey(StudyVisit, on_delete=models.PROTECT, related_name="expectations")
+    revision = models.PositiveIntegerField()
+    specimen_type = models.ForeignKey("specimens.SpecimenType", on_delete=models.PROTECT)
+    count = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["visit", "revision", "specimen_type"], name="dist_visit_type"
+            ),
+            models.CheckConstraint(condition=Q(count__gt=0), name="dist_visit_count"),
+        ]
+
+
 class StudyCollection(models.Model):
     """A collection governed under a study. One current link per collection."""
 

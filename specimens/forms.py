@@ -4,8 +4,10 @@ specimens.services repeats every rule under lock; these forms only collect value
 box and position label to a Position, and show service errors under the field they concern.
 """
 
+import json
 from collections import Counter
 from copy import deepcopy
+from uuid import UUID
 
 from django import forms
 from django.db.models import Count, Q
@@ -18,7 +20,7 @@ from core.lookups import RemoteSelect
 from storage.models import Box, MoveEvent, Position
 from storage.queries import free_positions
 
-from . import arrivals
+from . import arrivals, visits
 from .models import (
     IDENTIFIER_MAX_LENGTH,
     NO_IDENTIFYING_TEXT,
@@ -272,7 +274,7 @@ POSITION_ROW = ("box", "position_label")
 # --- registration ---------------------------------------------------------------------------
 
 
-INTAKE_FORM_VERSION = 4
+INTAKE_FORM_VERSION = 5
 
 
 class IntakeForm(ActionForm):
@@ -289,7 +291,9 @@ class IntakeForm(ActionForm):
     def detail_selection_changed(self, post):
         """Never redraw a previous selection as blank, including after adding a split row."""
         for name, field in self.fields.items():
-            if isinstance(field, DetailChoiceField) and (selected := post.get(name)):
+            if (isinstance(field, DetailChoiceField) or name == "visit_id") and (
+                selected := post.get(name)
+            ):
                 # Render the very same choices we checked, even if the catalogue changes
                 # between this check and Django rendering the select.
                 choices = list(field.choices)
@@ -315,6 +319,7 @@ DETAIL_GROUP = (
     [
         ("collection_method", "additive"),
         ("processing_method", "procedure_reference"),
+        "visit_id",
         "visit_label",
     ],
 )
@@ -461,8 +466,49 @@ class SpecimenDetailsForm(SpecimenFieldsForm):
             self.fields[name].queryset = catalogue(model, current)
             self.initial.setdefault(name, getattr(self.specimen, name, None))
         if self.specimen:
-            for name in ("procedure_reference", "visit_label"):
-                self.initial.setdefault(name, getattr(self.specimen, name))
+            self.initial.setdefault("procedure_reference", self.specimen.procedure_reference)
+            if not self.specimen.visit_id:
+                self.initial.setdefault("visit_label", self.specimen.visit_label)
+
+        plans = visits.choices(self.actor)
+        current = getattr(self.specimen, "visit_id", None)
+        if plans or current or self.data.get("visit_id"):
+            options = {"": "No study visit"}
+            for entries in plans.values():
+                for visit in entries:
+                    options[visit.token] = f"{visit.name} ({visit.code}) · {visit.study}"
+            if current:
+                options["keep"] = f"Keep recorded visit · {self.specimen.visit_label}"
+                self.initial["visit_id"] = "keep"
+            self.fields["visit_id"] = forms.ChoiceField(
+                label="Study visit",
+                choices=options.items(),
+                required=False,
+                help_text="Optional. The visit name fills the visit label.",
+                error_messages={
+                    "invalid_choice": "The visit changed. Reopen the form to choose again."
+                },
+                widget=forms.Select(
+                    attrs={
+                        "data-study-visits": json.dumps(
+                            {str(key): [v.token for v in entries] for key, entries in plans.items()}
+                        )
+                    }
+                ),
+            )
+            self.fields[
+                "visit_label"
+            ].help_text = f"Only for collections without planned visits. {NO_IDENTIFYING_TEXT}"
+
+    def clean_visit_id(self):
+        token = self.cleaned_data["visit_id"]
+        if token == "keep":
+            return self.specimen.visit_id
+        if token:
+            key, revision = token.split(":")
+            self.cleaned_data["visit_revision"] = int(revision)
+            return UUID(key)
+        return None
 
 
 class RegisterForm(SpecimenDetailsForm):
@@ -1109,6 +1155,7 @@ CORRECT_LABELS = {
     "processing_method": "Processing method",
     "procedure_reference": "Procedure reference",
     "visit_label": "Visit label",
+    "visit_id": "Study visit",
 }
 INHERITED = ("participant", "collection", "collected_at")
 
@@ -1181,6 +1228,7 @@ class CorrectForm(SpecimenDetailsForm):
                     "processing_method",
                     "procedure_reference",
                     "visit_label",
+                    "visit_id",
                 )
                 and name not in self.data
             ):
@@ -1188,12 +1236,15 @@ class CorrectForm(SpecimenDetailsForm):
             if name not in self.cleaned_data or self.fields[name].disabled:
                 continue
             new = self.cleaned_data[name]
+            if name == "visit_label" and self.specimen.visit_id and not new:
+                continue  # the stored label is a snapshot, never an editable default
             old = getattr(self.specimen, name)
             if hasattr(old, "pk"):
                 old = old.pk
             if hasattr(new, "pk"):
                 new = new.pk
-            if old != new:
+            # Re-selecting a renamed visit refreshes the label. "Keep" preserves it.
+            if old != new or (name == "visit_id" and "visit_revision" in self.cleaned_data):
                 changed.append(name)
         return changed
 
