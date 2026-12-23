@@ -16,6 +16,14 @@
       ]
     },
     {
+      "title": "Find participants with every visit complete",
+      "steps": [
+        "Set [[Visit]] to [[All visits]].",
+        "Set [[Completeness]] to [[All displayed visits complete]].",
+        "Select [[Apply]]."
+      ]
+    },
+    {
       "title": "Check a count",
       "steps": [
         "Find the participant code and visit, then select the count beside the specimen type.",
@@ -32,7 +40,7 @@
   "good_to_know": [
     "Counts include primary specimens that have left storage. A complete visit does not mean the specimens are available for use.",
     "A matching visit label alone never counts. Staff must choose the planned visit at registration, in an import or in a correction.",
-    "With [[All visits]], one matching visit keeps the participant in the table. Read across the row to see the other visits.",
+    "With [[All visits]], [[Complete]] includes participants who met the plan at just one visit. Choose [[All displayed visits complete]] to require every visit.",
     "Missing specimens do not tell you whether a visit is due.",
     "Changing a visit plan can change completeness. The report uses the latest expected counts."
   ],
@@ -70,8 +78,12 @@
       "title": "Filters and download",
       "items": [
         {
-          "label": "Search, Visit, Completeness",
-          "description": "Search matches part of a participant code, ignoring case. Visit limits the columns to one visit. Completeness keeps participants with at least one matching visit in the displayed columns. Incomplete or none includes both states in one search. Each participant appears once. By default all visits and states are included."
+          "label": "Search, Visit",
+          "description": "Search matches part of a participant code, ignoring case. Visit shows all visits by default. Choose one to check only that column."
+        },
+        {
+          "label": "Completeness",
+          "description": "Any completeness includes all states. Complete, Incomplete and None each require at least one displayed visit in that state. Incomplete or none matches either state. All displayed visits complete requires every displayed visit to be Complete. With one visit selected, it gives the same results as Complete."
         },
         {
           "label": "Apply, Clear all",
@@ -83,7 +95,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Download all matching rows in the selected order, one column per displayed visit, with status and received/expected counts by type code. No matches gives a header only. Narrow the filters if more than 10,000 participants match. The audit records who exported the study, the selection and row count."
+          "description": "Download all matching rows in the selected order, one column per displayed visit, with status and received/expected counts by type code. No matches gives a header only. With no visits to report, the export is unavailable. Narrow the filters if more than 10,000 participants match. The audit records who exported the study, the selection and row count."
         }
       ]
     }
@@ -94,6 +106,7 @@
     "distribution/governance_views.py",
     "distribution/models.py",
     "distribution/templates/distribution/governance/study_visits.html",
+    "templates/includes/list_results.html",
     "distribution/exports.py",
     "distribution/tests/test_visit_report.py",
     "specimens/queries.py",

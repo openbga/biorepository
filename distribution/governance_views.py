@@ -561,7 +561,7 @@ def study_visits(request, pk):
             "q": grid.query,
             "sort": grid.sort,
             "active_filters": active,
-            "filtered": bool(active or grid.query),
+            "filtered": bool(visits and (active or grid.query)),
             "inline": [form["visit"], form["completeness"]],
             **export_action(
                 form,
