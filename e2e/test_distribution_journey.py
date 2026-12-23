@@ -114,6 +114,37 @@ def setup_world():
     return categories, Participant.objects.get(code="P-000123")
 
 
+def test_add_and_retire_study_visit(page: Page, sign_in_as):
+    from django.urls import reverse
+
+    from distribution.models import Study
+
+    sign_in_as("manager")
+    study = Study.objects.get(code="DEMO-STUDY")
+    page.goto(reverse("distribution:study-detail", args=[study.pk]))
+    add = page.get_by_role("link", name="Add visit", exact=True)
+    add.focus()
+    page.keyboard.press("Enter")
+    form = dialog(page)
+    field(form, "Visit code").fill("M18")
+    field(form, "Visit name").fill("Month 18")
+    field(form, "Order").fill("4")
+    field(form, "Plasma (PLASMA)").fill("2")
+    field(form, "Reason").fill("Synthetic follow-up")
+    form.get_by_role("button", name="Add visit", exact=True).click()
+    expect(form).to_be_hidden()
+    row = page.get_by_role("row").filter(has_text="Month 18")
+    expect(row).to_contain_text("Active")
+    row.get_by_role("link", name="M18", exact=True).click()
+    form = dialog(page)
+    field(form, "Active").uncheck()
+    field(form, "Reason").fill("Synthetic revised plan")
+    form.get_by_role("button", name="Save changes", exact=True).click()
+    expect(form).to_be_hidden()
+    expect(row).to_contain_text("Retired")
+    expect(page.locator(".vr-timeline")).to_contain_text("Synthetic revised plan")
+
+
 def test_request_to_return_and_withdrawal(page: Page, transactional_db):
     from distribution.models import ConsentForm, Shipment, SpecimenRequest, Study
     from specimens.models import Specimen

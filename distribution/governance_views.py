@@ -562,7 +562,7 @@ def study_visit(request, pk, visit_id=None):
         form,
         title=title,
         submit="Save changes" if visit else "Add visit",
-        back_url=_study_url(study) + "#visits-heading",
+        back_url=_study_url(study),
         crumbs=study_crumbs(study, (title, None)),
         run=lambda d: services.save_study_visit(
             actor=request.user,
