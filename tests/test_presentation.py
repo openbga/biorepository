@@ -111,6 +111,12 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         assert section and nodes
         assert nodes == re.findall(r'class="back-to-map" href="#([^"]+)"', section[0])
 
+    # Next can disappear from both the map and its detail section while still in the plan.
+    product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
+    planned = re.findall(r"^\| (\d+(?:\.\d+)*)\. .* \| Next \|$", product, re.M)
+    next_group = dict(groups).get("next", "")
+    assert re.findall(r'class="node-num">([^<]+)', next_group) == planned
+
 
 def test_roadmap_requirements_links_match_product_headings():
     roadmap = (PRESENTATION / "roadmap" / "index.html").read_text()
