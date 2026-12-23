@@ -12,7 +12,7 @@ from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 from specimens.tests.test_views_actions import _derive_data, correction_data, stamp
 
-from .conftest import ago, register
+from .conftest import ago, catalogue, register
 
 pytestmark = pytest.mark.django_db
 
@@ -64,6 +64,8 @@ def test_visit_permissions_versions_and_retirement(client, people, dist, world):
     assert client.post(edit, data).status_code == 422
     data.update(expected_revision=study.revision + 1, reason="Synthetic retirement")
     assert client.post(url, data).status_code == 422
+    data["name"] = "Six months"
+    data[f"count_{world.plasma.pk}"] = 1
     assert client.post(edit, data).status_code == 302
     visit.refresh_from_db()
     assert not visit.is_active and visit.revision == 2
@@ -73,7 +75,11 @@ def test_visit_permissions_versions_and_retirement(client, people, dist, world):
     assert event.before["expected"] == {"PLASMA": 2}
     client.force_login(people["viewer"])
     page = client.get(reverse("distribution:study-detail", args=[study.pk]))
-    assert "Retired" in page.text and edit not in page.text and url not in page.text
+    assert edit not in page.text and url not in page.text
+    assert (
+        "M6 · Month 6 · Order 2 · Day 180 · 2 PLASMA · Active → "
+        "M6 · Six months · Order 2 · Day 180 · 1 PLASMA · Retired"
+    ) in page.text
 
 
 def test_register_split_and_correct_retired_visit(client, people, dist, world):
@@ -151,6 +157,42 @@ def test_import_resolves_visit_in_collection_and_rechecks_before_commit(people, 
         commit(tech, batch)
     assert not ImportCommit.objects.filter(batch=batch).exists()
     assert Specimen.objects.filter(visit_id=visit.pk).count() == 3
+
+
+def test_stale_visit_choice_requires_reopening_and_reselection(client, people, dist, world):
+    manager = people["manager"]
+    visit = plan(manager, dist.study, world)
+    specimen = register(
+        people["technician"], world, visit_id=visit.pk, detail_revisions={"visit_id": 1}
+    )
+    other = catalogue(manager, "collection", code="SYN-B", name="Synthetic B")
+    dist.study.refresh_from_db()
+    services.link_collection(
+        actor=manager,
+        study_id=dist.study.pk,
+        collection_id=other.pk,
+        expected_revision=dist.study.revision,
+        reason="Synthetic second collection",
+    )
+    client.force_login(manager)
+    url = reverse("specimens:correct", args=[specimen.pk])
+    data = correction_data(client.get(url))
+    data.update(collection=other.pk, visit_id=f"{visit.pk}:1", reason="Synthetic correction")
+    plan(manager, dist.study, world, visit_id=visit.pk, name="Six months")
+    for target in (url, reverse("specimens:specimen-create")):
+        response = client.post(target, data)
+        assert response.status_code == 409
+        assert "Nothing was saved" in response.text
+        assert "<form" not in response.text.partition("<main")[2].partition("</main>")[0]
+    assert client.post(url, dict(data, visit_id="keep")).status_code == 422
+    assert client.post(url, dict(data, visit_id=f"{visit.pk}:2")).status_code == 302
+    specimen.refresh_from_db()
+    assert (specimen.collection_id, specimen.visit_id, specimen.visit_label) == (
+        other.pk,
+        visit.pk,
+        "Six months",
+    )
+    assert specimen.corrections.get().before["visit_label"] == "Month 6"
 
 
 def test_governance_change_does_not_reassign_a_code(people, dist, world):

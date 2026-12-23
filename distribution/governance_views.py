@@ -438,6 +438,14 @@ def _study_url(study):
     return reverse("distribution:study-detail", args=[study.pk])
 
 
+def _visit_summary(plan):
+    counts = ", ".join(f"{count} {code}" for code, count in sorted(plan["expected"].items()))
+    offset = plan["day_offset"]
+    days = "" if offset is None else f" · Day {offset}"
+    status = "Active" if plan["is_active"] else "Retired"
+    return f"{plan['code']} · {plan['name']} · Order {plan['position']}{days} · {counts} · {status}"
+
+
 @staff_role_required(*READ)
 def study_detail(request, pk):
     study = get_object_or_404(Study.objects.select_related("created_by"), pk=pk)
@@ -456,6 +464,12 @@ def study_detail(request, pk):
     counts = dict(
         study.consents.values_list("status").annotate(n=Count("pk")).values_list("status", "n")
     )
+    history = history_page(study, request.GET.get("history_page"))
+    for event in history:
+        if event.action == "distribution.study_visit_saved":
+            event.detail = " → ".join(
+                _visit_summary(plan) for plan in (event.before, event.after) if plan
+            )
     visits = list(
         study.visits.prefetch_related(
             Prefetch(
@@ -491,7 +505,7 @@ def study_detail(request, pk):
             "consent_counts": consent_counts,
             "consent_total": sum(counts.values()),
             "toc": toc,
-            "history": history_page(study, request.GET.get("history_page")),
+            "history": history,
             **flags(request.user),
         },
     )

@@ -3450,32 +3450,23 @@ def correct_specimen(*, actor, specimen_id, expected_revision, values, reason):
         else:
             value = getattr(values, name)
         proposed[name] = value
-    collection = proposed.get("collection", specimen.collection)
-    if (
-        "visit_id" in names
-        or "visit_label" in names
-        or (collection and collection.pk) != specimen.collection_id
-    ):
-        visit_id = proposed.get("visit_id", specimen.visit_id)
+    collection_id = (
+        _comparable(proposed["collection"]) if "collection" in names else specimen.collection_id
+    )
+    if names & {"visit_id", "visit_label"} or collection_id != specimen.collection_id:
+        if specimen.visit_id and "visit_id" not in names:
+            raise _error(
+                "Clear the recorded visit or select a visit for this collection.",
+                "invalid",
+                "visit_id",
+            )
         label = proposed.get("visit_label", "" if "visit_id" in names else specimen.visit_label)
-        if visit_id == specimen.visit_id and visit_id is not None:
-            if (
-                not collection
-                or collection.pk != specimen.collection_id
-                or label != specimen.visit_label
-            ):
-                raise _error(
-                    "Clear the recorded visit or choose a new visit for this collection.",
-                    "invalid",
-                    "visit_id",
-                )
-        else:
-            options = (
-                visits.choices(actor, [collection.pk]).get(collection.pk, ()) if collection else ()
-            )
-            proposed["visit_label"] = visits.resolve(
-                options, visit_id, values.detail_revisions.get("visit_id"), label
-            )
+        options = (
+            visits.choices(actor, [collection_id]).get(collection_id, ()) if collection_id else ()
+        )
+        proposed["visit_label"] = visits.resolve(
+            options, proposed.get("visit_id"), values.detail_revisions.get("visit_id"), label
+        )
     changed = {
         name: value
         for name, value in proposed.items()

@@ -291,7 +291,9 @@ class IntakeForm(ActionForm):
     def detail_selection_changed(self, post):
         """Never redraw a previous selection as blank, including after adding a split row."""
         for name, field in self.fields.items():
-            if isinstance(field, DetailChoiceField) and (selected := post.get(name)):
+            if (isinstance(field, DetailChoiceField) or name == "visit_id") and (
+                selected := post.get(name)
+            ):
                 # Render the very same choices we checked, even if the catalogue changes
                 # between this check and Django rendering the select.
                 choices = list(field.choices)
@@ -1241,7 +1243,8 @@ class CorrectForm(SpecimenDetailsForm):
                 old = old.pk
             if hasattr(new, "pk"):
                 new = new.pk
-            if old != new:
+            # Re-selecting a renamed visit refreshes the label. "Keep" preserves it.
+            if old != new or (name == "visit_id" and "visit_revision" in self.cleaned_data):
                 changed.append(name)
         return changed
 

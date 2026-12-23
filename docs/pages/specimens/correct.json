@@ -83,7 +83,7 @@
         },
         {
           "label": "Study visit",
-          "description": "Keep the recorded visit, even if retired, or choose an active visit for the collection. Choose No study visit to clear it. When changing the collection, clear the previous visit or choose one from the new collection’s study. Choosing a visit fills the label. Clear any typed label. Reopen the form if the choices changed."
+          "description": "Keep the recorded visit, even if retired, or choose an active visit for the collection. Selecting the same visit again uses its current name. Choose No study visit to clear it. When changing the collection, clear the previous visit or choose one from the new collection’s study. Choosing a visit fills the label. Clear any typed label. Reopen the form if the choices changed."
         },
         {
           "label": "Visit label",

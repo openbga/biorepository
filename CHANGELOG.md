@@ -16,7 +16,7 @@ The same list is shown in the application under What's new.
 
   Technical notes:
 
-  > Apply specimens migration 0012 and distribution migration 0013. Existing visit labels remain unchanged. The specimen CSV accepts an optional visit_code column.
+  > Apply specimens migration 0012 and distribution migration 0013. Existing visit labels remain unchanged. The specimen CSV accepts an optional visit_code column. Upgrade all workers before defining visits. Once visits are in use, keep intake, splits and corrections on workers that support them.
 
 - **Added:** Get a daily email when work is waiting (2026-12-22, Email addresses)
 
