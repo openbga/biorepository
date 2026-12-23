@@ -505,6 +505,10 @@ To find everyone missing some or all expected specimens, choose **Incomplete or 
 under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
 each participant once, even if several visits match.
 
+To find participants who met the expected counts for every specimen type at every visit,
+leave **All visits** selected and choose **All displayed visits complete**. **Complete**
+matches at least one visit. If you select a single visit, both filters give the same results.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each

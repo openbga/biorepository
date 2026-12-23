@@ -110,6 +110,7 @@ class VisitFilter(ListFilter):
         "Completeness",
         [
             ("complete", "Complete"),
+            ("all_complete", "All displayed visits complete"),
             ("incomplete", "Incomplete"),
             ("none", "None"),
             ("missing", "Incomplete or none"),
@@ -354,11 +355,16 @@ def visit_rows(study, visits, cleaned):
     if state := cleaned["completeness"]:
         by_id = {v.pk: v for v in visits}
         statuses = {key: visit_status(by_id[key[1]], amounts) for key, amounts in counts.items()}
-        if state in {"none", "missing"}:
-            # Absent pairs count as None. Exclude only people whose visits all fail to match.
-            matches = {"none", "incomplete"} if state == "missing" else {"none"}
-            unmatched = Counter(p for (p, _), s in statuses.items() if s not in matches)
-            people = people.exclude(pk__in=[p for p, n in unmatched.items() if n == len(visits)])
+        if state in {"all_complete", "missing"}:
+            # Absent pairs count as None, so compare against every displayed visit.
+            complete = Counter(p for (p, _), s in statuses.items() if s == "complete")
+            all_complete = Q(pk__in=[p for p, n in complete.items() if n == len(visits)])
+            people = people.filter(all_complete if state == "all_complete" else ~all_complete)
+        elif state == "none":
+            received_visits = Counter(p for (p, _), s in statuses.items() if s != "none")
+            people = people.exclude(
+                pk__in=[p for p, n in received_visits.items() if n == len(visits)]
+            )
         else:
             people = people.filter(pk__in={p for (p, _), s in statuses.items() if s == state})
     return people, counts

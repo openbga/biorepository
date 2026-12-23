@@ -297,6 +297,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find participants with every visit complete (2026-12-23, Studies)
+
+  On a study’s Visits report, choose All displayed visits complete under Completeness to list and export participants who met the expected specimen counts at every visit shown. Complete still matches anyone with at least one complete visit.
+
 - **Added:** Find visits with missing specimens in one search (2026-12-23, Studies)
 
   On a study’s Visits report, choose Incomplete or none under Completeness to find participants missing some or all expected specimens. Each participant appears once in the report and CSV, even if several visits match.

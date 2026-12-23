@@ -79,27 +79,36 @@ def test_planned_visit_matches_register_even_after_rename_and_retirement(
     assert AuditEvent.objects.get(action="distribution.exported").object_id == str(record.pk)
 
 
-def test_missing_specimens_match_any_displayed_visit_once(client, people, dist, world):
+@pytest.fixture
+def plasma_visits(people, dist, world):
     manager = people["manager"]
     baseline = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
     month_six = plan(manager, dist.study, world)
-    for code, first, second in [("SYN-A", 1, 0), ("SYN-B", 2, 1), ("SYN-C", 2, 2)]:
+    for code, first, second in [("SYN-A", 1, 0), ("SYN-B", 2, 1), ("SYN-C", 2, 2), ("SYN-D", 3, 0)]:
         world.participant = Participant.objects.create(code=code, created_by=manager)
         for visit, count in [(baseline, first), (month_six, second)]:
             for _ in range(count):
                 register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    return baseline, month_six
 
+
+def test_missing_specimens_match_any_displayed_visit_once(client, people, dist, plasma_visits):
+    baseline, month_six = plasma_visits
     client.force_login(people["viewer"])
     complete = "Complete · PLASMA 2/2"
     partial = "Incomplete · PLASMA 1/2"
     none = "None · PLASMA 0/2"
     for chosen, headings, rows in [
         (baseline, ["Baseline (BASE)"], [["SYN-A", partial]]),
-        (month_six, ["Month 6 (M6)"], [["SYN-B", partial], ["SYN-A", none]]),
+        (month_six, ["Month 6 (M6)"], [["SYN-D", none], ["SYN-B", partial], ["SYN-A", none]]),
         (
             None,
             ["Baseline (BASE)", "Month 6 (M6)"],
-            [["SYN-B", complete, partial], ["SYN-A", partial, none]],
+            [
+                ["SYN-D", "Complete · PLASMA 3/2", none],
+                ["SYN-B", complete, partial],
+                ["SYN-A", partial, none],
+            ],
         ),
     ]:
         filters = {"q": "SYN-", "completeness": "missing"}
@@ -113,6 +122,26 @@ def test_missing_specimens_match_any_displayed_visit_once(client, people, dist, 
         ]
         record = OutputRecord.objects.get(kind="export", details__filters=filters)
         assert record.count == len(rows) and record.details["sort"] == "-participant"
+
+
+def test_complete_at_any_or_every_displayed_visit(client, people, dist, plasma_visits):
+    baseline, month_six = plasma_visits
+    client.force_login(people["viewer"])
+    for chosen, any_visit, every_visit in [
+        (None, ["SYN-B", "SYN-C", "SYN-D"], ["SYN-C"]),
+        (baseline, ["SYN-B", "SYN-C", "SYN-D"], ["SYN-B", "SYN-C", "SYN-D"]),
+        (month_six, ["SYN-C"], ["SYN-C"]),
+    ]:
+        for state, expected in [("complete", any_visit), ("all_complete", every_visit)]:
+            filters = {"completeness": state}
+            if chosen:
+                filters["visit"] = str(chosen.pk)
+            page = client.get(report(dist.study, **filters))
+            assert [p.code for p in page.context["page_obj"]] == expected
+            rows = download(client.get(page.context["export_url"]))
+            assert [row[0] for row in rows[1:]] == expected
+            record = OutputRecord.objects.get(kind="export", details__filters=filters)
+            assert record.count == len(expected)
 
 
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
@@ -204,9 +233,12 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
     for address in (url, export):
         assert client.get(address).status_code == 403
         assert client.get(address, {"completeness": "missing"}).status_code == 403
+        assert client.get(address, {"completeness": "all_complete"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
+    assert "No visits to report" in client.get(url, {"completeness": "all_complete"}).text
+    assert client.get(export, {"completeness": "all_complete"}).status_code == 400
     plan(people["manager"], dist.study, world, name="=Synthetic")
     for query in ({"visit": uuid4()}, {"completeness": ["invalid", "complete"]}, {"extra": "1"}):
         response = client.get(url, query)
