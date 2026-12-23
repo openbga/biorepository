@@ -982,3 +982,44 @@ def test_import_existing_inventory_with_lineage(page: Page, tmp_path):
     parent.click()
     expect(page.locator(".vr-specimen-history")).to_contain_text("No amount taken")
     assert page.console_errors == []
+
+
+def test_share_run_and_remove_specimen_search(page: Page, sign_in_as, tmp_path):
+    sign_in_as("manager")
+    page.goto("/specimens/")
+    toolbar = page.get_by_role("search", name="Filter specimens")
+    pick(field(toolbar, "Status"), "available")
+    pick(field(toolbar, "Specimen type"), str(SpecimenType.objects.get(code="PLASMA").pk))
+    toolbar.get_by_role("button", name="Apply", exact=True).click()
+    rows = page.locator("main .vr-row-link")
+    expected = rows.all_text_contents()
+    assert expected
+    page.get_by_role("link", name="Save search", exact=True).click()
+    form = dialog(page)
+    field(form, "Search name").fill("Plasma stock")
+    field(form, "Share with all staff").check()
+    submit(form, "Save search")
+    sign_out(page)
+
+    sign_in_as("technician")
+    page.goto("/specimens/")
+    menu = page.get_by_role("button", name="Saved searches")
+    menu.click()
+    page.get_by_role("link", name=re.compile("^Plasma stock")).click()
+    expect(rows).to_have_text(expected)
+    export = page.get_by_role("link", name="Export CSV")
+    saved = save_download(page, export.click, tmp_path / "plasma.csv")
+    assert [r["accession"] for r in csv.DictReader(io.StringIO(saved.decode()))] == expected
+    sign_out(page)
+
+    sign_in_as("manager")
+    page.set_viewport_size(NARROW)
+    page.goto("/specimens/")
+    menu.click()
+    page.get_by_role("link", name="Edit Plasma stock").click()
+    form = dialog(page)
+    form.get_by_role("link", name="Remove search").click()
+    submit(form, "Remove search")
+    menu.click()
+    expect(page.get_by_text("No saved searches yet.")).to_be_visible()
+    assert page.console_errors == []

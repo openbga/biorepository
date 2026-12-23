@@ -40,7 +40,13 @@ from .models import (
     SpecimenField,
     SpecimenType,
 )
-from .queries import DISPOSAL_STATES, EVENT_KINDS, REVIEW_HORIZON_DAYS, disposal_queryset
+from .queries import (
+    DISPOSAL_STATES,
+    EVENT_KINDS,
+    REVIEW_HORIZON_DAYS,
+    SPECIMEN_SORTS,
+    disposal_queryset,
+)
 from .services import CATALOGUE_FROZEN
 
 PAGE_SIZES = [(size, f"{size} rows") for size in (25, 50, 100)]
@@ -242,12 +248,12 @@ class SpecimenFilter(ListFilter):
         super().__init__(*args, **kwargs)
         self.fields["q"].widget = forms.TextInput(attrs={"placeholder": "Part of an ID or code"})
         self.definitions = list(SpecimenField.objects.order_by("code"))
-        self.field_names = []
+        self.field_definitions = {}
         for definition in self.definitions:
             for name, control in _field_filters(definition):
                 self.fields[name] = control
-                self.field_names.append(name)
-        self.more = (*self.MORE, *self.field_names)
+                self.field_definitions[name] = definition
+        self.more = (*self.MORE, *self.field_definitions)
 
     def clean(self):
         cleaned = super().clean()
@@ -257,7 +263,7 @@ class SpecimenFilter(ListFilter):
                 "additive",
                 "processing_method",
                 "visit_label",
-                *self.field_names,
+                *self.field_definitions,
             ):
                 if len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
@@ -285,6 +291,79 @@ class SpecimenFilter(ListFilter):
             for name in ("q", *self.INLINE, *self.more, *self.HIDDEN)
             if data.get(name) not in (None, "")
         }
+
+    def parameters(self, sort):
+        # Rebind codes, IDs and exact numeric/date inputs as entered. Omit paging and layout.
+        return {**{key: self.data[key] for key in self.filters()}, "sort": sort}
+
+
+class SavedSpecimenFilter(SpecimenFilter):
+    """Saved searches must not silently drop a filter or follow a retired choice."""
+
+    def __init__(self, *args, references=None, **kwargs):
+        self.expected_references = references
+        super().__init__(*args, **kwargs)
+
+    def references(self):
+        # These filters take codes, which can be reassigned. An unused specimen field
+        # can also change unit or type while an old search still refers to it.
+        refs = {}
+        for key, value in self.filters().items():
+            if definition := self.field_definitions.get(key):
+                refs[key] = [str(definition.pk), definition.field_type, definition.unit]
+            elif isinstance(self.fields[key], CodeChoiceField):
+                refs[key] = str(value.pk)
+        return refs
+
+    def clean(self):
+        data = super().clean()
+        if (
+            set(self.data) - self.fields.keys()
+            or data.get("sort", "").removeprefix("-") not in SPECIMEN_SORTS
+        ):
+            self.add_error(None, "A filter or sort is unavailable. Apply the filters again.")
+        for key, value in list(data.items()):
+            if getattr(value, "is_active", True) is False:
+                self.add_error(key, "This entry is retired. Choose another or clear the filter.")
+        for key, definition in self.field_definitions.items():
+            value = data.get(key)
+            if value not in (None, "") and (
+                not definition.is_active or value in definition.retired_options
+            ):
+                self.add_error(key, "This field or choice is retired. Change or clear the filter.")
+        if self.expected_references is not None and self.references() != self.expected_references:
+            self.add_error(
+                None, "A code, field or unit changed. Review the filters and apply them again."
+            )
+        return data
+
+
+class SavedSearchForm(forms.Form):
+    references = forms.JSONField(required=False, widget=forms.HiddenInput)
+    name = forms.CharField(label="Search name", max_length=100, help_text=NO_IDENTIFYING_TEXT)
+    shared = forms.BooleanField(
+        label="Share with all staff",
+        required=False,
+        help_text="Staff will see the name and filter values, including any participant codes.",
+    )
+
+    def __init__(self, *args, search, current, **kwargs):
+        super().__init__(*args, **kwargs)
+        if current.is_valid():
+            self.initial["references"] = current.references()
+        if search:
+            self.initial.update(name=search.name, shared=search.shared)
+            if current.is_valid() or "replace" in self.data:
+                self.fields["replace"] = forms.BooleanField(
+                    label="Replace the saved filters and sort with the current ones", required=False
+                )
+            self.fields["expected_revision"] = forms.IntegerField(
+                widget=forms.HiddenInput, initial=search.revision
+            )
+
+
+class RemoveSearchForm(forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
 
 
 class DisposalFilter(ListFilter):

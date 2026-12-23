@@ -569,6 +569,19 @@
       });
     });
     document.addEventListener("submit", function (event) {
+      // Keep the register, its selection and the opener in place during a batch dialog.
+      var button = event.submitter;
+      if (!active && !event.defaultPrevented && event.target.method === "get" &&
+          button && button.matches("[data-vr-form-selection][formaction]")) {
+        var url = new URL(button.formAction);
+        if (routeFor(url)) {
+          event.preventDefault();
+          event.stopPropagation();
+          url.search = new URLSearchParams(new FormData(event.target, button)).toString();
+          load(url.href, button);
+        }
+        return;
+      }
       if (!active || !content.contains(event.target)) {
         return;
       }

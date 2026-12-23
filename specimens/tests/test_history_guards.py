@@ -153,6 +153,7 @@ def test_the_specimen_projection_and_catalogue_names_may_still_change(history):
 
 
 def test_every_specimens_table_is_guarded_or_deliberately_mutable(history):
-    mutable = {"specimens_specimen", *UNDELETABLE_TABLES, *END_ONLY_TABLES}
+    # Staff edit and remove saved queries. Their audit events remain append-only.
+    mutable = {"specimens_specimen", "specimens_savedsearch", *UNDELETABLE_TABLES, *END_ONLY_TABLES}
     tables = {model._meta.db_table for model in apps.get_app_config("specimens").get_models()}
     assert tables - set(HISTORY_TABLES) - mutable == set()

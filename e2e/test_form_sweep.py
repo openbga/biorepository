@@ -145,6 +145,9 @@ def discover(page: Page, base: str, account: str, found: dict, apps=None) -> Non
 
 def link_for(page: Page, href: str):
     """The opener link, revealing it from a More menu when it lives there."""
+    if form_route(href) == "specimens:split-specimens":
+        page.locator('main tbody input[name="id"]').first.check()
+        return page.locator(f'main button[formaction="{href}"]')
     link = page.locator(f'main a[href="{href}"]').first
     if link.count() and not link.is_visible():
         more = page.locator("main .dropdown").filter(has=page.locator(f'a[href="{href}"]'))
@@ -406,6 +409,10 @@ def check_keyboard(page: Page, item: dict, problems: list, notes: dict) -> None:
         page.wait_for_function("() => document.activeElement !== document.body", timeout=3000)
     except PlaywrightError:
         problems.append(f"{item['route']}: focus was lost after Discard changes")
+    if item["route"] == "specimens:split-specimens":
+        expect(page).to_have_url(item["opener"])
+        expect(link).to_be_focused()
+        expect(page.locator('main tbody input[name="id"]').first).to_be_checked()
     notes["keyboard"] = "opened, discard asked, kept, discarded, focus returned"
 
 
@@ -516,7 +523,12 @@ def test_every_form_opens_and_works_by_mouse_and_keyboard(page: Page, full_demo,
         enter(page, account, live_server)
         for route, opener in routes:
             page.goto(opener)
-            for href, _nav in page.evaluate(LINKS):
+            links = page.evaluate(LINKS)
+            if route == "specimens:split-specimens":
+                # This dialog opens from a selection button instead of a link.
+                button = page.get_by_role("button", name="Split specimens", exact=True)
+                links.append((button.get_attribute("formaction"), False))
+            for href, _nav in links:
                 target = local(href, base, page.url)
                 if target and form_route(target) == route:
                     found[route] = {"account": account, "opener": opener, "href": href}

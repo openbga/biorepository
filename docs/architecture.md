@@ -131,7 +131,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - `static/js/form-dialog.js` refreshes shared row-selection counts after restoring controls from
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
   The form dialog also closes the Bootstrap dropdown that launched it so its toggle can regain
-  focus when staff dismiss the dialog.
+  focus when staff dismiss the dialog. Split specimens opts into opening a GET selection
+  directly in the dialog with `data-vr-form-selection` to preserve the register and checked rows.
 - Entry grids (2026-12-14): in `static/css/app.css`, Tom Select's clipped original select in a
   table has no minimum width, and a field's errors in a table cell wrap, so a refused row's
   error stays in view at 390 px. `config/settings.py` sets `DATA_UPLOAD_MAX_NUMBER_FIELDS` to
@@ -167,6 +168,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - `static/js/grid.js` uses the declared visibility of columns added after a layout was saved.
   The Specimens register can grow past 60 columns as fields are defined. Its layouts in
   `core/preferences.py` are bounded by the existing request size instead of the fixed column count.
+- Saved searches belong to `specimens` because sharing needs an owner, access checks and an
+  audit trail. Grid preferences stay personal. The shared menu has a scroll limit in
+  `static/css/app.css` only when it contains saved searches.
 - `core/grids.py` exposes the sorted queryset before pagination so the training register
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.

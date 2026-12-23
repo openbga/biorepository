@@ -45,6 +45,14 @@ The same list is shown in the application under What's new.
 
   > Use GET /api/v1/specimens/ for lists, /api/v1/boxes/<code>/ for box grids and /api/v1/openapi.json for the interface description. Follow each next link unchanged with the same token. The cryptography package already installed for sign-in is now a direct dependency for encrypted page links.
 
+- **Added:** Save and share specimen searches (2026-12-22, Specimens)
+
+  On Specimens, apply filters and choose a sort order, then select Save search. Keep the search private or share it with all staff. Open it from Saved searches to see current matches or export them to CSV.
+
+  Technical notes:
+
+  > Apply specimens migration 0011 to create the saved search table.
+
 - **Added:** Sign in with your institution (2026-12-22, Sign in)
 
   If your repository offers institutional sign-in, choose your institution on the sign-in page.

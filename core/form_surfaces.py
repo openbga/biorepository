@@ -72,6 +72,8 @@ FORM_SURFACES = {
     "storage:transfer-return": "xl",
     "storage:position-block": "lg",
     "storage:retire": "lg",
+    "specimens:search-create": "lg",
+    "specimens:search-edit": "lg",
     "specimens:specimen-create": "lg",
     "specimens:place": "lg",
     "specimens:store": "xl",

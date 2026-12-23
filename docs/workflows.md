@@ -545,6 +545,17 @@ the filters on screen. Exports over 10,000 rows are refused rather than truncate
 be read as formulas are escaped, quantities are exact decimals, and each export is audited with the
 selection and row count.
 
+**Saved searches.** On **Specimens**, choose Available under Status, Plasma under Specimen
+type and a freezer under **More filters** → **Storage unit**. Select **Apply**, sort the results
+and choose **Save search**. Give it a name. Only you can see it unless you choose **Share with
+all staff**, which also shares the filter values. Each person opens it from **Saved searches**
+to see or export current matches with their own access. Dates and event cutoffs stay fixed.
+
+To change the filters, apply the new ones first. Choose **Edit** beside the search and select
+the option to replace its filters and sort. You can also rename, stop sharing or remove the
+search. Administrators can manage shared searches. If a saved choice has been retired, correct
+or clear the filter before running it again. Manual searches can still find historical entries.
+
 ## Equipment
 
 Equipment records describe the vessels and devices that hold or watch the specimens. Everything

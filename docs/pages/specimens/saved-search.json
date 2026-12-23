@@ -1,0 +1,71 @@
+{
+  "id": "specimens-saved-search",
+  "routes": ["specimens:search-create", "specimens:search-edit"],
+  "title": "Save search",
+  "purpose": "Save the applied Specimens filters and sort order for reuse, or manage an existing search.",
+  "summary": "Name a search so you can run it again on the current inventory. Keep it private or let all staff run it.",
+  "tasks": [
+    {
+      "title": "Keep a search for your next stock check",
+      "steps": [
+        "Check the filters and sort under [[Current search]].",
+        "Enter a [[Search name]] you will recognize.",
+        "To let colleagues run it, tick [[Share with all staff]].",
+        "Select [[Save search]]."
+      ]
+    },
+    {
+      "title": "Change the filters you saved",
+      "steps": [
+        "On Specimens, apply the new filters and sort the results.",
+        "Open [[Saved searches]] and select [[Edit]] beside the search.",
+        "Tick [[Replace the saved filters and sort with the current ones]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop sharing a search",
+      "steps": [
+        "In [[Edit saved search]], clear [[Share with all staff]].",
+        "Select [[Save changes]]. Only the owner can now open the search."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Sharing reveals the search name and filter values, including any participant codes. Check them before you share.",
+    "Changing the name or who can see the search keeps its filters unless you choose to replace them.",
+    "A saved date or event cutoff stays fixed even when you run the search later."
+  ],
+  "sections": [
+    {
+      "title": "What you save",
+      "items": [
+        {"label": "Current search", "description": "The applied filters, including search text and any Events up to limit, and the sort column and direction. Apply changes on Specimens first. All specimens means no filters. Rows, selected specimens, column layout and page size stay out of the search."},
+        {"label": "Search name", "description": "Required, up to 100 characters. Use a descriptive name without information that could identify a donor."},
+        {"label": "Share with all staff", "description": "Optional and off for a new search. Only the owner sees a private search. All staff can run a shared search with their own access. The owner and administrators can edit or remove a shared search. Making it private again keeps the original owner."},
+        {"label": "Save search", "description": "Saves the name, owner, sharing choice, filters and sort. If a field, code or unit changes, review the values on Specimens. Correct unavailable or retired filters and apply them before saving."}
+      ]
+    },
+    {
+      "title": "Edit saved search",
+      "items": [
+        {"label": "Saved by", "description": "The owner and the previously saved filters and sort. Compare these with Current search before replacing them."},
+        {"label": "Replace the saved filters and sort with the current ones", "description": "Tick to use the applied search from Specimens in place of the saved one. Leave clear to keep the previous filters and sort. This option appears only when the current filters are valid for a saved search."},
+        {"label": "Save changes", "description": "Saves changes for everyone who can use this search. If someone changed it while you were editing, reopen it and compare the current values before trying again."},
+        {"label": "Remove search", "description": "Select this again to confirm removal for everyone who could see the search. Specimen records stay unchanged. The audit trail keeps the creation, edits, sharing changes and removal."},
+        {"label": "Cancel", "description": "Return to Specimens without saving or removing the search."}
+      ]
+    }
+  ],
+  "sources": [
+    "specimens/urls.py",
+    "specimens/views.py",
+    "specimens/list_forms.py",
+    "specimens/models.py",
+    "specimens/searches.py",
+    "specimens/templates/specimens/search_form.html",
+    "specimens/templates/specimens/specimen_list.html",
+    "specimens/tests/test_saved_searches.py",
+    "accounts/roles.py"
+  ]
+}

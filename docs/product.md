@@ -344,7 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Planned, after 14 |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | 15.1 built on the development branch. 15.2 and 15.3 planned |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1735,8 +1735,8 @@ for setup and the limits of testing with a simulated provider.
 
 ### Milestone 15: saved searches and study visits
 
-Registers filter and export, but a manager who asks the same question every week builds the
-filter again each time. Longitudinal studies collect at defined visits, and the product records
+Staff can save a Specimens search for a weekly stock check and share it with colleagues.
+Longitudinal studies collect at defined visits, and the product records
 the visit as free text. 15.1 saves searches; 15.2 defines a study's visits; 15.3 reports which
 expected specimens have arrived.
 
