@@ -167,6 +167,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - `static/js/grid.js` uses the declared visibility of columns added after a layout was saved.
   The Specimens register can grow past 60 columns as fields are defined. Its layouts in
   `core/preferences.py` are bounded by the existing request size instead of the fixed column count.
+- Saved searches belong to `specimens` because sharing needs an owner, access checks and an
+  audit trail. Grid preferences stay personal. The shared menu has a scroll limit in
+  `static/css/app.css` only when it contains saved searches.
 - `core/grids.py` exposes the sorted queryset before pagination so the training register
   and its CSV share the same ordering, including ties. Storage, specimen imports, disposal requests, distribution, equipment and quality
   use the same grid helper to return staff to their filtered register when a CSV exceeds the row limit.

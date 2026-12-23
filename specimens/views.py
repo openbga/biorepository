@@ -11,7 +11,7 @@ from django.apps import apps
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
@@ -26,14 +26,27 @@ from storage import pathbar
 from storage import queries as storage_queries
 from storage.forms import apply_errors
 
-from . import arrivals, exports, importing, labels, pull_list, queries, record_links, services
+from . import (
+    arrivals,
+    exports,
+    importing,
+    labels,
+    pull_list,
+    queries,
+    record_links,
+    searches,
+    services,
+)
 from .action_views import refusal
 from .list_forms import (
     CatalogueFilter,
     CatalogueForm,
     ImportCommitForm,
     ImportUploadForm,
+    RemoveSearchForm,
     RetentionReviewForm,
+    SavedSearchForm,
+    SavedSpecimenFilter,
     SpecimenFilter,
     disposal_selection,
     import_selection,
@@ -158,12 +171,54 @@ def _with_names(rows):
     return rows
 
 
+def _search_actions(request, form, sort, search):
+    if form.is_valid():
+        parameters = form.parameters(sort)
+    elif search:
+        parameters = {"saved": search.pk}
+    else:
+        parameters = request.GET.copy()
+        parameters.pop("remove", None)
+    admin = has_role(request.user, "admin")
+    items = (
+        searches.visible_to(request.user)
+        .select_related("owner")
+        .only("name", "shared", "owner__username")
+    )
+    for item in items:
+        if item.owner_id == request.user.pk or admin:
+            item.edit_url = reverse("specimens:search-edit", args=[item.pk], query=parameters)
+    return {
+        "saved_searches": items,
+        "save_search_url": reverse("specimens:search-create", query=parameters)
+        if form.is_valid()
+        else None,
+    }
+
+
 @staff_role_required(*READ)
 def specimen_list(request):
+    search = None
+    if "saved" in request.GET:
+        try:
+            search = get_object_or_404(searches.visible_to(request.user), pk=request.GET["saved"])
+        except ValidationError as exc:
+            raise Http404 from exc
+        # Use the ordinary register links, chips and paging from here on. Only the
+        # reader's page size carries over. Never merge in other filters from the URL.
+        parameters = QueryDict(urlencode(search.parameters), mutable=True)
+        if "per_page" in request.GET:
+            parameters["per_page"] = request.GET["per_page"]
+        request.GET = parameters
+        request.vr_saved_params = getattr(request, "vr_saved_params", set()) - {"sort"}
     grid = _grid(request, queries.SPECIMEN_SORTS, "accession")
     if grid is None:
         return HttpResponseBadRequest("Invalid page size. Choose 25, 50 or 100.")
-    form = SpecimenFilter(request.GET)
+    form = (
+        SavedSpecimenFilter(request.GET, references=search.references)
+        if search
+        else SpecimenFilter(request.GET)
+    )
     if form.is_valid():
         queryset = queries.specimen_queryset(form.filters(), grid.sort)
         if form.definitions:
@@ -210,9 +265,101 @@ def specimen_list(request):
             or " ".join(form.non_field_errors())
             or "Correct the highlighted filter above. No results are shown until every filter "
             "is valid.",
+            **_search_actions(request, form, grid.sort, search),
             **_export_action(form, page_obj, grid.sort, "specimens:export"),
             "max_labels": labels.MAX_LABELS,
             **flags(request.user),
+        },
+    )
+
+
+def _search_summary(request, filters):
+    if not filters.is_valid():
+        return "Some filters are no longer available."
+    for key, definition in filters.field_definitions.items():
+        if definition.unit:
+            filters.fields[key].label += f" ({definition.unit})"
+    chips = active_filters(request, filters, checked="Yes")
+    sort = filters.cleaned_data["sort"]
+    label = {
+        "accession": "Specimen ID",
+        "registered_at": "Registered",
+        "collected_at": "Collected",
+        "quantity": "Amount",
+    }.get(sort.lstrip("-"), sort.lstrip("-").capitalize())
+    direction = "descending" if sort.startswith("-") else "ascending"
+    criteria = ", ".join(f"{chip['label']} {chip['value']}" for chip in chips) or "All specimens"
+    return f"{criteria} · {label} {direction}"
+
+
+@staff_role_required(*READ)
+@require_http_methods(["GET", "POST"])
+def search_form(request, pk=None):
+    search = get_object_or_404(searches.editable_by(request.user), pk=pk) if pk else None
+    parameters = request.GET.copy()
+    if search is None:
+        parameters.setdefault("sort", "accession")
+    removing = search is not None and parameters.pop("remove", None) == ["1"]
+    data = request.POST if request.method == "POST" else None
+    current = SavedSpecimenFilter(parameters)
+    if removing:
+        title = submit = "Remove search"
+        form = RemoveSearchForm(data, initial={"expected_revision": search.revision})
+    else:
+        title = "Edit saved search" if search else "Save search"
+        submit = "Save changes" if search else title
+        form = SavedSearchForm(data, search=search, current=current)
+    back = reverse("specimens:specimen-list", query=parameters)
+    if not search and not form.is_bound and not current.is_valid():
+        messages.error(request, "Choose current filters on Specimens and apply them before saving.")
+        return redirect(back)
+    if form.is_bound and form.is_valid():
+        values = form.cleaned_data
+        try:
+            if removing:
+                searches.remove(
+                    actor=request.user, pk=pk, expected_revision=values["expected_revision"]
+                )
+            else:
+                searches.save(
+                    actor=request.user,
+                    pk=pk,
+                    expected_revision=values.get("expected_revision"),
+                    name=values["name"],
+                    shared=values["shared"],
+                    parameters=parameters if not search or values.get("replace") else None,
+                    references=values["references"] or {},
+                )
+        except ValidationError as exc:
+            apply_errors(form, exc)
+        else:
+            messages.success(request, "Search removed." if removing else "Search saved.")
+            if parameters.get("saved") == str(pk) and (
+                removing or search.owner_id != request.user.pk and not values["shared"]
+            ):
+                return redirect("specimens:specimen-list")
+            return redirect(back)
+    return render(
+        request,
+        "specimens/search_form.html",
+        {
+            "page_title": title,
+            "form": form,
+            "submit": submit,
+            "back": back,
+            "search": search,
+            "removing": removing,
+            "remove_url": reverse(
+                "specimens:search-edit", args=[pk], query={**parameters.dict(), "remove": "1"}
+            )
+            if search
+            else None,
+            "current": _search_summary(request, current) if current.is_valid() else "",
+            "previous": _search_summary(
+                request, SavedSpecimenFilter(search.parameters, references=search.references)
+            )
+            if search
+            else "",
         },
     )
 

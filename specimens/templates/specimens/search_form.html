@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Specimens" section_url=back %}{% endblock %}
+{% block content %}
+{% if removing %}
+  <p class="vr-form-note">Remove “{{ search.name }}” from Saved searches{% if search.shared %} for all staff{% endif %}? Specimens stay unchanged.</p>
+  {% form_page form=form cancel_url=back submit_label=submit destructive=True no_required_note=True %}{% endform_page %}
+{% else %}
+  {% form_page form=form cancel_url=back submit_label=submit %}
+    {% fill actions %}{% if search %}<a class="btn btn-outline-danger order-first me-auto" href="{{ remove_url }}">Remove search</a>{% endif %}{% endfill %}
+    <fieldset class="vr-form-section">
+      {% if search %}<p class="vr-form-note text-break"><strong>Saved by {{ search.owner.get_username }}</strong> · {{ previous }}</p>{% endif %}
+      {{ form.name.as_field_group }}
+      {{ form.shared.as_field_group }}
+      {% if current %}<p class="vr-form-note text-break"><strong>Current search</strong> · {{ current }}</p>{% endif %}
+      {% if form.replace %}{{ form.replace.as_field_group }}{% endif %}
+      {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

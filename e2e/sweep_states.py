@@ -27,6 +27,7 @@ from distribution import services as distribution_services
 from distribution.models import Consent, SpecimenRequest
 from equipment import services as equipment_services
 from equipment.models import Equipment
+from specimens import searches
 from specimens import services as specimen_services
 from specimens.models import Hold, QuantityEntry, RetentionReview, Specimen, SpecimenIdentifier
 from specimens.queries import specimen_queryset
@@ -433,6 +434,12 @@ def prepare(password):
     manager = User.objects.get(username="demo_manager")
     technician = User.objects.get(username="demo_technician")
     admin = User.objects.get(username="demo_admin")
+    searches.save(
+        actor=manager,
+        name="Synthetic stock",
+        shared=False,
+        parameters={"status": "available", "sort": "accession"},
+    )
     secret = _accounts(password)
     save_announcement(
         actor=admin,

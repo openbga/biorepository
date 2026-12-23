@@ -23,6 +23,8 @@ CATALOGUE_ROUTES = (
 urlpatterns = [
     # Lists, records, documents and downloads (views)
     path("", views.specimen_list, name="specimen-list"),
+    path("searches/new/", views.search_form, name="search-create"),
+    path("searches/<uuid:pk>/edit/", views.search_form, name="search-edit"),
     path("lookup/", views.lookup, name="lookup"),
     path("locations/<str:code>/", views.location_matches, name="location-matches"),
     path("export/", views.export, name="export"),

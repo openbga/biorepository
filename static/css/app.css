@@ -944,6 +944,12 @@ s,
   flex-wrap: wrap;
 }
 
+/* Shared searches can outgrow a single screen. */
+.dropdown-menu:has(> .vr-saved-search) {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
 .dropdown-item > .d-block {
   flex-basis: 100%;
   margin-top: var(--vr-space-0-5);

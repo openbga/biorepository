@@ -19,7 +19,7 @@
         "Type part of a specimen ID, other identifier, participant code or collection code in [[Search]].",
         "Narrow with [[Status]], [[Specimen type]] or [[On hold]], or open [[More filters]], then select [[Apply]].",
         "Use [[More filters]] to match the current value of a specimen field. Select [[Apply]], then use [[Columns]] to show the field or [[Export CSV]] to download all matches.",
-        "For a stored specimen, select its path under [[Location]] to see its well highlighted in the box grid."
+        "Select [[Save search]] to keep the applied filters and sort. Open [[Saved searches]] to run a search or edit one you own."
       ]
     },
     {
@@ -68,6 +68,23 @@
         "The ID or code field in the top bar ignores spaces at either end. It tries the whole specimen ID first (VP-000123, any capitals), then the current other identifiers of every kind (exact text, including capitals). An ended identifier no longer matches. One match opens the specimen. If several specimens carry the value, this list opens with them, filtered by Other identifier.",
         "If no specimen matches, the top bar checks location codes, ignoring capitals. One match opens the location and several open Matching locations. With no match, this list opens with a warning and the text in Search. An empty entry opens this list.",
         "Search on this page matches all or part of the specimen ID, a current other identifier, the participant code or the collection code, ignoring capitals. Without any filter every specimen is listed, including exhausted, disposed and distributed ones."
+      ]
+    },
+    {
+      "title": "Saved searches",
+      "items": [
+        {
+          "label": "Save search",
+          "description": "After applying valid filters and choosing a sort order, name the search and optionally share it with all staff. Every role can save a search. Sharing includes the filter values, so check any participant codes first."
+        },
+        {
+          "label": "Saved searches",
+          "description": "Choose one of your private or shared searches or a search shared by a colleague. The register checks the filters again and shows current matches with your access, starting on page one. Export CSV uses these results. If a saved filter is unavailable or retired, a code now refers to a different record or a field’s unit changed, no rows appear. Correct it and select Apply. You can still search retired entries manually."
+        },
+        {
+          "label": "Edit",
+          "description": "Owners can rename, share, replace or remove a saved search. Administrators can also edit or remove shared searches. To replace the filters, apply the new ones first. Removing a search leaves the specimens unchanged. Changes are audited."
+        }
       ]
     },
     {
@@ -301,6 +318,8 @@
     "specimens/templates/specimens/specimen_list.html",
     "templates/includes/list_results.html",
     "templates/layouts/document.html",
+    "specimens/searches.py",
+    "specimens/tests/test_saved_searches.py",
     "specimens/tests/test_views_records.py",
     "specimens/tests/test_outputs.py",
     "specimens/tests/test_concurrency.py",

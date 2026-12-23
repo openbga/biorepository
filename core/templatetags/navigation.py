@@ -177,6 +177,8 @@ STAFF_NAV = (
         "specimens:specimen-list",
         "droplet",
         (
+            "specimens:search-create",
+            "specimens:search-edit",
             "specimens:specimen-create",
             "specimens:specimen-detail",
             "specimens:label-preview",
