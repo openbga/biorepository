@@ -36,6 +36,7 @@ from . import (
     record_links,
     searches,
     services,
+    visits,
 )
 from .action_views import refusal
 from .list_forms import (
@@ -912,6 +913,7 @@ def import_upload(request):
                     request, f"The file is valid: {batch.row_count} rows ready to register."
                 )
             return redirect("specimens:import-detail", pk=batch.pk)
+    collections = Collection.objects.filter(is_active=True).in_bulk()
     return render(
         request,
         "specimens/import_upload.html",
@@ -919,6 +921,11 @@ def import_upload(request):
             "page_title": "Upload CSV",
             "form": form,
             "columns": importing.COLUMNS,
+            "visit_choices": {
+                entry.code: options
+                for key, options in visits.choices(request.user).items()
+                if (entry := collections.get(key))
+            },
             "identifier_columns": importing.identifier_columns(),
             "field_columns": importing.field_columns(),
             "required": importing.REQUIRED,

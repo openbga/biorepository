@@ -515,6 +515,22 @@ def seed_distribution(*, manager, technician):
     )
     categories = _categories(manager)
     study = _study(manager, "DEMO-STUDY", "Demonstration study (synthetic)", "DEMO")
+    types = SpecimenType.objects.in_bulk(["PLASMA", "BUFFY-COAT"], field_name="code")
+    for position, (code, name, offset) in enumerate(
+        (("BASE", "Baseline", 0), ("M6", "Month 6", None), ("M12", "Month 12", None)), start=1
+    ):
+        services.save_study_visit(
+            actor=manager,
+            study_id=study.pk,
+            expected_revision=study.revision,
+            code=code,
+            name=name,
+            position=position,
+            day_offset=offset,
+            expected={types["PLASMA"].pk: 2, types["BUFFY-COAT"].pk: 1},
+            reason=DEMO_REASON,
+        )
+        study.refresh_from_db()
     form = _form(manager, study, "DEMO-BROAD", categories)
     _consent(manager, "P-000123", study, form, categories, refused=("COMMERCIAL",))
     institution, investigator = _parties(

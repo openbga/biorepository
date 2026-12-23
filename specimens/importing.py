@@ -34,7 +34,7 @@ from core.timezones import (
 from storage import services as storage
 from storage.models import Position
 
-from . import arrivals
+from . import arrivals, visits
 from .models import (
     IDENTIFIER_MAX_LENGTH,
     Additive,
@@ -90,7 +90,7 @@ DETAIL_CATALOGUES = {
     "processing_method": ProcessingMethod,
 }
 DETAIL_TEXT = ("procedure_reference", "visit_label")
-DETAIL_COLUMNS = (*DETAIL_CATALOGUES, *DETAIL_TEXT)
+DETAIL_COLUMNS = (*DETAIL_CATALOGUES, *DETAIL_TEXT, "visit_code")
 LINEAGE_COLUMNS = ("parent_row_key", "derivation")
 INHERITED_COLUMNS = (
     "collected_at",
@@ -102,6 +102,7 @@ INHERITED_COLUMNS = (
     "collection_method",
     "additive",
     "visit_label",
+    "visit_code",
 )
 REQUIRED = ("row_key", "specimen_type", "container_type", "quantity", "unit")
 IDENTIFIER_PREFIX = "identifier_"
@@ -117,7 +118,8 @@ EXPIRY = timedelta(hours=24)
 # v6 adds optional lineage. Only new workers can commit a lineage preview.
 LINEAGE_SCHEMA = 6
 # v7 adds repository-defined field values and their definition revisions.
-SCHEMA_VERSION = 7
+# v8 records planned visits by stable identity, revision and name.
+SCHEMA_VERSION = 8
 NEWER_FORMAT = (
     "A newer application version validated this file. Open it in that version before "
     "registering specimens. This version cannot read all its columns."
@@ -637,6 +639,44 @@ def validate_import(*, actor, csv_bytes, filename=""):
         )
         normalized.append(out)
         errors.extend(row_errors)
+    # Match a code only within the collection's governing study. Children copy the
+    # resolved identity and name from their parent in _resolve_lineage.
+    plans = visits.choices(
+        actor, {row["collection_code"]["id"] for row in normalized if row.get("collection_code")}
+    )
+    for (_, raw), row in zip(rows, normalized, strict=True):
+        if raw.get("parent_row_key"):
+            continue
+        collection = row.get("collection_code")
+        options = plans.get(UUID(collection["id"]), ()) if collection else ()
+        code = raw.get("visit_code", "").upper()
+        if code:
+            visit = next((v for v in options if v.code == code), None)
+            if not visit:
+                errors.append(
+                    {
+                        "line": row["line"],
+                        "row_key": row["row_key"],
+                        "column": "visit_code",
+                        "message": f"Unknown or retired visit {_shown(code)} for this collection.",
+                    }
+                )
+            else:
+                row["visit_code"] = {
+                    "id": str(visit.id),
+                    "revision": visit.revision,
+                    "code": visit.code,
+                }
+                row["visit_label"] = visit.name
+        if (code or options) and raw.get("visit_label"):
+            errors.append(
+                {
+                    "line": row["line"],
+                    "row_key": row["row_key"],
+                    "column": "visit_label",
+                    "message": "Use visit_code and leave visit_label blank for a planned visit.",
+                }
+            )
     _resolve_lineage(rows, normalized, errors, seen_keys)
     errors.sort(key=lambda error: error["line"] or 0)
     warnings = []
@@ -697,7 +737,11 @@ def _registration(row, actor):
         additive_id=row.get("additive", {}).get("id"),
         processing_method_id=row.get("processing_method", {}).get("id"),
         procedure_reference=row.get("procedure_reference", ""),
-        visit_label=row.get("visit_label", ""),
+        visit_label="" if row.get("visit_code") else row.get("visit_label", ""),
+        visit_id=UUID(row["visit_code"]["id"]) if row.get("visit_code") else None,
+        detail_revisions={"visit_id": row["visit_code"]["revision"]}
+        if row.get("visit_code")
+        else {},
         baseline_thaws=row.get("baseline_thaws"),
         custodian_id=actor.pk,
         position_id=(row.get("position") or {}).get("id"),
@@ -794,6 +838,9 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
             if row.get("parent_row_key")
         },
     )
+    plans = visits.choices(
+        actor, {row["collection_code"]["id"] for row in ordered if row.get("collection_code")}
+    )
     created_by_key = {}
     for row in ordered:
         key = row["row_key"]
@@ -819,6 +866,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                     actor=actor,
                     data=data,
                     detail_entries=details,
+                    visit_choices=plans,
                     imported_origin=imported_origin,
                     occurred_at=now,
                     reason=f"{reason} (import row {row['row_key']})",
@@ -832,6 +880,7 @@ def commit_import(*, actor, batch_id, expected_sha256, reason, incoming_shipment
                 )
                 for item, ref in zip(items, refs, strict=True)
             }
+            columns.update(visit_id="visit_code: ", visit_label="visit_label: ")
             column = next((columns[k] for k in getattr(exc, "error_dict", {}) if k in columns), "")
             problems.append(
                 f"{batch.line_label} {row['line']} ({row['row_key']}): "

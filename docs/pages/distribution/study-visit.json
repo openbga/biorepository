@@ -1,0 +1,81 @@
+{
+  "id": "distribution-study-visit",
+  "routes": [
+    "distribution:study-visit-add",
+    "distribution:study-visit-edit"
+  ],
+  "title": "Add or edit a study visit",
+  "purpose": "Define one visit and the specimens expected at that visit.",
+  "summary": "Set the visits staff can choose for this study’s collections. Record how many specimens of each type you expect. Admin and manager only.",
+  "tasks": [
+    {
+      "title": "Plan a visit",
+      "steps": [
+        "Check the study, then enter a [[Visit code]] and [[Visit name]].",
+        "Set the [[Order]] and optionally enter [[Days from first visit]].",
+        "Under [[Expected specimens]], enter a count for each type you expect.",
+        "Give a [[Reason]] and select [[Add visit]]."
+      ]
+    },
+    {
+      "title": "Retire a visit",
+      "steps": [
+        "Open the visit code on the study and clear [[Active]].",
+        "Give a [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Staff can use the visit code in a specimen CSV for any collection the study currently governs.",
+    "Changing the name or retiring the visit leaves the recorded labels on existing specimens intact.",
+    "Expected counts describe the plan. They do not limit how many specimens staff can register."
+  ],
+  "sections": [
+    {
+      "title": "Visit",
+      "items": [
+        {
+          "label": "Study",
+          "description": "Check the study code and title. A visit stays with this study."
+        },
+        {
+          "label": "Visit code",
+          "description": "Required and fixed after creation. Use up to 40 letters, digits, dots, underscores or hyphens, starting with a letter or digit. Codes are stored in capitals and must be unique within the study, including retired visits."
+        },
+        {
+          "label": "Visit name",
+          "description": "Required. Use one line of up to 40 characters, for example Month 6. The name becomes the visit label on new records."
+        },
+        {
+          "label": "Order",
+          "description": "Required positive whole number. Lower numbers come first. Visits with the same order appear by code."
+        },
+        {
+          "label": "Days from first visit",
+          "description": "Optional whole number of days relative to the first visit. Zero means the same day. Leave blank when there is no fixed offset. No calendar date is recorded."
+        },
+        {
+          "label": "Active",
+          "description": "New visits are active. When editing, clear to retire the visit or tick to make it available again. Only active visits appear for new selections."
+        }
+      ]
+    },
+    {
+      "title": "Expected specimens and history",
+      "paragraphs": [
+        "Enter a positive whole number for at least one specimen type. Leave a count blank to omit that type. For inactive types already in the plan, keep the previous count or clear it. If there are no active types, add one in Specimen catalogues first.",
+        "Give a reason of up to 2,000 characters. Leave out identifying information. Add visit or Save changes records the plan, the earlier values, who saved it and why in the study history. Cancel closes without saving.",
+        "If the study or its plan changed, reopen the form and compare the current values before you try again."
+      ]
+    }
+  ],
+  "sources": [
+    "distribution/urls.py",
+    "distribution/governance_views.py",
+    "distribution/governance_forms.py",
+    "distribution/templates/distribution/governance/form.html",
+    "distribution/models.py",
+    "distribution/services.py",
+    "distribution/queries.py"
+  ]
+}

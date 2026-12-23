@@ -55,9 +55,14 @@ HISTORY_TABLES = (
     "distribution_endofuse",
     "distribution_recipientreport",
     "distribution_recipientreportfile",
+    "distribution_visitexpectation",
 )
 # The incoming shipment carries its status and current receipt: changed later, never deleted.
-UNDELETABLE_TABLES = (*migration.UNDELETABLE_TABLES, "distribution_incomingshipment")
+UNDELETABLE_TABLES = (
+    *migration.UNDELETABLE_TABLES,
+    "distribution_incomingshipment",
+    "distribution_studyvisit",
+)
 MESSAGE = "Historical records cannot be updated or deleted"
 
 
@@ -300,6 +305,18 @@ def history(people, dist, world):
     )
     OutputRecord.objects.create(
         kind="manifest", actor=manager, count=2, details={"shipment": shipment.number}
+    )
+    dist.study.refresh_from_db()
+    services.save_study_visit(
+        actor=manager,
+        study_id=dist.study.pk,
+        expected_revision=dist.study.revision,
+        code="SYN-0",
+        name="Baseline",
+        position=1,
+        day_offset=0,
+        expected={world.plasma.pk: 2},
+        reason="Synthetic visit plan",
     )
     return request
 

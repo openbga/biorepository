@@ -697,7 +697,7 @@ class Story:
         content = [",".join(columns)]
         for row in rows:
             details = (
-                ("VENOUS", "NONE", "SYN-B", "SYN-SERUM v1", "Baseline")
+                ("VENOUS", "NONE", "SYN-B", "SYN-SERUM v1", "Baseline", "")
                 if row[1] == "SERUM"
                 else ("",) * len(importing.DETAIL_COLUMNS)
             )

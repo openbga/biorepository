@@ -104,8 +104,12 @@
           "description": "Optional. Use the active catalogue codes, including the additive or preservative code. Omit any of these columns or leave cells blank when the information is unknown."
         },
         {
+          "label": "visit_code",
+          "description": "Optional. Use an active visit code from the study governing the row’s collection_code. Column guide lists these codes by collection. Codes are read in capitals. The visit name fills the label. Leave both visit fields blank on child rows."
+        },
+        {
           "label": "procedure_reference, visit_label",
-          "description": "Optional. Use one line per field. Enter up to 160 characters for the procedure reference and version, and up to 40 for the visit label. Leave identifying information out of both fields."
+          "description": "Optional. Use one line per field. Enter up to 160 characters for the procedure reference and version, and up to 40 for the visit label when the collection has no active visits. Leave identifying information out of both fields."
         },
         {
           "label": "field_CODE",

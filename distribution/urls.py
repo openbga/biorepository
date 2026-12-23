@@ -90,6 +90,12 @@ urlpatterns = [
     path("studies/", governance.study_list, name="study-list"),
     path("studies/new/", governance.study_edit, name="study-create"),
     path("studies/<uuid:pk>/", governance.study_detail, name="study-detail"),
+    path("studies/<uuid:pk>/visits/add/", governance.study_visit, name="study-visit-add"),
+    path(
+        "studies/<uuid:pk>/visits/<uuid:visit_id>/edit/",
+        governance.study_visit,
+        name="study-visit-edit",
+    ),
     path("studies/<uuid:pk>/edit/", governance.study_edit, name="study-edit"),
     path(
         "studies/<uuid:pk>/collections/link/",

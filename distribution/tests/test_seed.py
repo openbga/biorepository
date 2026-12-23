@@ -48,7 +48,9 @@ def test_seed_after_the_demo_seed_walks_the_journey_once(monkeypatch):
 
     assert can_decide_requests(manager)
     assert not any(can_decide_requests(u) for u in User.objects.exclude(pk=manager.pk))
-    assert Study.objects.get(code="DEMO-STUDY").consent_basis == "records"
+    study = Study.objects.get(code="DEMO-STUDY")
+    assert study.consent_basis == "records"
+    assert list(study.visits.values_list("name", flat=True)) == ["Baseline", "Month 6", "Month 12"]
     assert Consent.objects.get(participant__code="P-000123").status == "consented"
     assert Agreement.objects.get(institution__code="EXU").status == "executed"
     assert set(SpecimenRequest.objects.values_list("status", flat=True)) == {

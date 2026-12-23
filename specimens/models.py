@@ -408,6 +408,8 @@ class Specimen(models.Model):
     )
     # The prior reader can still register specimens during a rolling deployment.
     procedure_reference = models.CharField(max_length=160, blank=True, default="", db_default="")
+    # Distribution owns the visit and adds its foreign key when installed.
+    visit_id = models.UUIDField(null=True, blank=True, db_index=True)
     visit_label = models.CharField(max_length=40, blank=True, default="", db_default="")
     registered_at = models.DateTimeField(default=timezone.now, editable=False)
     registered_by = models.ForeignKey(

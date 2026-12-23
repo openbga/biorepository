@@ -307,6 +307,12 @@ later shipments. A PostgreSQL trigger preserves the original agreement and fills
 by older workers during upgrades. The migration reconstructs earlier links from request and
 dispatch events in recording order. Missing or ambiguous links stop the migration for review.
 
+Study visits belong to distribution. It registers the choices for each currently governed
+collection through `specimens.visits` and adds the foreign key for the opaque visit ID.
+This keeps specimens usable without distribution. Visit edits and registration share the
+storage gate so a collection cannot change studies between validation under lock and save.
+The registration and correction forms filter visits by collection in the shared app script.
+
 Incoming shipments belong to `distribution`, which owns the Institutions catalogue. A stable
 `IncomingShipment` points to an append-only `IncomingReceipt` and owns the field-level audit
 history. Each receipt has protected links to its evidence in `core.Attachment`. The shipment row

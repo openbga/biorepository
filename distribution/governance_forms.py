@@ -11,7 +11,7 @@ from django import forms
 from django.utils import timezone
 
 from core.attachments import HELP, AttachmentField
-from specimens.models import Collection, Participant
+from specimens.models import Collection, Participant, SpecimenType
 
 from .attachment_forms import AttachmentListField, combined_upload_limit, mebibytes
 from .models import (
@@ -242,6 +242,78 @@ class StudyForm(GroupedForm):
             self.fix(
                 ["code"], "Fixed: the study already has consent forms, collections or consents."
             )
+
+
+class StudyVisitForm(GroupedForm):
+    code = code_field("Visit code")
+    name = forms.CharField(
+        label="Visit name", max_length=40, help_text="Used as the visit label on new specimens."
+    )
+    position = forms.IntegerField(
+        label="Order", min_value=1, help_text="Lower numbers appear first. Ties sort by code."
+    )
+    day_offset = forms.IntegerField(
+        label="Days from first visit",
+        required=False,
+        help_text="Optional. Use 0 for the first visit.",
+    )
+    is_active = forms.BooleanField(
+        label="Active",
+        required=False,
+        initial=True,
+        help_text="Clear to retire this visit. Recorded visits stay on specimens.",
+    )
+    reason = reason_field()
+    expected_revision = revision_field()
+
+    def __init__(self, *args, study, visit=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["expected_revision"] = study.revision
+        counts = {}
+        if visit:
+            for name in ("code", "name", "position", "day_offset", "is_active"):
+                self.initial[name] = getattr(visit, name)
+            self.fix(["code"], "The code stays with the visit.")
+            counts = dict(
+                visit.expectations.filter(revision=visit.revision).values_list(
+                    "specimen_type_id", "count"
+                )
+            )
+        else:
+            del self.fields["is_active"]
+        self.counts = {}
+        for entry in SpecimenType.objects.order_by("code"):
+            if not entry.is_active and entry.pk not in counts:
+                continue
+            key = f"count_{entry.pk}"
+            self.counts[key] = entry.pk
+            self.fields[key] = forms.IntegerField(
+                label=f"{entry.name} ({entry.code})",
+                required=False,
+                min_value=1,
+                initial=counts.get(entry.pk),
+                help_text=""
+                if entry.is_active
+                else "Inactive type. Keep the previous count or clear it.",
+            )
+        self.groups = (
+            ("Visit", [("code", "name"), ("position", "day_offset"), "is_active"]),
+            (
+                "Expected specimens",
+                list(self.counts),
+                "Enter a count for each expected type. Leave the others blank.",
+            ),
+            ("History", ["reason"]),
+        )
+
+    def clean(self):
+        data = super().clean()
+        if any(k.startswith("count_") and k not in self.counts and self.data[k] for k in self.data):
+            raise forms.ValidationError(
+                "The specimen types changed. Reopen the form to check the counts."
+            )
+        data["expected"] = {pk: data[k] for k, pk in self.counts.items() if data.get(k)}
+        return data
 
 
 class CollectionChoice(forms.ModelChoiceField):

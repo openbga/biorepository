@@ -11,7 +11,7 @@
       "title": "Correct the details",
       "steps": [
         "Change only the fields that are wrong.",
-        "Check the specimen ID. Changing the method, additive, procedure reference or visit label affects this record alone. Correct each affected child separately.",
+        "Check the specimen ID. Changing the method, additive, procedure reference or visit affects this record alone. Correct each affected child separately.",
         "Explain why in [[Reason]] and select [[Correct specimen]]."
       ]
     },
@@ -82,8 +82,12 @@
           "description": "Enter the repository’s procedure number and version on one line, up to 160 characters. Keep the document in its usual system. Omit identifying information."
         },
         {
+          "label": "Study visit",
+          "description": "Keep the recorded visit, even if retired, or choose an active visit for the collection. Choose No study visit to clear it. When changing the collection, clear the previous visit or choose one from the new collection’s study. Choosing a visit fills the label. Clear any typed label. Reopen the form if the choices changed."
+        },
+        {
           "label": "Visit label",
-          "description": "Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
+          "description": "Free text applies only without active visits. Earlier labels stay until corrected. Use one line of up to 40 characters, such as Baseline or Month 6. Omit names, record numbers and other identifying information."
         },
         {
           "label": "Collected, Processing started, Processing completed",
@@ -112,6 +116,8 @@
     "specimens/urls.py",
     "specimens/action_views.py",
     "specimens/forms.py",
+    "specimens/visits.py",
+    "distribution/queries.py",
     "specimens/services.py",
     "accounts/roles.py",
     "specimens/templates/specimens/actions/form.html",

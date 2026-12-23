@@ -352,6 +352,36 @@
     });
   });
 
+  // Keep entered values visible across collection changes. The server validates the
+  // selection again under the storage gate, including submissions without JavaScript.
+  function showVisits() {
+    document.querySelectorAll("select[data-study-visits]").forEach(function (select) {
+      var form = select.form;
+      var label = form.elements.namedItem("visit_label");
+      var collection = form.elements.namedItem("collection").value;
+      var tokens = JSON.parse(select.dataset.studyVisits)[collection] || [];
+      var picker = select.tomselect;
+      if (picker && picker.visitCollection !== collection) {
+        picker.visitCollection = collection;
+        if (!picker.visitOptions) picker.visitOptions = Object.values(picker.options);
+        picker.clearOptions();
+        picker.addOptions(picker.visitOptions.filter(function (option) {
+          return !option.value || option.value === "keep" || tokens.includes(option.value);
+        }));
+        picker.refreshOptions(false);
+      }
+      select.closest(".vr-field").hidden = !tokens.length && !select.value && !select.matches("[aria-invalid=true]");
+      label.closest(".vr-field").hidden = !!(tokens.length || select.value) && !label.value;
+    });
+  }
+
+  ["DOMContentLoaded", "htmx:load"].forEach(function (name) {
+    document.addEventListener(name, function () { queueMicrotask(showVisits); });
+  });
+  document.addEventListener("change", function (event) {
+    if (["collection", "visit_id", "visit_label"].includes(event.target.name)) showVisits();
+  });
+
   // Registration also works without JavaScript. Keep a typed value visible after a type
   // change so the operator can clear it or return to the original type before submitting.
   function showSpecimenFields() {

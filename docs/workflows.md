@@ -482,6 +482,18 @@ or becomes inactive before registration, check the file against the catalogue an
 it again. The Specimens register filters by method, additive and whole visit label, ignoring
 case for the visit. Its CSV includes the five details regardless of the columns shown.
 
+**Study visits.** On a study, managers can add a visit and enter the number of primary
+specimens expected by type. Open a visit code and clear **Active** to retire it. Neither an
+edit nor retirement changes a specimen’s recorded label. Counts describe the plan only.
+
+On **Register specimen**, choose the collection first, then its **Study visit** if known.
+In a CSV, use `visit_code` with `collection_code`, for example `M6` with `DEMO` in a fresh
+demonstration. Check **Column guide** for active codes. Leave `visit_label` blank unless
+the collection has no active visits. A planned visit fills the label from its name.
+Leave both visit fields blank for child rows. If the visit or governing study changes
+before commit, check the file and validate it again. A manager can correct an individual
+specimen’s visit with a reason.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each

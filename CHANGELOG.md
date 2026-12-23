@@ -6,9 +6,17 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-22)
+## December 2026 (2026-12-02 to 2026-12-23)
 
 ### High impact
+
+- **Added:** Choose a planned study visit when registering specimens (2026-12-23, Studies)
+
+  Managers can define visits and expected specimen counts on a study. Choose the visit after selecting a collection or enter its code in the specimen CSV. Aliquots and derivatives keep their parent’s recorded visit.
+
+  Technical notes:
+
+  > Apply specimens migration 0012 and distribution migration 0013. Existing visit labels remain unchanged. The specimen CSV accepts an optional visit_code column.
 
 - **Added:** Get a daily email when work is waiting (2026-12-22, Email addresses)
 

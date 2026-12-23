@@ -81,6 +81,8 @@ from .models import (
     SpecimenReturn,
     Study,
     StudyCollection,
+    StudyVisit,
+    VisitExpectation,
     WithdrawalFollowUp,
 )
 
@@ -301,7 +303,7 @@ def _save_unique(obj, field, message):
         with transaction.atomic():
             obj.save()
     except IntegrityError as exc:
-        if getattr(exc.__cause__, "pgcode", None) == "23505":  # unique_violation
+        if getattr(exc.__cause__, "sqlstate", None) == "23505":  # unique_violation
             raise _error(message, "unique", field) from exc
         raise
 
@@ -601,6 +603,100 @@ def save_study(*, actor, study_id, expected_revision, values, reason=""):
         reason=reason,
     )
     return study
+
+
+@storage.operation()
+def save_study_visit(
+    *,
+    actor,
+    study_id,
+    expected_revision,
+    code,
+    name,
+    position,
+    day_offset,
+    expected,
+    reason,
+    visit_id=None,
+    is_active=True,
+):
+    """Keep the visit identity stable and snapshot every revision in the study history."""
+    require_role(actor, *MANAGE_ROLES)
+    reason = need_reason(reason)
+    storage.lock_gate()
+    study = _lock(Study, study_id)
+    _check_revision(study, expected_revision, "study")
+    code = storage.normalize_code(code)
+    name = _text(name, "name", 40, required=True, label="a visit name")
+    if "\n" in name or "\r" in name:
+        raise _error("Use one line of text.", "invalid", "name")
+    if type(position) is not int or not 1 <= position <= 2147483647:
+        raise _error("Enter a positive whole number.", "invalid", "position")
+    if day_offset is not None and (
+        type(day_offset) is not int or not -2147483648 <= day_offset <= 2147483647
+    ):
+        raise _error("Enter a whole number of days.", "invalid", "day_offset")
+    if type(is_active) is not bool:
+        raise _error("Choose whether the visit is active.", "invalid", "is_active")
+
+    fields = ("id", "code", "name", "position", "day_offset", "is_active", "revision")
+    previous = {}
+    before = {}
+    if visit_id is None:
+        visit = StudyVisit(study=study, code=code)
+    else:
+        visit = study.visits.select_for_update().get(pk=visit_id)
+        if code != visit.code:
+            raise _error("The visit code is fixed.", "invalid", "code")
+        previous = {
+            row.specimen_type_id: row
+            for row in visit.expectations.filter(revision=visit.revision).select_related(
+                "specimen_type"
+            )
+        }
+        before = {
+            **state(visit, fields),
+            "expected": {row.specimen_type.code: row.count for row in previous.values()},
+        }
+        visit.revision += 1
+
+    types = SpecimenType.objects.in_bulk(expected)
+    if not expected or len(types) != len(expected):
+        raise _error("Enter an expected count for at least one specimen type.", "invalid")
+    for key, count in expected.items():
+        if type(count) is not int or not 1 <= count <= 2147483647:
+            raise _error("Enter a positive whole number.", "invalid", f"count_{key}")
+        if not types[key].is_active and (key not in previous or previous[key].count != count):
+            raise _error("Choose an active specimen type.", "invalid", f"count_{key}")
+
+    visit.name, visit.position, visit.day_offset, visit.is_active = (
+        name,
+        position,
+        day_offset,
+        is_active,
+    )
+    _save_unique(visit, "code", "This visit code is already used on this study.")
+    VisitExpectation.objects.bulk_create(
+        [
+            VisitExpectation(
+                visit=visit, revision=visit.revision, specimen_type_id=key, count=count
+            )
+            for key, count in expected.items()
+        ]
+    )
+    _bump(study)
+    _audit(
+        actor,
+        "distribution.study_visit_saved",
+        study,
+        before=before,
+        after={
+            **state(visit, fields),
+            "expected": {types[key].code: count for key, count in expected.items()},
+        },
+        reason=reason,
+    )
+    return visit
 
 
 @storage.operation()

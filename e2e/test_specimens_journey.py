@@ -715,7 +715,10 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
     pick(field(form, "Processing method"), label="SYN-A · Example method A")
     field(form, "Processing started").fill("2026-01-02T09:35:00Z")
     field(form, "Procedure reference").fill("SYN-PROC v2")
-    field(form, "Visit label").fill("Month 6")
+    expect(field(form, "Visit label")).to_be_visible()
+    pick(field(form, "Collection"), label="DEMO")
+    expect(field(form, "Visit label")).to_be_hidden()
+    pick(field(form, "Study visit"), label="Month 6 (M6) · DEMO-STUDY")
     field(form, "Sender's identifier (SENDER-ID)").fill("SYN-Site-0007")
     submit(form, "Register specimen")
     expect(page.locator("main .vr-identifier-value")).to_have_text("SYN-Site-0007")
@@ -740,8 +743,8 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
         ",collection_method,additive,processing_method,procedure_reference,visit_label," in header
     )
     row = (
-        "SYN-11,PLASMA,CRYOVIAL-2ML,1.50,mL,2026-01-02T09:00:00Z,,,,,,,0,"
-        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,Month 6,,," + ",".join((*values, "LOW", "0"))
+        "SYN-11,PLASMA,CRYOVIAL-2ML,1.50,mL,2026-01-02T09:00:00Z,,,,DEMO,,,0,"
+        "VENOUS,EDTA,SYN-A,SYN-IMPORT v3,,M6,,," + ",".join((*values, "LOW", "0"))
     )
     filename = "synthetic-identifiers.csv"
     field(form, "CSV file").set_input_files(
@@ -750,6 +753,7 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
     form.get_by_role("button", name="Validate file", exact=True).click()
     expect(heading).to_have_text(filename)
     expect(page.locator("main .vr-identifier-value")).to_have_text(list(values))
+    expect(page.locator("main")).to_contain_text("Month 6 (M6)")
     expect(page.locator("main")).to_contain_text("SYN-IMPORT v3")
     expect(page.locator("main")).to_contain_text("Register these specimens")
     page.get_by_role("button", name="Register 1 specimen", exact=True).click()
@@ -800,6 +804,10 @@ def test_exact_identifier_scan_and_end(page: Page, sign_in_as, tmp_path):
     field(form, "Reason").fill("Checked synthetic source")
     submit(form, "Correct specimen")
     expect(page.locator("main")).to_contain_text("Sodium citrate")
+    planned = Specimen.objects.filter(accession__in=(registered, imported))
+    assert planned.count() == 2
+    assert len(set(planned.values_list("visit_id", flat=True))) == 1
+    assert not planned.filter(visit_id=None).exists()
     expect(page.locator(".vr-specimen-history")).to_contain_text("EDTA")
 
     page.goto(reverse("specimens:specimen-detail", args=[specimen.pk]))

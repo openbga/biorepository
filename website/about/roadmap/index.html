@@ -83,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">37</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.1</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">38</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.2</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -122,12 +122,12 @@
               <li><a class="node" id="n-next-sso" href="#next-sso" aria-describedby="tip-next-sso"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">14.3</span>Institutional sign-in</span><span class="tip" id="tip-next-sso" role="tooltip">Sign in with your institution’s account through OpenID Connect.</span></a></li>
               <li><a class="node" id="n-next-email" href="#next-email" aria-describedby="tip-next-email"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"/></svg></span><span class="node-label"><span class="node-num">14.4</span>Daily email of waiting work</span><span class="tip" id="tip-next-email" role="tooltip">Choose a daily email of the approvals, reviews and due dates waiting for you.</span></a></li>
               <li><a class="node" id="n-next-saved-searches" href="#next-saved-searches" aria-describedby="tip-next-saved-searches"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.1</span>Saved searches</span><span class="tip" id="tip-next-saved-searches" role="tooltip">Save a Specimens register search and share it with colleagues.</span></a></li>
+              <li><a class="node" id="n-next-visits" href="#next-visits" aria-describedby="tip-next-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg></span><span class="node-label"><span class="node-num">15.2</span>Study visits</span><span class="tip" id="tip-next-visits" role="tooltip">Choose a visit at registration or enter its code in the specimen CSV.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-next">
             <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
             <ul>
-              <li><a class="node" id="n-next-visits" href="#next-visits" aria-describedby="tip-next-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg></span><span class="node-label"><span class="node-num">15.2</span>Study visits</span><span class="tip" id="tip-next-visits" role="tooltip">Choose the study visit from a list when registering or importing specimens.</span></a></li>
               <li><a class="node" id="n-next-visit-report" href="#next-visit-report" aria-describedby="tip-next-visit-report"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.3</span>Expected and received</span><span class="tip" id="tip-next-visit-report" role="tooltip">See which participants’ visits have all their expected specimens.</span></a></li>
             </ul>
           </div>
@@ -454,6 +454,13 @@
                 <a class="back-to-map" href="#n-next-saved-searches"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-visits">
+              <th scope="row">15.2 · Planned visits for a study</th>
+              <td>
+                <p>Managers define a study’s visits, their order and the specimens expected at each, such as two plasma tubes at baseline. Staff choose the visit at registration or enter its code in a CSV. Retiring a visit preserves earlier records. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#152-planned-visits-for-a-study">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -466,15 +473,9 @@
             <p class="status status-next">Next</p>
             <h2 id="next-title">Study visits</h2>
           </div>
-          <p>Plan the specimens expected at each visit and check which have arrived.</p>
+          <p>Check which of the expected specimens have arrived.</p>
         </div>
         <ul class="buckets">
-          <li id="next-visits">
-            <h3>15.2 · Planned visits for a study</h3>
-            <p>Managers define a study’s visits, their order and the specimens expected at each, such as two plasma tubes at baseline. Staff choose the visit when registering or importing specimens. Visits have no calendar dates.</p>
-            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#152-planned-visits-for-a-study">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </li>
           <li id="next-visit-report">
             <h3>15.3 · Expected and received specimens by visit</h3>
             <p>For each coded participant and visit, see how many primary specimens of each expected type have been registered, filter by incomplete visits and export the table.</p>

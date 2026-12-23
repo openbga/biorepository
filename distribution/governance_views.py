@@ -15,7 +15,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Count, F, Prefetch
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -48,6 +48,7 @@ from .governance_forms import (
     RecipientReportForm,
     ReinstateForm,
     StudyForm,
+    StudyVisitForm,
     TerminateForm,
     WithdrawForm,
     apply_errors,
@@ -68,6 +69,7 @@ from .models import (
     Shipment,
     Study,
     StudyCollection,
+    VisitExpectation,
     WithdrawalFollowUp,
 )
 
@@ -454,12 +456,24 @@ def study_detail(request, pk):
     counts = dict(
         study.consents.values_list("status").annotate(n=Count("pk")).values_list("status", "n")
     )
+    visits = list(
+        study.visits.prefetch_related(
+            Prefetch(
+                "expectations",
+                to_attr="expected",
+                queryset=VisitExpectation.objects.filter(revision=F("visit__revision"))
+                .select_related("specimen_type")
+                .order_by("specimen_type__code"),
+            )
+        )
+    )
     consent_counts = [
         (value, label, counts.get(value, 0)) for value, label in Consent.Status.choices
     ]
     toc = [
         ("facts-heading", "Study"),
         ("collections-heading", f"Collections ({len(current)})"),
+        ("visits-heading", f"Study visits ({len(visits)})"),
         ("forms-heading", f"Consent forms ({len(forms_)})"),
         ("consents-heading", "Consents"),
         ("history-heading", "History"),
@@ -473,6 +487,7 @@ def study_detail(request, pk):
             "current_links": current,
             "ended_links": ended,
             "consent_forms": forms_,
+            "visits": visits,
             "consent_counts": consent_counts,
             "consent_total": sum(counts.values()),
             "toc": toc,
@@ -518,6 +533,38 @@ def study_edit(request, pk=None):
         done_url=_study_url,
         revision=lambda: Study.objects.get(pk=study.pk).revision if study else None,
         notes=("The study records what its ethics approval says; the software does not judge it.",),
+    )
+
+
+@staff_role_required(*MANAGE)
+@ACTION_METHODS
+def study_visit(request, pk, visit_id=None):
+    study = get_object_or_404(Study, pk=pk)
+    visit = get_object_or_404(study.visits, pk=visit_id) if visit_id else None
+    form = StudyVisitForm(_post(request), study=study, visit=visit)
+    title = "Edit visit" if visit else "Add visit"
+    return _action(
+        request,
+        form,
+        title=title,
+        submit="Save changes" if visit else "Add visit",
+        back_url=_study_url(study) + "#visits-heading",
+        crumbs=study_crumbs(study, (title, None)),
+        run=lambda d: services.save_study_visit(
+            actor=request.user,
+            study_id=study.pk,
+            expected_revision=d["expected_revision"],
+            visit_id=visit_id,
+            code=d["code"],
+            name=d["name"],
+            position=d["position"],
+            day_offset=d["day_offset"],
+            is_active=d.get("is_active", True),
+            expected=d["expected"],
+            reason=d["reason"],
+        ),
+        success=lambda v: f"Saved visit {v.code}." if v.is_active else f"Retired visit {v.code}.",
+        facts=(("Study", f"{study.code} · {study.title}"),),
     )
 
 
