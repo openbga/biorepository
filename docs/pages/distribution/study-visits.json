@@ -10,9 +10,9 @@
     {
       "title": "Find visits with missing specimens",
       "steps": [
-        "Choose a [[Visit]] and set [[Completeness]] to [[Incomplete]].",
-        "Select [[Apply]] to see participants with some expected specimens still missing.",
-        "Choose [[None]] and apply again to find participants with no expected specimens registered."
+        "Choose one [[Visit]] or leave [[All visits]] selected.",
+        "Set [[Completeness]] to [[Incomplete or none]].",
+        "Select [[Apply]] to see each participant missing some or all expected specimens."
       ]
     },
     {
@@ -33,6 +33,7 @@
     "Counts include primary specimens that have left storage. A complete visit does not mean the specimens are available for use.",
     "A matching visit label alone never counts. Staff must choose the planned visit at registration, in an import or in a correction.",
     "With [[All visits]], one matching visit keeps the participant in the table. Read across the row to see the other visits.",
+    "Missing specimens do not tell you whether a visit is due.",
     "Changing a visit plan can change completeness. The report uses the latest expected counts."
   ],
   "sections": [
@@ -70,7 +71,7 @@
       "items": [
         {
           "label": "Search, Visit, Completeness",
-          "description": "Search matches part of a participant code, ignoring case. Visit limits the columns to one visit. Completeness keeps participants with at least one displayed visit in that state. By default all visits and states are included."
+          "description": "Search matches part of a participant code, ignoring case. Visit limits the columns to one visit. Completeness keeps participants with at least one matching visit in the displayed columns. Incomplete or none includes both states in one search. Each participant appears once. By default all visits and states are included."
         },
         {
           "label": "Apply, Clear all",

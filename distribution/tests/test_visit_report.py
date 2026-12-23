@@ -79,6 +79,42 @@ def test_planned_visit_matches_register_even_after_rename_and_retirement(
     assert AuditEvent.objects.get(action="distribution.exported").object_id == str(record.pk)
 
 
+def test_missing_specimens_match_any_displayed_visit_once(client, people, dist, world):
+    manager = people["manager"]
+    baseline = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
+    month_six = plan(manager, dist.study, world)
+    for code, first, second in [("SYN-A", 1, 0), ("SYN-B", 2, 1), ("SYN-C", 2, 2)]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        for visit, count in [(baseline, first), (month_six, second)]:
+            for _ in range(count):
+                register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+
+    client.force_login(people["viewer"])
+    complete = "Complete · PLASMA 2/2"
+    partial = "Incomplete · PLASMA 1/2"
+    none = "None · PLASMA 0/2"
+    for chosen, headings, rows in [
+        (baseline, ["Baseline (BASE)"], [["SYN-A", partial]]),
+        (month_six, ["Month 6 (M6)"], [["SYN-B", partial], ["SYN-A", none]]),
+        (
+            None,
+            ["Baseline (BASE)", "Month 6 (M6)"],
+            [["SYN-B", complete, partial], ["SYN-A", partial, none]],
+        ),
+    ]:
+        filters = {"q": "SYN-", "completeness": "missing"}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        page = client.get(report(dist.study, sort="-participant", **filters))
+        assert [p.code for p in page.context["page_obj"]] == [row[0] for row in rows]
+        assert download(client.get(page.context["export_url"])) == [
+            ["Participant", *headings],
+            *rows,
+        ]
+        record = OutputRecord.objects.get(kind="export", details__filters=filters)
+        assert record.count == len(rows) and record.details["sort"] == "-participant"
+
+
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
     manager = people["manager"]
     visit = plan(manager, dist.study, world, expected={world.plasma.pk: 1})
@@ -126,6 +162,7 @@ def test_consent_or_specimens_grouped_once_with_constant_queries(client, people,
         ({"completeness": "complete"}, 1),
         ({"completeness": "none"}, 27),
         ({"completeness": "none", "visit": visit.pk}, 26),
+        ({"completeness": "missing", "visit": visit.pk}, 26),
         ({"q": "syn-2", "sort": "-participant"}, 6),
     ]:
         result = client.get(report(dist.study, **params))
@@ -166,6 +203,7 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
     client.force_login(people["nobody"])
     for address in (url, export):
         assert client.get(address).status_code == 403
+        assert client.get(address, {"completeness": "missing"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400

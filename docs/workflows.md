@@ -501,6 +501,10 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
 
+To find everyone missing some or all expected specimens, choose **Incomplete or none**
+under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
+each participant once, even if several visits match.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each
