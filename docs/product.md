@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected, received and missing specimens by participant and visit | Built on the development branch |
+| 15.5. Participants with all visits complete | Find participants who meet the specimen counts for every visit shown in the report | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1849,6 +1850,31 @@ Rules for every item in this milestone:
   and SYN-B (Incomplete). With **All visits** both show SYN-A and SYN-B once each, with
   both visit columns. Verify that the export records the filter and row count and that
   an account without a staff role cannot open the report or download the CSV.
+
+#### 15.5 Participants with all visits complete
+
+- **Who and why.** A study manager reporting on a series of visits needs a list of participants
+  who met the plan at every visit. With **All visits** selected, **Complete** matches even one
+  complete visit. In the [Visits report tests](../distribution/tests/test_visit_report.py),
+  a participant with no plasma at Baseline and more than expected at Month 6 appears in
+  both the **Complete** and **None** results.
+- **Filter.** Add **All displayed visits complete** to **Completeness** on the Visits report.
+  Include a participant once if every displayed visit meets or exceeds the current count for
+  each expected specimen type. Keep **Complete** for matches at any visit. With one visit
+  selected, the two filters give the same results. A study with no reportable visits keeps
+  its empty report and has no export.
+- **Done means.** Use the synthetic study from 15.4. Add SYN-D with three primary plasma
+  specimens at Baseline and none at Month 6. As a viewer, check the report and CSV in
+  ascending participant order.
+
+  | Visit selection | Complete | All displayed visits complete |
+  |---|---|---|
+  | All visits | SYN-B, SYN-C, SYN-D | SYN-C |
+  | Baseline | SYN-B, SYN-C, SYN-D | SYN-B, SYN-C, SYN-D |
+  | Month 6 | SYN-C | SYN-C |
+
+  Verify that the export records the filter and row count and that an account without a
+  staff role cannot open the report or download the CSV.
 
 ### Later: specimen data for recipients
 
