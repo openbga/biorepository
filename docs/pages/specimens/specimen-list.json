@@ -268,7 +268,7 @@
         },
         {
           "label": "Split specimens",
-          "description": "Admin, manager and technician. Select up to 50 parents on this page and apply one recipe for aliquots or derivatives. Review the amount taken and, optionally, propose one box’s free positions. Unavailable parents are disabled with a reason."
+          "description": "Admin, manager and technician. Select up to 50 parents on this page and apply one recipe for aliquots or derivatives. Review the amount taken and, optionally, propose one box’s free positions. Unavailable parents are disabled with a reason. Cancel or discard changes to return to the same results with your selection intact."
         },
         {
           "label": "Store specimens in a box",
@@ -300,6 +300,7 @@
     }
   ],
   "sources": [
+    "static/js/form-dialog.js",
     "static/js/grid.js",
     "core/preferences.py",
     "specimens/tests/test_field_imports.py",

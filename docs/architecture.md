@@ -131,7 +131,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - `static/js/form-dialog.js` refreshes shared row-selection counts after restoring controls from
   their temporary loading state; `static/js/app.js` exposes the existing initializer for that call.
   The form dialog also closes the Bootstrap dropdown that launched it so its toggle can regain
-  focus when staff dismiss the dialog.
+  focus when staff dismiss the dialog. Split specimens opts into opening a GET selection
+  directly in the dialog with `data-vr-form-selection` to preserve the register and checked rows.
 - Entry grids (2026-12-14): in `static/css/app.css`, Tom Select's clipped original select in a
   table has no minimum width, and a field's errors in a table cell wrap, so a refused row's
   error stays in view at 390 px. `config/settings.py` sets `DATA_UPLOAD_MAX_NUMBER_FIELDS` to

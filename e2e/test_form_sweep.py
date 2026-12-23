@@ -409,6 +409,10 @@ def check_keyboard(page: Page, item: dict, problems: list, notes: dict) -> None:
         page.wait_for_function("() => document.activeElement !== document.body", timeout=3000)
     except PlaywrightError:
         problems.append(f"{item['route']}: focus was lost after Discard changes")
+    if item["route"] == "specimens:split-specimens":
+        expect(page).to_have_url(item["opener"])
+        expect(link).to_be_focused()
+        expect(page.locator('main tbody input[name="id"]').first).to_be_checked()
     notes["keyboard"] = "opened, discard asked, kept, discarded, focus returned"
 
 

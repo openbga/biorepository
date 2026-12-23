@@ -40,7 +40,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
       <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:pull-list' %}">{% icon name="list-check" %}Print pull list</button>
       <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:check-in-specimens' %}">{% icon name="arrow-return-left" %}Check in specimens to a box</button>
       <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:relocate-specimens' %}">{% icon name="arrow-left-right" %}Relocate specimens to a box</button>
-      <button class="btn btn-sm btn-outline-secondary" type="submit" formaction="{% url 'specimens:split-specimens' %}">{% icon name="diagram-3" %}Split specimens</button>{% endif %}
+      <button class="btn btn-sm btn-outline-secondary" type="submit" data-vr-form-selection formaction="{% url 'specimens:split-specimens' %}">{% icon name="diagram-3" %}Split specimens</button>{% endif %}
       <span class="vr-count" data-vr-select-count="id" aria-live="polite"></span>
       <span class="vr-muted small">Select up to {{ max_labels }} specimens on this page.</span>
     </div>

@@ -58,11 +58,12 @@
         {"label": "Review splits", "description": "Checks the recipe against each parent and shows the planned debits. With a box selected, proposes free, unblocked positions in fill order, parent by parent. If only part of the batch fits, the notice shows how many positions are free. Review again after changing the recipe, parents or box."},
         {"label": "Position", "description": "Change the position label for an individual child in the selected box, or clear it to leave the child unstored. A position is checked again on save. Two children cannot share a position."},
         {"label": "Record splits", "description": "Saves the whole batch at once. Each parent gets a derivation and ledger entry. Each child gets its own registration, lineage and custody history, plus a placement if assigned a position. Labels opens in child order with Download PDF."},
-        {"label": "Cancel", "description": "Returns to the waiting specimens register. Cancelling before recording leaves the specimens as they were."}
+        {"label": "Cancel", "description": "When opened from the register, returns focus to Split specimens and keeps your filters and selected rows. Cancelling before recording leaves the specimens as they were."}
       ]
     }
   ],
   "sources": [
+    "static/js/form-dialog.js",
     "specimens/action_views.py",
     "specimens/forms.py",
     "specimens/services.py",
