@@ -60,6 +60,7 @@ SPECIMEN_FILTERS = {
     "additive",
     "processing_method",
     "visit_label",
+    "visit",
     "unit",
     "storage_unit",
     "node",
@@ -251,6 +252,8 @@ def specimen_queryset(filters, sort="accession"):
             | Q(collection__code__icontains=text)
             | Exists(current_identifiers().filter(specimen=OuterRef("pk"), value__icontains=text))
         )
+    if visit := values.get("visit"):
+        queryset = queryset.filter(visit_id=getattr(visit, "pk", visit))
     if accession := values.get("accession"):
         queryset = queryset.filter(accession=normalize_accession(accession))
     if identifier := values.get("identifier"):

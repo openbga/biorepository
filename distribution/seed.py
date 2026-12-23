@@ -506,14 +506,13 @@ def _pack(technician, manager, request, allocations):
 
 
 @transaction.atomic
-def seed_distribution(*, manager, technician):
-    """The first distribution journey; returns True when it added the data."""
+def seed_visit_plan(*, manager):
+    """Plan the visits before the first specimens arrive on a fresh demo."""
     if Study.objects.filter(code="DEMO-STUDY").exists():
-        return False
-    manager.user_permissions.add(
-        Permission.objects.get(content_type__app_label="accounts", codename="approve_distribution")
-    )
-    categories = _categories(manager)
+        return None
+    from specimens.seed import seed_catalogues
+
+    seed_catalogues(actor=manager)
     study = _study(manager, "DEMO-STUDY", "Demonstration study (synthetic)", "DEMO")
     types = SpecimenType.objects.in_bulk(["PLASMA", "BUFFY-COAT"], field_name="code")
     for position, (code, name, offset) in enumerate(
@@ -531,6 +530,20 @@ def seed_distribution(*, manager, technician):
             reason=DEMO_REASON,
         )
         study.refresh_from_db()
+    return study
+
+
+@transaction.atomic
+def seed_distribution(*, manager, technician, study=None):
+    """The first distribution journey; returns True when it added the data."""
+    if study is None:
+        study = seed_visit_plan(manager=manager)
+    if study is None:
+        return False
+    manager.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="approve_distribution")
+    )
+    categories = _categories(manager)
     form = _form(manager, study, "DEMO-BROAD", categories)
     _consent(manager, "P-000123", study, form, categories, refused=("COMMERCIAL",))
     institution, investigator = _parties(

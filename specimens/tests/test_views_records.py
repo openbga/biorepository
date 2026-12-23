@@ -427,6 +427,19 @@ def test_current_location_links_follow_the_specimen_between_boxes(client, people
     assert_location(second)
 
 
+def test_unavailable_study_visit_never_widens_the_selection(client, people, specimens, monkeypatch):
+    from core.lookups import LOOKUPS
+
+    monkeypatch.delitem(LOOKUPS, "study-visits")
+    client.force_login(people["viewer"])
+    for value in ("stale", ["stale", "other"]):
+        query = {"visit": value}
+        page = client.get(reverse("specimens:specimen-list"), query)
+        assert not page.context["page_obj"]
+        assert "Study visits are unavailable" in page.text
+        assert client.get(reverse("specimens:export"), query).status_code == 302
+
+
 def test_export_csv_matches_the_filters(client, people, specimens):
     login(client, people["viewer"])
     response = client.get(reverse("specimens:export"), {"checked_out": "yes"})

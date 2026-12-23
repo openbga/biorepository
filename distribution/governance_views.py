@@ -15,7 +15,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, F, Prefetch
+from django.db.models import Count, Prefetch
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,6 +27,7 @@ from core.attachments import download_response
 from core.audit import history_page, record_event
 from core.grids import GridRequest, export_error_response
 from core.models import Attachment
+from specimens.exports import safe_cell
 from specimens.models import Participant
 
 from . import governance_lists as lists
@@ -69,7 +70,6 @@ from .models import (
     Shipment,
     Study,
     StudyCollection,
-    VisitExpectation,
     WithdrawalFollowUp,
 )
 
@@ -291,6 +291,11 @@ def export_rows(*, actor, slug, filters, sort=""):
     content, total = register_csv(queryset, spec.export_columns, limit=EXPORT_CAP)
     selection = {k: data.get(k) for k in sorted(data) if data.get(k) and k not in {"page", "sort"}}
     details = {"list": slug, "filters": selection, "sort": sort}
+    _record_export(actor, total, details)
+    return content
+
+
+def _record_export(actor, total, details):
     with transaction.atomic():
         record = OutputRecord.objects.create(
             kind=OutputRecord.Kind.EXPORT, actor=actor, count=total, details=details
@@ -302,7 +307,6 @@ def export_rows(*, actor, slug, filters, sort=""):
             after={"count": total, **details},
             reason="Download",
         )
-    return content
 
 
 @staff_role_required(*READ)
@@ -317,6 +321,10 @@ def catalogue_export(request, kind):
     except ValidationError as exc:
         prefix = lists.BY_SLUG[kind].key.replace("_", "-")
         return export_error_response(request, exc, list_route=f"distribution:{prefix}-list")
+    return _csv_response(content, kind)
+
+
+def _csv_response(content, kind):
     stamp = timezone.localtime().strftime("%Y%m%d-%H%M")
     response = HttpResponse(content, content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="distribution-{kind}-{stamp}.csv"'
@@ -470,17 +478,7 @@ def study_detail(request, pk):
             event.detail = " → ".join(
                 _visit_summary(plan) for plan in (event.before, event.after) if plan
             )
-    visits = list(
-        study.visits.prefetch_related(
-            Prefetch(
-                "expectations",
-                to_attr="expected",
-                queryset=VisitExpectation.objects.filter(revision=F("visit__revision"))
-                .select_related("specimen_type")
-                .order_by("specimen_type__code"),
-            )
-        )
-    )
+    visits = list(lists.visit_plan(study))
     consent_counts = [
         (value, label, counts.get(value, 0)) for value, label in Consent.Status.choices
     ]
@@ -509,6 +507,116 @@ def study_detail(request, pk):
             **flags(request.user),
         },
     )
+
+
+VISIT_SORTS = {"participant": "code"}
+
+
+def _visit_report(request, study, grid):
+    visits = lists.report_visits(study)
+    form = lists.VisitFilter(request.GET, visits=visits)
+    if not form.is_valid() or not visits:
+        return form, visits, Participant.objects.none(), {}
+    if chosen := form.cleaned_data["visit"]:
+        visits = [v for v in visits if str(v.pk) == chosen]
+    people, counts = lists.visit_rows(study, visits, form.cleaned_data)
+    return form, visits, grid.ordered(people, VISIT_SORTS), counts
+
+
+def _visit_cell(person, visit, counts):
+    amounts = counts.get((person.pk, visit.pk), {})
+    return {
+        "status": lists.visit_status(visit, amounts).capitalize(),
+        "items": [
+            (item.specimen_type, amounts.get(item.specimen_type_id, 0), item.count)
+            for item in visit.expected
+        ],
+        "visit": visit,
+    }
+
+
+@staff_role_required(*READ)
+@require_GET
+def study_visits(request, pk):
+    study = get_object_or_404(Study, pk=pk)
+    try:
+        grid = GridRequest.parse(request.GET, VISIT_SORTS, "participant")
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    form, visits, people, counts = _visit_report(request, study, grid)
+    page = Paginator(people, grid.per_page).get_page(grid.page_number)
+    for person in page:
+        person.cells = [_visit_cell(person, visit, counts) for visit in visits]
+    active = chips(request, form) if form.is_valid() else []
+    return render(
+        request,
+        "distribution/governance/study_visits.html",
+        {
+            "page_title": "Visits",
+            "crumbs": study_crumbs(study, ("Visits", None)),
+            "study": study,
+            "visits": visits,
+            "page_obj": page,
+            "filter_form": form,
+            "q": grid.query,
+            "sort": grid.sort,
+            "active_filters": active,
+            "filtered": bool(active or grid.query),
+            "inline": [form["visit"], form["completeness"]],
+            **export_action(
+                form,
+                page,
+                grid.sort,
+                route="distribution:study-visits-export",
+                kind=study.pk,
+                limit=EXPORT_CAP,
+            ),
+        },
+    )
+
+
+def _visit_csv_cell(person, visit, counts):
+    cell = _visit_cell(person, visit, counts)
+    parts = [f"{kind.code} {received}/{expected}" for kind, received, expected in cell["items"]]
+    return " · ".join([cell["status"], *parts])
+
+
+@staff_role_required(*READ)
+@require_GET
+def study_visits_export(request, pk):
+    study = get_object_or_404(Study, pk=pk)
+    try:
+        grid = GridRequest.parse(request.GET, VISIT_SORTS, "participant")
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    form, visits, people, counts = _visit_report(request, study, grid)
+    if not form.is_valid() or not visits:
+        return HttpResponseBadRequest("Check the visits and filters before exporting.")
+    columns = [("Participant", lambda p: p.code)]
+    for visit in visits:
+        columns.append(
+            (
+                safe_cell(lists.visit_heading(visit)),
+                lambda p, v=visit: _visit_csv_cell(p, v, counts),
+            )
+        )
+    try:
+        content, total = register_csv(people, columns, limit=EXPORT_CAP)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect(reverse("distribution:study-visits", args=[pk], query=request.GET))
+    selection = {k: v for k, v in form.cleaned_data.items() if v and k not in PAGING}
+    _record_export(
+        request.user,
+        total,
+        {
+            "list": "study-visits",
+            "study": str(pk),
+            "filters": selection,
+            "sort": grid.sort,
+        },
+    )
+    return _csv_response(content, f"{study.code}-visits")
 
 
 @staff_role_required(*MANAGE)

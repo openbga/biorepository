@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Primary specimens registered against the current plan for <span class="vr-id">{{ study.code }}</span>, by participant and visit.</p>{% endblock %}
+{% block page_actions %}{% if visits %}{% include "distribution/governance/_list_actions.html" %}{% endif %}{% endblock %}
+{% block content %}
+{% panel title="Visits" heading_id="visits-heading" table=True hidden_title=True %}
+  {% if visits or filter_form.errors %}
+    {% grid_toolbar label="Filter visits" placeholder="Participant code" inline=inline active=filter_form.errors %}
+    {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
+  {% endif %}
+  {% if visits %}{% firstof "No participants yet" as empty_title %}{% firstof "Participants appear when the study has a consent record or specimen for them." as empty_body %}
+  {% else %}{% firstof "No visits to report" as empty_title %}{% firstof "A manager can add visits on the study. Retired visits appear while specimens use them." as empty_body %}{% endif %}
+  {% list_results items=page_obj noun="participants" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title=empty_title empty_body=empty_body no_results_title="No participants match these filters" no_results_body="Change or clear the filters." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-labelledby="visits-heading">
+      <thead><tr>
+        {% sort_header label="Participant" asc="participant" desc="-participant" %}
+        {% for visit in visits %}
+        <th scope="col">{{ visit.name }} <span class="vr-id">{{ visit.code }}</span>{% if not visit.is_active %} (retired){% endif %}</th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for person in page_obj %}
+        <tr>
+          <th scope="row" class="vr-id">{{ person.code }}</th>
+          {% for cell in person.cells %}
+          <td>
+            {% if cell.status == "Complete" %}{% status label=cell.status tone="success" plain=True %}
+            {% elif cell.status == "Incomplete" %}{% status label=cell.status tone="warning" plain=True %}
+            {% else %}{% status label=cell.status tone="neutral" plain=True %}{% endif %}
+            {% for kind, received, expected in cell.items %}
+            <div class="vr-nowrap">
+              <a href="{% url 'specimens:specimen-list' %}?participant={{ person.code|urlencode }}&amp;visit={{ cell.visit.pk }}&amp;type={{ kind.pk }}&amp;lineage=primary" aria-label="{{ person.code }}, {{ cell.visit.name }} ({{ cell.visit.code }}), {{ kind.name }} ({{ kind.code }}), {{ received }} of {{ expected }} registered"><span class="vr-id">{{ received }}/{{ expected }}</span> {{ kind.name }}</a> <span class="vr-muted vr-id">{{ kind.code }}</span>
+            </div>
+            {% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

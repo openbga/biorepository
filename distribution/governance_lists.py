@@ -6,16 +6,18 @@ queue's count equals the rows its link shows. An invalid filter returns no rows,
 """
 
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django import forms
-from django.db.models import Case, Count, Exists, OuterRef, Q, Value, When
+from django.db.models import Case, Count, Exists, F, OuterRef, Prefetch, Q, Value, When
 from django.utils import timezone
 
 from core.register_dates import RegisterDateField, validate_date_range
-from specimens.models import Specimen
+from specimens.models import Participant, Specimen
+from specimens.queries import specimen_queryset
 
 from .models import (
     Agreement,
@@ -31,6 +33,7 @@ from .models import (
     ShipmentItem,
     Study,
     StudyCollection,
+    VisitExpectation,
     WithdrawalFollowUp,
 )
 from .queries import agreement_horizon
@@ -98,6 +101,32 @@ class StudyFilter(ListFilter):
         super().__init__(*args, **kwargs)
         self.fields["status"] = _choice("Status", Study.Status.choices, "Any status")
         self.fields["basis"] = _choice("Consent basis", Study.Basis.choices, "Any basis")
+
+
+class VisitFilter(ListFilter):
+    placeholder = "Participant code"
+    visit = forms.ChoiceField(label="Visit", required=False)
+    completeness = _choice(
+        "Completeness",
+        [("complete", "Complete"), ("incomplete", "Incomplete"), ("none", "None")],
+        "Any completeness",
+    )
+
+    def __init__(self, *args, visits, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["visit"].choices = [
+            ("", "All visits"),
+            *((str(v.pk), visit_heading(v)) for v in visits),
+        ]
+
+    def clean(self):
+        data = super().clean()
+        for key in self.fields:
+            if len(self.data.getlist(key)) > 1:
+                self.add_error(key, "Choose a single value.")
+        if self.data.keys() - self.fields.keys() - {"page"}:
+            self.add_error(None, "Unknown filter. Clear the filters and try again.")
+        return data
 
 
 def _study_field():
@@ -258,6 +287,75 @@ def study_rows(cleaned, user):
     if cleaned.get("basis"):
         queryset = queryset.filter(consent_basis=cleaned["basis"])
     return queryset
+
+
+def visit_plan(study):
+    return study.visits.prefetch_related(
+        Prefetch(
+            "expectations",
+            to_attr="expected",
+            queryset=VisitExpectation.objects.filter(revision=F("visit__revision"))
+            .select_related("specimen_type")
+            .order_by("specimen_type__code"),
+        )
+    )
+
+
+def visit_heading(visit):
+    suffix = "" if visit.is_active else " (retired)"
+    return f"{visit.name} ({visit.code}){suffix}"
+
+
+def report_visits(study):
+    used = specimen_queryset({}).filter(visit_id=OuterRef("pk"))
+    return list(visit_plan(study).filter(Q(is_active=True) | Exists(used)))
+
+
+def visit_status(visit, counts):
+    if not any(counts.get(item.specimen_type_id) for item in visit.expected):
+        return "none"
+    if all(counts.get(item.specimen_type_id, 0) >= item.count for item in visit.expected):
+        return "complete"
+    return "incomplete"
+
+
+def visit_rows(study, visits, cleaned):
+    # An explicit visit stays with its original study even if the collection changes hands.
+    specimens = specimen_queryset({}).filter(
+        Q(collection_id__in=_governed_collections(study.pk, True))
+        | Q(visit_id__in=study.visits.values("pk"))
+    )
+    people = Participant.objects.filter(
+        Q(pk__in=study.consents.values("participant_id"))
+        | Q(pk__in=specimens.values("participant_id"))
+    )
+    if cleaned["q"]:
+        people = people.filter(code__icontains=cleaned["q"])
+
+    # Keep one sparse set of counts for filtering, display and export. The table itself
+    # is expanded only for the requested page or bounded download.
+    received = (
+        specimen_queryset({"lineage": "primary"})
+        .filter(visit_id__in=[v.pk for v in visits], participant__isnull=False)
+        .order_by()
+        .values_list("participant_id", "visit_id", "specimen_type_id")
+        .annotate(total=Count("pk"))
+    )
+    if cleaned["q"]:
+        received = received.filter(participant__code__icontains=cleaned["q"])
+    counts = {}
+    for participant, visit, kind, total in received.iterator():
+        counts.setdefault((participant, visit), {})[kind] = total
+    if state := cleaned["completeness"]:
+        by_id = {v.pk: v for v in visits}
+        statuses = {key: visit_status(by_id[key[1]], amounts) for key, amounts in counts.items()}
+        if state == "none":
+            # Absent pairs are also None. Only exclude people with arrivals at every visit.
+            arrivals = Counter(p for (p, _), status in statuses.items() if status != "none")
+            people = people.exclude(pk__in=[p for p, n in arrivals.items() if n == len(visits)])
+        else:
+            people = people.filter(pk__in={p for (p, _), s in statuses.items() if s == state})
+    return people, counts
 
 
 def consent_rows(cleaned, user):

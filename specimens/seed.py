@@ -25,7 +25,7 @@ from django.utils import timezone
 from storage.models import Box, Position
 from storage.seed import move_demo_box
 
-from . import importing, services
+from . import importing, services, visits
 from .models import (
     Additive,
     Collection,
@@ -172,13 +172,21 @@ def demo_details(catalogues, specimen_type):
     }
 
 
-def seed_specimens(*, manager, technician):
+def seed_specimens(*, manager, technician, planned=False):
     """Demo catalogues and the journey; `manager` holds the explicit disposal approval."""
     units, types, vial, participants, collection = seed_catalogues(actor=manager)
     details = seed_detail_catalogues(actor=manager)
     if Specimen.objects.filter(collection=collection).exists():
         return None
     ml = units["mL"]
+    plasma_details = demo_details(details, "PLASMA")
+    if planned:
+        options = visits.choices(technician, [collection.pk])[collection.pk]
+        baseline = next(v for v in options if v.code == "BASE")
+        plasma_details.pop("visit_label")
+        plasma_details.update(
+            visit_id=baseline.id, detail_revisions={"visit_id": baseline.revision}
+        )
     now = timezone.now()
     start = now - timedelta(days=3)
 
@@ -199,7 +207,7 @@ def seed_specimens(*, manager, technician):
             collection_id=collection.pk,
             baseline_thaws=baseline,
             position_id=position.pk if position else None,
-            **demo_details(details, "PLASMA"),
+            **plasma_details,
         )
 
     tech = technician
@@ -337,10 +345,11 @@ def seed_specimens(*, manager, technician):
     third_box = Box.objects.get(code="BOX-003")
     valid = (
         ",".join(importing.COLUMNS)
+        + (",visit_code" if planned else "")
         + "\n"
         + "".join(
             f"DEMO-{n},PLASMA,CRYOVIAL-2ML,0.750000,mL,{at(5).isoformat()},,,P-000123,DEMO,"
-            f"{third_box.code},{label},0\n"
+            f"{third_box.code},{label},0" + (",M6" if planned else "") + "\n"
             for n, label in ((1, "A1"), (2, "A2"))
         )
     )

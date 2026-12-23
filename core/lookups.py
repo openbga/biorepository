@@ -104,6 +104,21 @@ register(
 )
 
 
+def study_visits():
+    return model("distribution.StudyVisit").objects.select_related("study")
+
+
+if apps.is_installed("distribution"):
+    register(
+        Lookup(
+            "study-visits",
+            staff(lambda request: study_visits()),
+            ("study__code", "name", "code"),
+            ("study__code", "position", "code"),
+        )
+    )
+
+
 def box_location_label(node):
     return node.code if node.is_active else f"{node.code} (retired)"
 
