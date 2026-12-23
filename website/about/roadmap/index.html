@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -124,6 +125,12 @@
               <li><a class="node" id="n-next-saved-searches" href="#next-saved-searches" aria-describedby="tip-next-saved-searches"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.1</span>Saved searches</span><span class="tip" id="tip-next-saved-searches" role="tooltip">Save a Specimens register search and share it with colleagues.</span></a></li>
               <li><a class="node" id="n-next-visits" href="#next-visits" aria-describedby="tip-next-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-clock-history"/></svg></span><span class="node-label"><span class="node-num">15.2</span>Study visits</span><span class="tip" id="tip-next-visits" role="tooltip">Choose a visit at registration or enter its code in the specimen CSV.</span></a></li>
               <li><a class="node" id="n-next-visit-report" href="#next-visit-report" aria-describedby="tip-next-visit-report"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.3</span>Expected and received</span><span class="tip" id="tip-next-visit-report" role="tooltip">See which participants’ visits have all their expected specimens.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-visit-missing" href="#next-visit-missing" aria-describedby="tip-next-visit-missing"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.4</span>Missing specimens</span><span class="tip" id="tip-next-visit-missing" role="tooltip">Find visits with some or all expected specimens missing in one search.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -465,6 +472,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>On the <a href="#next-visit-report">Visits report</a>, staff currently search separately for visits where some expected specimens arrived and visits where none arrived.</p>
+        </div>
+        <ul class="buckets">
+          <li id="next-visit-missing">
+            <h3>15.4 · Visits with missing specimens</h3>
+            <p>A single filter will find participants with some or all expected specimens missing. Each participant will appear once in the report and CSV, even if several visits match.</p>
+            <p><a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#154-visits-with-missing-specimens">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-visit-missing"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </li>
+        </ul>
       </div>
     </section>
 

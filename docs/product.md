@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected and received specimens by participant and visit | Built on the development branch |
+| 15.4. Visits with missing specimens | Find participants with some or all expected specimens missing in one search | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1826,6 +1827,30 @@ Rules for every item in this milestone:
   linked rows and a query count that does not grow with the number of participants.
 - **Size.** Medium.
 - **Leaves out** targets and deadlines, enrolment, and reminders.
+
+#### 15.4 Visits with missing specimens
+
+- **Who and why.** Staff checking a study's receipts need one list of participants missing
+  any expected specimens. The [Visits help](pages/distribution/study-visits.json) currently
+  directs them to run **Incomplete** and **None** separately. With **All visits**, the same
+  participant can appear in both exports.
+- **Filter.** Add **Incomplete or none** to **Completeness** on the Visits report (15.3).
+  Include a participant once if any displayed visit is Incomplete or None. Keep the individual
+  filters, cell statuses and counts. Apply the same selection and order to the audited CSV.
+  A missing registration says nothing about when a visit is due.
+- **Done means.** Use a synthetic study expecting two primary plasma specimens per visit.
+  Register the counts below. As a viewer, choose **Incomplete or none**.
+
+  | Participant | Baseline | Month 6 |
+  |---|---|---|
+  | SYN-A | 1 | 0 |
+  | SYN-B | 2 | 1 |
+  | SYN-C | 2 | 2 |
+
+  For Baseline the report and CSV show only SYN-A. For Month 6 both show SYN-A (None)
+  and SYN-B (Incomplete). With **All visits** both show SYN-A and SYN-B once each, with
+  both visit columns. Verify that the export records the filter and row count and that
+  an account without a staff role cannot open the report or download the CSV.
 
 ### Later: specimen data for recipients
 

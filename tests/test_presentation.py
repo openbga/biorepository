@@ -102,6 +102,14 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     assert anchors and anchors <= roadmap_ids
     assert set(re.findall(r'href="roadmap/#([^"]+)"', overview)) <= roadmap_ids
     assert set(re.findall(r'href="\.\./#([^"]+)"', html)) <= overview_ids
+    # A working anchor can still put a planned item in the Built group or vice versa.
+    groups = re.findall(r'<div class="route-group group-(\w+)">(.*?)</div>', html, re.S)
+    assert groups
+    for status, group in groups:
+        nodes = re.findall(r'class="node" id="([^"]+)"', group)
+        section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
+        assert section and nodes
+        assert nodes == re.findall(r'class="back-to-map" href="#([^"]+)"', section[0])
 
 
 def test_roadmap_requirements_links_match_product_headings():
