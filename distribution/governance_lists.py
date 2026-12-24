@@ -114,6 +114,7 @@ class VisitFilter(ListFilter):
             ("incomplete", "Incomplete"),
             ("none", "None"),
             ("missing", "Incomplete or none"),
+            ("above_expected", "Above expected"),
         ],
         "Any completeness",
     )
@@ -354,6 +355,17 @@ def visit_rows(study, visits, cleaned):
         counts.setdefault((participant, visit), {})[kind] = total
     if state := cleaned["completeness"]:
         by_id = {v.pk: v for v in visits}
+        if state == "above_expected":
+            # Extra specimens of one type can coexist with a shortfall of another.
+            above = {
+                participant
+                for (participant, visit), amounts in counts.items()
+                if any(
+                    amounts.get(item.specimen_type_id, 0) > item.count
+                    for item in by_id[visit].expected
+                )
+            }
+            return people.filter(pk__in=above), counts
         statuses = {key: visit_status(by_id[key[1]], amounts) for key, amounts in counts.items()}
         if state in {"all_complete", "missing"}:
             # Absent pairs count as None, so compare against every displayed visit.

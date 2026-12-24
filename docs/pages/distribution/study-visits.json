@@ -24,6 +24,14 @@
       ]
     },
     {
+      "title": "Find visits with more specimens than planned",
+      "steps": [
+        "Choose one [[Visit]] or leave [[All visits]] selected.",
+        "Set [[Completeness]] to [[Above expected]].",
+        "Select [[Apply]] and compare the two numbers for each specimen type."
+      ]
+    },
+    {
       "title": "Check a count",
       "steps": [
         "Find the participant code and visit, then select the count beside the specimen type.",
@@ -84,6 +92,10 @@
         {
           "label": "Completeness",
           "description": "Any completeness includes all states. Complete, Incomplete and None each require at least one displayed visit in that state. Incomplete or none matches either state. All displayed visits complete requires every displayed visit to be Complete. With one visit selected, it gives the same results as Complete."
+        },
+        {
+          "label": "Above expected",
+          "description": "Under Completeness, this option shows each participant once if any displayed visit has more primary specimens of an expected type than the current plan calls for. A visit with extra plasma and missing serum still shows Incomplete."
         },
         {
           "label": "Apply, Clear all",
