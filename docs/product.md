@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, missing specimens, participants with all visits complete, counts above plan and types outside the current plan | Built on the development branch |
+| 15.8. Find visits with types outside the plan | Filter the Visits report and CSV to participants with primary specimens of a type outside the current plan at any displayed visit | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1925,6 +1926,34 @@ Rules for every item in this milestone:
   primary specimens even after one yields an aliquot. Verify the export records the
   selection and row count and that an account without a staff role cannot open the
   report or download the CSV.
+
+#### 15.8 Find visits with types outside the plan
+
+- **Who and why.** Staff reviewing a plan change have to scan each visit for **Outside
+  current plan** (15.7). In the [Visits report tests](../distribution/tests/test_visit_report.py),
+  SYN-A and SYN-B both have plasma after the plan changes to serum only. Baseline shows
+  **None** for SYN-A and **Complete** for SYN-B. **Above expected** finds only SYN-C.
+- **Filter.** On the Visits report, **Outside current plan** under **Completeness** would
+  list a participant once if any displayed visit shows that group. Check each visit against
+  its own current plan. Only primary specimens count. Keep the same columns, counts, links
+  and statuses. The audited CSV would include the same participants in the same order.
+- **Done means.** Plan two plasma specimens and one serum specimen at both Baseline and
+  Month 6. Register these synthetic primary specimens.
+
+  | Participant | Baseline plasma | Baseline serum | Month 6 plasma | Month 6 serum |
+  |---|---|---|---|---|
+  | SYN-A | 2 | 0 | 2 | 0 |
+  | SYN-B | 3 | 1 | 2 | 1 |
+  | SYN-C | 0 | 2 | 2 | 1 |
+  | SYN-D | 0 | 1 | 2 | 0 |
+
+  Have a manager revise Baseline to expect only one serum specimen and Month 6 to expect
+  only two plasma specimens. As a viewer, choose **Outside current plan**. Baseline alone
+  should list SYN-A and SYN-B. Month 6 alone should list SYN-B and SYN-C. With **All visits**,
+  the report and CSV should show SYN-A, SYN-B and SYN-C once each in that order, with both
+  visit columns. SYN-B and SYN-D both show **Complete** at both visits, but only SYN-B has
+  types outside the plan. Verify that the export records the filter and row count and that
+  an account without a staff role cannot open the report or download the CSV.
 
 ### Later: specimen data for recipients
 

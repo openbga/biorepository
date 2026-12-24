@@ -117,6 +117,12 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
         assert targets == [node.removeprefix("n-") for node in nodes]
 
+    # Moving a milestone from Next can leave the Built count and range one item behind.
+    built = dict(groups)["built"]
+    numbers = re.findall(r'class="node-num">([^<]+)', built)
+    assert f'class="zone-count">{len(numbers)}</span>' in built
+    assert f"through {numbers[-1]}</span>" in built
+
     # Next can disappear from both the map and its detail section while still in the plan.
     product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
     planned = re.findall(r"^\| (\d+(?:\.\d+)*)\. .* \| Next \|$", product, re.M)
