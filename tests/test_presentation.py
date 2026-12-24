@@ -113,6 +113,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
         assert section and nodes
         assert nodes == re.findall(r'class="back-to-map" href="#([^"]+)"', section[0])
+        # A copied map link can still resolve while opening the previous milestone.
+        targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
+        assert targets == [node.removeprefix("n-") for node in nodes]
 
     # Next can disappear from both the map and its detail section while still in the plan.
     product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
