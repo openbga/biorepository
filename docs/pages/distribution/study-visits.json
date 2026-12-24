@@ -28,7 +28,7 @@
       "steps": [
         "Choose one [[Visit]] or leave [[All visits]] selected.",
         "Set [[Completeness]] to [[Above expected]].",
-        "Select [[Apply]] and compare the two numbers for each specimen type."
+        "Select [[Apply]] and compare the two numbers for each expected specimen type."
       ]
     },
     {
@@ -50,7 +50,7 @@
     "A matching visit label alone never counts. Staff must choose the planned visit at registration, in an import or in a correction.",
     "With [[All visits]], [[Complete]] includes participants who met the plan at just one visit. Choose [[All displayed visits complete]] to require every visit.",
     "Missing specimens do not tell you whether a visit is due.",
-    "Changing a visit plan can change completeness. The report uses the latest expected counts."
+    "If a manager removes a type from the plan, its count moves to [[Outside current plan]]. Only expected types affect completeness and [[Above expected]]."
   ],
   "sections": [
     {
@@ -77,8 +77,12 @@
           "description": "For each expected type, shown by name and code, the first number counts primary specimens assigned to this participant and visit in any status. The second is the current expected count. Aliquots, derivatives, other types and free-text labels do not contribute. Select a count, even zero, to open Specimens with that participant, study visit, type and primary lineage."
         },
         {
+          "label": "Outside current plan",
+          "description": "When a participant has primary specimens of other types at this visit, each type appears below the expected counts with its name, code and registered count. Select the count to open those primary specimens in Specimens. A visit can show None even when this group has counts."
+        },
+        {
           "label": "Complete, Incomplete, None",
-          "description": "Complete means every type meets or exceeds its count. Incomplete means at least one expected specimen arrived and at least one is missing. None means no primary specimens of the expected types arrived."
+          "description": "Complete means every expected type meets or exceeds its count. Incomplete means at least one expected specimen arrived and at least one is missing. None means no primary specimens of the expected types arrived."
         }
       ]
     },
@@ -107,7 +111,7 @@
         },
         {
           "label": "Export CSV",
-          "description": "Download all matching rows in the selected order, one column per displayed visit, with status and received/expected counts by type code. No matches gives a header only. With no visits to report, the export is unavailable. Narrow the filters if more than 10,000 participants match. The audit records who exported the study, the selection and row count."
+          "description": "Download all matching rows in the selected order, one column per displayed visit, with status and received/expected counts by type code. Outside current plan lists any other type codes and counts in the same cell. No matches gives a header only. With no visits to report, the export is unavailable. Narrow the filters if more than 10,000 participants match. The audit records who exported the study, the selection and row count."
         }
       ]
     }

@@ -525,12 +525,17 @@ def _visit_report(request, study, grid):
 
 def _visit_cell(person, visit, counts):
     amounts = counts.get((person.pk, visit.pk), {})
+    expected = [
+        (item.specimen_type, amounts.get(item.specimen_type_id, 0), item.count)
+        for item in visit.expected
+    ]
+    groups = [("", expected)]
+    outside = [(kind, amounts[kind.pk], None) for kind in visit.outside if kind.pk in amounts]
+    if outside:
+        groups.append(("Outside current plan", outside))
     return {
         "status": lists.visit_status(visit, amounts).capitalize(),
-        "items": [
-            (item.specimen_type, amounts.get(item.specimen_type_id, 0), item.count)
-            for item in visit.expected
-        ],
+        "groups": groups,
         "visit": visit,
     }
 
@@ -577,8 +582,14 @@ def study_visits(request, pk):
 
 def _visit_csv_cell(person, visit, counts):
     cell = _visit_cell(person, visit, counts)
-    parts = [f"{kind.code} {received}/{expected}" for kind, received, expected in cell["items"]]
-    return " · ".join([cell["status"], *parts])
+    parts = [cell["status"]]
+    for label, items in cell["groups"]:
+        if label:
+            parts.append(label)
+        for kind, received, expected in items:
+            target = f"/{expected}" if expected else ""
+            parts.append(f"{kind.code} {received}{target}")
+    return " · ".join(parts)
 
 
 @staff_role_required(*READ)

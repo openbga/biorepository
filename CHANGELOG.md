@@ -301,6 +301,10 @@ The same list is shown in the application under What's new.
 
   On a study’s Visits report, choose Above expected under Completeness to list and export participants with more primary specimens of an expected type than planned. A visit with extra plasma and missing serum still shows Incomplete.
 
+- **Added:** See specimen types outside the current visit plan (2026-12-24, Studies)
+
+  The Visits report and CSV now show primary specimens of other types under Outside current plan. Select a count in the report to see those specimens. Only expected types affect completeness and Above expected.
+
 - **Added:** Find participants with every visit complete (2026-12-23, Studies)
 
   On a study’s Visits report, choose All displayed visits complete under Completeness to list and export participants who met the expected specimen counts at every visit shown. Complete still matches anyone with at least one complete visit.

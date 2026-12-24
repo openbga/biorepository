@@ -29,10 +29,13 @@
             {% if cell.status == "Complete" %}{% status label=cell.status tone="success" plain=True %}
             {% elif cell.status == "Incomplete" %}{% status label=cell.status tone="warning" plain=True %}
             {% else %}{% status label=cell.status tone="neutral" plain=True %}{% endif %}
-            {% for kind, received, expected in cell.items %}
+            {% for label, items in cell.groups %}
+            {% if label %}<div class="vr-muted">{{ label }}</div>{% endif %}
+            {% for kind, received, expected in items %}
             <div class="vr-nowrap">
-              <a href="{% url 'specimens:specimen-list' %}?participant={{ person.code|urlencode }}&amp;visit={{ cell.visit.pk }}&amp;type={{ kind.pk }}&amp;lineage=primary" aria-label="{{ person.code }}, {{ cell.visit.name }} ({{ cell.visit.code }}), {{ kind.name }} ({{ kind.code }}), {{ received }} of {{ expected }} registered"><span class="vr-id">{{ received }}/{{ expected }}</span> {{ kind.name }}</a> <span class="vr-muted vr-id">{{ kind.code }}</span>
+              <a href="{% url 'specimens:specimen-list' %}?participant={{ person.code|urlencode }}&amp;visit={{ cell.visit.pk }}&amp;type={{ kind.pk }}&amp;lineage=primary" aria-label="{{ person.code }}, {{ cell.visit.name }} ({{ cell.visit.code }}), {{ kind.name }} ({{ kind.code }}), {{ received }}{% if expected %} of {{ expected }}{% endif %} registered{% if label %}, {{ label }}{% endif %}"><span class="vr-id">{{ received }}{% if expected %}/{{ expected }}{% endif %}</span> {{ kind.name }}</a> <span class="vr-muted vr-id">{{ kind.code }}</span>
             </div>
+            {% endfor %}
             {% endfor %}
           </td>
           {% endfor %}
