@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register; planned visits for a study chosen at registration and import; expected, received and missing specimens by participant and visit; participants with all visits complete | Built on the development branch |
+| 15.6. Specimen counts above plan | Find participants with more primary specimens of a type than a study visit calls for | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1874,6 +1875,33 @@ Rules for every item in this milestone:
 
   Verify that the export records the filter and row count and that an account without a
   staff role cannot open the report or download the CSV.
+
+#### 15.6 Specimen counts above plan
+
+- **Who and why.** Staff comparing registrations with the study plan need to find counts
+  above plan without reading every cell. The [Visits report tests](../distribution/tests/test_visit_report.py)
+  show **Complete** at Baseline for both SYN-C (two plasma specimens expected, two
+  registered) and SYN-D (two expected, three registered).
+- **Filter.** Add **Above expected** to **Completeness** on the Visits report. Include a
+  participant once if any displayed visit has more registered primary specimens of an
+  expected type than the current plan calls for. Compare each type separately. Keep the
+  existing counts and statuses, even when another type is missing at the same visit.
+- **Done means.** At both Baseline and Month 6, plan two plasma specimens and one serum
+  specimen. Register these synthetic primary specimens.
+
+  | Participant | Baseline plasma | Baseline serum | Month 6 plasma | Month 6 serum |
+  |---|---|---|---|---|
+  | SYN-EXACT | 2 | 1 | 2 | 1 |
+  | SYN-MIXED | 3 | 0 | 2 | 1 |
+  | SYN-TWICE | 2 | 2 | 3 | 1 |
+
+  As a viewer, choose **Above expected**. With **All visits**, the report and CSV show
+  SYN-MIXED and SYN-TWICE once each, in that order, with both visit columns. Baseline alone
+  gives the same participants. SYN-MIXED remains Incomplete and SYN-TWICE Complete at
+  Baseline. Month 6 alone gives only SYN-TWICE. Adding a plasma aliquot to SYN-EXACT at
+  Baseline must leave the results unchanged.
+  Verify the export records the filter and row count and that an account without a staff
+  role cannot open the report or download the CSV.
 
 ### Later: specimen data for recipients
 
