@@ -254,7 +254,8 @@ def test_removed_types_keep_primary_counts_and_links_outside_the_plan(client, pe
     ]
     record = OutputRecord.objects.get(kind="export")
     assert record.details["filters"] == filters and record.count == 3
-    table = " ".join(strip_tags(page.text.split("</tbody>")[0]).split())
+    body = page.text.split("<tbody>")[1].split("</tbody>")[0]
+    table = " ".join(strip_tags(body).split())
     assert table.count("Outside current plan") == 2
     assert "Outside current plan 2 Plasma PLASMA" in table
     assert "Outside current plan 3 Plasma PLASMA" in table
@@ -265,6 +266,54 @@ def test_removed_types_keep_primary_counts_and_links_outside_the_plan(client, pe
     assert {s.pk for s in linked.context["page_obj"]} == plasma_ids
     above = client.get(report(dist.study, **filters, completeness="above_expected"))
     assert [p.code for p in above.context["page_obj"]] == ["SYN-C"]
+
+
+def test_outside_plan_matches_each_participant_once_across_displayed_visits(
+    client, people, dist, world
+):
+    manager = people["manager"]
+    expected = {world.plasma.pk: 2, world.serum.pk: 1}
+    baseline = {"code": "BASE", "name": "Baseline", "position": 1}
+    first = plan(manager, dist.study, world, **baseline, expected=expected)
+    second = plan(manager, dist.study, world, expected=expected)
+    for code, start, month_six in [
+        ("SYN-A", (2, 0), (2, 0)),
+        ("SYN-B", (3, 1), (2, 1)),
+        ("SYN-C", (0, 2), (2, 1)),
+        ("SYN-D", (0, 1), (2, 0)),
+    ]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        for visit, (plasma, serum) in [(first, start), (second, month_six)]:
+            for kind in [world.plasma] * plasma + [world.serum] * serum:
+                specimen = register(
+                    manager,
+                    world,
+                    visit_id=visit.pk,
+                    detail_revisions={"visit_id": 1},
+                    specimen_type_id=kind.pk,
+                )
+                if code == "SYN-D" and visit == first:
+                    # A plasma derivative alone must not put SYN-D outside the revised plan.
+                    derive(manager, specimen, [child(world, "0.5")], "0.5", kind="derivative")
+
+    plan(manager, dist.study, world, **baseline, visit_id=first.pk, expected={world.serum.pk: 1})
+    plan(manager, dist.study, world, visit_id=second.pk, expected={world.plasma.pk: 2})
+    client.force_login(people["viewer"])
+    for chosen, headings, codes in [
+        (first, ["Baseline (BASE)"], ["SYN-A", "SYN-B"]),
+        (second, ["Month 6 (M6)"], ["SYN-B", "SYN-C"]),
+        (None, ["Baseline (BASE)", "Month 6 (M6)"], ["SYN-A", "SYN-B", "SYN-C"]),
+    ]:
+        filters = {"completeness": "outside_plan"}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        page = client.get(report(dist.study, **filters))
+        assert [p.code for p in page.context["page_obj"]] == codes
+        rows = download(client.get(page.context["export_url"]))
+        assert rows[0] == ["Participant", *headings]
+        assert [row[0] for row in rows[1:]] == codes
+        record = OutputRecord.objects.get(kind="export", details__filters=filters)
+        assert record.count == len(codes)
 
 
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
@@ -358,6 +407,7 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
         assert client.get(address, {"completeness": "missing"}).status_code == 403
         assert client.get(address, {"completeness": "all_complete"}).status_code == 403
         assert client.get(address, {"completeness": "above_expected"}).status_code == 403
+        assert client.get(address, {"completeness": "outside_plan"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400

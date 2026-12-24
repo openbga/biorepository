@@ -50,7 +50,7 @@
     "A matching visit label alone never counts. Staff must choose the planned visit at registration, in an import or in a correction.",
     "With [[All visits]], [[Complete]] includes participants who met the plan at just one visit. Choose [[All displayed visits complete]] to require every visit.",
     "Missing specimens do not tell you whether a visit is due.",
-    "If a manager removes a type from the plan, its count moves to [[Outside current plan]]. Only expected types affect completeness and [[Above expected]]."
+    "After a plan change, choose [[Outside current plan]] under [[Completeness]] to find participants with specimen types the visit no longer calls for."
   ],
   "sections": [
     {
@@ -100,6 +100,10 @@
         {
           "label": "Above expected",
           "description": "Under Completeness, this option shows each participant once if any displayed visit has more primary specimens of an expected type than the current plan calls for. A visit with extra plasma and missing serum still shows Incomplete."
+        },
+        {
+          "label": "Outside current plan",
+          "description": "Under Completeness, this option lists a participant once if any displayed visit has primary specimens of a type outside that visit’s current plan. Only expected types affect the visit’s status and Above expected."
         },
         {
           "label": "Apply, Clear all",
