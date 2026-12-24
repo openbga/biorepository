@@ -105,6 +105,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     # A working anchor can still put a planned item in the Built group or vice versa.
     groups = re.findall(r'<div class="route-group group-(\w+)">(.*?)</div>', html, re.S)
     assert groups
+    # When Next returns to the map, it must also return to the main navigation.
+    (navigation,) = re.findall(r'<nav class="site-nav".*?</nav>', html, re.S)
+    assert re.findall(r'href="#([^"]+)"', navigation) == [status for status, _ in groups]
     for status, group in groups:
         nodes = re.findall(r'class="node" id="([^"]+)"', group)
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
