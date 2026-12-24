@@ -16,7 +16,7 @@ from django.db.models import Case, Count, Exists, F, OuterRef, Prefetch, Q, Valu
 from django.utils import timezone
 
 from core.register_dates import RegisterDateField, validate_date_range
-from specimens.models import Participant, Specimen
+from specimens.models import Participant, Specimen, SpecimenType
 from specimens.queries import specimen_queryset
 
 from .models import (
@@ -351,8 +351,18 @@ def visit_rows(study, visits, cleaned):
     if cleaned["q"]:
         received = received.filter(participant__code__icontains=cleaned["q"])
     counts = {}
+    outside = {v.pk: set() for v in visits}
     for participant, visit, kind, total in received.iterator():
         counts.setdefault((participant, visit), {})[kind] = total
+        outside[visit].add(kind)
+
+    # A type can be expected at one visit and outside the plan at another.
+    for visit in visits:
+        outside[visit.pk].difference_update(item.specimen_type_id for item in visit.expected)
+    types = SpecimenType.objects.in_bulk(set().union(*outside.values()))
+    for visit in visits:
+        visit.outside = sorted((types[pk] for pk in outside[visit.pk]), key=lambda t: t.code)
+
     if state := cleaned["completeness"]:
         by_id = {v.pk: v for v in visits}
         if state == "above_expected":

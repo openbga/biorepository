@@ -514,6 +514,11 @@ specimens of an expected type than planned at any displayed visit. For example, 
 showing **3/2 Plasma** and **0/1 Serum** matches the filter and still shows **Incomplete**.
 The table and CSV list each participant once.
 
+If a manager removes plasma from the visit plan, the report and CSV still show registered
+plasma under **Outside current plan**. Select the count to see the primary specimens.
+Only types in the current plan affect completeness and **Above expected**. A visit with
+plasma but no expected specimens received still shows **None**.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each

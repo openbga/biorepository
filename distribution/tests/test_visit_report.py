@@ -10,6 +10,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from core.models import AuditEvent
 from distribution import governance_views, services
@@ -211,6 +212,59 @@ def test_above_expected_matches_each_type_at_displayed_visits(client, people, di
     )
     page = client.get(report(dist.study, visit=baseline.pk, completeness="above_expected"))
     assert [p.code for p in page.context["page_obj"]] == ["SYN-TWICE"]
+    both = client.get(report(dist.study, q="SYN-TWICE"))
+    assert download(client.get(both.context["export_url"]))[1] == [
+        "SYN-TWICE",
+        "Complete · SERUM 2/1 · Outside current plan · PLASMA 2",
+        extra_plasma,
+    ]
+
+
+def test_removed_types_keep_primary_counts_and_links_outside_the_plan(client, people, dist, world):
+    manager = people["manager"]
+    baseline = {"code": "BASE", "name": "Baseline", "position": 1}
+    visit = plan(
+        manager, dist.study, world, **baseline, expected={world.plasma.pk: 2, world.serum.pk: 1}
+    )
+    for code, plasma, serum in [("SYN-A", 2, 0), ("SYN-B", 3, 1), ("SYN-C", 0, 2)]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        primaries = [
+            register(
+                manager,
+                world,
+                visit_id=visit.pk,
+                detail_revisions={"visit_id": 1},
+                specimen_type_id=kind.pk,
+            )
+            for kind in [world.plasma] * plasma + [world.serum] * serum
+        ]
+        if code == "SYN-A":
+            plasma_ids = {s.pk for s in primaries}
+            derive(manager, primaries[0], [child(world, "0.5")], "0.5")
+    plan(manager, dist.study, world, **baseline, visit_id=visit.pk, expected={world.serum.pk: 1})
+
+    client.force_login(people["viewer"])
+    filters = {"q": "SYN-", "visit": str(visit.pk)}
+    page = client.get(report(dist.study, **filters))
+    assert download(client.get(page.context["export_url"])) == [
+        ["Participant", "Baseline (BASE)"],
+        ["SYN-A", "None · SERUM 0/1 · Outside current plan · PLASMA 2"],
+        ["SYN-B", "Complete · SERUM 1/1 · Outside current plan · PLASMA 3"],
+        ["SYN-C", "Complete · SERUM 2/1"],
+    ]
+    record = OutputRecord.objects.get(kind="export")
+    assert record.details["filters"] == filters and record.count == 3
+    table = " ".join(strip_tags(page.text.split("</tbody>")[0]).split())
+    assert table.count("Outside current plan") == 2
+    assert "Outside current plan 2 Plasma PLASMA" in table
+    assert "Outside current plan 3 Plasma PLASMA" in table
+    links = re.findall(r'href="([^"]+\?participant=SYN-A[^"]+)"', page.text)
+    assert len(links) == 2
+    linked = client.get(unescape(links[1]))
+    assert linked.context["filter_form"].is_valid()
+    assert {s.pk for s in linked.context["page_obj"]} == plasma_ids
+    above = client.get(report(dist.study, **filters, completeness="above_expected"))
+    assert [p.code for p in above.context["page_obj"]] == ["SYN-C"]
 
 
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
