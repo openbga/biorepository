@@ -15,6 +15,7 @@ from core.models import AuditEvent
 from distribution import governance_views, services
 from distribution.models import OutputRecord
 from specimens.models import Participant
+from specimens.tests.conftest import child, derive
 from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 
@@ -144,6 +145,74 @@ def test_complete_at_any_or_every_displayed_visit(client, people, dist, plasma_v
             assert record.count == len(expected)
 
 
+def test_above_expected_matches_each_type_at_displayed_visits(client, people, dist, world):
+    manager = people["manager"]
+    expected = {world.plasma.pk: 2, world.serum.pk: 1}
+    baseline = plan(
+        manager, dist.study, world, code="BASE", name="Baseline", position=1, expected=expected
+    )
+    month_six = plan(manager, dist.study, world, expected=expected)
+    for code, first, second in [
+        ("SYN-EXACT", (2, 1), (2, 1)),
+        ("SYN-MIXED", (3, 0), (2, 1)),
+        ("SYN-TWICE", (2, 2), (3, 1)),
+    ]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        for visit, (plasma, serum) in [(baseline, first), (month_six, second)]:
+            primaries = [
+                register(
+                    manager,
+                    world,
+                    visit_id=visit.pk,
+                    detail_revisions={"visit_id": 1},
+                    specimen_type_id=kind.pk,
+                )
+                for kind in [world.plasma] * plasma + [world.serum] * serum
+            ]
+            if code == "SYN-EXACT" and visit == baseline:
+                derive(manager, primaries[0], [child(world, "0.5")], "0.5")
+
+    client.force_login(people["viewer"])
+    mixed = "Incomplete · PLASMA 3/2 · SERUM 0/1"
+    exact = "Complete · PLASMA 2/2 · SERUM 1/1"
+    extra_serum = "Complete · PLASMA 2/2 · SERUM 2/1"
+    extra_plasma = "Complete · PLASMA 3/2 · SERUM 1/1"
+    for chosen, headings, rows in [
+        (
+            None,
+            ["Baseline (BASE)", "Month 6 (M6)"],
+            [["SYN-MIXED", mixed, exact], ["SYN-TWICE", extra_serum, extra_plasma]],
+        ),
+        (baseline, ["Baseline (BASE)"], [["SYN-MIXED", mixed], ["SYN-TWICE", extra_serum]]),
+        (month_six, ["Month 6 (M6)"], [["SYN-TWICE", extra_plasma]]),
+    ]:
+        filters = {"completeness": "above_expected"}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        page = client.get(report(dist.study, **filters))
+        assert [p.code for p in page.context["page_obj"]] == [row[0] for row in rows]
+        assert download(client.get(page.context["export_url"])) == [
+            ["Participant", *headings],
+            *rows,
+        ]
+        record = OutputRecord.objects.get(kind="export", details__filters=filters)
+        assert record.count == len(rows)
+
+    # After a plan revision, extra plasma no longer counts if only serum is expected.
+    plan(
+        manager,
+        dist.study,
+        world,
+        visit_id=baseline.pk,
+        code="BASE",
+        name="Baseline",
+        position=1,
+        expected={world.serum.pk: 1},
+    )
+    page = client.get(report(dist.study, visit=baseline.pk, completeness="above_expected"))
+    assert [p.code for p in page.context["page_obj"]] == ["SYN-TWICE"]
+
+
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
     manager = people["manager"]
     visit = plan(manager, dist.study, world, expected={world.plasma.pk: 1})
@@ -234,6 +303,7 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
         assert client.get(address).status_code == 403
         assert client.get(address, {"completeness": "missing"}).status_code == 403
         assert client.get(address, {"completeness": "all_complete"}).status_code == 403
+        assert client.get(address, {"completeness": "above_expected"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
