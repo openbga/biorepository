@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, missing specimens, participants with all visits complete and counts above plan | Built on the development branch |
+| 15.7. Specimen types outside the visit plan | Include primary specimens of other types in the Visits report and CSV | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1901,6 +1902,32 @@ Rules for every item in this milestone:
   Baseline must leave the results unchanged.
   Verify the export records the filter and row count and that an account without a staff
   role cannot open the report or download the CSV.
+
+#### 15.7 Specimen types outside the visit plan
+
+- **Who and why.** Staff reconciling registrations after a plan change need to see what
+  arrived under the earlier plan. In the [Visits report tests](../distribution/tests/test_visit_report.py),
+  a manager removes plasma from Baseline. The [report and CSV](../distribution/governance_views.py)
+  then show only serum. Staff can no longer see the registered plasma counts there.
+- **Report.** After the expected counts in each visit cell, add **Outside current plan**
+  for any other types of primary specimens registered to that participant and visit.
+  Show each type code and its count in the report and CSV. In the report, link each
+  count to the matching primary specimens as in 15.3. Omit the group when empty.
+  Only expected types determine completeness and **Above expected**.
+- **Done means.** At Baseline, plan two plasma specimens and one serum specimen.
+  Register the synthetic primary specimens below, then have a manager revise Baseline
+  to expect only one serum specimen. As a viewer, compare the report and CSV.
+
+  | Participant | Plasma | Serum | Expected types after revision | Outside current plan |
+  |---|---|---|---|---|
+  | SYN-A | 2 | 0 | None · SERUM 0/1 | PLASMA 2 |
+  | SYN-B | 3 | 1 | Complete · SERUM 1/1 | PLASMA 3 |
+  | SYN-C | 0 | 2 | Complete · SERUM 2/1 | Omitted |
+
+  Only SYN-C matches **Above expected**. The plasma link for SYN-A opens exactly two
+  primary specimens even after one yields an aliquot. Verify the export records the
+  selection and row count and that an account without a staff role cannot open the
+  report or download the CSV.
 
 ### Later: specimen data for recipients
 
