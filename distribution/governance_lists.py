@@ -115,6 +115,7 @@ class VisitFilter(ListFilter):
             ("none", "None"),
             ("missing", "Incomplete or none"),
             ("above_expected", "Above expected"),
+            ("outside_plan", "Outside current plan"),
         ],
         "Any completeness",
     )
@@ -364,6 +365,13 @@ def visit_rows(study, visits, cleaned):
         visit.outside = sorted((types[pk] for pk in outside[visit.pk]), key=lambda t: t.code)
 
     if state := cleaned["completeness"]:
+        if state == "outside_plan":
+            matching = {
+                participant
+                for (participant, visit), amounts in counts.items()
+                if outside[visit] & amounts.keys()
+            }
+            return people.filter(pk__in=matching), counts
         by_id = {v.pk: v for v in visits}
         if state == "above_expected":
             # Extra specimens of one type can coexist with a shortfall of another.

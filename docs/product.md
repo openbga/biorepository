@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, missing specimens, participants with all visits complete, counts above plan and types outside the current plan | Built on the development branch |
-| 15.8. Find visits with types outside the plan | Filter the Visits report and CSV to participants with primary specimens of a type outside the current plan at any displayed visit | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for missing specimens, participants with all visits complete, counts above plan and types outside the current plan | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1929,14 +1928,12 @@ Rules for every item in this milestone:
 
 #### 15.8 Find visits with types outside the plan
 
-- **Who and why.** Staff reviewing a plan change have to scan each visit for **Outside
-  current plan** (15.7). In the [Visits report tests](../distribution/tests/test_visit_report.py),
-  SYN-A and SYN-B both have plasma after the plan changes to serum only. Baseline shows
-  **None** for SYN-A and **Complete** for SYN-B. **Above expected** finds only SYN-C.
-- **Filter.** On the Visits report, **Outside current plan** under **Completeness** would
-  list a participant once if any displayed visit shows that group. Check each visit against
+- **Who and why.** Staff reviewing a plan change need to find participants with specimen
+  types outside the current plan (15.7), regardless of whether a visit is complete.
+- **Filter.** On the Visits report, **Outside current plan** under **Completeness**
+  lists a participant once if any displayed visit shows that group. Check each visit against
   its own current plan. Only primary specimens count. Keep the same columns, counts, links
-  and statuses. The audited CSV would include the same participants in the same order.
+  and statuses. The audited CSV includes the same participants in the same order.
 - **Done means.** Plan two plasma specimens and one serum specimen at both Baseline and
   Month 6. Register these synthetic primary specimens.
 
