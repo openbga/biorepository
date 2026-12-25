@@ -432,8 +432,7 @@ def test_unavailable_study_visit_never_widens_the_selection(client, people, spec
 
     monkeypatch.delitem(LOOKUPS, "study-visits")
     client.force_login(people["viewer"])
-    for value in ("stale", ["stale", "other"]):
-        query = {"visit": value}
+    for query in ({"visit": "stale"}, {"visit": ["stale", "other"]}, {"visit_link": "none"}):
         page = client.get(reverse("specimens:specimen-list"), query)
         assert not page.context["page_obj"]
         assert "Study visits are unavailable" in page.text

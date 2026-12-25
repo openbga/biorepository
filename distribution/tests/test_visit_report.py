@@ -15,8 +15,9 @@ from django.utils.html import strip_tags
 from core.models import AuditEvent
 from distribution import governance_views, services
 from distribution.models import OutputRecord
-from specimens.models import Participant
+from specimens.models import Participant, SavedSearch
 from specimens.tests.conftest import child, derive
+from specimens.tests.test_api import issue
 from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 
@@ -79,6 +80,81 @@ def test_planned_visit_matches_register_even_after_rename_and_retirement(
     assert record.details["study"] == str(dist.study.pk)
     assert record.details["filters"] == {"visit": str(visit.pk), "completeness": "incomplete"}
     assert AuditEvent.objects.get(action="distribution.exported").object_id == str(record.pk)
+
+
+def test_no_study_visit_distinguishes_links_from_labels_after_retirement(
+    client, people, dist, world
+):
+    manager, viewer = people["manager"], people["viewer"]
+    world.participant = Participant.objects.create(code="SYN-M6", created_by=manager)
+    typed = register(manager, world, visit_label="Month 6")
+    visit = plan(manager, dist.study, world)
+    blank = register(manager, world)
+    linked = register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    derive(manager, typed, [child(world, "0.5"), child(world, "0.5")], "1")
+
+    client.force_login(viewer)
+    register_url = reverse("specimens:specimen-list")
+    filters = {
+        "collection": str(world.collection.pk),
+        "participant": world.participant.code,
+        "lineage": "primary",
+        "sort": "accession",
+    }
+
+    def check_selection(query, expected):
+        page = client.get(register_url, query)
+        assert list(page.context["page_obj"]) == expected
+        rows = download(client.get(page.context["export_url"]))
+        assert [row[0] for row in rows[1:]] == [s.accession for s in expected]
+        return page
+
+    check_selection(filters, [typed, blank, linked])
+    check_selection({**filters, "visit_label": "Month 6"}, [typed, linked])
+    check_selection({**filters, "visit": visit.pk}, [linked])
+    unlinked = {**filters, "visit_link": "none"}
+    check_selection({**unlinked, "visit_label": "Month 6"}, [typed])
+    page = check_selection(unlinked, [typed, blank])
+    url = page.context["save_search_url"]
+    refs = client.get(url).context["form"]["references"].value()
+    assert client.post(url, {"name": "Unlinked primaries", "references": refs}).status_code == 302
+    saved = SavedSearch.objects.get(owner=viewer)
+    assert saved.parameters == unlinked
+
+    plan(manager, dist.study, world, visit_id=visit.pk, is_active=False)
+    check_selection({"saved": saved.pk}, [typed, blank])
+    audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
+    assert audit.after["filters"]["visit_link"] == "none" and audit.after["count"] == 2
+    headers = {"Authorization": f"Bearer {issue(viewer)}"}
+    api = reverse("api-specimens")
+    rows = client.get(api, unlinked, headers=headers).json()["results"]
+    assert [row["specimen_id"] for row in rows] == [typed.accession, blank.accession]
+    visits = client.get(report(dist.study, q=world.participant.code))
+    assert download(client.get(visits.context["export_url"]))[1:] == [
+        [world.participant.code, "Incomplete · PLASMA 1/2"]
+    ]
+
+    viewer.groups.clear()
+    assert client.get(register_url, {"saved": saved.pk}).status_code == 403
+    assert client.get(reverse("specimens:export"), unlinked).status_code == 403
+    assert client.get(api, unlinked, headers=headers).status_code == 403
+
+
+def test_invalid_visit_link_filters_never_widen_the_search(client, people, dist, world):
+    visit = plan(people["manager"], dist.study, world)
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    headers = {"Authorization": f"Bearer {issue(viewer)}"}
+    for query in (
+        {"visit_link": "none", "visit": visit.pk},
+        {"visit_link": ["none", ""]},
+        {"visit_link": "unknown"},
+    ):
+        page = client.get(reverse("specimens:specimen-list"), query)
+        assert "visit_link" in page.context["filter_form"].errors
+        assert not page.context["page_obj"] and not page.context["export_url"]
+        assert client.get(reverse("specimens:export"), query).status_code == 302
+        assert client.get(reverse("api-specimens"), query, headers=headers).status_code == 400
 
 
 @pytest.fixture

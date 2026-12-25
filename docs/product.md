@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete and for missing specimens, extra specimens and unexpected types, separately or together | Built on the development branch |
-| 15.10. Specimens without a study visit | Find and export specimens with no link to a planned visit, even when their label matches a visit name | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1995,11 +1994,11 @@ Rules for every item in this milestone:
   [Visits report tests](../distribution/tests/test_visit_report.py) show, a specimen
   labelled Month 6 can predate the plan. **Visit label** finds both typed and assigned
   labels. **Study visit** finds specimens linked to a particular visit.
-- **Filter.** On the Specimens register, **No study visit** under **More filters** would
-  match specimens with no visit link, whether the label is blank or filled in. Exclude
-  specimens linked to retired visits. Keep **Any study visit** unrestricted and reject
-  combining **No study visit** with a specific visit. Apply the same filter to saved
-  searches, CSV exports and the specimen list API. Leave visit counts unchanged.
+- **Filter.** On the Specimens register, **No study visit** under **More filters** matches
+  specimens with no visit link, whether the label is blank or filled in. Specimens linked
+  to retired visits stay linked. **Any study visit** adds no restriction. Choosing a
+  specific visit together with **No study visit** gives an error. Saved searches, CSV
+  exports and the specimen list API use the same filter. Visit counts stay unchanged.
 - **Done means.** For one synthetic participant and collection, register a primary plasma
   specimen with the typed label Month 6. Then plan a Month 6 visit expecting two plasma
   specimens. Register a second primary with both visit fields blank and a third linked to

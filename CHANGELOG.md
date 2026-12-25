@@ -301,6 +301,10 @@ The same list is shown in the application under What's new.
 
   On a study’s Visits report, choose Any difference from plan under Completeness to find missing specimens, extra specimens and unexpected types in one search. The report and CSV list each participant once, even if several visits differ.
 
+- **Added:** Find specimens without a study visit (2026-12-25, Specimens)
+
+  On Specimens, open More filters and choose No study visit under Visit link. This finds specimens with no link to a planned visit, even if someone typed a matching label. You can save the search, export the results or use visit_link=none in the specimen list API.
+
 - **Added:** Find visits with more specimens than planned (2026-12-24, Studies)
 
   On a study’s Visits report, choose Above expected under Completeness to list and export participants with more primary specimens of an expected type than planned. A visit with extra plasma and missing serum still shows Incomplete.
