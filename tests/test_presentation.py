@@ -117,8 +117,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
         assert targets == [node.removeprefix("n-") for node in nodes]
         if status == "next":
-            # A valid requirements link can still lead to the previous item's acceptance test.
+            # A copied card can keep the previous milestone number or acceptance test.
             numbers = re.findall(r'class="node-num">([^<]+)', group)
+            assert re.findall(r"<h3>(\d+(?:\.\d+)*) · ", section[0]) == numbers
             linked = re.findall(r"/docs/product\.md#(\d+)-", section[0])
             assert linked == [number.replace(".", "") for number in numbers]
 
