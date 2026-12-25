@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit | Built on the development branch |
-| 15.11. Study and visit codes in the Specimens CSV | Identify each specimen’s planned visit in a single export, even when studies reuse a visit code | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit, and study and visit codes in the Specimens CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -2022,12 +2021,11 @@ Rules for every item in this milestone:
 #### 15.11 Study and visit codes in the Specimens CSV
 
 - **Who and why.** Staff comparing a specimen list with a study’s visit plan need to
-  tell which visit each row belongs to. The [Specimens CSV](../specimens/exports.py)
-  gives only the visit label. Staff can type the same label as a planned visit, and
+  tell which visit each row belongs to. Staff can type the same label as a planned visit, and
   [two studies can use the same visit code](../distribution/tests/test_study_visits.py)
   for the same collection at different times.
-- **Export.** Add `visit_study_code` and `visit_code` after `visit_label` in the Specimens
-  CSV. Use each specimen’s linked visit and the study that owns it, even if a different
+- **Export.** The [Specimens CSV](../specimens/exports.py) lists `visit_study_code` and
+  `visit_code` after `visit_label`. Use the linked visit and its study, even if a different
   study now governs the collection. Renaming or retiring a visit leaves both codes and
   the recorded label intact. Leave both codes blank for an unlinked specimen. Keep the
   remaining columns in their existing order. Imports, visit counts and shipment manifests
