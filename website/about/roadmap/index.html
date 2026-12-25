@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -132,6 +133,12 @@
               <li><a class="node" id="n-next-visit-differences" href="#next-visit-differences" aria-describedby="tip-next-visit-differences"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.9</span>Differences from plan</span><span class="tip" id="tip-next-visit-differences" role="tooltip">Find missing specimens, extra specimens and types outside the visit plan in one search.</span></a></li>
               <li><a class="node" id="n-next-no-study-visit" href="#next-no-study-visit" aria-describedby="tip-next-no-study-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.10</span>No study visit</span><span class="tip" id="tip-next-no-study-visit" role="tooltip">Find specimens without a link to a planned visit, even when the label matches a visit name.</span></a></li>
               <li><a class="node" id="n-next-visit-codes" href="#next-visit-codes" aria-describedby="tip-next-visit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-text"/></svg></span><span class="node-label"><span class="node-num">15.11</span>Visit codes in CSV</span><span class="tip" id="tip-next-visit-codes" role="tooltip">See which study and visit each specimen belongs to, even when several visits share a name.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-visit-column" href="#next-visit-column" aria-describedby="tip-next-visit-column"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.12</span>Study visit column</span><span class="tip" id="tip-next-visit-column" role="tooltip">See which study and visit each specimen belongs to when several rows share a visit label.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -529,6 +536,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>Two studies can both call a visit Month 6. Staff can also type Month 6 without linking a specimen to a visit. The <a href="#next-visit-codes">Specimens CSV</a> distinguishes all three cases. On the register, the Visit label column reads Month 6 for all three.</p>
+        </div>
+        <div class="next-card" id="next-visit-column">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span>
+          <div>
+            <h3>15.12 · Study visit column on the Specimens register</h3>
+            <p>Before selecting specimens to print labels, staff could show the study and visit codes together in an optional column. A row with no visit link would show a dash. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1512-study-visit-column-on-the-specimens-register">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-visit-column"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -109,6 +109,8 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     (navigation,) = re.findall(r'<nav class="site-nav".*?</nav>', html, re.S)
     assert re.findall(r'href="#([^"]+)"', navigation) == [status for status, _ in groups]
     for status, group in groups:
+        # The map's Next link could jump to Later even when the main navigation is correct.
+        assert re.findall(r'<a class="status [^>]*href="#([^"]+)"', group) == [status]
         nodes = re.findall(r'class="node" id="([^"]+)"', group)
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
         assert section and nodes

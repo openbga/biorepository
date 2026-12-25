@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit, and study and visit codes in the Specimens CSV | Built on the development branch |
+| 15.12. Study visit column on the Specimens register | See which study and visit each specimen belongs to when several rows share a visit label | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -2046,6 +2047,25 @@ Rules for every item in this milestone:
 
   Check that the four IDs match the register, the export audit records the viewer,
   participant filter and row count, and an account without a staff role cannot download the file.
+
+#### 15.12 Study visit column on the Specimens register
+
+- **Who and why.** Staff can filter the [Specimens register](../specimens/templates/specimens/specimen_list.html)
+  by one study visit. When selecting rows across visits, they have only the recorded
+  **Visit label** to go by. In the [CSV test for a change of study](../distribution/tests/test_study_visits.py),
+  all four rows say Month 6. Only three have a visit link, and two studies use M6.
+- **Column.** Offer **Study visit** under **Columns**, hidden by default even for existing
+  layouts. Show the linked visit’s study code and visit code together, even after a
+  rename, retirement or change of study, as in the
+  [Specimens CSV](#1511-study-and-visit-codes-in-the-specimens-csv). Show a dash (—)
+  for an unlinked specimen. Keep **Visit label** available separately.
+- **Done means.** Use the four synthetic specimens from 15.11 after the collection changes
+  studies. As a viewer with a saved layout, filter by participant and sort by specimen ID.
+  Check that **Study visit** starts hidden, then show it beside **Visit label**.
+  All four visit labels still read Month 6. The typed label has a dash in **Study visit**,
+  the primary specimen and its aliquot both show `SYN-A · M6`, and the last row shows
+  `SYN-B · M6`. Select the two SYN-A rows and check that **Print labels** previews only
+  those two specimen IDs. An account without a staff role cannot open the register.
 
 ### Later: specimen data for recipients
 
