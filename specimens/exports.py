@@ -18,6 +18,7 @@ from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 from accounts.roles import require_role
+from core import lookups
 from core.audit import record_event
 
 from . import importing
@@ -104,6 +105,8 @@ SPECIMEN_HEADER = (
     "processing_method",
     "procedure_reference",
     "visit_label",
+    "visit_study_code",
+    "visit_code",
 )
 
 
@@ -129,11 +132,17 @@ def export_specimens(*, actor, filters, sort="accession"):
     # Select the matching values in the same statement as the filter. Used codes are
     # immutable so a subsequent catalogue read can safely include unused kinds as well.
     specimens = _bounded_rows(with_field_values(queryset))
+    # A recorded visit can be retired or belong to a former study of the collection.
+    visits = {}
+    if "study-visits" in lookups.LOOKUPS:
+        visit_ids = {s.visit_id for s in specimens if s.visit_id}
+        visits = lookups.study_visits().only("code", "study__code").in_bulk(visit_ids)
     kinds = list(IdentifierKind.objects.order_by("code").values_list("code", flat=True))
     fields = list(SpecimenField.objects.order_by("code").values_list("code", "field_type"))
     rows = []
     for s in specimens:
         position = s.occupancy.position
+        visit = visits.get(s.visit_id)
         values = {item["code"]: item["value"] for item in s.exported_identifiers}
         recorded = {item["code"]: item["value"] for item in s.current_fields}
         rows.append(
@@ -162,6 +171,8 @@ def export_specimens(*, actor, filters, sort="accession"):
                 s.processing_method.code if s.processing_method else "",
                 s.procedure_reference,
                 s.visit_label,
+                visit.study.code if visit else "",
+                visit.code if visit else "",
                 *(values.get(code, "") for code in kinds),
                 *(
                     Decimal(recorded[code])

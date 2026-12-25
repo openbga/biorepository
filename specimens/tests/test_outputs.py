@@ -147,6 +147,8 @@ def test_specimen_export_separates_registration_from_system_recording(people, wo
         "processing_method",
         "procedure_reference",
         "visit_label",
+        "visit_study_code",
+        "visit_code",
     ]
     rows = {row["accession"]: row for row in reader}
     assert (

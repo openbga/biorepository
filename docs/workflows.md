@@ -497,6 +497,11 @@ Leave both visit fields blank for child rows. If the visit or governing study ch
 before commit, check the file and validate it again. A manager can correct an individual
 specimen’s visit with a reason.
 
+In the **Specimens** export, read `visit_study_code` and `visit_code` together to identify
+the visit. They follow the specimen’s link even if the visit is retired or the collection
+changes studies. Both are blank for an unlinked specimen, even if its `visit_label` matches
+a planned visit.
+
 On **Studies**, open a study and choose **Visits**. In a fresh demonstration, filter
 **DEMO-STUDY** to **Month 6 (M6)** and **Incomplete**. Participant P-000123 has both expected
 plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary specimens in

@@ -305,6 +305,14 @@ The same list is shown in the application under What's new.
 
   On Specimens, open More filters and choose No study visit under Visit link. This finds specimens with no link to a planned visit, even if someone typed a matching label. You can save the search, export the results or use visit_link=none in the specimen list API.
 
+- **Added:** Identify study visits in the Specimens CSV (2026-12-25, Specimens)
+
+  Use the study and visit codes beside the recorded label to tell visits apart, even when two studies use the same visit code. Both codes are blank for specimens without a visit link.
+
+  Technical notes:
+
+  > The Specimens CSV adds visit_study_code and visit_code after visit_label. If you read columns by position, allow for two more columns before identifiers and specimen fields.
+
 - **Added:** Find visits with more specimens than planned (2026-12-24, Studies)
 
   On a study’s Visits report, choose Above expected under Completeness to list and export participants with more primary specimens of an expected type than planned. A visit with extra plasma and missing serum still shows Incomplete.

@@ -1,5 +1,8 @@
 """A visit belongs to one study. Registration retains the name staff chose."""
 
+import csv
+import io
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
@@ -8,11 +11,13 @@ from core.models import AuditEvent
 from distribution import services
 from specimens import visits
 from specimens.models import ImportCommit, Specimen
+from specimens.tests.conftest import child, derive
 from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 from specimens.tests.test_views_actions import _derive_data, correction_data, stamp
 
 from .conftest import ago, catalogue, register
+from .helpers import govern, make_study
 
 pytestmark = pytest.mark.django_db
 
@@ -229,3 +234,46 @@ def test_governance_change_does_not_reassign_a_code(people, dist, world):
     with pytest.raises(ValidationError, match="visit_code"):
         commit(tech, batch)
     assert not Specimen.objects.filter(visit_id__in=[old.pk, replacement.pk]).exists()
+
+
+def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, people, world):
+    manager, viewer = people["manager"], people["viewer"]
+    typed = register(manager, world, visit_label="Month 6")
+    first = make_study(people, "SYN-A")
+    link = govern(people, first, world.collection)
+    old = plan(manager, first, world)
+    parent = register(manager, world, visit_id=old.pk, detail_revisions={"visit_id": 1})
+    (aliquot,) = derive(manager, parent, [child(world, "1")], "1")
+    plan(manager, first, world, visit_id=old.pk, name="Six months", is_active=False)
+    first.refresh_from_db()
+    services.end_collection_link(
+        actor=manager,
+        link_id=link.pk,
+        expected_revision=first.revision,
+        reason="Synthetic study change",
+    )
+    second = make_study(people, "SYN-B")
+    govern(people, second, world.collection)
+    new = plan(manager, second, world)
+    latest = register(manager, world, visit_id=new.pk, detail_revisions={"visit_id": 1})
+
+    client.force_login(viewer)
+    page = client.get(
+        reverse("specimens:specimen-list"),
+        {"participant": world.participant.code, "sort": "accession"},
+    )
+    assert list(page.context["page_obj"]) == [typed, parent, aliquot, latest]
+    url = page.context["export_url"]
+    rows = list(csv.DictReader(io.StringIO(client.get(url).content.decode())))
+    assert [row["accession"] for row in rows] == [s.accession for s in page.context["page_obj"]]
+    assert [(r["visit_label"], r["visit_study_code"], r["visit_code"]) for r in rows] == [
+        ("Month 6", "", ""),
+        ("Month 6", "SYN-A", "M6"),
+        ("Month 6", "SYN-A", "M6"),
+        ("Month 6", "SYN-B", "M6"),
+    ]
+    audit = AuditEvent.objects.get(action="specimens.export")
+    assert audit.actor == viewer and audit.after["count"] == 4
+    assert audit.after["filters"] == {"participant": str(world.participant.pk)}
+    client.force_login(people["nobody"])
+    assert client.get(url).status_code == 403
