@@ -116,6 +116,10 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         # A copied map link can still resolve while opening the previous milestone.
         targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
         assert targets == [node.removeprefix("n-") for node in nodes]
+        # A copied link can point screen readers to the previous milestone's description.
+        tips = [f"tip-{target}" for target in targets]
+        assert re.findall(r'aria-describedby="([^"]+)"', group) == tips
+        assert re.findall(r'class="tip" id="([^"]+)"', group) == tips
         if status == "next":
             # A copied card can keep the previous milestone number or acceptance test.
             numbers = re.findall(r'class="node-num">([^<]+)', group)
