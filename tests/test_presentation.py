@@ -116,6 +116,11 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         # A copied map link can still resolve while opening the previous milestone.
         targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
         assert targets == [node.removeprefix("n-") for node in nodes]
+        if status == "next":
+            # A valid requirements link can still lead to the previous item's acceptance test.
+            numbers = re.findall(r'class="node-num">([^<]+)', group)
+            linked = re.findall(r"/docs/product\.md#(\d+)-", section[0])
+            assert linked == [number.replace(".", "") for number in numbers]
 
     # Moving a milestone from Next can leave the Built count and range one item behind.
     built = dict(groups)["built"]
