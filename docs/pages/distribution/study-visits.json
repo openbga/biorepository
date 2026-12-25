@@ -24,11 +24,11 @@
       ]
     },
     {
-      "title": "Find visits with more specimens than planned",
+      "title": "Find all differences from the visit plan",
       "steps": [
         "Choose one [[Visit]] or leave [[All visits]] selected.",
-        "Set [[Completeness]] to [[Above expected]].",
-        "Select [[Apply]] and compare the two numbers for each expected specimen type."
+        "Set [[Completeness]] to [[Any difference from plan]] for missing specimens, extra specimens and unexpected types. Choose [[Above expected]] to check only extra specimens of expected types.",
+        "Select [[Apply]] and compare the counts for each specimen type."
       ]
     },
     {
@@ -104,6 +104,10 @@
         {
           "label": "Outside current plan",
           "description": "Under Completeness, this option lists a participant once if any displayed visit has primary specimens of a type outside that visit’s current plan. Only expected types affect the visit’s status and Above expected."
+        },
+        {
+          "label": "Any difference from plan",
+          "description": "Lists each participant once if any displayed visit matches Incomplete or none, Above expected or Outside current plan. The report compares primary specimens by type with each visit’s current plan. A complete visit can still have extra specimens or unexpected types."
         },
         {
           "label": "Apply, Clear all",

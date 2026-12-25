@@ -523,6 +523,11 @@ Choose **Outside current plan** under **Completeness** and select **Apply** to f
 participants with these counts. With **All visits**, the report and CSV list each
 participant once, even if several visits match. Each visit uses its own current plan.
 
+To check all three kinds of differences together, choose **Any difference from plan**
+under **Completeness** and select **Apply**. The report and CSV list each participant
+once, even if one visit has extra plasma and another has no specimens. A **Complete**
+visit can still match if it has extra specimens or types outside its current plan.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each

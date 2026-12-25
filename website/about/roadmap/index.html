@@ -56,7 +56,6 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
-      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -84,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">44</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.8</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">45</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.9</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -130,11 +129,6 @@
               <li><a class="node" id="n-next-visit-above" href="#next-visit-above" aria-describedby="tip-next-visit-above"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.6</span>Counts above plan</span><span class="tip" id="tip-next-visit-above" role="tooltip">Find visits with more primary specimens of a type than expected.</span></a></li>
               <li><a class="node" id="n-next-visit-unplanned" href="#next-visit-unplanned" aria-describedby="tip-next-visit-unplanned"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.7</span>Types outside plan</span><span class="tip" id="tip-next-visit-unplanned" role="tooltip">See counts for specimen types outside the current visit plan.</span></a></li>
               <li><a class="node" id="n-next-visit-outside-filter" href="#next-visit-outside-filter" aria-describedby="tip-next-visit-outside-filter"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.8</span>Filter by types outside plan</span><span class="tip" id="tip-next-visit-outside-filter" role="tooltip">Find participants with specimen types outside the current plan at any visit shown.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-visit-differences" href="#next-visit-differences" aria-describedby="tip-next-visit-differences"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.9</span>Differences from plan</span><span class="tip" id="tip-next-visit-differences" role="tooltip">Find missing specimens, extra specimens and types outside the visit plan in one search.</span></a></li>
             </ul>
           </div>
@@ -510,28 +504,15 @@
                 <a class="back-to-map" href="#n-next-visit-outside-filter"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-visit-differences">
+              <th scope="row">15.9 · Differences from the visit plan</th>
+              <td>
+                <p>Choose Any difference from plan on the <a href="#next-visit-report">Visits report</a> to find missing specimens, extra specimens and unexpected types in one search. Each participant appears once in the report and CSV, even if several visits differ. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#159-differences-from-the-visit-plan">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-visit-differences"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Study visits</h2>
-          </div>
-          <p>A visit with extra plasma and missing serum appears in two searches on the <a href="#next-visit-report">Visits report</a>. Staff who combine the results have to remove duplicate participants.</p>
-        </div>
-        <div class="next-card" id="next-visit-differences">
-          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
-          <div>
-            <h3>15.9 · Differences from the visit plan</h3>
-            <p>Staff could choose <strong>Any difference from plan</strong> to find missing specimens, extra specimens and unexpected types in one search. Each participant would appear once in the report and CSV, even if several visits differ. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#159-differences-from-the-visit-plan">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-visit-differences"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </div>
-        </div>
       </div>
     </section>
 
