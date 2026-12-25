@@ -316,6 +316,60 @@ def test_outside_plan_matches_each_participant_once_across_displayed_visits(
         assert record.count == len(codes)
 
 
+@pytest.mark.parametrize("split", [False, True])
+def test_any_difference_compares_primary_counts_with_each_current_plan(
+    client, people, dist, world, split
+):
+    manager = people["manager"]
+    expected = {world.plasma.pk: 2, world.serum.pk: 1}
+    baseline = plan(
+        manager, dist.study, world, code="BASE", name="Baseline", position=1, expected=expected
+    )
+    month_six = plan(manager, dist.study, world, expected=expected)
+    for code, first, second in [
+        ("SYN-A", (1, 1), (2, 0)),
+        ("SYN-B", (2, 1), (3, 0)),
+        ("SYN-C", (2, 1), (2, 1)),
+        ("SYN-D", (3, 0), (0, 0)),
+        ("SYN-E", (2, 1), (2, 0)),
+    ]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        for visit, (plasma, serum) in [(baseline, first), (month_six, second)]:
+            primaries = [
+                register(
+                    manager,
+                    world,
+                    visit_id=visit.pk,
+                    detail_revisions={"visit_id": 1},
+                    specimen_type_id=kind.pk,
+                )
+                for kind in [world.plasma] * plasma + [world.serum] * serum
+            ]
+            if split and code == "SYN-E" and visit == baseline:
+                derive(manager, primaries[0], [child(world, "0.5"), child(world, "0.5")], "1")
+
+    plan(manager, dist.study, world, visit_id=month_six.pk, expected={world.plasma.pk: 2})
+    client.force_login(people["viewer"])
+    for chosen, codes in [
+        (baseline, ["SYN-A", "SYN-D"]),
+        (month_six, ["SYN-B", "SYN-C", "SYN-D"]),
+        (None, ["SYN-A", "SYN-B", "SYN-C", "SYN-D"]),
+    ]:
+        filters = {"q": "SYN-", "completeness": "difference"}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        page = client.get(report(dist.study, **filters))
+        assert [p.code for p in page.context["page_obj"]] == codes
+        rows = download(client.get(page.context["export_url"]))
+        assert [row[0] for row in rows[1:]] == codes
+        record = OutputRecord.objects.get(kind="export", details__filters=filters)
+        assert record.count == len(codes)
+        if chosen is None:
+            assert rows[0] == ["Participant", "Baseline (BASE)", "Month 6 (M6)"]
+            assert rows[3][2] == "Complete · PLASMA 2/2 · Outside current plan · SERUM 1"
+            assert rows[4] == ["SYN-D", "Incomplete · PLASMA 3/2 · SERUM 0/1", "None · PLASMA 0/2"]
+
+
 def test_consent_or_specimens_grouped_once_with_constant_queries(client, people, dist, world):
     manager = people["manager"]
     visit = plan(manager, dist.study, world, expected={world.plasma.pk: 1})
@@ -364,6 +418,7 @@ def test_consent_or_specimens_grouped_once_with_constant_queries(client, people,
         ({"completeness": "none"}, 27),
         ({"completeness": "none", "visit": visit.pk}, 26),
         ({"completeness": "missing", "visit": visit.pk}, 26),
+        ({"completeness": "difference"}, 27),
         ({"q": "syn-2", "sort": "-participant"}, 6),
     ]:
         result = client.get(report(dist.study, **params))
@@ -408,6 +463,7 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
         assert client.get(address, {"completeness": "all_complete"}).status_code == 403
         assert client.get(address, {"completeness": "above_expected"}).status_code == 403
         assert client.get(address, {"completeness": "outside_plan"}).status_code == 403
+        assert client.get(address, {"completeness": "difference"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400

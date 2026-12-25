@@ -116,6 +116,7 @@ class VisitFilter(ListFilter):
             ("missing", "Incomplete or none"),
             ("above_expected", "Above expected"),
             ("outside_plan", "Outside current plan"),
+            ("difference", "Any difference from plan"),
         ],
         "Any completeness",
     )
@@ -365,6 +366,17 @@ def visit_rows(study, visits, cleaned):
         visit.outside = sorted((types[pk] for pk in outside[visit.pk]), key=lambda t: t.code)
 
     if state := cleaned["completeness"]:
+        if state == "difference":
+            plans = {
+                v.pk: {item.specimen_type_id: item.count for item in v.expected} for v in visits
+            }
+            # A missing visit has no counts entry. Only exclude exact matches at every visit.
+            exact = Counter(
+                participant
+                for (participant, visit), amounts in counts.items()
+                if amounts == plans[visit]
+            )
+            return people.exclude(pk__in=[p for p, n in exact.items() if n == len(visits)]), counts
         if state == "outside_plan":
             matching = {
                 participant
