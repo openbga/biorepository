@@ -56,7 +56,6 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
-      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -84,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">45</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.9</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">46</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.10</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -131,11 +130,6 @@
               <li><a class="node" id="n-next-visit-unplanned" href="#next-visit-unplanned" aria-describedby="tip-next-visit-unplanned"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.7</span>Types outside plan</span><span class="tip" id="tip-next-visit-unplanned" role="tooltip">See counts for specimen types outside the current visit plan.</span></a></li>
               <li><a class="node" id="n-next-visit-outside-filter" href="#next-visit-outside-filter" aria-describedby="tip-next-visit-outside-filter"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.8</span>Filter by types outside plan</span><span class="tip" id="tip-next-visit-outside-filter" role="tooltip">Find participants with specimen types outside the current plan at any visit shown.</span></a></li>
               <li><a class="node" id="n-next-visit-differences" href="#next-visit-differences" aria-describedby="tip-next-visit-differences"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.9</span>Differences from plan</span><span class="tip" id="tip-next-visit-differences" role="tooltip">Find missing specimens, extra specimens and types outside the visit plan in one search.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-no-study-visit" href="#next-no-study-visit" aria-describedby="tip-next-no-study-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.10</span>No study visit</span><span class="tip" id="tip-next-no-study-visit" role="tooltip">Find specimens without a link to a planned visit, even when the label matches a visit name.</span></a></li>
             </ul>
           </div>
@@ -518,28 +512,15 @@
                 <a class="back-to-map" href="#n-next-visit-differences"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-no-study-visit">
+              <th scope="row">15.10 · Specimens without a study visit</th>
+              <td>
+                <p>On the Specimens register, choose No study visit under Visit link to find and export specimens without a link to a planned visit. Add a visit label such as Month 6 to find typed labels that do not count on the <a href="#next-visit-report">Visits report</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1510-specimens-without-a-study-visit">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-no-study-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Study visits</h2>
-          </div>
-          <p>Two records can show the same Month 6 label even when only one specimen counts on the <a href="#next-visit-report">Visits report</a>. Staff may have typed the label before the study had a visit plan.</p>
-        </div>
-        <div class="next-card" id="next-no-study-visit">
-          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span>
-          <div>
-            <h3>15.10 · Specimens without a study visit</h3>
-            <p>Staff could choose <strong>No study visit</strong> on the Specimens register to find and export specimens without a link to a planned visit. The search would include specimens with a typed label and those with a blank label. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1510-specimens-without-a-study-visit">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-no-study-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </div>
-        </div>
       </div>
     </section>
 

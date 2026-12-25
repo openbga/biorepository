@@ -263,7 +263,13 @@ class SpecimenFilter(ListFilter):
                 queryset=lookups.study_visits(),
                 widget=lookups.RemoteSelect("study-visits"),
             )
-            more.insert(more.index("visit_label"), "visit")
+            self.fields["visit_link"] = forms.ChoiceField(
+                label="Visit link",
+                choices=[("", "Any"), ("none", "No study visit")],
+                required=False,
+            )
+            index = more.index("visit_label")
+            more[index:index] = ["visit", "visit_link"]
         self.more = (*more, *self.field_definitions)
 
     def clean(self):
@@ -275,11 +281,14 @@ class SpecimenFilter(ListFilter):
                 "processing_method",
                 "visit_label",
                 "visit",
+                "visit_link",
                 *self.field_definitions,
             ):
                 if key in self.fields and len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
-        if "visit" in self.data and "visit" not in self.fields:
+        if cleaned.get("visit") and cleaned.get("visit_link"):
+            self.add_error("visit_link", "Choose a specific study visit or No study visit.")
+        if "visit" not in self.fields and ("visit" in self.data or "visit_link" in self.data):
             self.add_error(None, "Study visits are unavailable. Clear the filters and try again.")
         if any(key.startswith("field_") and key not in self.fields for key in self.data):
             self.add_error(

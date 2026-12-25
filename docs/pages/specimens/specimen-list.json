@@ -49,7 +49,7 @@
   ],
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
-    "Without filters the list includes exhausted, disposed and distributed specimens.",
+    "A [[Visit label]] can match a visit name even when the specimen has no link to that visit. To check, open [[More filters]] and choose [[No study visit]] under [[Visit link]].",
     "A typed participant or box code that does not exist shows no rows, never an unfiltered list.",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
@@ -136,8 +136,12 @@
           "description": "Choose the planned visit by study code, visit name or visit code. This matches the exact visit even after a rename or retirement. A matching label alone is insufficient. A count on the study’s Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
         },
         {
+          "label": "Visit link",
+          "description": "Any includes specimens with or without a link. Choose No study visit to find specimens without a link, including those with a blank label. This excludes specimens linked to retired visits. Leave Study visit at Any study visit to avoid a conflict."
+        },
+        {
           "label": "Visit label",
-          "description": "Enter the full label, ignoring case. Baseline does not match Baseline 2. Omit identifying information."
+          "description": "Enter the full label, ignoring case. This matches typed labels and labels filled in from a planned visit. Add No study visit to find matching labels without a link. Omit identifying information."
         },
         {
           "label": "Quantity unit",
@@ -332,6 +336,8 @@
     "specimens/pull_list.py",
     "specimens/indicators.py",
     "specimens/tests/test_register_event_filter.py",
+    "templates/includes/grid_toolbar.html",
+    "specimens/visits.py",
     "core/register_dates.py",
     "specimens/tests/test_identifiers.py",
     "specimens/tests/test_detail_imports.py",

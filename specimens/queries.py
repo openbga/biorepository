@@ -61,6 +61,7 @@ SPECIMEN_FILTERS = {
     "processing_method",
     "visit_label",
     "visit",
+    "visit_link",
     "unit",
     "storage_unit",
     "node",
@@ -252,7 +253,11 @@ def specimen_queryset(filters, sort="accession"):
             | Q(collection__code__icontains=text)
             | Exists(current_identifiers().filter(specimen=OuterRef("pk"), value__icontains=text))
         )
-    if visit := values.get("visit"):
+    if "visit_link" in values:
+        if values["visit_link"] != "none" or "visit" in values:
+            raise ValidationError("Invalid study visit filters.", code="invalid")
+        queryset = queryset.filter(visit_id__isnull=True)
+    elif visit := values.get("visit"):
         queryset = queryset.filter(visit_id=getattr(visit, "pk", visit))
     if accession := values.get("accession"):
         queryset = queryset.filter(accession=normalize_accession(accession))

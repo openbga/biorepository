@@ -127,7 +127,9 @@ names and formats for this deployment, including repository-defined fields.
 To list available plasma in one storage unit, apply the filters on **Specimens**. Copy the
 `type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
 `participant`, which take codes. For a planned study visit use `visit` with its UUID from
-the register URL. Use `visit_label` to match recorded text. This example uses synthetic UUIDs.
+the register URL. Use `visit_link=none` to find specimens without a planned visit. Sending
+both a visit UUID and `visit_link=none` returns HTTP 400. Use `visit_label` to match recorded
+text with either filter or on its own. This example uses synthetic UUIDs.
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
@@ -500,6 +502,12 @@ On **Studies**, open a study and choose **Visits**. In a fresh demonstration, fi
 plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary specimens in
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
+
+If the count is lower than you expected, open **Specimens** and expand **More filters**.
+Choose **No study visit** under **Visit link** and leave **Study visit** at **Any study visit**.
+Set **Lineage** to **Primary specimens** and select **Apply**. This finds specimens with
+a blank or typed label and excludes those linked to retired visits. Add **Visit label**
+to find a particular typed label, such as Month 6. You can save or export the search.
 
 To find everyone missing some or all expected specimens, choose **Incomplete or none**
 under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
