@@ -16,6 +16,7 @@ from django.db.models.functions import JSONObject
 from django.utils import timezone as tz
 
 from accounts.roles import require_role
+from core import lookups
 from core.register_dates import on_local_dates
 from core.timezones import format_recorded_time
 from storage import queries as storage_queries
@@ -151,6 +152,14 @@ def with_identifiers(specimens):
         ),
     )
     return specimens
+
+
+def recorded_visits(specimens):
+    """Include retired visits and those from a collection's former study."""
+    if "study-visits" not in lookups.LOOKUPS:
+        return {}
+    visit_ids = {s.visit_id for s in specimens if s.visit_id}
+    return lookups.study_visits().only("code", "study__code").in_bulk(visit_ids)
 
 
 def with_flags(queryset):

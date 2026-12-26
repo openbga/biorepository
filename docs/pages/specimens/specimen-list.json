@@ -49,7 +49,7 @@
   ],
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
-    "A typed [[Visit label]] can match a planned visit. Choose [[No study visit]] under [[Visit link]] to find unlinked specimens. Their study and visit codes are blank in [[Export CSV]].",
+    "Several specimens can share a [[Visit label]]. Under [[Columns]], show [[Study visit]] to compare their study and visit codes. A dash means the specimen has no visit link.",
     "A typed participant or box code that does not exist shows no rows, never an unfiltered list.",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
@@ -239,7 +239,11 @@
         },
         {
           "label": "Procedure reference, Visit label",
-          "description": "Choose Columns to show the reference and visit recorded on each specimen. A dash means no value was entered."
+          "description": "Choose Columns to show the reference and visit label recorded on each specimen. A dash means no value was entered."
+        },
+        {
+          "label": "Study visit",
+          "description": "Choose Columns to show the linked study and visit codes together, for example SYN-A · M6. This column starts hidden even in saved layouts. The codes stay with the specimen if the visit is renamed or retired or the collection changes studies. A dash means there is no link, even if someone typed a visit label."
         },
         {
           "label": "Location",
@@ -341,7 +345,8 @@
     "core/register_dates.py",
     "specimens/tests/test_identifiers.py",
     "specimens/tests/test_detail_imports.py",
-    "core/lookups.py",
+    "static/js/grid.js",
+    "e2e/test_visit_column.py",
     "distribution/models.py",
     "distribution/tests/test_study_visits.py",
     "distribution/tests/test_visit_report.py"

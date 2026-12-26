@@ -2,7 +2,7 @@
 {% load specimens ui %}
 {% comment %}
 Specimens list: server search, filters, sort and pagination over specimens.queries.specimen_queryset.
-Context: page_obj (rows include current occupancy paths, .held and .current_identifiers), filter_form, q, sort,
+Context: page_obj (rows include current occupancy paths, .held, .current_identifiers and .study_visit), filter_form, q, sort,
 inline, more, more_open, definitions (optional field columns), carried (an indicators link's cutoff), invalid_cutoffs, error_body, active_filters, filtered, export_url, exceeded_export_limit, max_labels, can_operate.
 Selecting rows prints their labels (label preview, at most max_labels) or, for operating roles,
 opens Store specimens in a box for them (specimens:store, which disables rows it cannot store),
@@ -60,6 +60,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
           <th scope="col" class="text-wrap" data-vr-col="processing_method" data-vr-col-label="Processing method" data-vr-col-hidden>Processing method</th>
           <th scope="col" class="text-wrap" data-vr-col="procedure_reference" data-vr-col-label="Procedure reference" data-vr-col-hidden>Procedure reference</th>
           <th scope="col" class="text-wrap" data-vr-col="visit_label" data-vr-col-label="Visit label" data-vr-col-hidden>Visit label</th>
+          {% if filter_form.visit %}<th scope="col" class="text-wrap" data-vr-col="study_visit" data-vr-col-label="Study visit" data-vr-col-hidden>Study visit</th>{% endif %}
           <th scope="col" data-vr-col="location" data-vr-col-label="Location">Location</th>
           <th scope="col" data-vr-col="custodian" data-vr-col-label="Custodian">Custodian</th>
           {% sort_header label="Collected" asc="collected_at" desc="-collected_at" first="desc" col="collected_at" %}
@@ -84,6 +85,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
             <td class="vr-id text-wrap text-break">{{ row.processing_method.code|default:"—" }}</td>
             <td class="text-wrap text-break">{{ row.procedure_reference|default:"—" }}</td>
             <td class="text-wrap">{{ row.visit_label|default:"—" }}</td>
+            {% if filter_form.visit %}<td class="vr-id text-wrap text-break">{% if row.study_visit %}{{ row.study_visit.study.code }} · {{ row.study_visit.code }}{% else %}—{% endif %}</td>{% endif %}
             <td class="vr-id vr-path">{% if row.occupancy.position_id %}<a href="{% url 'storage:box-detail' row.occupancy.position.box_id %}#position-{{ row.occupancy.position_id }}">{% include "storage/_path.html" with node_path=row.occupancy.position.code_path only %}</a>{% elif row.open_checkout_id %}<span class="vr-nowrap"><span class="vr-muted">{% if row.returned %}Returned, in hand{% else %}Checked out{% endif %}</span> · {% clock value=row.out_for running=True label="Out of storage for" %}</span>{% elif row.status == "distributed" %}<span class="vr-muted">Distributed: outside the repository</span>{% else %}<span class="vr-muted">Not in storage</span>{% endif %}</td>
             <td>{% if row.custodian %}{{ row.custodian.get_full_name|default:row.custodian.get_username }}{% else %}<span class="vr-muted">Outside the repository</span>{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.collected_at|date:'c' }}">{{ row.collected_at|date:"Y-m-d H:i" }}</time></td>
