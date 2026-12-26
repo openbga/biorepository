@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.13. Specimens without a participant | Find and export specimens without a participant code to reconcile visit counts | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -2065,6 +2066,32 @@ Rules for every item in this milestone:
   the primary specimen and its aliquot both show `SYN-A · M6`, and the last row shows
   `SYN-B · M6`. Select the two SYN-A rows and check that **Print labels** previews only
   those two specimen IDs. An account without a staff role cannot open the register.
+
+#### 15.13 Specimens without a participant
+
+- **Who and why.** Staff checking a visit can find more primary specimens in the register
+  than the [Visits report](../distribution/governance_lists.py) counts. A specimen can
+  have a study visit but no participant. The [Participant code filter](../specimens/list_forms.py)
+  finds a specific code. Leaving it blank includes specimens both with and without codes.
+- **Filter.** Offer **No participant** under **More filters** on the Specimens register.
+  Match specimens with no participant, whether or not they have a study visit. Combining
+  **No participant** with a **Participant code** gives an error. Saved searches, CSV
+  exports and the specimen list API use the same selection. Keep visit counts unchanged.
+- **Done means.** Plan Month 6 for two primary plasma specimens per participant. Register
+  one at Month 6 for SYN-A and another at Month 6 without a participant. Take an aliquot
+  from the second specimen. Register a third primary without a participant or visit.
+  As a viewer, choose **No participant** and check the register and CSV in specimen ID order.
+
+  | Additional filters | Matching specimens |
+  |---|---|
+  | None | Second primary, its aliquot and third primary |
+  | Study visit = Month 6 | Second primary and its aliquot |
+  | Study visit = Month 6 and Primary specimens | Second primary only |
+
+  Reopen the last selection as a saved search and repeat it through the API. Both return
+  only the second primary. The Visits report still shows one of two for SYN-A. Verify
+  that the export audit records the filters and row count and that an account without
+  a staff role cannot read or export the results.
 
 ### Later: specimen data for recipients
 

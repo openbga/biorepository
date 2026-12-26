@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -133,6 +134,12 @@
               <li><a class="node" id="n-next-no-study-visit" href="#next-no-study-visit" aria-describedby="tip-next-no-study-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.10</span>No study visit</span><span class="tip" id="tip-next-no-study-visit" role="tooltip">Find specimens without a link to a planned visit, even when the label matches a visit name.</span></a></li>
               <li><a class="node" id="n-next-visit-codes" href="#next-visit-codes" aria-describedby="tip-next-visit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-text"/></svg></span><span class="node-label"><span class="node-num">15.11</span>Visit codes in CSV</span><span class="tip" id="tip-next-visit-codes" role="tooltip">See which study and visit each specimen belongs to, even when several visits share a name.</span></a></li>
               <li><a class="node" id="n-next-visit-column" href="#next-visit-column" aria-describedby="tip-next-visit-column"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.12</span>Study visit column</span><span class="tip" id="tip-next-visit-column" role="tooltip">See which study and visit each specimen belongs to when several rows share a visit label.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-no-participant" href="#next-no-participant" aria-describedby="tip-next-no-participant"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.13</span>No participant</span><span class="tip" id="tip-next-no-participant" role="tooltip">Find specimens linked to a study visit but missing a participant code.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -537,6 +544,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>Two primary specimens can share a Month 6 visit. If only one has a participant code, the <a href="#next-visit-report">Visits report</a> counts only that one.</p>
+        </div>
+        <div class="next-card" id="next-no-participant">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span>
+          <div>
+            <h3>15.13 · Specimens without a participant</h3>
+            <p>Staff could choose No participant on the Specimens register to find and export specimens without a participant code. Selecting a study visit and limiting the search to primary specimens would show which ones the report leaves out. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1513-specimens-without-a-participant">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-no-participant"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -123,6 +123,8 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         assert re.findall(r'aria-describedby="([^"]+)"', group) == tips
         assert re.findall(r'class="tip" id="([^"]+)"', group) == tips
         if status == "next":
+            # A Next link must land on its card, even if another section has a valid target.
+            assert re.findall(r'class="next-card" id="([^"]+)"', section[0]) == targets
             # A copied card can keep the previous milestone number or acceptance test.
             numbers = re.findall(r'class="node-num">([^<]+)', group)
             assert re.findall(r"<h3>(\d+(?:\.\d+)*) · ", section[0]) == numbers
