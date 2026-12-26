@@ -236,8 +236,9 @@ def test_governance_change_does_not_reassign_a_code(people, dist, world):
     assert not Specimen.objects.filter(visit_id__in=[old.pk, replacement.pk]).exists()
 
 
-def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, people, world):
-    manager, viewer = people["manager"], people["viewer"]
+def specimens_across_studies(people, world):
+    """Four Month 6 labels, two studies with the same visit code and one typed label."""
+    manager = people["manager"]
     typed = register(manager, world, visit_label="Month 6")
     first = make_study(people, "SYN-A")
     link = govern(people, first, world.collection)
@@ -256,7 +257,12 @@ def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, peopl
     govern(people, second, world.collection)
     new = plan(manager, second, world)
     latest = register(manager, world, visit_id=new.pk, detail_revisions={"visit_id": 1})
+    return typed, parent, aliquot, latest
 
+
+def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, people, world):
+    typed, parent, aliquot, latest = specimens_across_studies(people, world)
+    viewer = people["viewer"]
     client.force_login(viewer)
     page = client.get(
         reverse("specimens:specimen-list"),
@@ -276,4 +282,5 @@ def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, peopl
     assert audit.actor == viewer and audit.after["count"] == 4
     assert audit.after["filters"] == {"participant": str(world.participant.pk)}
     client.force_login(people["nobody"])
+    assert client.get(reverse("specimens:specimen-list")).status_code == 403
     assert client.get(url).status_code == 403

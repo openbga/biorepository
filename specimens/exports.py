@@ -18,7 +18,6 @@ from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 from accounts.roles import require_role
-from core import lookups
 from core.audit import record_event
 
 from . import importing
@@ -32,7 +31,13 @@ from .models import (
     Specimen,
     SpecimenField,
 )
-from .queries import catalogue_queryset, current_identifiers, specimen_queryset, with_field_values
+from .queries import (
+    catalogue_queryset,
+    current_identifiers,
+    recorded_visits,
+    specimen_queryset,
+    with_field_values,
+)
 from .services import CATALOGUE_FIELDS, OPERATE_ROLES, READ_ROLES, request_state
 
 MAX_ROWS = 10000
@@ -132,11 +137,7 @@ def export_specimens(*, actor, filters, sort="accession"):
     # Select the matching values in the same statement as the filter. Used codes are
     # immutable so a subsequent catalogue read can safely include unused kinds as well.
     specimens = _bounded_rows(with_field_values(queryset))
-    # A recorded visit can be retired or belong to a former study of the collection.
-    visits = {}
-    if "study-visits" in lookups.LOOKUPS:
-        visit_ids = {s.visit_id for s in specimens if s.visit_id}
-        visits = lookups.study_visits().only("code", "study__code").in_bulk(visit_ids)
+    visits = recorded_visits(specimens)
     kinds = list(IdentifierKind.objects.order_by("code").values_list("code", flat=True))
     fields = list(SpecimenField.objects.order_by("code").values_list("code", "field_type"))
     rows = []

@@ -229,6 +229,7 @@ def specimen_list(request):
         queryset, chips = Specimen.objects.none(), []  # never widen an invalid filter
     page_obj = _page(queryset, grid)
     rows = queries.with_identifiers(list(page_obj.object_list))
+    recorded_visits = queries.recorded_visits(rows)
     # How long each checked-out row has been out, for its clock: one query for the page.
     out_since = {
         pk: (occurred_at, kind)
@@ -238,6 +239,7 @@ def specimen_list(request):
     }
     now = timezone.now()
     for row in rows:
+        row.study_visit = recorded_visits.get(row.visit_id)
         fields = {item["code"]: item for item in getattr(row, "current_fields", ())}
         row.field_cells = [(d, fields.get(d.code)) for d in form.definitions]
         since, kind = out_since.get(row.open_checkout_id, (None, None))
