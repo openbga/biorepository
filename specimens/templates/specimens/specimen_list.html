@@ -85,7 +85,7 @@ Check in specimens to a box (specimens:check-in-specimens) or Relocate specimens
             <td class="vr-id text-wrap text-break">{{ row.processing_method.code|default:"—" }}</td>
             <td class="text-wrap text-break">{{ row.procedure_reference|default:"—" }}</td>
             <td class="text-wrap">{{ row.visit_label|default:"—" }}</td>
-            {% if filter_form.visit %}<td class="vr-id text-wrap text-break">{% if row.study_visit %}{{ row.study_visit.study.code }} · {{ row.study_visit.code }}{% else %}—{% endif %}</td>{% endif %}
+            {% if filter_form.visit %}<td>{% if row.study_visit %}<span class="vr-id">{{ row.study_visit.study.code }} · {{ row.study_visit.code }}</span>{% else %}—{% endif %}</td>{% endif %}
             <td class="vr-id vr-path">{% if row.occupancy.position_id %}<a href="{% url 'storage:box-detail' row.occupancy.position.box_id %}#position-{{ row.occupancy.position_id }}">{% include "storage/_path.html" with node_path=row.occupancy.position.code_path only %}</a>{% elif row.open_checkout_id %}<span class="vr-nowrap"><span class="vr-muted">{% if row.returned %}Returned, in hand{% else %}Checked out{% endif %}</span> · {% clock value=row.out_for running=True label="Out of storage for" %}</span>{% elif row.status == "distributed" %}<span class="vr-muted">Distributed: outside the repository</span>{% else %}<span class="vr-muted">Not in storage</span>{% endif %}</td>
             <td>{% if row.custodian %}{{ row.custodian.get_full_name|default:row.custodian.get_username }}{% else %}<span class="vr-muted">Outside the repository</span>{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.collected_at|date:'c' }}">{{ row.collected_at|date:"Y-m-d H:i" }}</time></td>
