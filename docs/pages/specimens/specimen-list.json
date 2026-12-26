@@ -50,7 +50,7 @@
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
     "Several specimens can share a [[Visit label]]. Under [[Columns]], show [[Study visit]] to compare their study and visit codes. A dash means the specimen has no visit link.",
-    "A typed participant or box code that does not exist shows no rows, never an unfiltered list.",
+    "The Visits report skips specimens without a participant. To find them, open [[More filters]] and choose [[No participant]] under [[Participant link]].",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
   ],
@@ -113,7 +113,11 @@
         },
         {
           "label": "Participant code",
-          "description": "Specimens from one coded participant, for example P-000123."
+          "description": "Enter one participant’s exact code, for example P-000123. Leave this blank when you choose No participant."
+        },
+        {
+          "label": "Participant link",
+          "description": "Any includes specimens with or without a participant. No participant finds specimens without a participant code, whether or not they have a study visit. To check one visit, choose it under Study visit and set Lineage to Primary specimens."
         },
         {
           "label": "Collection",

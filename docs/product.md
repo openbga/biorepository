@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.13. Specimens without a participant | Find and export specimens without a participant code to reconcile visit counts | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -2073,10 +2072,10 @@ Rules for every item in this milestone:
   than the [Visits report](../distribution/governance_lists.py) counts. A specimen can
   have a study visit but no participant. The [Participant code filter](../specimens/list_forms.py)
   finds a specific code. Leaving it blank includes specimens both with and without codes.
-- **Filter.** Offer **No participant** under **More filters** on the Specimens register.
-  Match specimens with no participant, whether or not they have a study visit. Combining
+- **Filter.** On the Specimens register, **No participant** under **Participant link**
+  in **More filters** matches specimens without a participant, with or without a study visit. Combining
   **No participant** with a **Participant code** gives an error. Saved searches, CSV
-  exports and the specimen list API use the same selection. Keep visit counts unchanged.
+  exports and the specimen list API use the same selection. Visit counts stay unchanged.
 - **Done means.** Plan Month 6 for two primary plasma specimens per participant. Register
   one at Month 6 for SYN-A and another at Month 6 without a participant. Take an aliquot
   from the second specimen. Register a third primary without a participant or visit.

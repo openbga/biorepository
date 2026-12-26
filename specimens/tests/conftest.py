@@ -207,7 +207,7 @@ def registration(world, quantity="2.000000", position=None, baseline=0, **extra)
         collected_at=extra.pop("collected_at", ago(300)),
         processing_started_at=extra.pop("processing_started_at", ago(290)),
         processing_completed_at=extra.pop("processing_completed_at", ago(280)),
-        participant_id=world.participant.pk,
+        participant_id=extra.pop("participant_id", world.participant.pk),
         collection_id=world.collection.pk,
         baseline_thaws=baseline,
         position_id=position.pk if position else None,

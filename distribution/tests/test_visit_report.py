@@ -140,18 +140,70 @@ def test_no_study_visit_distinguishes_links_from_labels_after_retirement(
     assert client.get(api, unlinked, headers=headers).status_code == 403
 
 
-def test_invalid_visit_link_filters_never_widen_the_search(client, people, dist, world):
+def test_no_participant_reconciles_register_with_visit_counts(client, people, dist, world):
+    manager, viewer = people["manager"], people["viewer"]
+    visit = plan(manager, dist.study, world)
+    at_visit = {"visit_id": visit.pk, "detail_revisions": {"visit_id": 1}}
+    world.participant = Participant.objects.create(code="SYN-A", created_by=manager)
+    register(manager, world, **at_visit)
+    unassigned = register(manager, world, participant_id=None, **at_visit)
+    (aliquot,) = derive(manager, unassigned, [child(world, "1")], "1")
+    no_visit = register(manager, world, participant_id=None)
+
+    client.force_login(viewer)
+    register_url = reverse("specimens:specimen-list")
+    missing = {"participant_link": "none"}
+    month_six = {**missing, "visit": str(visit.pk)}
+    primary = {**month_six, "lineage": "primary"}
+    for filters, expected in [
+        (missing, [unassigned, aliquot, no_visit]),
+        (month_six, [unassigned, aliquot]),
+        (primary, [unassigned]),
+    ]:
+        page = client.get(register_url, {**filters, "sort": "accession"})
+        assert list(page.context["page_obj"]) == expected
+        rows = download(client.get(page.context["export_url"]))
+        assert [row[0] for row in rows[1:]] == [s.accession for s in expected]
+        audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
+        assert audit.after["filters"] == filters and audit.after["count"] == len(expected)
+
+    url = page.context["save_search_url"]
+    refs = client.get(url).context["form"]["references"].value()
+    assert client.post(url, {"name": "Missing participants", "references": refs}).status_code == 302
+    saved = SavedSearch.objects.get(owner=viewer)
+    assert saved.parameters == {**primary, "sort": "accession"}
+    assert list(client.get(register_url, {"saved": saved.pk}).context["page_obj"]) == [unassigned]
+    api = reverse("api-specimens")
+    headers = {"Authorization": f"Bearer {issue(viewer)}"}
+    rows = client.get(api, primary, headers=headers).json()["results"]
+    assert [row["specimen_id"] for row in rows] == [unassigned.accession]
+    visits = client.get(report(dist.study, q="SYN-A"))
+    assert download(client.get(visits.context["export_url"]))[1:] == [
+        ["SYN-A", "Incomplete · PLASMA 1/2"]
+    ]
+
+    viewer.groups.clear()
+    assert client.get(register_url, {"saved": saved.pk}).status_code == 403
+    assert client.get(reverse("specimens:export"), primary).status_code == 403
+    assert client.get(api, primary, headers=headers).status_code == 403
+
+
+def test_invalid_link_filters_never_widen_the_search(client, people, dist, world):
     visit = plan(people["manager"], dist.study, world)
     viewer = people["viewer"]
     client.force_login(viewer)
     headers = {"Authorization": f"Bearer {issue(viewer)}"}
-    for query in (
-        {"visit_link": "none", "visit": visit.pk},
-        {"visit_link": ["none", ""]},
-        {"visit_link": "unknown"},
+    for field, query in (
+        ("visit_link", {"visit_link": "none", "visit": visit.pk}),
+        ("visit_link", {"visit_link": ["none", ""]}),
+        ("visit_link", {"visit_link": "unknown"}),
+        ("participant_link", {"participant_link": "none", "participant": world.participant.code}),
+        ("participant_link", {"participant_link": ["none", ""]}),
+        ("participant_link", {"participant_link": "unknown"}),
+        ("participant", {"participant_link": "none", "participant": [world.participant.code, ""]}),
     ):
         page = client.get(reverse("specimens:specimen-list"), query)
-        assert "visit_link" in page.context["filter_form"].errors
+        assert field in page.context["filter_form"].errors
         assert not page.context["page_obj"] and not page.context["export_url"]
         assert client.get(reverse("specimens:export"), query).status_code == 302
         assert client.get(reverse("api-specimens"), query, headers=headers).status_code == 400
