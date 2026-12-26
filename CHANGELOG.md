@@ -297,6 +297,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find specimens without a participant (2026-12-26, Specimens)
+
+  On Specimens, open More filters and choose No participant under Participant link. Select a study visit and limit Lineage to Primary specimens to find records the Visits report skips. You can save the search, export the results or use participant_link=none in the specimen list API.
+
 - **Added:** Tell study visits apart on the Specimens register (2026-12-26, Specimens)
 
   When specimens share a visit label, choose Study visit under Columns to compare their study and visit codes before printing labels. A dash means the specimen has no visit link.

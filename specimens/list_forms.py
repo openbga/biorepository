@@ -155,6 +155,11 @@ class SpecimenFilter(ListFilter):
         empty_label="Any container",
     )
     participant = CodeChoiceField(Participant, "participant", label="Participant code")
+    participant_link = forms.ChoiceField(
+        label="Participant link",
+        choices=[("", "Any"), ("none", "No participant")],
+        required=False,
+    )
     collection = forms.ModelChoiceField(
         label="Collection",
         queryset=Collection.objects.order_by("code"),
@@ -226,6 +231,7 @@ class SpecimenFilter(ListFilter):
     MORE = (
         "container",
         "participant",
+        "participant_link",
         "collection",
         "collection_method",
         "additive",
@@ -276,6 +282,8 @@ class SpecimenFilter(ListFilter):
         cleaned = super().clean()
         if hasattr(self.data, "getlist"):
             for key in (
+                "participant",
+                "participant_link",
                 "collection_method",
                 "additive",
                 "processing_method",
@@ -286,6 +294,8 @@ class SpecimenFilter(ListFilter):
             ):
                 if key in self.fields and len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
+        if cleaned.get("participant") and cleaned.get("participant_link"):
+            self.add_error("participant_link", "Choose a participant code or No participant.")
         if cleaned.get("visit") and cleaned.get("visit_link"):
             self.add_error("visit_link", "Choose a specific study visit or No study visit.")
         if "visit" not in self.fields and ("visit" in self.data or "visit_link" in self.data):

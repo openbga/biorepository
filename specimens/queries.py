@@ -56,6 +56,7 @@ SPECIMEN_FILTERS = {
     "container",
     "status",
     "participant",
+    "participant_link",
     "collection",
     "collection_method",
     "additive",
@@ -262,6 +263,10 @@ def specimen_queryset(filters, sort="accession"):
             | Q(collection__code__icontains=text)
             | Exists(current_identifiers().filter(specimen=OuterRef("pk"), value__icontains=text))
         )
+    if "participant_link" in values:
+        if values["participant_link"] != "none" or "participant" in values:
+            raise ValidationError("Invalid participant filters.", code="invalid")
+        queryset = queryset.filter(participant_id__isnull=True)
     if "visit_link" in values:
         if values["visit_link"] != "none" or "visit" in values:
             raise ValidationError("Invalid study visit filters.", code="invalid")

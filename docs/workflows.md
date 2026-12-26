@@ -126,7 +126,9 @@ names and formats for this deployment, including repository-defined fields.
 
 To list available plasma in one storage unit, apply the filters on **Specimens**. Copy the
 `type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
-`participant`, which take codes. For a planned study visit use `visit` with its UUID from
+`participant`, which take codes. Use `participant_link=none` to find specimens without a
+participant. Combining it with a `participant` code returns HTTP 400.
+For a planned study visit use `visit` with its UUID from
 the register URL. Use `visit_link=none` to find specimens without a planned visit. Sending
 both a visit UUID and `visit_link=none` returns HTTP 400. Use `visit_label` to match recorded
 text with either filter or on its own. This example uses synthetic UUIDs.
@@ -508,11 +510,15 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
 
-If the count is lower than you expected, open **Specimens** and expand **More filters**.
-Choose **No study visit** under **Visit link** and leave **Study visit** at **Any study visit**.
-Set **Lineage** to **Primary specimens** and select **Apply**. This finds specimens with
-a blank or typed label and excludes those linked to retired visits. Add **Visit label**
-to find a particular typed label, such as Month 6. You can save or export the search.
+If the count is lower than you expected, open **Specimens**, expand **More filters** and
+set **Lineage** to **Primary specimens**. Check each of these searches separately.
+
+| Find | Filters |
+|---|---|
+| Specimens missing a participant, which the report skips | Choose the **Study visit**, leave **Participant code** blank and choose **No participant** under **Participant link**. |
+| Specimens missing a visit link | Leave **Study visit** at **Any study visit** and choose **No study visit** under **Visit link**. This includes blank and typed labels and excludes links to retired visits. Add **Visit label** to find a particular typed label, such as Month 6. |
+
+Select **Apply**. You can save either search or export its results.
 
 To find everyone missing some or all expected specimens, choose **Incomplete or none**
 under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
