@@ -543,9 +543,9 @@ count opens the matching register. The dashboard has no workflow actions.
   seed spreads its existing events over the last months if needed); the totals match a direct
   count in tests; a query-count test bounds the page independently of the number of months'
   records; page help states each definition; changelog entry added.
-- **Depends on.** 6.2. **Leaves out** satisfaction scores and specimen quality results (not
-  recorded), cost figures, per-study or per-participant breakdowns, targets and exports of the
-  page.
+- **Depends on.** 6.2. **Leaves out** satisfaction scores (not recorded), specimen quality
+  results (recorded under 8.4, not summarized here), cost figures, per-study or per-participant
+  breakdowns, targets and exports of the page.
 
 ### Milestone 8: intake and inventory checks
 
