@@ -106,7 +106,7 @@
         },
         {
           "label": "User permissions",
-          "description": "Change only. Available user permissions/Chosen user permissions assign explicit capabilities including accounts approve_disposal. Groups can grant the same capability. Model permissions do not replace role checks."
+          "description": "Change only. Available user permissions/Chosen user permissions assign explicit capabilities including Can approve specimen disposal (accounts approve_disposal). Groups can grant the same capability. Model permissions do not replace role checks."
         },
         {
           "label": "Last login",

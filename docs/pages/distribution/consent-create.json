@@ -90,7 +90,7 @@
       "paragraphs": [
         "Only admin and manager can open or submit this form; other roles are refused. The server repeats every check when you save.",
         "The form opens in a dialog over the page you came from; opened directly it is a full page. Cancel returns to that page without saving.",
-        "After saving you are taken to the consent. If you opened the form from a consent page and someone else changed that consent since, the save is refused and saving again does not help: reopen Record consent from the consent, check the current values and enter the record again.",
+        "After saving you are taken to the consent. If you opened the form from a consent page and someone else changed that consent since, the save is refused and saving again does not help. Your entries stay on the form for reference: reopen Record consent from the consent, check the current values and enter the record again.",
         "The software stores what the filed consent says; it does not judge whether a consent is adequate."
       ]
     }

@@ -42,7 +42,7 @@
     }
   ],
   "good_to_know": [
-    "A blocked action stays visible but disabled, with the reason beside it. The running clock in the header is the time out of storage now.",
+    "A blocked action in the header usually stays visible but disabled, with the reason beside it. The running clock in the header is the time out of storage now.",
     "Amount on hand is the balance of the amount ledger. It changes only by adding entries, never by editing the number.",
     "Time out of storage and thaw counts are worked out from the custody and thaw records. A check-out is not a thaw.",
     "Open [[History]] to compare exact event times and see which event a custody correction refers to. Both entries keep their reasons.",

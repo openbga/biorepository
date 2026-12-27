@@ -549,7 +549,7 @@ The same list is shown in the application under What's new.
 
 - **Fixed:** Correct the page help where it differed from the application (2026-12-27)
 
-  The help for specimens, equipment, storage, deviations, training and distribution now matches what the pages do. Among other corrections, it says that column choices are saved to your account, that corrected LN2 entries and readings leave the log and stay in the equipment history, and that allocated specimens get a disposal hold.
+  The help for specimens, equipment, storage, deviations, training, distribution and administration now matches what the pages do. Among other corrections, it says that column choices are saved to your account, that corrected LN2 entries and readings leave the log and stay in the equipment history, and that allocated specimens get a disposal hold.
 
 - **Changed:** Choose the barcode above the label preview (2026-12-22, Specimens)
 
