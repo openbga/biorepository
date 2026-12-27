@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -134,6 +135,12 @@
               <li><a class="node" id="n-next-visit-codes" href="#next-visit-codes" aria-describedby="tip-next-visit-codes"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-earmark-text"/></svg></span><span class="node-label"><span class="node-num">15.11</span>Visit codes in CSV</span><span class="tip" id="tip-next-visit-codes" role="tooltip">See which study and visit each specimen belongs to, even when several visits share a name.</span></a></li>
               <li><a class="node" id="n-next-visit-column" href="#next-visit-column" aria-describedby="tip-next-visit-column"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.12</span>Study visit column</span><span class="tip" id="tip-next-visit-column" role="tooltip">See which study and visit each specimen belongs to when several rows share a visit label.</span></a></li>
               <li><a class="node" id="n-next-no-participant" href="#next-no-participant" aria-describedby="tip-next-no-participant"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.13</span>No participant</span><span class="tip" id="tip-next-no-participant" role="tooltip">Find specimens without a participant code, with or without a study visit.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-visits-in-study" href="#next-visits-in-study" aria-describedby="tip-next-visits-in-study"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span><span class="node-label"><span class="node-num">15.14</span>Visits in study</span><span class="tip" id="tip-next-visits-in-study" role="tooltip">Find specimens linked to any visit in one study, including retired visits.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -545,6 +552,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>When a collection changes studies, both studies may use the same visit code. The <a href="#next-visit-column">Study visit column</a> shows which study each visit belongs to.</p>
+        </div>
+        <div class="next-card" id="next-visits-in-study">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span>
+          <div>
+            <h3>15.14 · Specimens across visits in one study</h3>
+            <p>On the Specimens register, staff could choose Visits in study to find and export specimens from all visits in one study at once. The results would include retired visits and leave out specimens with only a typed visit label. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1514-specimens-across-visits-in-one-study">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-visits-in-study"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

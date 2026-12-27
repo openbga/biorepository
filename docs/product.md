@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.14. Specimens across visits in one study | Find and export specimens linked to any visit in a selected study | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1866,6 +1867,34 @@ Rules for every item in this milestone:
   in **More filters** matches specimens without a participant, with or without a study visit. Combining
   **No participant** with a **Participant code** gives an error. Saved searches, CSV
   exports and the specimen list API use the same selection. Visit counts stay unchanged.
+
+#### 15.14 Specimens across visits in one study
+
+- **Who and why.** Staff reconciling a study’s visits can select one **Study visit** at a
+  time on the Specimens register. Filtering by collection can mix studies. In the
+  [study change example](../distribution/tests/test_study_visits.py), the same collection
+  has specimens from two studies that both use M6 and a specimen with only a typed label.
+- **Filter.** Add **Visits in study** under **More filters**. Match specimens by the study
+  of their linked visit, including retired visits, even after the collection changes
+  studies. Exclude specimens with no visit link. A specific **Study visit** narrows the
+  search to that visit. Choosing a visit from another study or **No study visit** gives
+  an error. Leaving **Visits in study** blank keeps existing searches unchanged.
+- **Done means.** In one collection, register a primary specimen with only the label
+  Month 6. Link the collection to SYN-A and register one primary at each of its visits,
+  BASE and M6. Take an aliquot from the M6 primary. Retire M6, move the collection to
+  SYN-B and register a primary at its M6 visit. As a viewer, choose SYN-A under
+  **Visits in study** and compare the register and CSV in specimen ID order.
+
+  | Additional filter | Matching specimens |
+  |---|---|
+  | None | SYN-A’s BASE primary, M6 primary and M6 aliquot |
+  | Primary specimens | SYN-A’s BASE and M6 primaries |
+  | Study visit = SYN-A M6 | SYN-A’s M6 primary and its aliquot |
+
+  Reopen the first search as a saved search and repeat it through the specimen list API.
+  Both return the same three specimens. Check the export audit for the filters and row
+  count. Neither conflicting selection may return results or a CSV. An account without
+  a staff role cannot read or export the results.
 
 ### Later: specimen data for recipients
 
