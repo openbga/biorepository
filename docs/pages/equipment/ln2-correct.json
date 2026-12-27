@@ -4,8 +4,8 @@
     "equipment:ln2-correct"
   ],
   "title": "Correct LN2 entry",
-  "purpose": "Replace the values of an LN2 entry recorded wrongly, or withdraw it, keeping the original visible.",
-  "summary": "Replace the values of an LN2 entry recorded wrongly, or withdraw it. The original stays visible.",
+  "purpose": "Replace the values of an LN2 entry recorded wrongly, or withdraw it. The original stays in the equipment record's History.",
+  "summary": "Replace the values of an LN2 entry recorded wrongly, or withdraw it. The original leaves the log but stays in the equipment record's History.",
   "tasks": [
     {
       "title": "Correct the entry",
@@ -21,7 +21,7 @@
     }
   ],
   "good_to_know": [
-    "The original entry stays, marked Corrected.",
+    "The original entry leaves the log but stays in the equipment record's History.",
     "A withdrawn entry no longer counts in the change since previous.",
     "Only the latest version of an entry can be corrected."
   ],
@@ -29,14 +29,14 @@
     {
       "title": "Who can use it and when",
       "paragraphs": [
-        "The person who recorded the entry, and managers and administrators; anyone else is refused. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee. An entry that was already corrected must be corrected through its newer version, and a withdrawn entry cannot be corrected.",
+        "The person who recorded the entry, and managers and administrators; anyone else is refused. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the LN2 log. The checks are repeated on the server when you save, so a form that opens is not a guarantee. An entry that was already corrected must be corrected through its newer version, and a withdrawn entry cannot be corrected.",
         "The top of the form shows the vessel, the entry and who recorded it and when. The vessel and the kind of entry cannot change."
       ]
     },
     {
       "title": "Fields",
       "paragraphs": [
-        "Entries are never edited or deleted. A correction adds a new entry that replaces the values of the old one, or withdraws it, and it always needs a reason; the original stays visible in the log marked Corrected and the new one is marked Correction (or Withdrawal)."
+        "Entries are never edited or deleted. A correction adds a new entry that replaces the values of the old one, or withdraws it, and it always needs a reason; a corrected entry takes the original's place in the log, marked corrected, and a withdrawn entry leaves the log. The original values and the reason stay in the equipment record's History."
       ],
       "items": [
         {

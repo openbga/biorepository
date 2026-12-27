@@ -146,8 +146,8 @@
           "description": "A new record (re-consent), with the participant and study filled in."
         },
         {
-          "label": "More: Hold withdrawn specimens",
-          "description": "Shown when specimens in custody lack a hold from the withdrawal in effect."
+          "label": "Hold withdrawn specimens",
+          "description": "The main button when specimens in custody lack a hold from the withdrawal in effect."
         },
         {
           "label": "More: Escalate to destruction",

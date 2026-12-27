@@ -55,7 +55,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Release hold records the release; the hold is not deleted and stays visible in the Holds list with who released it and why. The time cannot be before the hold was placed or the specimen's latest event. If other holds remain, they still block. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
+        "Release hold records the release; the hold is not deleted and stays visible in the Holds list with who released it and why. The time cannot be before the hold was placed or the specimen's latest event. If other holds remain, they still block. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
         "If the clock skipped the local time you entered, check the source time and its offset. A future time or a time earlier than the specimen’s latest event gives a field error, even if the entries fall within the same second. Check the time and submit again."
       ]
     }

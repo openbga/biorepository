@@ -78,7 +78,7 @@
         },
         {
           "label": "Low level",
-          "description": "Optional, for LN2 tanks and supply dewars only, zero or more, up to two decimals. The level at which your repository refills; it needs a Level unit, and cannot exceed 100 when the unit is %. It drives the Below the low level filter and nothing else."
+          "description": "Optional, for LN2 tanks and supply dewars only, zero or more, up to two decimals. The level at which your repository refills; it needs a Level unit, and cannot exceed 100 when the unit is %. It drives the Below the low level filter and the dashboard queue LN2 vessels below their low level, and nothing else."
         },
         {
           "label": "Notes",

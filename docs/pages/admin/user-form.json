@@ -25,7 +25,7 @@
     {
       "title": "Let someone approve disposals",
       "steps": [
-        "Under [[User permissions]], choose accounts approve_disposal, or add a group that grants it. Then save."
+        "Under [[User permissions]], choose Can approve specimen disposal, or add a group that grants it. Then save."
       ]
     },
     {
@@ -106,7 +106,7 @@
         },
         {
           "label": "User permissions",
-          "description": "Change only. Available user permissions/Chosen user permissions assign explicit capabilities including accounts approve_disposal. Groups can grant the same capability. Model permissions do not replace role checks."
+          "description": "Change only. Available user permissions/Chosen user permissions assign explicit capabilities including Can approve specimen disposal (accounts approve_disposal). Groups can grant the same capability. Model permissions do not replace role checks."
         },
         {
           "label": "Last login",

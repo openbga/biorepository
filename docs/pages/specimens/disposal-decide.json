@@ -38,7 +38,7 @@
     {
       "title": "When it is not available",
       "paragraphs": [
-        "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
+        "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the disposal request. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
         "The notice also appears when the request was already decided (approved, rejected or cancelled), already disposed, or is Out of date because the specimen changed. A request takes one decision only: an approved request cannot be cancelled or rejected afterwards (record the disposal instead, or leave it to go out of date). An Out of date request that nobody has decided yet cannot be approved but can still be rejected or cancelled. Approving is also refused while a disposal hold or an all-use hold is active (a use hold does not block disposal) and while the specimen is distributed; with no decision chosen, Approve is then left out of the choices, and Reject or Cancel stay possible."
       ]
     },
@@ -65,7 +65,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "The decision button is the red outlined one for Reject and Cancel and the standard one for Approve. Approving does not dispose of anything; it allows Record disposal and stays valid only while the specimen is unchanged. Rejecting or cancelling ends the request, which stays in the history. The decision and its audit entry are saved together and you return to the request. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
+        "The decision button is the red outlined one for Reject and Cancel and the standard one for Approve. Approving does not dispose of anything; it allows Record disposal and stays valid only while the specimen is unchanged. Rejecting or cancelling ends the request, which stays in the history. The decision and its audit entry are saved together and you return to the request. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the disposal request to pick up the current state before entering the action again."
       ]
     }
   ],

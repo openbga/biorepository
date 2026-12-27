@@ -46,7 +46,7 @@
         "This is the Readings tab; the Imports tab lists CSV imports. The list shows the current version of each reading. A correction replaces the earlier row and is marked corrected. Withdrawing a reading removes it from the list. Readings are for tanks, freezers, supply dewars and other equipment; a temperature monitor is named as the source device on a reading.",
         "Each reading keeps the lower and upper limit that were set on its equipment when it was recorded, and is flagged against those, so later limit changes do not alter past readings. If only one limit was recorded, the reading is compared with that limit. A value exactly at a limit is within it. Recording a reading outside its limits does not open an excursion; open one from the excursions page.",
         "Every role that can sign in to the workspace can read this list, including viewers.",
-        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one, and the sort and column choices are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one. The search and filters are kept in the address, so a view can be shared. Your column choices, sort and rows per page are saved to your account; a sort you choose is also in the address. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {
@@ -69,7 +69,7 @@
         },
         {
           "label": "From, To",
-          "description": "Under the More control. Read on or after the first date and on or before the second, in repository local time."
+          "description": "Under More filters. Read on or after the first date and on or before the second, in repository local time."
         }
       ]
     },

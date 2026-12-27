@@ -42,9 +42,9 @@
       "title": "Who can use it and when",
       "paragraphs": [
         "Only admin and manager can use this form; a technician or viewer is refused.",
-        "When the action is not possible right now, the form opens with a Not available notice giving the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
+        "The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
         "The top of the form repeats the specimen ID (a link back to the record), status including any active holds, amount on hand and location, so you can confirm you are acting on the right specimen. The location reads Checked out to the person and destination while checked out, Returned, in hand of the person who received it (with where it came back from) after a return from outside the repository, and Distributed: outside the repository while it is away in a shipment.",
-        "It is the only action left on a disposed specimen. After disposal the record itself is not changed: the correction is kept as an annotation in the history and the form says so."
+        "It stays available on a disposed specimen. After disposal the record itself is not changed: the correction is kept as an annotation in the history and the form says so."
       ]
     },
     {
@@ -106,7 +106,7 @@
     {
       "title": "Rules",
       "paragraphs": [
-        "Amount, location, custody and status are not corrected here; use Adjust amount, Relocate and the other actions. An aliquot or derivative takes participant, collection and collection time from its parent, so those fields are locked and the parent is corrected instead. Once aliquots or derivatives exist, the parent's type, participant, collection and times can no longer be corrected here and the owner must review the lineage. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
+        "Amount, location, custody and status are not corrected here; use Adjust amount, Relocate and the other actions. An aliquot or derivative takes participant, collection and collection time from its parent, so those fields are locked and the parent is corrected instead. Once aliquots or derivatives exist, the parent's type, participant, collection and times can no longer be corrected here and the owner must review the lineage. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again.",
         "If a selected method or additive changes, nothing is saved. Reopen the form and check the current catalogue against your source.",
         "If the form version changed during an update, nothing is saved. Reopen the form and check every value against the source before saving."
       ]

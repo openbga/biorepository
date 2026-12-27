@@ -28,7 +28,7 @@
   ],
   "good_to_know": [
     "Change since previous is worked out from the entries, never typed.",
-    "Corrected rows replace the earlier entry, which stays visible.",
+    "Corrected rows replace the earlier entry, which stays in the equipment record's History.",
     "The low level is the one your repository set.",
     "If a CSV download returns you to the list, narrow the results by [[Vessel]] or date range and select [[Apply]]."
   ],
@@ -36,10 +36,10 @@
     {
       "title": "What the page shows",
       "paragraphs": [
-        "Effective entries only: an entry that was corrected or withdrawn is replaced by its newer version, which is marked corrected. The log records levels you read and fills you perform; it does not decide when to refill. Low levels come from the low level set on each vessel by your repository.",
-        "Change since previous is worked out from the levels, never entered: for a level check, its level minus the vessel's previous effective level; for a fill, its level before the fill minus that previous level. A negative number means LN2 was used. It is blank when there is no previous entry or the units differ. It always compares with the vessel's whole log even when the list is filtered.",
+        "Effective entries only: an entry that was corrected is replaced by its newer version, which is marked corrected; a withdrawn entry leaves the log. The log records levels you read and fills you perform; it does not decide when to refill. Low levels come from the low level set on each vessel by your repository.",
+        "Change since previous is worked out from the levels, never entered: for a level check, its level minus the vessel's previous effective level; for a fill, its level before the fill minus that previous level. A negative number means LN2 was used. It is blank when there is no previous entry, when either entry lacks the level needed (for example a fill recorded only by amount), or when the units differ. It always compares with the vessel's whole log even when the list is filtered.",
         "Every role that can sign in to the workspace can read this list, including viewers.",
-        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one, and the sort and column choices are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one. The search and filters are kept in the address, so a view can be shared. Your column choices, sort and rows per page are saved to your account; a sort you choose is also in the address. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {
@@ -58,7 +58,7 @@
         },
         {
           "label": "From, To",
-          "description": "Under the More control. Entries on or after the first date and on or before the second, in repository local time. The end date cannot be before the start date."
+          "description": "Under More filters. Entries on or after the first date and on or before the second, in repository local time. The end date cannot be before the start date."
         }
       ]
     },

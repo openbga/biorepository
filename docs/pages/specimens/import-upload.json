@@ -124,7 +124,7 @@
     {
       "title": "Errors on this page",
       "paragraphs": [
-        "A file that is too large, not UTF-8 or not a CSV is refused on this page and nothing is saved. Problems inside the file are shown on the import page with their line, row key, column and reason."
+        "A file that is empty, over 2 MiB or without a .csv name is refused on this page and nothing is saved. Other problems, including text that is not UTF-8, are shown on the import page. Row problems give the line, row key, column and reason."
       ]
     }
   ],

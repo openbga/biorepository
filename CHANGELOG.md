@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-26)
+## December 2026 (2026-12-02 to 2026-12-27)
 
 ### High impact
 
@@ -546,6 +546,10 @@ The same list is shown in the application under What's new.
   Open a file on the Imports tab and use Next page under Readings as read to review the entire file in order. Recording the readings from any page commits the whole file together.
 
 ### Low impact
+
+- **Fixed:** Correct the page help where it differed from the application (2026-12-27)
+
+  The help for specimens, equipment, storage, deviations, training, distribution and administration now matches what the pages do. Among other corrections, it says that column choices are saved to your account, that corrected LN2 entries and readings leave the log and stay in the equipment history, and that allocated specimens get a disposal hold.
 
 - **Changed:** Choose the barcode above the label preview (2026-12-22, Specimens)
 

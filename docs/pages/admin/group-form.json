@@ -18,7 +18,7 @@
     {
       "title": "Let a group's members approve disposals",
       "steps": [
-        "Choose the accounts approve_disposal permission and save."
+        "Choose the permission Can approve specimen disposal and save."
       ]
     }
   ],
@@ -41,7 +41,7 @@
         },
         {
           "label": "Permissions",
-          "description": "Optional Available permissions and Chosen permissions with filtering, choose/remove and Choose all/Remove all. accounts approve_disposal grants disposal approval to active members. Permissions do not create roles for arbitrary group names."
+          "description": "Optional Available permissions and Chosen permissions with filtering, choose/remove and Choose all/Remove all. Can approve specimen disposal (accounts approve_disposal) grants disposal approval to active members. Permissions do not create roles for arbitrary group names."
         }
       ]
     },

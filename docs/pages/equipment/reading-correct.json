@@ -4,8 +4,8 @@
     "equipment:reading-correct"
   ],
   "title": "Correct reading",
-  "purpose": "Replace the values of a temperature reading recorded wrongly, or withdraw it, keeping the original visible.",
-  "summary": "Replace the values of a temperature reading recorded wrongly, or withdraw it. The original stays visible.",
+  "purpose": "Replace the values of a temperature reading recorded wrongly, or withdraw it. The original stays in the equipment record's History.",
+  "summary": "Replace the values of a temperature reading recorded wrongly, or withdraw it. The original leaves the readings list but stays in the equipment record's History.",
   "tasks": [
     {
       "title": "Correct the reading",
@@ -21,7 +21,7 @@
     }
   ],
   "good_to_know": [
-    "The original reading stays, marked Corrected.",
+    "The original reading leaves the readings list but stays in the equipment record's History.",
     "Leave [[Read at]] as shown when correcting a note or another detail. This keeps the original measurement time.",
     "A withdrawn reading no longer counts as the latest reading.",
     "Technicians can correct only readings they recorded."
@@ -30,14 +30,14 @@
     {
       "title": "Who can use it and when",
       "paragraphs": [
-        "The person who recorded the reading, and managers and administrators; anyone else is refused. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee. A reading that was already corrected must be corrected through its newer version, and a withdrawn reading cannot be corrected.",
+        "The person who recorded the reading, and managers and administrators; anyone else is refused. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the readings list. The checks are repeated on the server when you save, so a form that opens is not a guarantee. A reading that was already corrected must be corrected through its newer version, and a withdrawn reading cannot be corrected.",
         "The top shows the equipment, the reading, the limits recorded with it and who recorded it and when. The equipment cannot change. Imported readings can be corrected the same way and keep their import."
       ]
     },
     {
       "title": "Fields",
       "paragraphs": [
-        "Entries are never edited or deleted. A correction adds a new entry that replaces the values of the old one, or withdraws it, and it always needs a reason; the original stays visible in the log marked Corrected and the new one is marked Correction (or Withdrawal). The limits recorded with the reading stay as they were; a corrected value is flagged against them."
+        "Entries are never edited or deleted. A correction adds a new entry that replaces the values of the old one, or withdraws it, and it always needs a reason; a corrected reading takes the original's place in the readings list, marked corrected, and a withdrawn reading leaves the readings list. The original values and the reason stay in the equipment record's History. The limits recorded with the reading stay as they were; a corrected value is flagged against them."
       ],
       "items": [
         {

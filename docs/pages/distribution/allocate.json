@@ -26,7 +26,7 @@
     "Consent restrictions are shown for you to read. The software never interprets them.",
     "Latest quality control shows each candidate's latest result per test for information. It never decides which specimens can be allocated.",
     "All chosen specimens are allocated or none.",
-    "Each allocated specimen gets a use hold until it is shipped or released."
+    "Each allocated specimen gets a disposal hold until it is shipped or released."
   ],
   "sections": [
     {

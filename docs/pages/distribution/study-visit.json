@@ -64,7 +64,7 @@
       "title": "Expected specimens and history",
       "paragraphs": [
         "Enter a positive whole number for at least one specimen type. Leave a count blank to omit that type. For inactive types already in the plan, keep the previous count or clear it. If there are no active types, add one in Specimen catalogues first.",
-        "Give a reason of up to 2,000 characters. Leave out identifying information. Add visit or Save changes records the plan, the earlier values, who saved it and why in the study history. Cancel closes without saving.",
+        "Give a reason of up to 4,000 characters. Leave out identifying information. Add visit or Save changes records the plan, the earlier values, who saved it and why in the study history. Cancel closes without saving.",
         "If the study or its plan changed, reopen the form and compare the current values before you try again."
       ]
     }

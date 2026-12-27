@@ -50,7 +50,7 @@
       "title": "What the page shows",
       "paragraphs": [
         "A table of contents at the top jumps to each section. The header shows the status, kind, storage unit, Critical equipment and location. When excursions are open or awaiting review a red notice says how many and links to them. Sections for LN2 entries appear only for LN2 tanks and supply dewars; sections for readings and excursions appear for everything except temperature monitors.",
-        "Retired equipment takes no new entries: the record buttons are disabled with a note, until a manager changes its status back to in service or out of service."
+        "Retired equipment takes no new entries: Record service event is disabled with a note and the other record buttons are hidden, until a manager changes its status back to in service or out of service."
       ]
     },
     {

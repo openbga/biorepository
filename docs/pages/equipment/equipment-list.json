@@ -41,7 +41,7 @@
         "The register of storage equipment. Each row is one piece of equipment, identified by its asset ID. Open a row to record service events, LN2 entries, readings and excursions, or to change its limits and status. OpenBGA Biorepository has no default limits, refill levels or service intervals and never works out a due date: every one of them is entered by your repository, and what the page shows is what was entered.",
         "Retired equipment is hidden until you choose Retired or Any status. Equipment is never deleted.",
         "Every role that can sign in to the workspace can read this list, including viewers.",
-        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one, and the sort and column choices are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one. The search and filters are kept in the address, so a view can be shared. Your column choices, sort and rows per page are saved to your account; a sort you choose is also in the address. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {
@@ -64,7 +64,7 @@
         },
         {
           "label": "Below the low level",
-          "description": "Under the More control. Lists LN2 tanks and supply dewars in use whose latest recorded level is below the low level your repository set, measured in the same unit. A vessel with no low level set, or whose latest level is in a different unit, is never listed."
+          "description": "Under More filters. Lists LN2 tanks and supply dewars in use whose latest recorded level is below the low level your repository set, measured in the same unit. A vessel with no low level set, or whose latest level is in a different unit, is never listed."
         }
       ]
     },
@@ -134,7 +134,7 @@
           "description": "Nothing has been registered. Managers and administrators see a New equipment button."
         },
         {
-          "label": "No rows match",
+          "label": "Nothing matches these filters",
           "description": "The search or filters exclude everything. Remove a chip or clear the search; check the Status filter if you expect retired equipment."
         }
       ]
