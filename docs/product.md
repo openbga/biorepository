@@ -411,8 +411,8 @@ Rules for every item in this milestone:
   asserted by a test and does not grow with the number of specimens, units or requests: the
   same count on the minimal seed and the full demonstration.
 - **Leaves out** for the whole milestone: a dashboard builder, per-person arrangement or hiding of
-  sections, real-time push or polling, email or other notifications, export to business-
-  intelligence tools, comparison between repositories, forecasts.
+  sections, real-time push or polling, notifications other than the daily summary (14.4), export
+  to business-intelligence tools, comparison between repositories, forecasts.
 
 #### 6.1 Dashboard frame and the bench dashboard
 
@@ -831,8 +831,9 @@ Rules for every item in this milestone:
   precedence in the lookup, several matches, no inheritance by children, an ended identifier
   found in history but not by the lookup, and import errors that name the row and column.
 - **Leaves out** printing another identifier on labels, pick lists or manifests (their contents
-  are working defaults above), accepting another identifier in box audits, location checks and
-  pull confirmation, reading plate or rack scanner files, and changing a specimen ID.
+  are working defaults above), accepting another identifier in location checks and pull
+  confirmation, and changing a specimen ID. Rack scans (12.2) and box audits (12.3) accept
+  identifiers of unique kinds.
 
 #### 9.2 Collection and processing details
 
@@ -883,8 +884,8 @@ Rules for every item in this milestone:
   CSV columns.
 - **Leaves out** SPREC and other coded standards (see Exploring), centrifugation speed,
   temperature and duration as fields of their own, tissue-specific details such as ischemia times
-  and fixation, limits or flags on any interval, details a repository defines for itself (custom
-  fields), clinical or donor data, and storing procedure documents.
+  and fixation, limits or flags on any interval, clinical or donor data, and storing procedure
+  documents. A repository defines further fields under 13.1.
 
 #### 9.3 Box and rack labels
 
@@ -910,7 +911,7 @@ Rules for every item in this milestone:
   200, the audit entry, a code that does not fit the stock or is longer than 32 characters
   refused and named with nothing printed, the specimen ID taking precedence in the lookup and a
   code shared by two kinds of location.
-- **Leaves out** 2D codes, labels for single positions, a label stock per kind of location,
+- **Leaves out** labels for single positions, a label stock per kind of location,
   scanning inside the forms whose location pickers already search by code, and reading the
   barcodes with a physical scanner, which the project has not done for specimen labels either.
 
@@ -983,8 +984,8 @@ Rules for every item in this milestone:
 - **Privacy.** No donor information. Attachments follow the existing rules and warning.
 - **Presentation and help.** `docs/ui-standards.md`, page help for every changed page, and a
   changelog entry per item.
-- **Leaves out** for the whole milestone: email and other notifications, accounts for recipients,
-  and alarms from storage monitors (later items).
+- **Leaves out** for the whole milestone: notifications other than the daily summary (14.4), and
+  accounts for recipients and alarms from storage monitors (later items).
 
 #### 10.1 Retention reviews and disposal reasons
 
@@ -1077,7 +1078,7 @@ Rules for every item in this milestone:
   follow-up queue, a "Material returned" follow-up without a recorded return leaving the item in
   the queue, the queue's count matching the register it opens, and that an end of use changes no
   specimen status.
-- **Leaves out** reminders by email and recipient accounts (later items), interpreting an
+- **Leaves out** reminders to recipients and recipient accounts (later items), interpreting an
   agreement or judging whether a report satisfies it, recalling material, storing returned data
   as data (a reference and an attachment only), citation look-ups, and publication figures on
   Repository indicators.
@@ -1561,16 +1562,6 @@ Rules for every item in this milestone:
   supports selection and reporting; predetermined pick-lists are preferred to free text); NCI Best
   Practices, 4th ed., C.6.3.2, p. 67 (systems may use their own data elements internally and
   should allow translation to established standards).
-- **Depends on** the specimen catalogues of milestone 2 and the correction flow of 9.2.
-- **Done means.** The demonstration seeds two fields for plasma: a tube fill level (choice of
-  full, partial, low) and minutes on ice (number, 0 decimal places, unit "min"). A technician
-  registers plasma with a fill level, a manager corrects it with a reason and the history shows
-  both values. Tests cover each type's validation, exact decimals, a retired option refused for a
-  new value but still shown, a field that does not apply to the type refused, aliquots taking the
-  value only when the field says so, derivatives taking none, a viewer refused and a retired field
-  keeping its values.
-- **Size.** Medium: one catalogue model with options, a value model with versions, and changes to
-  registration, the record, the split and Correct specimen.
 - **Leaves out** the import, register and export (13.2).
 
 #### 13.2 Fields in imports, the register and exports
@@ -1585,12 +1576,6 @@ Rules for every item in this milestone:
   The register's count rule applies: a filter's count equals the rows the export writes.
 - **Basis.** ISBER Best Practices, 5th ed., I3.1, p. 133 (bulk upload), I3.2, p. 134 (query
   capability for all data stored) and I3.10, p. 141 (reports in formats such as CSV).
-- **Depends on** 13.1.
-- **Done means.** On the demonstration, a technician imports a synthetic file with a fill-level
-  column, filters the register to plasma with a low fill level and exports it. Tests cover an
-  unknown field code named by column, an invalid value named by row and column, export columns
-  and order, and the filter count equal to the exported rows.
-- **Size.** Medium: import columns, one filter per type and export columns.
 - **Leaves out** showing fields when allocating and sending them to a recipient, which waits for
   the decision on specimen data for recipients.
 
@@ -1628,7 +1613,7 @@ Rules for every item in this milestone:
 
 - **Who and why.** A data manager whose script, or an institutional system, needs to know what a
   specimen is and where it is stored, without copying screens or downloading a register.
-- **Tokens.** On their account page, any staff member creates a personal token with a name and an
+- **Tokens.** Under Access tokens, any staff member creates a personal token with a name and an
   expiry of up to 365 days (90 by default). Creating one requires the person to confirm their
   password or second factor again. The value is shown once and stored only as a hash. The person
   sees their tokens with creation, expiry and last use, and revokes any of them. An administrator
@@ -1644,13 +1629,6 @@ Rules for every item in this milestone:
   audit trail requirements for external access); NCI Best Practices, 4th ed., C.6.3.4–C.6.3.5,
   p. 68 (a published, documented, backward-compatible API with a security layer at least as strong
   as other interfaces) and C.6.1.5, p. 65 (access logs with the user, time and type of access).
-- **Depends on** the platform's accounts and audit trail; nothing else.
-- **Done means.** On the demonstration, a technician creates a token, reads a seeded specimen with
-  a command-line HTTP client, revokes the token and gets 401 on the next call. Tests cover the
-  hash-only storage, expiry, revocation, a removed role, a deactivated account, a viewer allowed to
-  read, a disposed specimen, no participant code in the response, `POST` refused and every call
-  logged.
-- **Size.** Medium: a token model and account page, one authentication check and one view.
 - **Leaves out** lists (14.2) and the connection of an AI assistant, which is a separate proposal.
 
 #### 14.2 Specimen and box lists through the interface
@@ -1664,12 +1642,6 @@ Rules for every item in this milestone:
 - **Description.** `GET /api/v1/openapi.json` returns an OpenAPI 3.1 description of every
   interface route. A test fails when a route is missing from it.
 - **Basis.** As 14.1; NCI C.6.3.4, p. 68 also asks for automated conformance testing.
-- **Depends on** 14.1.
-- **Done means.** On the demonstration, a token lists available plasma in one freezer page by page
-  and reads a box. Tests cover a filter's count equal to the register's, pagination without gaps or
-  repeats while a specimen is added, a filter error, a box code shared with another kind of
-  location, the description listing every route and each call logged with its record count.
-- **Size.** Medium.
 - **Leaves out** other registers, each a small later item, and exports of more than the register's
   limit.
 
@@ -1689,22 +1661,10 @@ for setup and the limits of testing with a simulated provider.
   claim; otherwise it is refused and nothing is created. Roles and approval permissions stay
   assigned in the application. A person who set up a second factor here is still asked for it.
   An administrator can unlink a provider from an account. Local password sign-in remains.
-- **Platform.** The two products share the platform sign-in page, so this change is ported to
-  OpenBGA Environmental LIMS. The pull request that builds 14.3 lists the platform files it
-  changed so they can be carried over unchanged, and `docs/architecture.md` records the port or
-  any difference that has to remain and why. The item works in this repository only; it
-  prepares the port and records it, and opens no pull request elsewhere.
 - **Basis.** ISBER Best Practices, 5th ed., I2.3.1, p. 131 (access rescinded when someone leaves;
   protection against shared credentials; multi-factor authentication);
   [NIST SP 800-63C-4, Digital Identity Guidelines: Federation and Assertions (July 2025)](https://csrc.nist.gov/pubs/sp/800/63/c/4/final);
   [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html).
-- **Depends on** the platform sign-in.
-- **Done means.** The public demonstration has no provider, and its sign-in page is unchanged.
-  Tests with a stubbed provider cover linking by verified email, refusal for an unverified email,
-  no matching account or an inactive one, roles unchanged after sign-in, the second factor still
-  asked, unlinking and the audit entries. A trial with a real institutional provider waits under
-  Exploring.
-- **Size.** Medium: settings, the sign-in template, an account adapter rule and tests.
 - **Leaves out** turning off local passwords, single logout, SAML and LDAP.
 
 #### 14.4 A daily email of waiting work
@@ -1712,9 +1672,8 @@ for setup and the limits of testing with a simulated provider.
 - **Who and why.** Approvers and managers who do not open the dashboard every day. Disposal
   approvals, request decisions and excursion and deviation reviews wait for a second person;
   service, training, agreement, consent and retention review dates come due.
-- **Choose.** On their account page, a staff member turns on a daily summary (off by default).
-  The option appears under Email addresses when daily mail is configured. Delivery requires a
-  verified primary address.
+- **Choose.** Under Email addresses, a staff member turns on a daily summary (off by default).
+  The option appears when daily mail is configured. Delivery requires a verified primary address.
 - **Send.** A management command, run once a day by the deployment's scheduler, sends each person
   who chose it one email listing the counts and oldest ages from their home dashboard’s queues,
   with links. Counts come from the same querysets as the dashboard, so they match it. Nothing is
@@ -1723,13 +1682,6 @@ for setup and the limits of testing with a simulated provider.
   Only staff may opt in. Requesters and recipients receive no email.
 - **Basis.** No source read asks for email summaries; this is a product choice that makes the
   second-person steps and repository-entered due dates above visible away from the dashboard.
-- **Depends on** the dashboards of milestone 6 and the email settings the platform already has.
-- **Done means.** The demonstration does not send email. Locally, with the console email backend,
-  running the command after seeding prints a summary for the seeded manager whose counts match the
-  manager dashboard. Tests cover matching counts, no email when nothing waits, no email to a
-  person who did not choose it or is inactive, no participant code in the body and one email per
-  day.
-- **Size.** Medium.
 - **Leaves out** an email for each event, temperature alarms, choosing queues one by one, text
   messages and email to anyone without a staff account.
 
@@ -1770,12 +1722,6 @@ Rules for every item in this milestone:
 - **Basis.** ISBER Best Practices, 5th ed., I3.10, p. 141 (the system should save report
   specifications for later use, allow them to be modified and shared with other users, and
   restrict access to reports to users with the required permissions).
-- **Depends on** the Specimens register.
-- **Done means.** On the demonstration, a manager saves and shares a search for available plasma
-  in one freezer; a technician opens it, sees the same count and exports it. Tests cover the
-  filters revalidated, a private search hidden from others, only the owner or an administrator
-  changing it, and the audit entries.
-- **Size.** Small: one model, a dialog and a menu on one register.
 - **Leaves out** other registers (each a small later item), running a search on a schedule and
   emailing its results.
 
@@ -1797,12 +1743,6 @@ Rules for every item in this milestone:
   consistently, and dates turned into times from a reference date where possible); ISBER Best
   Practices, 5th ed., I3.7.3, pp. 138–139 (visit number among the data that keep a specimen usable)
   and I3.2, p. 134 (pick-lists rather than free text).
-- **Depends on** studies and collections (milestone 4) and the visit label of 9.2.
-- **Done means.** The demonstration seeds a study with three visits. A technician registers plasma
-  at Month 6 from the list and imports a file with `visit_code`; a manager retires a visit.
-  Tests cover a visit from another study refused, an unknown code named by row and column,
-  children taking the visit, the free-text label still working without visits, and history.
-- **Size.** Medium.
 - **Leaves out** the expected and received report (15.3) and calendar dates.
 
 #### 15.3 Expected and received specimens by visit
@@ -1819,12 +1759,6 @@ Rules for every item in this milestone:
   a rename. The visit label filter still matches the text recorded on each specimen.
 - **Basis.** NCI Best Practices, 4th ed., C.5.3.2, pp. 63–64; ISBER Best Practices, 5th ed., I3.10,
   p. 141 (reporting from the inventory system).
-- **Depends on** 15.2, and 9.4 for participants imported before their specimens arrive.
-- **Done means.** On the demonstration, a participant missing a Month 6 buffy coat shows that visit
-  as incomplete, the link opens the matching specimens and the export has the same cells. Tests
-  cover aliquots not counted, a retired visit kept while specimens use it, counts equal to the
-  linked rows and a query count that does not grow with the number of participants.
-- **Size.** Medium.
 - **Leaves out** targets and deadlines, enrolment, and reminders.
 
 #### 15.4 Visits with missing specimens
@@ -1836,71 +1770,27 @@ Rules for every item in this milestone:
   a participant once if any displayed visit is Incomplete or None. The individual filters,
   cell statuses and counts stay the same. The audited CSV uses the same selection and order.
   A missing registration says nothing about when a visit is due.
-- **Done means.** Use a synthetic study expecting two primary plasma specimens per visit.
-  Register the counts below. As a viewer, choose **Incomplete or none**.
-
-  | Participant | Baseline | Month 6 |
-  |---|---|---|
-  | SYN-A | 1 | 0 |
-  | SYN-B | 2 | 1 |
-  | SYN-C | 2 | 2 |
-
-  For Baseline the report and CSV show only SYN-A. For Month 6 both show SYN-A (None)
-  and SYN-B (Incomplete). With **All visits** both show SYN-A and SYN-B once each, with
-  both visit columns. Verify that the export records the filter and row count and that
-  an account without a staff role cannot open the report or download the CSV.
 
 #### 15.5 Participants with all visits complete
 
 - **Who and why.** A study manager reporting on a series of visits needs a list of participants
   who met the plan at every visit. With **All visits** selected, **Complete** matches even one
-  complete visit. In the [Visits report tests](../distribution/tests/test_visit_report.py),
-  a participant with no plasma at Baseline and more than expected at Month 6 appears in
-  both the **Complete** and **None** results.
+  complete visit.
 - **Filter.** On the Visits report, **All displayed visits complete** under **Completeness**
   includes a participant once if every displayed visit meets or exceeds the current count for
   each expected specimen type. **Complete** matches at least one visit. With one visit
   selected, the two filters give the same results. A study with no reportable visits keeps
   its empty report and has no export.
-- **Done means.** Use the synthetic study from 15.4. Add SYN-D with three primary plasma
-  specimens at Baseline and none at Month 6. As a viewer, check the report and CSV in
-  ascending participant order.
-
-  | Visit selection | Complete | All displayed visits complete |
-  |---|---|---|
-  | All visits | SYN-B, SYN-C, SYN-D | SYN-C |
-  | Baseline | SYN-B, SYN-C, SYN-D | SYN-B, SYN-C, SYN-D |
-  | Month 6 | SYN-C | SYN-C |
-
-  Verify that the export records the filter and row count and that an account without a
-  staff role cannot open the report or download the CSV.
 
 #### 15.6 Specimen counts above plan
 
 - **Who and why.** Staff comparing registrations with the study plan need to find counts
-  above plan without reading every cell. The [Visits report tests](../distribution/tests/test_visit_report.py)
-  show **Complete** at Baseline for both SYN-C (two plasma specimens expected, two
-  registered) and SYN-D (two expected, three registered).
+  above plan without reading every cell. **Complete** covers both an exact count and a
+  higher one.
 - **Filter.** On the Visits report, **Above expected** under **Completeness** lists a
   participant once if any displayed visit has more registered primary specimens of an
   expected type than the current plan calls for. The report and CSV compare each type
   separately and keep the visit’s status even when another type is missing.
-- **Done means.** At both Baseline and Month 6, plan two plasma specimens and one serum
-  specimen. Register these synthetic primary specimens.
-
-  | Participant | Baseline plasma | Baseline serum | Month 6 plasma | Month 6 serum |
-  |---|---|---|---|---|
-  | SYN-EXACT | 2 | 1 | 2 | 1 |
-  | SYN-MIXED | 3 | 0 | 2 | 1 |
-  | SYN-TWICE | 2 | 2 | 3 | 1 |
-
-  As a viewer, choose **Above expected**. With **All visits**, the report and CSV show
-  SYN-MIXED and SYN-TWICE once each, in that order, with both visit columns. Baseline alone
-  gives the same participants. SYN-MIXED remains Incomplete and SYN-TWICE Complete at
-  Baseline. Month 6 alone gives only SYN-TWICE. Adding a plasma aliquot to SYN-EXACT at
-  Baseline must leave the results unchanged.
-  Verify the export records the filter and row count and that an account without a staff
-  role cannot open the report or download the CSV.
 
 #### 15.7 Specimen types outside the visit plan
 
@@ -1911,20 +1801,6 @@ Rules for every item in this milestone:
   Show each type code and its count in the report and CSV. In the report, link each
   count to the matching primary specimens as in 15.3. Omit the group when empty.
   Only expected types determine completeness and **Above expected**.
-- **Done means.** At Baseline, plan two plasma specimens and one serum specimen.
-  Register the synthetic primary specimens below, then have a manager revise Baseline
-  to expect only one serum specimen. As a viewer, compare the report and CSV.
-
-  | Participant | Plasma | Serum | Expected types after revision | Outside current plan |
-  |---|---|---|---|---|
-  | SYN-A | 2 | 0 | None · SERUM 0/1 | PLASMA 2 |
-  | SYN-B | 3 | 1 | Complete · SERUM 1/1 | PLASMA 3 |
-  | SYN-C | 0 | 2 | Complete · SERUM 2/1 | Omitted |
-
-  Only SYN-C matches **Above expected**. The plasma link for SYN-A opens exactly two
-  primary specimens even after one yields an aliquot. Verify the export records the
-  selection and row count and that an account without a staff role cannot open the
-  report or download the CSV.
 
 #### 15.8 Find visits with types outside the plan
 
@@ -1934,23 +1810,6 @@ Rules for every item in this milestone:
   lists a participant once if any displayed visit shows that group. Check each visit against
   its own current plan. Only primary specimens count. Keep the same columns, counts, links
   and statuses. The audited CSV includes the same participants in the same order.
-- **Done means.** Plan two plasma specimens and one serum specimen at both Baseline and
-  Month 6. Register these synthetic primary specimens.
-
-  | Participant | Baseline plasma | Baseline serum | Month 6 plasma | Month 6 serum |
-  |---|---|---|---|---|
-  | SYN-A | 2 | 0 | 2 | 0 |
-  | SYN-B | 3 | 1 | 2 | 1 |
-  | SYN-C | 0 | 2 | 2 | 1 |
-  | SYN-D | 0 | 1 | 2 | 0 |
-
-  Have a manager revise Baseline to expect only one serum specimen and Month 6 to expect
-  only two plasma specimens. As a viewer, choose **Outside current plan**. Baseline alone
-  should list SYN-A and SYN-B. Month 6 alone should list SYN-B and SYN-C. With **All visits**,
-  the report and CSV should show SYN-A, SYN-B and SYN-C once each in that order, with both
-  visit columns. SYN-B and SYN-D both show **Complete** at both visits, but only SYN-B has
-  types outside the plan. Verify that the export records the filter and row count and that
-  an account without a staff role cannot open the report or download the CSV.
 
 #### 15.9 Differences from the visit plan
 
@@ -1961,136 +1820,52 @@ Rules for every item in this milestone:
   **Above expected** or **Outside current plan**. Compare primary specimens by type
   against each visit’s current plan. Keep the existing statuses, counts and links.
   The audited CSV uses the same selection and order.
-- **Done means.** Plan two plasma specimens and one serum specimen at both Baseline and
-  Month 6. Register these synthetic primary specimens.
-
-  | Participant | Baseline plasma | Baseline serum | Month 6 plasma | Month 6 serum |
-  |---|---|---|---|---|
-  | SYN-A | 1 | 1 | 2 | 0 |
-  | SYN-B | 2 | 1 | 3 | 0 |
-  | SYN-C | 2 | 1 | 2 | 1 |
-  | SYN-D | 3 | 0 | 0 | 0 |
-  | SYN-E | 2 | 1 | 2 | 0 |
-
-  Have a manager revise Month 6 to expect only two plasma specimens. As a viewer, choose
-  **Any difference from plan**. Check the report and CSV in ascending participant order.
-
-  | Visit selection | Participants |
-  |---|---|
-  | Baseline | SYN-A, SYN-D |
-  | Month 6 | SYN-B, SYN-C, SYN-D |
-  | All visits | SYN-A, SYN-B, SYN-C, SYN-D |
-
-  SYN-D appears once even with differences at both visits. SYN-C stays **Complete** at
-  Month 6 with serum outside the plan. After splitting one of SYN-E’s plasma specimens
-  into aliquots, repeat the search and verify that SYN-E still matches none of the three
-  selections. Verify that the export records the filter and row count and that
-  an account without a staff role cannot open the report or download the CSV.
 
 #### 15.10 Specimens without a study visit
 
 - **Who and why.** Staff investigating a shortfall on the Visits report need to find
-  specimens registered without a link to a planned visit. As the
-  [Visits report tests](../distribution/tests/test_visit_report.py) show, a specimen
-  labelled Month 6 can predate the plan. **Visit label** finds both typed and assigned
-  labels. **Study visit** finds specimens linked to a particular visit.
+  specimens registered without a link to a planned visit. A specimen labelled Month 6 can
+  predate the plan. **Visit label** finds both typed and assigned labels. **Study visit**
+  finds specimens linked to a particular visit.
 - **Filter.** On the Specimens register, **No study visit** under **More filters** matches
   specimens with no visit link, whether the label is blank or filled in. Specimens linked
   to retired visits stay linked. **Any study visit** adds no restriction. Choosing a
   specific visit together with **No study visit** gives an error. Saved searches, CSV
   exports and the specimen list API use the same filter. Visit counts stay unchanged.
-- **Done means.** For one synthetic participant and collection, register a primary plasma
-  specimen with the typed label Month 6. Then plan a Month 6 visit expecting two plasma
-  specimens. Register a second primary with both visit fields blank and a third linked to
-  Month 6. Split the first specimen into aliquots. As a viewer, filter to that collection,
-  participant and **Primary specimens**. Check the register and CSV in specimen ID order.
-
-  | Additional filters | Primary specimens |
-  |---|---|
-  | Visit label = Month 6 | First and third |
-  | Study visit = Month 6 | Third |
-  | No study visit | First and second |
-  | No study visit and Visit label = Month 6 | First |
-
-  Save the search that returns the first two specimens. After a manager retires Month 6,
-  reopen the search and use the same filters in the API. Verify that the same two IDs
-  appear in the register, CSV and API and that the Visits report still shows one of two
-  plasma specimens. Check that the export audit records the filter and row count and
-  that an account without a staff role cannot read the results.
 
 #### 15.11 Study and visit codes in the Specimens CSV
 
 - **Who and why.** Staff comparing a specimen list with a study’s visit plan need to
   tell which visit each row belongs to. Staff can type the same label as a planned visit, and
-  [two studies can use the same visit code](../distribution/tests/test_study_visits.py)
-  for the same collection at different times.
-- **Export.** The [Specimens CSV](../specimens/exports.py) lists `visit_study_code` and
+  two studies can use the same visit code for the same collection at different times.
+- **Export.** The Specimens CSV lists `visit_study_code` and
   `visit_code` after `visit_label`. Use the linked visit and its study, even if a different
   study now governs the collection. Renaming or retiring a visit leaves both codes and
   the recorded label intact. Leave both codes blank for an unlinked specimen. Keep the
   remaining columns in their existing order. Imports, visit counts and shipment manifests
   stay unchanged.
-- **Done means.** For one synthetic participant and collection, register a specimen
-  with the typed label Month 6. Link the collection to study SYN-A, plan Month 6 with
-  code M6, register a second specimen at that visit and take one aliquot from it.
-  Rename the visit “Six months” and retire it. End the collection’s link to SYN-A and
-  link it to SYN-B. Plan Month 6 with code M6 in SYN-B and register a specimen there.
-  As a viewer, filter by participant and export in specimen ID order.
-
-  | Row | `visit_label` | `visit_study_code` | `visit_code` |
-  |---|---|---|---|
-  | Typed label | Month 6 | Blank | Blank |
-  | SYN-A primary | Month 6 | SYN-A | M6 |
-  | Its aliquot | Month 6 | SYN-A | M6 |
-  | SYN-B primary | Month 6 | SYN-B | M6 |
-
-  Check that the four IDs match the register, the export audit records the viewer,
-  participant filter and row count, and an account without a staff role cannot download the file.
 
 #### 15.12 Study visit column on the Specimens register
 
-- **Who and why.** Staff can filter the [Specimens register](../specimens/templates/specimens/specimen_list.html)
-  by one study visit. When selecting rows across visits, they need to distinguish
-  specimens with the same **Visit label**. In the [test for a change of study](../distribution/tests/test_study_visits.py),
-  all four rows say Month 6. Only three have a visit link, and two studies use M6.
+- **Who and why.** Staff can filter the Specimens register by one study visit. When
+  selecting rows across visits, they need to distinguish specimens with the same
+  **Visit label**.
 - **Column.** **Study visit** starts hidden under **Columns**, even for existing
   layouts. It shows the linked visit’s study code and visit code together, even after a
   rename, retirement or change of study, as in the
   [Specimens CSV](#1511-study-and-visit-codes-in-the-specimens-csv). A dash (—) means
   the specimen has no visit link. **Visit label** remains available separately.
-- **Done means.** Use the four synthetic specimens from 15.11 after the collection changes
-  studies. As a viewer with a saved layout, filter by participant and sort by specimen ID.
-  Check that **Study visit** starts hidden, then show it beside **Visit label**.
-  All four visit labels still read Month 6. The typed label has a dash in **Study visit**,
-  the primary specimen and its aliquot both show `SYN-A · M6`, and the last row shows
-  `SYN-B · M6`. Select the two SYN-A rows and check that **Print labels** previews only
-  those two specimen IDs. An account without a staff role cannot open the register.
 
 #### 15.13 Specimens without a participant
 
 - **Who and why.** Staff checking a visit can find more primary specimens in the register
-  than the [Visits report](../distribution/governance_lists.py) counts. A specimen can
-  have a study visit but no participant. The [Participant code filter](../specimens/list_forms.py)
-  finds a specific code. Leaving it blank includes specimens both with and without codes.
+  than the Visits report counts. A specimen can have a study visit but no participant.
+  The **Participant code** filter finds a specific code. Leaving it blank includes
+  specimens both with and without codes.
 - **Filter.** On the Specimens register, **No participant** under **Participant link**
   in **More filters** matches specimens without a participant, with or without a study visit. Combining
   **No participant** with a **Participant code** gives an error. Saved searches, CSV
   exports and the specimen list API use the same selection. Visit counts stay unchanged.
-- **Done means.** Plan Month 6 for two primary plasma specimens per participant. Register
-  one at Month 6 for SYN-A and another at Month 6 without a participant. Take an aliquot
-  from the second specimen. Register a third primary without a participant or visit.
-  As a viewer, choose **No participant** and check the register and CSV in specimen ID order.
-
-  | Additional filters | Matching specimens |
-  |---|---|
-  | None | Second primary, its aliquot and third primary |
-  | Study visit = Month 6 | Second primary and its aliquot |
-  | Study visit = Month 6 and Primary specimens | Second primary only |
-
-  Reopen the last selection as a saved search and repeat it through the API. Both return
-  only the second primary. The Visits report still shows one of two for SYN-A. Verify
-  that the export audit records the filters and row count and that an account without
-  a staff role cannot read or export the results.
 
 ### Later: specimen data for recipients
 
