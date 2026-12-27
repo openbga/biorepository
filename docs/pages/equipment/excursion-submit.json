@@ -36,7 +36,7 @@
     {
       "title": "Requirements",
       "paragraphs": [
-        "The excursion needs an end time, a cause, an action taken and an impact assessment. If any is missing the submission is refused and each missing item is named beside it; use Edit on the excursion first. The top shows the excursion, equipment, status and the limits in force."
+        "The excursion needs an end time, a cause, an action taken and an impact assessment. If any is missing the submission is refused and a message at the top of the form names each missing item; use Edit on the excursion first. The top shows the excursion, equipment, status and the limits in force."
       ]
     },
     {

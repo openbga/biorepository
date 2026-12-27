@@ -16,7 +16,7 @@
     {
       "title": "Clear what blocks reopening",
       "steps": [
-        "Put picked specimens back and unpack shipments first. The form says which."
+        "Unpack any packed shipment, then put picked specimens back."
       ]
     }
   ],
@@ -29,7 +29,7 @@
     {
       "title": "Who can use it",
       "paragraphs": [
-        "Managers and administrators, while the request is approved and nothing is picked for it or packed in a shipment (put picked specimens back and unpack first; the form says which). It opens in the form dialog over the page you came from; without JavaScript it is a page of its own. Cancel returns without saving."
+        "Managers and administrators, while the request is approved and nothing is picked for it or packed in a shipment (unpack and put picked specimens back first). It opens in the form dialog over the page you came from; without JavaScript it is a page of its own. Cancel returns without saving."
       ]
     },
     {

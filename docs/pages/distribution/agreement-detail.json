@@ -34,7 +34,7 @@
     }
   ],
   "good_to_know": [
-    "Nothing can be dispatched under a draft or a terminated agreement.",
+    "Nothing can be dispatched under a draft, or under a terminated agreement from its termination date.",
     "Requests whose uses fall outside the permitted scope categories cannot be dispatched under it.",
     "Documents are downloaded as files, never displayed."
   ],

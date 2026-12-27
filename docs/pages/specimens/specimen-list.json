@@ -101,7 +101,7 @@
         },
         {
           "label": "Specimen type",
-          "description": "One specimen type from the catalogue, shown by code."
+          "description": "One specimen type from the catalogue, shown by code and name."
         },
         {
           "label": "On hold",

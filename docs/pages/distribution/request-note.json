@@ -44,7 +44,7 @@
     {
       "title": "Saving",
       "paragraphs": [
-        "Add note adds the note to the timeline with your name and the time and returns to the timeline."
+        "Add note adds the note to the timeline with your name and the time and returns to the request."
       ]
     }
   ],

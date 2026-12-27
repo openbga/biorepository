@@ -60,7 +60,7 @@
         },
         {
           "label": "Cancel disposal request",
-          "description": "For the person who made the request (admin, manager or technician), or any admin or manager, while the request has no decision yet: Awaiting approval, or Out of date before anyone decided it. An approved request cannot be cancelled, because a request takes one decision only: record the disposal, or leave it; any later change to the specimen makes the approval Out of date and a new request is then possible."
+          "description": "For the person who made the request (admin, manager or technician), or any admin or manager, while the request has no decision yet: Awaiting approval, or Out of date before anyone decided it. An approved request cannot be cancelled, because a request takes one decision only: record the disposal, or leave it; any later change to the specimen, other than to its specimen fields, makes the approval Out of date and a new request is then possible."
         },
         {
           "label": "Record disposal",

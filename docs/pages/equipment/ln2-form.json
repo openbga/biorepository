@@ -31,7 +31,7 @@
     {
       "title": "Who can use it and when",
       "paragraphs": [
-        "Technicians, managers and administrators. Viewers are refused. Only vessels that are LN2 storage tanks or LN2 supply dewars and are not retired are offered. The tabs at the top choose the kind of entry: Level check (one level read) or Fill. Switching tabs keeps the vessel when one is preselected but discards other typed values. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee."
+        "Technicians, managers and administrators. Viewers are refused. Only vessels that are LN2 storage tanks or LN2 supply dewars and are not retired are offered. The tabs at the top choose the kind of entry: Level check (one level read) or Fill. Switching tabs keeps the vessel when one is preselected but discards other typed values. The checks are made on the server when you save, so a form that opens is not a guarantee."
       ]
     },
     {
@@ -89,7 +89,7 @@
     {
       "title": "Saving",
       "paragraphs": [
-        "Record LN2 entry adds it to the log and the audit trail together and returns to the LN2 log filtered to that vessel. Entries cannot be edited; use Correct. Errors appear beside the field and what you typed is kept. The page does not compare the level with the vessel's low level: that is only a filter on the equipment list."
+        "Record LN2 entry adds it to the log and the audit trail together and returns to the LN2 log filtered to that vessel. Entries cannot be edited; use Correct. Errors appear beside the field and what you typed is kept. The page does not compare the level with the vessel's low level: a filter on the equipment list and a dashboard queue do that."
       ]
     }
   ],

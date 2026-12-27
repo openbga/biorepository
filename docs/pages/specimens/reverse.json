@@ -49,7 +49,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Reverse entry adds a new Reversal entry at the current time that restores the amount; the original stays and is marked Reversed. There is no time field: the reversal is stamped now, and refused if that would fall before the specimen's latest recorded event. A reversal that would make the amount invalid is refused with the reason. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
+        "Reverse entry adds a new Reversal entry at the current time that restores the amount; the original stays and is marked Reversed. There is no time field: the reversal is stamped now, and refused if that would fall before the specimen's latest recorded event. A reversal that would make the amount invalid is refused with the reason. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
       ]
     }
   ],

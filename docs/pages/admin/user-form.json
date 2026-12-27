@@ -25,7 +25,7 @@
     {
       "title": "Let someone approve disposals",
       "steps": [
-        "Under [[User permissions]], choose accounts approve_disposal, or add a group that grants it. Then save."
+        "Under [[User permissions]], choose Can approve specimen disposal, or add a group that grants it. Then save."
       ]
     },
     {

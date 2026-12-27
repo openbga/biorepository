@@ -45,7 +45,7 @@
       "title": "Access and meaning",
       "paragraphs": [
         "All four application staff roles can read the list, record and history. Only administrators and repository managers create assignments, edit, complete, correct or cancel. Inactive accounts and accounts without an application role, including bare superusers, have no access. Managers may record their own training; this is recordkeeping without an independent approval step.",
-        "These are working product defaults, not repository policy. Training records retain evidence and human competency assessments. The software does not certify competence, grant permissions, determine expired qualifications or block specimen work. No attachments, automatic recurrence, notifications or fixed renewal interval are provided."
+        "These are working product defaults, not repository policy. Training records retain evidence and human competency assessments. The software does not certify competence, grant permissions, determine expired qualifications or block specimen work. No attachments, automatic recurrence or fixed renewal interval are provided."
       ],
       "items": []
     },

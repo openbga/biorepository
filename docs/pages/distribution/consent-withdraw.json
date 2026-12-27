@@ -12,7 +12,7 @@
       "steps": [
         "Choose [[What was withdrawn]].",
         "Enter [[Effective on]], [[Received at]], [[Received via]] and the [[Reason]].",
-        "Check the specimens and shipments listed, then select [[Withdraw consent]]."
+        "Check the counts of specimens in custody, open allocations and distributed items, then select [[Withdraw consent]]."
       ]
     },
     {
@@ -75,7 +75,7 @@
       "paragraphs": [
         "Only admin and manager can open or submit this form; other roles are refused. The server repeats every check when you save.",
         "The form opens in a dialog over the page you came from; opened directly it is a full page. Cancel returns to that page without saving.",
-        "The form shows the participant's specimens in custody, open allocations and distributed items before you confirm. Nothing is disposed, deleted or anonymized; a withdrawal is undone only by Reinstate consent by another manager. If someone else changed the record since you opened the form, the save is refused with a message to reload; the form keeps your entries and the next save uses the current version, so check the current values first."
+        "The form shows how many of the participant's specimens are in custody, how many allocations are open and how many items were distributed before you confirm. Nothing is disposed, deleted or anonymized; a withdrawal is undone only by Reinstate consent by another manager. If someone else changed the record since you opened the form, the save is refused with a message to reload; the form keeps your entries and the next save uses the current version, so check the current values first."
       ]
     }
   ],

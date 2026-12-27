@@ -64,7 +64,7 @@
         },
         {
           "label": "Status",
-          "description": "Active (the default), Retired, or Active and retired. Some filters sit under the More control, which opens by itself when one of them is set."
+          "description": "Active (the default), Retired, or Active and retired. Some filters sit under More filters, which opens by itself when one of them is set."
         }
       ]
     },

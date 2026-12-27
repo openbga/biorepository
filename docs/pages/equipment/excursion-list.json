@@ -35,7 +35,7 @@
   ],
   "good_to_know": [
     "Affected specimen searches closed excursions only, whose specimen list is captured at closing.",
-    "You never review an excursion you submitted.",
+    "You cannot close an excursion you submitted; you can only return it.",
     "Holds are placed and released on specimens, not by the excursion's status.",
     "If a CSV download returns you to the list, narrow the results by [[Equipment]] or [[Status]] and select [[Apply]]."
   ],
@@ -45,7 +45,7 @@
       "paragraphs": [
         "Each row is one excursion (numbered EX-000001 and up). An excursion is recorded by people; nothing opens one automatically when a reading is outside the limits. It moves from Open to Awaiting review to Closed, and a closed one can be reopened. Excursions are never deleted.",
         "Every role that can sign in to the workspace can read this list, including viewers.",
-        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one, and the sort and column choices are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one. The search, filters and sort are kept in the address, so a view can be shared; your column choices are saved to your account. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {

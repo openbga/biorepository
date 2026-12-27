@@ -31,7 +31,7 @@
     {
       "title": "What the page shows",
       "paragraphs": [
-        "Each row is one returned specimen, newest return first. A return is recorded on the shipment page; the specimen comes back on a use hold referring to the shipment until a manager reviews it. It is under the Returns tab of Shipments. Every role can read it. Type in the search box to narrow the rows, use the filters beside it and under More filters, and choose 25, 50 or 100 rows per page (25 by default). Active filters appear as chips you can remove one by one; Clear all removes them all. The sort and filters are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Each row is one returned specimen, newest return first. A return is recorded on the shipment page; the specimen comes back on a use hold referring to the shipment until a manager reviews it. It is under the Returns tab of Shipments. Every role can read it. Type in the search box to narrow the rows, use the Review filter beside it, and choose 25, 50 or 100 rows per page (25 by default). Active filters appear as chips you can remove one by one; Clear all removes them all. The sort and filters are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {

@@ -30,7 +30,7 @@
     {
       "title": "Print the verification report for the sender",
       "steps": [
-        "Once the shipment is closed, select [[Print report]]. The PDF opens in a new view of the browser.",
+        "Once the shipment is closed, select [[Print report]]. The PDF opens in the browser.",
         "Send it to the sender through your usual channel. Nothing is emailed from here."
       ]
     },
@@ -64,7 +64,7 @@
       "items": [
         {"label": "Record discrepancy", "description": "Opens the Record discrepancy form. Admins, managers and technicians, while the shipment is open."},
         {"label": "Record verification", "description": "Opens the Record verification form. Admins, managers and technicians, while the shipment is open and until the verification of its current receipt is recorded."},
-        {"label": "Print report", "description": "Downloads the verification report as a PDF for the sender (see Verification report). Everyone who can read the page, once the shipment is closed. While it is open the button is disabled with the reason beside it: Close the shipment first. The primary button once the shipment is closed."},
+        {"label": "Print report", "description": "Opens the verification report as a PDF for the sender (see Verification report). Everyone who can read the page, once the shipment is closed. While it is open the button is disabled with the reason beside it: Close the shipment first. The primary button once the shipment is closed."},
         {"label": "Close shipment", "description": "Closes the shipment in one step, without a form. While the verification of the current receipt version is missing or a discrepancy is unresolved, the button is disabled and the reason is shown beside it (for example Record the verification and resolve 2 discrepancies first). The server takes the shipment's lock and checks again that it is open, that the verification is recorded and that no discrepancy is unresolved; otherwise it refuses with a message naming what is missing, and nothing changes. A registration or correction saving at the same moment either finishes first and is taken into account, or waits and then finds the shipment closed. Closing records the number of specimens registered and discrepancies resolved in the history. Only a manager's correction that changes something staff verified reopens a closed shipment. Admins, managers and technicians, while the shipment is open; viewers never see it."}
       ]
     },

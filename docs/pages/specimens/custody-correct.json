@@ -47,7 +47,7 @@
         },
         {
           "label": "From",
-          "description": "The person who handed it over. Required unless the event is the registration or a return. Not shown for a return: a return comes from outside the repository, so nobody in it handed it over."
+          "description": "The person who handed it over. Leaving it blank keeps the person recorded. Not shown for a return: a return comes from outside the repository, so nobody in it handed it over."
         },
         {
           "label": "To",
@@ -62,7 +62,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Correct custody event adds a Custody correction that supersedes the values; the original event stays and is marked Corrected. A correction that changes nothing is refused (“Nothing to correct: the values are unchanged”). Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
+        "Correct custody event adds a Custody correction that supersedes the values; the original event stays and is marked Corrected. A correction that changes nothing is refused (“Nothing to correct: the values are unchanged”). Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
       ]
     }
   ],

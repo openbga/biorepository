@@ -28,7 +28,7 @@
   ],
   "good_to_know": [
     "Due dates are the ones your repository entered on service events. The application never calculates them.",
-    "Recording a new event of the same kind replaces the due date.",
+    "Recording a later event of the same kind replaces the due date.",
     "Days is negative when the date has passed.",
     "If a CSV download returns you to the list, narrow the results by [[Service]] or by asset ID in [[Search]], then select [[Apply]]."
   ],
@@ -38,7 +38,7 @@
       "paragraphs": [
         "One row for each piece of equipment in use and each kind of service whose latest effective event carries a next due date. Dates are the ones entered on those events: OpenBGA Biorepository has no default intervals and never calculates a date, so equipment with no recorded date does not appear. Repairs have no due date. Retired equipment is not listed. A correction or withdrawal changes the row at once, because the latest effective event counts.",
         "Every role that can sign in to the workspace can read this list, including viewers.",
-        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one, and the sort and column choices are kept in the address, so a view can be shared. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
+        "Type in the search box to narrow the rows, use the filters beside it, and choose 25, 50 or 100 rows per page (the default is 25). Active filters appear as chips that you can remove one by one. The search, filters and sort are kept in the address, so a view can be shared; your column choices are saved to your account. A filter value that is not valid shows no rows rather than all of them. Changing a filter returns you to the first page."
       ]
     },
     {
@@ -61,7 +61,7 @@
         },
         {
           "label": "Equipment kind",
-          "description": "Under the More control: limit to one kind of equipment."
+          "description": "Under More filters: limit to one kind of equipment."
         }
       ]
     },

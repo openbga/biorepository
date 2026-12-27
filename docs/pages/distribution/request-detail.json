@@ -80,7 +80,7 @@
       "title": "Progress",
       "paragraphs": [
         "The Progress panel, under any notice and above the request facts, shows the request's six steps: Prepare (the lines), Decision, Allocate, Pick, Ship and Close. Finished steps carry a tick, the current step is highlighted, and later steps are open. Under each step a short count says how far it has got: lines, the decision, specimens allocated, picked and shipped, and shipments in preparation.",
-        "Next names what the request needs now. When you can do it, it is the same words as the main button in the header; when that button is unavailable, a Blocked note gives the reason, for example lines still to add or specimens still allocated. Awaiting a decision, it says who may decide. A closed request shows All steps done; a rejected or cancelled one shows where it ended. The panel is a summary of the record and the counts below it; it changes nothing."
+        "Next names what the request needs now. When you can do it, it is the same words as the main button in the header; when that button is unavailable, a Blocked note gives the reason, for example lines still to add or specimens still allocated. Awaiting a decision, it says who may decide. A closed request shows All steps done; a rejected one shows where it ended, and a cancelled one shows Ended: cancelled. The panel is a summary of the record and the counts below it; it changes nothing."
       ]
     },
     {

@@ -32,7 +32,7 @@
     {
       "title": "Who can use it and when",
       "paragraphs": [
-        "Technicians, managers and administrators. Viewers are refused. Equipment that is retired, and temperature monitors, are not offered: record the reading against the tank or freezer the monitor watches and name the monitor in the Monitor field. When the action is not possible right now, the form opens with a Not available notice that gives the reason, its fields are disabled and there is no submit button; Cancel returns to the record. The checks are repeated on the server when you save, so a form that opens is not a guarantee.",
+        "Technicians, managers and administrators. Viewers are refused. Equipment that is retired, and temperature monitors, are not offered: record the reading against the tank or freezer the monitor watches and name the monitor in the Monitor field. The checks are made on the server when you save, so a form that opens is not a guarantee.",
         "The measurement time must be in the past or present."
       ]
     },

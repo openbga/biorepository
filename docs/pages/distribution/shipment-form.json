@@ -67,7 +67,7 @@
     {
       "title": "Saving",
       "paragraphs": [
-        "Create shipment records a draft numbered SH-000001 and up. Save changes records the old and new values in the timeline. If someone changed the record after you opened the form, saving is refused with a message to reload; your entries stay in the form and the next save uses the current version."
+        "Create shipment records a draft numbered SH-000001 and up. Save changes adds Details changed to the timeline with your reason. If someone changed the record after you opened the form, saving is refused with a message to reload; your entries stay in the form and the next save uses the current version."
       ]
     }
   ],

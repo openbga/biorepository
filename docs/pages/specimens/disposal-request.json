@@ -61,7 +61,7 @@
     {
       "title": "Saving and rules",
       "paragraphs": [
-        "Request disposal creates the request, which waits as Awaiting approval and appears under Disposal requests and on the approvers' dashboards. Requesting does not change the specimen. If the specimen changes later (moved, checked out, amount changed) the request becomes Out of date and a new one is needed. You can cancel your own request. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again” (or, for storage changes, “The specimen's storage location changed since you opened this page… Reload it and try again”). Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
+        "Request disposal creates the request, which waits as Awaiting approval and appears under Disposal requests and on the approvers' dashboards. Requesting does not change the specimen. If the specimen changes later (moved, checked out, amount changed) the request becomes Out of date and a new one is needed. You can cancel your own request. Hidden revision numbers are captured when the form opens. If the specimen was changed by someone else meanwhile, the save is refused with “Specimen VP-… changed since you opened it. Reload it, check the current state and try again”. Nothing is saved; reopen the form from the specimen record to pick up the current state before entering the action again."
       ]
     }
   ],

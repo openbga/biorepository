@@ -71,14 +71,14 @@
     {
       "title": "Progress",
       "paragraphs": [
-        "The Progress panel, under any notice and above the shipment facts, shows the shipment's four steps: Contents (the specimens in it), Pack, Dispatch and Receipt. Finished steps carry a tick and their date, the current step is highlighted, and later steps are open; a cancelled shipment marks the step it stopped at.",
+        "The Progress panel, under any notice and above the shipment facts, shows the shipment's four steps: Contents (the specimens in it), Pack, Dispatch and Receipt. Finished steps carry a tick, Contents shows the number of specimens and the other steps their date, the current step is highlighted, and later steps are open; a cancelled shipment marks the step it stopped at.",
         "The Next line says what the next step needs. It shows Blocked with the reason when the header's next action is unavailable, or when specimens of a packed shipment would be refused at dispatch now."
       ]
     },
     {
       "title": "Shipment",
       "paragraphs": [
-        "The request, ship-to details, planned date, courier, service and tracking number, and, under Declared at packing, the declarations recorded at packing (Not yet declared before packing): temperature class, refrigerant and dry ice mass, the classification as declared by the shipper (the software records it and does not classify shipments), packages, emergency contact, temperature loggers, storage instructions, whether participant codes are printed, whether the packer confirmed current shipping training, who packed and checked it and who dispatched it. Manifest opens the manifest.",
+        "The request, ship-to details, planned date, courier, service and tracking number, who packed and checked it and who dispatched it, and, under Declared at packing, the declarations recorded at packing (Not yet declared before packing): temperature class, refrigerant and dry ice mass, the classification as declared by the shipper (the software records it and does not classify shipments), packages, emergency contact, temperature loggers, storage instructions, whether participant codes are printed, and whether the packer confirmed current shipping training. Manifest opens the manifest.",
         "On a packed shipment an alert lists anything that would refuse the dispatch now, naming the recorded fact."
       ]
     },
