@@ -228,6 +228,7 @@ class SpecimenFilter(ListFilter):
     )
 
     INLINE = ("status", "type", "held")
+    VISIT_FILTERS = ("visit_study", "visit", "visit_link")
     MORE = (
         "container",
         "participant",
@@ -262,6 +263,12 @@ class SpecimenFilter(ListFilter):
                 self.field_definitions[name] = definition
         more = list(self.MORE)
         if "study-visits" in lookups.LOOKUPS:
+            self.fields["visit_study"] = forms.ModelChoiceField(
+                label="Visits in study",
+                required=False,
+                empty_label="Any study",
+                queryset=lookups.model("distribution.Study").objects.only("code"),
+            )
             self.fields["visit"] = forms.ModelChoiceField(
                 label="Study visit",
                 required=False,
@@ -275,7 +282,7 @@ class SpecimenFilter(ListFilter):
                 required=False,
             )
             index = more.index("visit_label")
-            more[index:index] = ["visit", "visit_link"]
+            more[index:index] = self.VISIT_FILTERS
         self.more = (*more, *self.field_definitions)
 
     def clean(self):
@@ -288,17 +295,21 @@ class SpecimenFilter(ListFilter):
                 "additive",
                 "processing_method",
                 "visit_label",
-                "visit",
-                "visit_link",
+                *self.VISIT_FILTERS,
                 *self.field_definitions,
             ):
                 if key in self.fields and len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
         if cleaned.get("participant") and cleaned.get("participant_link"):
             self.add_error("participant_link", "Choose a participant code or No participant.")
-        if cleaned.get("visit") and cleaned.get("visit_link"):
-            self.add_error("visit_link", "Choose a specific study visit or No study visit.")
-        if "visit" not in self.fields and ("visit" in self.data or "visit_link" in self.data):
+        study, visit = cleaned.get("visit_study"), cleaned.get("visit")
+        if (study or visit) and cleaned.get("visit_link"):
+            self.add_error(
+                "visit_link", "Clear Visits in study and Study visit for No study visit."
+            )
+        if study and visit and visit.study_id != study.pk:
+            self.add_error("visit", "Choose a visit from the selected study or clear Study visit.")
+        if "visit" not in self.fields and any(key in self.data for key in self.VISIT_FILTERS):
             self.add_error(None, "Study visits are unavailable. Clear the filters and try again.")
         if any(key.startswith("field_") and key not in self.fields for key in self.data):
             self.add_error(

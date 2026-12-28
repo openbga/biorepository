@@ -128,10 +128,13 @@ To list available plasma in one storage unit, apply the filters on **Specimens**
 `type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
 `participant`, which take codes. Use `participant_link=none` to find specimens without a
 participant. Combining it with a `participant` code returns HTTP 400.
-For a planned study visit use `visit` with its UUID from
-the register URL. Use `visit_link=none` to find specimens without a planned visit. Sending
-both a visit UUID and `visit_link=none` returns HTTP 400. Use `visit_label` to match recorded
-text with either filter or on its own. This example uses synthetic UUIDs.
+
+Use `visit_study` with the study UUID from the register URL to include all its visits,
+even retired ones. Use `visit` with a visit UUID on its own or to narrow that study to
+one visit. Use `visit_link=none` for specimens without a planned visit. Sending it with
+either UUID, or choosing a visit from a different study, returns HTTP 400. Use
+`visit_label` to match recorded text with any of these filters or on its own.
+This example uses synthetic UUIDs.
 
 ```sh
 printf 'Authorization: Bearer %s\n' "$SPECIMEN_TOKEN" |
@@ -498,6 +501,11 @@ the collection has no active visits. A planned visit fills the label from its na
 Leave both visit fields blank for child rows. If the visit or governing study changes
 before commit, check the file and validate it again. A manager can correct an individual
 specimen’s visit with a reason.
+
+To find specimens across a study’s visits, open **More filters** on **Specimens**.
+Choose **Visits in study** and select **Apply**. This includes retired visits and
+excludes specimens with only a typed label. To narrow the results, choose a **Study visit**
+from the same study.
 
 In the **Specimens** export, read `visit_study_code` and `visit_code` together to identify
 the visit. They follow the specimen’s link even if the visit is retired or the collection
