@@ -555,6 +555,11 @@ under **Completeness** and select **Apply**. The report and CSV list each partic
 once, even if one visit has extra plasma and another has no specimens. A **Complete**
 visit can still match if it has extra specimens or types outside its current plan.
 
+To list and export participants whose counts match the plan exactly, choose **Exact
+match to plan** under **Completeness** and select **Apply**. Every visit shown must
+match its current plan for each primary specimen type. If a visit calls for just two
+plasma specimens, a third plasma specimen or a serum specimen rules out a match.
+
 **Existing inventory.** Add `parent_row_key` and `derivation` to link an aliquot or derivative
 to a parent in the same file. Use the parent’s exact row key and `aliquot` or `derivative`. See
 the **Column guide** in **Upload CSV** for the fields children inherit. Give the amount each

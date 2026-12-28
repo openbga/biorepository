@@ -447,7 +447,7 @@ def test_outside_plan_matches_each_participant_once_across_displayed_visits(
 
 
 @pytest.mark.parametrize("split", [False, True])
-def test_any_difference_compares_primary_counts_with_each_current_plan(
+def test_plan_filters_compare_primary_counts_with_each_current_plan(
     client, people, dist, world, split
 ):
     manager = people["manager"]
@@ -480,12 +480,15 @@ def test_any_difference_compares_primary_counts_with_each_current_plan(
 
     plan(manager, dist.study, world, visit_id=month_six.pk, expected={world.plasma.pk: 2})
     client.force_login(people["viewer"])
-    for chosen, codes in [
-        (baseline, ["SYN-A", "SYN-D"]),
-        (month_six, ["SYN-B", "SYN-C", "SYN-D"]),
-        (None, ["SYN-A", "SYN-B", "SYN-C", "SYN-D"]),
+    for chosen, state, codes in [
+        (baseline, "exact", ["SYN-B", "SYN-C", "SYN-E"]),
+        (baseline, "difference", ["SYN-A", "SYN-D"]),
+        (month_six, "exact", ["SYN-A", "SYN-E"]),
+        (month_six, "difference", ["SYN-B", "SYN-C", "SYN-D"]),
+        (None, "exact", ["SYN-E"]),
+        (None, "difference", ["SYN-A", "SYN-B", "SYN-C", "SYN-D"]),
     ]:
-        filters = {"q": "SYN-", "completeness": "difference"}
+        filters = {"q": "SYN-", "completeness": state}
         if chosen:
             filters["visit"] = str(chosen.pk)
         page = client.get(report(dist.study, **filters))
@@ -494,7 +497,7 @@ def test_any_difference_compares_primary_counts_with_each_current_plan(
         assert [row[0] for row in rows[1:]] == codes
         record = OutputRecord.objects.get(kind="export", details__filters=filters)
         assert record.count == len(codes)
-        if chosen is None:
+        if chosen is None and state == "difference":
             assert rows[0] == ["Participant", "Baseline (BASE)", "Month 6 (M6)"]
             assert rows[3][2] == "Complete · PLASMA 2/2 · Outside current plan · SERUM 1"
             assert rows[4] == ["SYN-D", "Incomplete · PLASMA 3/2 · SERUM 0/1", "None · PLASMA 0/2"]
@@ -549,6 +552,7 @@ def test_consent_or_specimens_grouped_once_with_constant_queries(client, people,
         ({"completeness": "none", "visit": visit.pk}, 26),
         ({"completeness": "missing", "visit": visit.pk}, 26),
         ({"completeness": "difference"}, 27),
+        ({"completeness": "exact"}, 0),
         ({"q": "syn-2", "sort": "-participant"}, 6),
     ]:
         result = client.get(report(dist.study, **params))
@@ -594,12 +598,14 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
         assert client.get(address, {"completeness": "above_expected"}).status_code == 403
         assert client.get(address, {"completeness": "outside_plan"}).status_code == 403
         assert client.get(address, {"completeness": "difference"}).status_code == 403
+        assert client.get(address, {"completeness": "exact"}).status_code == 403
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
-    empty = client.get(url, {"completeness": "all_complete"})
-    assert "No visits to report" in empty.text and export not in empty.text
-    assert client.get(export, {"completeness": "all_complete"}).status_code == 400
+    for state in ("all_complete", "exact"):
+        empty = client.get(url, {"completeness": state})
+        assert "No visits to report" in empty.text and export not in empty.text
+        assert client.get(export, {"completeness": state}).status_code == 400
     plan(people["manager"], dist.study, world, name="=Synthetic")
     for query in ({"visit": uuid4()}, {"completeness": ["invalid", "complete"]}, {"extra": "1"}):
         response = client.get(url, query)

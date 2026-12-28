@@ -19,7 +19,7 @@
       "title": "Find participants with every visit complete",
       "steps": [
         "Set [[Visit]] to [[All visits]].",
-        "Set [[Completeness]] to [[All displayed visits complete]].",
+        "Set [[Completeness]] to [[All displayed visits complete]] to allow extra specimens. Choose [[Exact match to plan]] to exclude them.",
         "Select [[Apply]]."
       ]
     },
@@ -108,6 +108,10 @@
         {
           "label": "Any difference from plan",
           "description": "Lists each participant once if any displayed visit matches Incomplete or none, Above expected or Outside current plan. The report compares primary specimens by type with each visit’s current plan. A complete visit can still have extra specimens or unexpected types."
+        },
+        {
+          "label": "Exact match to plan",
+          "description": "Lists each participant once if every displayed visit has exactly the expected number of primary specimens of each type and none outside that visit’s current plan. Choose one visit to check only that visit."
         },
         {
           "label": "Apply, Clear all",
