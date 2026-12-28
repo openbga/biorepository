@@ -134,15 +134,17 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
 
     # Moving a milestone from Next can leave the Built count and range one item behind.
     built = dict(groups)["built"]
-    numbers = re.findall(r'class="node-num">([^<]+)', built)
-    assert f'class="zone-count">{len(numbers)}</span>' in built
-    assert f"through {numbers[-1]}</span>" in built
+    built_numbers = re.findall(r'class="node-num">([^<]+)', built)
+    assert f'class="zone-count">{len(built_numbers)}</span>' in built
+    assert f"through {built_numbers[-1]}</span>" in built
 
     # Next can disappear from both the map and its detail section while still in the plan.
     product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
     planned = re.findall(r"^\| (\d+(?:\.\d+)*)\. .* \| Next \|$", product, re.M)
     next_group = dict(groups).get("next", "")
     assert re.findall(r'class="node-num">([^<]+)', next_group) == planned
+    # A proposal must not also appear among the milestones marked Built.
+    assert set(built_numbers).isdisjoint(planned)
 
 
 def test_roadmap_requirements_links_match_product_headings():
