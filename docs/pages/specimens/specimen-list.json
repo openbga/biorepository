@@ -49,7 +49,7 @@
   ],
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
-    "Several specimens can share a [[Visit label]]. Under [[Columns]], show [[Study visit]] to compare their study and visit codes. A dash means the specimen has no visit link.",
+    "When studies share a [[Visit label]], choose [[Visits in study]] under [[More filters]] to search just one study. Under [[Columns]], show [[Study visit]] to compare study and visit codes.",
     "The Visits report skips specimens without a participant. To find them, open [[More filters]] and choose [[No participant]] under [[Participant link]].",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
@@ -136,12 +136,16 @@
           "description": "Choose how the specimen was processed."
         },
         {
+          "label": "Visits in study",
+          "description": "Choose a study code to find specimens linked to any of its visits, including retired visits. A specimen stays with its recorded visit even if the collection changes studies. A typed label alone does not match. Leave Any study selected to search without this restriction."
+        },
+        {
           "label": "Study visit",
-          "description": "Choose the planned visit by study code, visit name or visit code. This matches the exact visit even after a rename or retirement. A matching label alone is insufficient. A count on the study’s Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
+          "description": "Choose the planned visit by study code, visit name or visit code. If you set Visits in study, choose a visit from that study. This matches the exact visit even after a rename or retirement. A count on the study’s Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
         },
         {
           "label": "Visit link",
-          "description": "Any includes specimens with or without a link. Choose No study visit to find specimens without a link, including those with a blank label. This excludes specimens linked to retired visits. Leave Study visit at Any study visit to avoid a conflict."
+          "description": "Any includes specimens with or without a link. Choose No study visit to find specimens without a link, including those with a blank label. This excludes specimens linked to retired visits. Leave Visits in study at Any study and Study visit at Any study visit to avoid a conflict."
         },
         {
           "label": "Visit label",

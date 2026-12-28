@@ -194,6 +194,8 @@ def test_invalid_link_filters_never_widen_the_search(client, people, dist, world
     client.force_login(viewer)
     headers = {"Authorization": f"Bearer {issue(viewer)}"}
     for field, query in (
+        ("visit_study", {"visit_study": [dist.study.pk, ""]}),
+        ("visit_study", {"visit_study": uuid4()}),
         ("visit_link", {"visit_link": "none", "visit": visit.pk}),
         ("visit_link", {"visit_link": ["none", ""]}),
         ("visit_link", {"visit_link": "unknown"}),

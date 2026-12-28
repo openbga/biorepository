@@ -62,6 +62,7 @@ SPECIMEN_FILTERS = {
     "additive",
     "processing_method",
     "visit_label",
+    "visit_study",
     "visit",
     "visit_link",
     "unit",
@@ -267,12 +268,20 @@ def specimen_queryset(filters, sort="accession"):
         if values["participant_link"] != "none" or "participant" in values:
             raise ValidationError("Invalid participant filters.", code="invalid")
         queryset = queryset.filter(participant_id__isnull=True)
+    study = values.get("visit_study")
     if "visit_link" in values:
-        if values["visit_link"] != "none" or "visit" in values:
+        if values["visit_link"] != "none" or "visit" in values or study:
             raise ValidationError("Invalid study visit filters.", code="invalid")
         queryset = queryset.filter(visit_id__isnull=True)
     elif visit := values.get("visit"):
-        queryset = queryset.filter(visit_id=getattr(visit, "pk", visit))
+        visit_id = getattr(visit, "pk", visit)
+        if study and not lookups.study_visits().filter(pk=visit_id, study=study).exists():
+            raise ValidationError("Invalid study visit filters.", code="invalid")
+        queryset = queryset.filter(visit_id=visit_id)
+    elif study:
+        # The collection may now belong to another study. Keep retired visits in scope.
+        visits = lookups.study_visits().filter(study=study)
+        queryset = queryset.filter(visit_id__in=visits.values("pk"))
     if accession := values.get("accession"):
         queryset = queryset.filter(accession=normalize_accession(accession))
     if identifier := values.get("identifier"):

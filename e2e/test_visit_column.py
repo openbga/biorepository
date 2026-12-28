@@ -13,7 +13,7 @@ world = fixtures.world
 
 
 def test_select_specimens_by_recorded_visit(page: Page, people, world):
-    _, parent, aliquot, _ = specimens_across_studies(people, world)
+    _, _, parent, aliquot, _ = specimens_across_studies(people, world)
     viewer = people["viewer"]
     # A saved layout from before Study visit was available.
     UserPreference.objects.create(
@@ -34,7 +34,7 @@ def test_select_specimens_by_recorded_visit(page: Page, people, world):
         },
     )
     sign_in(page, viewer.username, fixtures.PASSWORD)
-    query = {"participant": world.participant.code, "sort": "accession"}
+    query = {"participant": world.participant.code, "visit_label": "Month 6", "sort": "accession"}
     page.goto(reverse("specimens:specimen-list", query=query))
     columns = page.get_by_role("button", name="Columns", exact=True)
     expect(columns).to_be_visible()

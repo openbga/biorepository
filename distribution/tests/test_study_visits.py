@@ -9,9 +9,11 @@ from django.urls import reverse
 
 from core.models import AuditEvent
 from distribution import services
-from specimens import visits
-from specimens.models import ImportCommit, Specimen
+from distribution.models import Study
+from specimens import exports, visits
+from specimens.models import ImportCommit, SavedSearch, Specimen
 from specimens.tests.conftest import child, derive
+from specimens.tests.test_api import issue
 from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 from specimens.tests.test_views_actions import _derive_data, correction_data, stamp
@@ -237,11 +239,13 @@ def test_governance_change_does_not_reassign_a_code(people, dist, world):
 
 
 def specimens_across_studies(people, world):
-    """Four Month 6 labels, two studies with the same visit code and one typed label."""
+    """A baseline and four Month 6 labels across two studies and one unlinked specimen."""
     manager = people["manager"]
     typed = register(manager, world, visit_label="Month 6")
     first = make_study(people, "SYN-A")
     link = govern(people, first, world.collection)
+    base = plan(manager, first, world, code="BASE", name="Baseline", position=1)
+    baseline = register(manager, world, visit_id=base.pk, detail_revisions={"visit_id": 1})
     old = plan(manager, first, world)
     parent = register(manager, world, visit_id=old.pk, detail_revisions={"visit_id": 1})
     (aliquot,) = derive(manager, parent, [child(world, "1")], "1")
@@ -257,30 +261,80 @@ def specimens_across_studies(people, world):
     govern(people, second, world.collection)
     new = plan(manager, second, world)
     latest = register(manager, world, visit_id=new.pk, detail_revisions={"visit_id": 1})
-    return typed, parent, aliquot, latest
+    return typed, baseline, parent, aliquot, latest
 
 
 def test_specimen_csv_uses_the_recorded_visit_after_a_study_change(client, people, world):
-    typed, parent, aliquot, latest = specimens_across_studies(people, world)
+    typed, baseline, parent, aliquot, latest = specimens_across_studies(people, world)
     viewer = people["viewer"]
     client.force_login(viewer)
     page = client.get(
         reverse("specimens:specimen-list"),
         {"participant": world.participant.code, "sort": "accession"},
     )
-    assert list(page.context["page_obj"]) == [typed, parent, aliquot, latest]
+    assert list(page.context["page_obj"]) == [typed, baseline, parent, aliquot, latest]
     url = page.context["export_url"]
     rows = list(csv.DictReader(io.StringIO(client.get(url).content.decode())))
     assert [row["accession"] for row in rows] == [s.accession for s in page.context["page_obj"]]
     assert [(r["visit_label"], r["visit_study_code"], r["visit_code"]) for r in rows] == [
         ("Month 6", "", ""),
+        ("Baseline", "SYN-A", "BASE"),
         ("Month 6", "SYN-A", "M6"),
         ("Month 6", "SYN-A", "M6"),
         ("Month 6", "SYN-B", "M6"),
     ]
     audit = AuditEvent.objects.get(action="specimens.export")
-    assert audit.actor == viewer and audit.after["count"] == 4
+    assert audit.actor == viewer and audit.after["count"] == 5
     assert audit.after["filters"] == {"participant": str(world.participant.pk)}
     client.force_login(people["nobody"])
     assert client.get(reverse("specimens:specimen-list")).status_code == 403
     assert client.get(url).status_code == 403
+
+
+def test_visits_in_study_follow_recorded_links_across_a_study_change(client, people, world):
+    _, baseline, parent, aliquot, latest = specimens_across_studies(people, world)
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    register_url = reverse("specimens:specimen-list")
+    study = str(Study.objects.get(code="SYN-A").pk)
+    filters = {"visit_study": study, "sort": "accession"}
+    expected = [baseline, parent, aliquot]
+    for extra, matches in [
+        ({"lineage": "primary"}, [baseline, parent]),
+        ({"visit": str(parent.visit_id)}, [parent, aliquot]),
+        ({}, expected),
+    ]:
+        page = client.get(register_url, {**filters, **extra})
+        assert list(page.context["page_obj"]) == matches
+        export = client.get(page.context["export_url"])
+        rows = csv.DictReader(io.StringIO(export.content.decode()))
+        assert [row["accession"] for row in rows] == [s.accession for s in matches]
+        audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
+        assert audit.after["filters"] == {"visit_study": study, **extra}
+        assert audit.after["count"] == len(matches)
+
+    url = page.context["save_search_url"]
+    refs = client.get(url).context["form"]["references"].value()
+    assert client.post(url, {"name": "SYN-A visits", "references": refs}).status_code == 302
+    saved = SavedSearch.objects.get(owner=viewer)
+    assert saved.parameters == filters
+    assert list(client.get(register_url, {"saved": saved.pk}).context["page_obj"]) == expected
+    headers = {"Authorization": f"Bearer {issue(viewer)}"}
+    api = reverse("api-specimens")
+    results = client.get(api, filters, headers=headers).json()["results"]
+    assert [row["specimen_id"] for row in results] == [s.accession for s in expected]
+
+    for field, value in [("visit", latest.visit_id), ("visit_link", "none")]:
+        conflict = {**filters, field: value}
+        page = client.get(register_url, conflict)
+        assert field in page.context["filter_form"].errors
+        assert not page.context["page_obj"] and not page.context["export_url"]
+        assert client.get(reverse("specimens:export"), conflict).status_code == 302
+        assert client.get(api, conflict, headers=headers).status_code == 400
+        with pytest.raises(ValidationError, match="Invalid study visit filters"):
+            exports.export_specimens(actor=viewer, filters={"visit_study": study, field: value})
+
+    viewer.groups.clear()
+    assert client.get(register_url, filters).status_code == 403
+    assert client.get(reverse("specimens:export"), filters).status_code == 403
+    assert client.get(api, filters, headers=headers).status_code == 403
