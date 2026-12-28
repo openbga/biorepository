@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for participants with all visits complete, differences from plan, specimens across visits in one study and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.15. Exact matches to the visit plan | Find and export participants whose primary specimen counts match the plan exactly at every displayed visit | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for complete visits, exact matches and differences from plan, specimens across visits in one study and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1883,27 +1882,10 @@ Rules for every item in this milestone:
 
 - **Who and why.** Staff reconciling a study need a list of participants whose counts
   match the plan exactly. **All displayed visits complete** also includes participants
-  with extra specimens. In the [visit report test](../distribution/tests/test_visit_report.py),
-  SYN-C still has a complete Month 6 visit after the study removes serum from the plan.
-  The report shows two of two plasma specimens and one serum specimen outside the plan.
-- **Filter.** On the Visits report, **Exact match to plan** under **Completeness** lists
-  a participant once if every displayed visit has exactly the expected number of primary
-  specimens of each type and none of any other type. Use each visit’s current plan.
-  Keep the existing statuses, counts and links.
-- **Done means.** Use the synthetic cases in
-  `test_any_difference_compares_primary_counts_with_each_current_plan`, with and without
-  the split. As a viewer, search for `SYN-` and compare the report and CSV in ascending
-  participant order.
-
-  | Visit | Exact match to plan | Any difference from plan |
-  |---|---|---|
-  | Baseline | SYN-B, SYN-C, SYN-E | SYN-A, SYN-D |
-  | Month 6 | SYN-A, SYN-E | SYN-B, SYN-C, SYN-D |
-  | All visits | SYN-E | SYN-A, SYN-B, SYN-C, SYN-D |
-
-  Check the export audit for the filters and row count. A study with no reportable
-  visits keeps its empty report and has no export. An account without a staff role
-  cannot read or export the report.
+  with extra specimens.
+- **Filter.** Choose **Exact match to plan** under **Completeness** on the Visits report.
+  The report and CSV list a participant once if every displayed visit has exactly the
+  primary specimen counts in its current plan for each type and none of any other type.
 
 ### Later: specimen data for recipients
 

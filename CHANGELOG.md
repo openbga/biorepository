@@ -297,6 +297,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find exact matches to a visit plan (2026-12-28, Studies)
+
+  On a study’s Visits report, choose Exact match to plan under Completeness to list and export participants whose primary specimen counts match the plan for every type at every visit shown. Extra specimens of any type rule out a match.
+
 - **Added:** Find specimens across all visits in a study (2026-12-28, Specimens)
 
   On Specimens, open More filters and choose Visits in study to find and export specimens linked to any visit in that study. Results include retired visits even after a collection changes studies. You can save the search or use visit_study with the study UUID in the specimen list API.
