@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -138,6 +139,12 @@
               <li><a class="node" id="n-next-exact-visits" href="#next-exact-visits" aria-describedby="tip-next-exact-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.15</span>Exact match to plan</span><span class="tip" id="tip-next-exact-visits" role="tooltip">Find participants with exactly the planned primary specimens at every visit shown.</span></a></li>
               <li><a class="node" id="n-next-visit-unassigned" href="#next-visit-unassigned" aria-describedby="tip-next-visit-unassigned"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.16</span>Missing participant codes</span><span class="tip" id="tip-next-visit-unassigned" role="tooltip">See how many primary specimens lack a participant code and open them from the Visits report.</span></a></li>
               <li><a class="node" id="n-next-with-participant" href="#next-with-participant" aria-describedby="tip-next-with-participant"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.17</span>Has participant</span><span class="tip" id="tip-next-with-participant" role="tooltip">Find specimens linked to any participant without selecting codes one at a time.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-visit-totals" href="#next-visit-totals" aria-describedby="tip-next-visit-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.18</span>Visit totals</span><span class="tip" id="tip-next-visit-totals" role="tooltip">Open one list of primary specimens for all participants at a visit.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -577,6 +584,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>The <a href="#next-visit-report">Visits report</a> shows one plasma specimen for each of two participants at Month 6. How can staff open both records together?</p>
+        </div>
+        <div class="next-card" id="next-visit-totals">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span>
+          <div>
+            <h3>15.18 · Visit totals across participants</h3>
+            <p>Staff could select a total on the Visits report to see all primary specimens with a participant code for one visit or across the study’s visits. The link would open the Specimens register with <a href="#next-with-participant">Has participant</a> and the other filters already set. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1518-visit-totals-across-participants">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-visit-totals"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 
