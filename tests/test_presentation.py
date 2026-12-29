@@ -134,8 +134,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
             # A copied card can keep the previous milestone number or acceptance test.
             numbers = re.findall(r'class="node-num">([^<]+)', group)
             assert re.findall(r"<h3>(\d+(?:\.\d+)*) · ", section[0]) == numbers
-            # The proposed requirements are on develop before they reach the stable branch.
-            linked = re.findall(r"/blob/develop/docs/product\.md#(\d+)-", section[0])
+            # A relative /blob/... link has the right heading but breaks on the public site.
+            product_url = "https://github.com/openbga/biorepository/blob/develop/docs/product.md"
+            linked = re.findall(rf'href="{re.escape(product_url)}#(\d+)-', section[0])
             assert linked == [number.replace(".", "") for number in numbers]
 
     # Moving a milestone from Next can leave the Built count and range one item behind.
