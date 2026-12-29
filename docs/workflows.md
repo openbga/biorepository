@@ -519,7 +519,8 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 specimens that have since left storage. They say nothing about consent or availability.
 
 If a participant’s count looks low, check for primary specimens missing a link.
-Neither group contributes to participant counts or the Visits CSV.
+Neither group increases the number of specimens received for a participant in the
+Visits report or its CSV.
 
 | Find | How to check |
 |---|---|
