@@ -117,6 +117,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         nodes = re.findall(r'class="node" id="([^"]+)"', group)
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
         assert section and nodes
+        # A copied section can still announce the previous group's heading.
+        (heading,) = re.findall(r'<h2 id="([^"]+)"', section[0])
+        assert f'aria-labelledby="{heading}"' in section[0].partition(">")[0]
         assert nodes == re.findall(r'class="back-to-map" href="#([^"]+)"', section[0])
         # A copied map link can still resolve while opening the previous milestone.
         targets = re.findall(r'class="node" [^>]*href="#([^"]+)"', group)
