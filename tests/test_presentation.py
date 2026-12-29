@@ -95,8 +95,11 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     assert 'href="../"' in html and "AGPL-3.0-only" in html
     assets = set(re.findall(r'(?:src|href)="\.\./(assets/[^"]+)"', html))
     assert assets and all((PRESENTATION / asset).is_file() for asset in assets)
+    # Duplicate IDs can send a valid map link to an earlier card.
+    ids = re.findall(r'\sid="([^"]+)"', html)
+    roadmap_ids = set(ids)
+    assert len(roadmap_ids) == len(ids)
     # The two pages link to individual milestones and their corresponding screenshots.
-    roadmap_ids = set(re.findall(r'\bid="([^"]+)"', html))
     overview_ids = set(re.findall(r'\bid="([^"]+)"', overview))
     anchors = set(re.findall(r'href="#([^"]+)"', html))
     assert anchors and anchors <= roadmap_ids
