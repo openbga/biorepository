@@ -15,7 +15,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -541,16 +541,25 @@ def _visit_cell(person, visit, counts):
     }
 
 
-def _unassigned_primaries(study, visit):
-    filters = {"participant_link": "none", "lineage": "primary"}
+def _primary_totals(study, visit):
+    filters = {"lineage": "primary"}
     if visit:
         filters["visit"] = visit
     else:
         filters["visit_study"] = study.pk
-    count = specimen_queryset(filters).count()
-    if count:
-        return {"count": count, "url": reverse("specimens:specimen-list", query=filters)}
-    return None
+    counts = specimen_queryset(filters).aggregate(
+        linked=Count("participant_id"),
+        none=Count("pk", filter=Q(participant_id__isnull=True)),
+    )
+    totals = []
+    for link, label in (
+        ("linked", "Primary specimens with a participant"),
+        ("none", "Primary specimens without a participant"),
+    ):
+        if count := counts[link]:
+            url = reverse("specimens:specimen-list", query={**filters, "participant_link": link})
+            totals.append((label, count, url))
+    return totals
 
 
 @staff_role_required(*READ)
@@ -574,9 +583,9 @@ def study_visits(request, pk):
             "crumbs": study_crumbs(study, ("Visits", None)),
             "study": study,
             "visits": visits,
-            "unassigned": _unassigned_primaries(study, form.cleaned_data["visit"])
+            "primary_totals": _primary_totals(study, form.cleaned_data["visit"])
             if visits and form.is_valid()
-            else None,
+            else [],
             "page_obj": page,
             "filter_form": form,
             "q": grid.query,

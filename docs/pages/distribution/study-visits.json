@@ -34,7 +34,8 @@
     {
       "title": "Check a count",
       "steps": [
-        "Select the count beside a specimen type in a participant’s row or choose [[Primary specimens without a participant]] above the table when it appears.",
+        "For one participant, select the count beside a specimen type in their row.",
+        "For all participants together, select [[Primary specimens with a participant]] above the table. To check missing codes, select [[Primary specimens without a participant]].",
         "In [[Specimens]], select a specimen ID to check its record."
       ]
     },
@@ -65,8 +66,12 @@
       "title": "Reading the table",
       "items": [
         {
+          "label": "Primary specimens with a participant",
+          "description": "Select this total to open Specimens for all participants at the selected visit or across this study’s visits. Each primary specimen with a participant code counts once, including types outside the plan and retired visits. Search and Completeness affect only participant rows. Both totals stay out of the Visits CSV. Each appears only for valid filters and a nonzero count."
+        },
+        {
           "label": "Primary specimens without a participant",
-          "description": "Select this count to open Specimens for the selected visit or, with All visits, the whole study. It includes all primary specimen types at linked visits, even retired visits. Search and Completeness affect only participant rows. The count stays out of the CSV and is hidden when zero or when filters are invalid."
+          "description": "Select this total to open the primary specimens that lack a participant code for the same visit selection. These specimens do not contribute to any participant’s row."
         },
         {
           "label": "Participant",
