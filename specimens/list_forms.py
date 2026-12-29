@@ -157,7 +157,7 @@ class SpecimenFilter(ListFilter):
     participant = CodeChoiceField(Participant, "participant", label="Participant code")
     participant_link = forms.ChoiceField(
         label="Participant link",
-        choices=[("", "Any"), ("none", "No participant")],
+        choices=[("", "Any"), ("linked", "Has participant"), ("none", "No participant")],
         required=False,
     )
     collection = forms.ModelChoiceField(
@@ -300,7 +300,7 @@ class SpecimenFilter(ListFilter):
             ):
                 if key in self.fields and len(self.data.getlist(key)) > 1:
                     self.add_error(key, "Choose a single value.")
-        if cleaned.get("participant") and cleaned.get("participant_link"):
+        if cleaned.get("participant") and cleaned.get("participant_link") == "none":
             self.add_error("participant_link", "Choose a participant code or No participant.")
         study, visit = cleaned.get("visit_study"), cleaned.get("visit")
         if (study or visit) and cleaned.get("visit_link"):
