@@ -126,8 +126,10 @@ names and formats for this deployment, including repository-defined fields.
 
 To list available plasma in one storage unit, apply the filters on **Specimens**. Copy the
 `type` and `storage_unit` values from the register URL. Both are UUIDs, unlike `box` and
-`participant`, which take codes. Use `participant_link=none` to find specimens without a
-participant. Combining it with a `participant` code returns HTTP 400.
+`participant`, which take codes. Use `participant_link=linked` to find specimens with a
+participant code. Add `participant` to narrow the results to one code. Use
+`participant_link=none` for specimens without a participant. Combining that choice with
+a `participant` code returns HTTP 400.
 
 Use `visit_study` with the study UUID from the register URL to include all its visits,
 even retired ones. Use `visit` with a visit UUID on its own or to narrow that study to
@@ -517,6 +519,11 @@ On **Studies**, open a study and choose **Visits**. In a fresh demonstration, fi
 plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary specimens in
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
+
+To list the specimens counted at a visit across all participants, open **More filters**
+in **Specimens**. Choose the **Study visit**, set **Participant link** to **Has participant**
+and **Lineage** to **Primary specimens**, then select **Apply**. Leave **Participant code**
+blank. To cover all visits in the study, choose **Visits in study** instead of one visit.
 
 If a participant’s count looks low, check for primary specimens missing a link.
 Neither group increases the number of specimens received for a participant in the

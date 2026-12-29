@@ -147,15 +147,15 @@ def partial_visit(people, dist, world):
     visit = plan(manager, dist.study, world)
     at_visit = {"visit_id": visit.pk, "detail_revisions": {"visit_id": 1}}
     world.participant = Participant.objects.create(code="SYN-A", created_by=manager)
-    register(manager, world, **at_visit)
+    assigned = register(manager, world, **at_visit)
     unassigned = register(manager, world, participant_id=None, **at_visit)
     (aliquot,) = derive(manager, unassigned, [child(world, "1")], "1")
     no_visit = register(manager, world, participant_id=None)
-    return visit, unassigned, aliquot, no_visit
+    return visit, assigned, unassigned, aliquot, no_visit
 
 
 def test_no_participant_reconciles_register_with_visit_counts(client, people, dist, partial_visit):
-    visit, unassigned, aliquot, no_visit = partial_visit
+    visit, _, unassigned, aliquot, no_visit = partial_visit
     viewer = people["viewer"]
     client.force_login(viewer)
     register_url = reverse("specimens:specimen-list")
@@ -174,32 +174,69 @@ def test_no_participant_reconciles_register_with_visit_counts(client, people, di
         audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
         assert audit.after["filters"] == filters and audit.after["count"] == len(expected)
 
-    url = page.context["save_search_url"]
-    refs = client.get(url).context["form"]["references"].value()
-    assert client.post(url, {"name": "Missing participants", "references": refs}).status_code == 302
-    saved = SavedSearch.objects.get(owner=viewer)
-    assert saved.parameters == {**primary, "sort": "accession"}
-    assert list(client.get(register_url, {"saved": saved.pk}).context["page_obj"]) == [unassigned]
-    api = reverse("api-specimens")
-    headers = {"Authorization": f"Bearer {issue(viewer)}"}
-    rows = client.get(api, primary, headers=headers).json()["results"]
-    assert [row["specimen_id"] for row in rows] == [unassigned.accession]
     visits = client.get(report(dist.study, q="SYN-A"))
     assert download(client.get(visits.context["export_url"]))[1:] == [
         ["SYN-A", "Incomplete · PLASMA 1/2"]
     ]
+    check_saved_selection(client, viewer, primary, [unassigned])
+
+
+def test_has_participant_matches_across_codes_and_lineages(
+    client, people, dist, world, partial_visit
+):
+    visit, first, unassigned, _, _ = partial_visit
+    manager, viewer = people["manager"], people["viewer"]
+    world.participant = Participant.objects.create(code="SYN-B", created_by=manager)
+    second = register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    (aliquot,) = derive(manager, second, [child(world, "1")], "1")
+
+    client.force_login(viewer)
+    linked = {"participant_link": "linked"}
+    month_six = {"visit": str(visit.pk)}
+    primary = {**month_six, "lineage": "primary"}
+    for filters, expected in [
+        (primary, [first, unassigned, second]),
+        ({**primary, "participant_link": "none"}, [unassigned]),
+        (linked, [*dist.specimens, first, second, aliquot]),
+        ({**month_six, **linked}, [first, second, aliquot]),
+        ({**month_six, **linked, "participant": "SYN-A"}, [first]),
+    ]:
+        page = client.get(reverse("specimens:specimen-list"), {**filters, "sort": "accession"})
+        assert list(page.context["page_obj"]) == expected
+    check_saved_selection(client, viewer, {**primary, **linked}, [first, second])
+
+
+def check_saved_selection(client, viewer, filters, expected):
+    register_url = reverse("specimens:specimen-list")
+    page = client.get(register_url, {**filters, "sort": "accession"})
+    assert list(page.context["page_obj"]) == expected
+    url = page.context["save_search_url"]
+    refs = client.get(url).context["form"]["references"].value()
+    assert client.post(url, {"name": "Month 6", "references": refs}).status_code == 302
+    saved = SavedSearch.objects.get(owner=viewer)
+    assert saved.parameters == {**filters, "sort": "accession"}
+    reopened = client.get(register_url, {"saved": saved.pk})
+    assert list(reopened.context["page_obj"]) == expected
+    ids = [s.accession for s in expected]
+    assert [row[0] for row in download(client.get(reopened.context["export_url"]))[1:]] == ids
+    audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
+    assert audit.after["filters"] == filters and audit.after["count"] == len(ids)
+    api = reverse("api-specimens")
+    headers = {"Authorization": f"Bearer {issue(viewer)}"}
+    rows = client.get(api, filters, headers=headers).json()["results"]
+    assert [row["specimen_id"] for row in rows] == ids
 
     viewer.groups.clear()
     assert client.get(register_url, {"saved": saved.pk}).status_code == 403
-    assert client.get(reverse("specimens:export"), primary).status_code == 403
-    assert client.get(api, primary, headers=headers).status_code == 403
+    assert client.get(reverse("specimens:export"), filters).status_code == 403
+    assert client.get(api, filters, headers=headers).status_code == 403
 
 
 def test_unassigned_primaries_link_to_the_displayed_visits(
     client, people, dist, world, partial_visit
 ):
     manager = people["manager"]
-    month, unassigned, _, _ = partial_visit
+    month, _, unassigned, _, _ = partial_visit
     plan(manager, dist.study, world, visit_id=month.pk, is_active=False)
     base = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
     client.force_login(people["viewer"])

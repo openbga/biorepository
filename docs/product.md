@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, a separate count for primary specimens without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.17. Specimens with a participant | Find and export specimens linked to any participant without selecting individual codes | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, a separate count for primary specimens without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens without a study visit, specimens with or without a participant, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1901,32 +1900,13 @@ Rules for every item in this milestone:
 
 #### 15.17 Specimens with a participant
 
-- **Who and why.** Staff checking a visit need the specimen IDs behind the received
-  counts across all participants. In the [Visits report test](../distribution/tests/test_visit_report.py)
-  `test_no_participant_reconciles_register_with_visit_counts`, Month 6 has two primary
-  specimens. Only one has a participant code. **Participant code** selects one person
-  at a time, and [No participant](#1513-specimens-without-a-participant) finds the
-  specimen excluded from the counts.
-- **Filter.** On the Specimens register, add **Has participant** under **Participant link**
-  in **More filters**. Match every specimen linked to a participant, regardless of visit
-  or lineage. A **Participant code** narrows those results to one person. Saved searches,
-  the audited CSV and the specimen list API use the same selection. Visit counts stay
-  unchanged.
-- **Done means.** Start with the synthetic records in the test above. Register a third
-  Month 6 primary specimen for SYN-B and create an aliquot from it. As a viewer, select
-  Month 6 under **Study visit** and **Primary specimens** under **Lineage**.
-
-  | Participant link | Expected Month 6 primary specimens |
-  |---|---|
-  | Any | All three |
-  | Has participant | One for SYN-A and one for SYN-B |
-  | No participant | Only the specimen without a code |
-
-  Save the **Has participant** search. Reopen it and compare the two specimen IDs with
-  the CSV and API results. Clear the lineage filter to include SYN-B’s aliquot, then
-  select SYN-A’s code to see only SYN-A’s specimen. **No participant** with a code
-  still gives an error. After the viewer loses all staff roles, the saved search,
-  export and API must refuse access.
+- **Who and why.** Staff checking the received counts for a visit need the specimen IDs
+  across all participants.
+- **Filter.** In **More filters** on the Specimens register, **Has participant** under
+  **Participant link** finds specimens with a participant code, regardless of visit or
+  lineage. **Participant code** narrows the results to one person. Choose a **Study visit**
+  and **Primary specimens** to see the specimens counted at that visit. Saved searches,
+  the audited CSV and the specimen list API use the same selection.
 
 ### Later: specimen data for recipients
 

@@ -50,7 +50,7 @@
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
     "When studies share a [[Visit label]], choose [[Visits in study]] under [[More filters]] to search just one study. Under [[Columns]], show [[Study visit]] to compare study and visit codes.",
-    "In [[More filters]], choose [[No participant]] under [[Participant link]] to find specimens without a participant code, including those with no study visit.",
+    "To see which specimens count toward a [[Study visit]], choose the visit, [[Has participant]] under [[Participant link]] and [[Primary specimens]] under [[Lineage]] in [[More filters]].",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
   ],
@@ -113,11 +113,11 @@
         },
         {
           "label": "Participant code",
-          "description": "Enter one participant’s exact code, for example P-000123. Leave this blank when you choose No participant."
+          "description": "Enter one participant’s exact code, for example P-000123, to narrow Any or Has participant to that person. Leave this blank when you choose No participant."
         },
         {
           "label": "Participant link",
-          "description": "Any includes specimens with or without a participant. No participant finds specimens without a participant code, whether or not they have a study visit. The count above the Visits table sets No participant, Primary specimens and either Study visit or Visits in study."
+          "description": "Has participant finds specimens with a participant code. No participant finds those without one. Any includes both. These choices apply to all lineages, with or without a study visit. The count above the Visits table sets No participant, Primary specimens and either Study visit or Visits in study."
         },
         {
           "label": "Collection",

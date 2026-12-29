@@ -297,6 +297,12 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find specimens with a participant code (2026-12-29, Specimens)
+
+  In More filters, choose Has participant under Participant link to list and export specimens
+  across all participant codes. Choose a study visit and limit Lineage to Primary specimens
+  to see which specimens count toward that visit.
+
 - **Added:** Find visit specimens without a participant (2026-12-29, Studies)
 
   The Visits report shows a separate count of primary specimens without a participant code for one visit or the whole study. Select the count to open those records in Specimens.
