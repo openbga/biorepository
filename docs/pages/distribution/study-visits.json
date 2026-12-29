@@ -34,7 +34,7 @@
     {
       "title": "Check a count",
       "steps": [
-        "Find the participant code and visit, then select the count beside the specimen type.",
+        "Select the count beside a specimen type in a participant’s row or choose [[Primary specimens without a participant]] above the table when it appears.",
         "In [[Specimens]], select a specimen ID to check its record."
       ]
     },
@@ -64,6 +64,10 @@
     {
       "title": "Reading the table",
       "items": [
+        {
+          "label": "Primary specimens without a participant",
+          "description": "Select this count to open Specimens for the selected visit or, with All visits, the whole study. It includes all primary specimen types at linked visits, even retired visits. Search and Completeness affect only participant rows. The count stays out of the CSV and is hidden when zero or when filters are invalid."
+        },
         {
           "label": "Participant",
           "description": "The coded identifier. Select the heading to switch between ascending and descending code order. The initial order is ascending."

@@ -9,6 +9,10 @@
     {% grid_toolbar label="Filter visits" placeholder="Participant code" inline=inline active=filter_form.errors %}
     {% include "distribution/_export_feedback.html" with limit=exceeded_export_limit form=filter_form only %}
   {% endif %}
+  {% if unassigned %}
+    <p><a href="{{ unassigned.url }}">Primary specimens without a participant (<span class="vr-id">{{ unassigned.count }}</span>)</a>
+      <span class="vr-muted">Search and completeness apply only to participant rows.</span></p>
+  {% endif %}
   {% if visits %}{% firstof "No participants yet" as empty_title %}{% firstof "Participants appear when the study has a consent record or specimen for them." as empty_body %}
   {% else %}{% firstof "No visits to report" as empty_title %}{% firstof "A manager can add visits on the study. Retired visits appear while specimens use them." as empty_body %}{% endif %}
   {% list_results items=page_obj noun="participants" filtered=filtered invalid=filter_form.errors clear_url=request.path empty_title=empty_title empty_body=empty_body no_results_title="No participants match these filters" no_results_body="Change or clear the filters." %}

@@ -29,6 +29,7 @@ from core.grids import GridRequest, export_error_response
 from core.models import Attachment
 from specimens.exports import safe_cell
 from specimens.models import Participant
+from specimens.queries import specimen_queryset
 
 from . import governance_lists as lists
 from . import queries, services
@@ -540,6 +541,18 @@ def _visit_cell(person, visit, counts):
     }
 
 
+def _unassigned_primaries(study, visit):
+    filters = {"participant_link": "none", "lineage": "primary"}
+    if visit:
+        filters["visit"] = visit
+    else:
+        filters["visit_study"] = study.pk
+    count = specimen_queryset(filters).count()
+    if count:
+        return {"count": count, "url": reverse("specimens:specimen-list", query=filters)}
+    return None
+
+
 @staff_role_required(*READ)
 @require_GET
 def study_visits(request, pk):
@@ -561,6 +574,9 @@ def study_visits(request, pk):
             "crumbs": study_crumbs(study, ("Visits", None)),
             "study": study,
             "visits": visits,
+            "unassigned": _unassigned_primaries(study, form.cleaned_data["visit"])
+            if visits and form.is_valid()
+            else None,
             "page_obj": page,
             "filter_form": form,
             "q": grid.query,

@@ -56,7 +56,6 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
-      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -84,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">51</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.15</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">52</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.16</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -137,11 +136,6 @@
               <li><a class="node" id="n-next-no-participant" href="#next-no-participant" aria-describedby="tip-next-no-participant"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.13</span>No participant</span><span class="tip" id="tip-next-no-participant" role="tooltip">Find specimens without a participant code, with or without a study visit.</span></a></li>
               <li><a class="node" id="n-next-visits-in-study" href="#next-visits-in-study" aria-describedby="tip-next-visits-in-study"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-diagram-3"/></svg></span><span class="node-label"><span class="node-num">15.14</span>Visits in study</span><span class="tip" id="tip-next-visits-in-study" role="tooltip">Find specimens linked to any visit in one study, including retired visits.</span></a></li>
               <li><a class="node" id="n-next-exact-visits" href="#next-exact-visits" aria-describedby="tip-next-exact-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.15</span>Exact match to plan</span><span class="tip" id="tip-next-exact-visits" role="tooltip">Find participants with exactly the planned primary specimens at every visit shown.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-visit-unassigned" href="#next-visit-unassigned" aria-describedby="tip-next-visit-unassigned"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.16</span>Missing participant codes</span><span class="tip" id="tip-next-visit-unassigned" role="tooltip">See how many primary specimens lack a participant code and open them from the Visits report.</span></a></li>
             </ul>
           </div>
@@ -548,7 +542,7 @@
             <tr id="next-no-participant">
               <th scope="row">15.13 · Specimens without a participant</th>
               <td>
-                <p>On the Specimens register, choose No participant under Participant link to find and export specimens without a participant code. Choose a study visit and limit the results to primary specimens to see which ones the <a href="#next-visit-report">Visits report</a> leaves out. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1513-specimens-without-a-participant">Read the requirements</a>.</p>
+                <p>On the Specimens register, choose No participant under Participant link to find and export specimens without a participant code. The <a href="#next-visit-unassigned">Visits report</a> counts primary specimens without a participant separately. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1513-specimens-without-a-participant">Read the requirements</a>.</p>
                 <a class="back-to-map" href="#n-next-no-participant"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
@@ -566,28 +560,15 @@
                 <a class="back-to-map" href="#n-next-exact-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-visit-unassigned">
+              <th scope="row">15.16 · Visit specimens without a participant</th>
+              <td>
+                <p>The <a href="#next-visit-report">Visits report</a> shows how many primary specimens at one visit or across the study lack a participant code. Select the count to open those <a href="#next-no-participant">specimens without a participant</a> in the register. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1516-visit-specimens-without-a-participant">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-visit-unassigned"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Study visits</h2>
-          </div>
-          <p>Staff register two plasma specimens for Month 6. Only one has a participant code, so the <a href="#next-visit-report">Visits report</a> counts just one.</p>
-        </div>
-        <div class="next-card" id="next-visit-unassigned">
-          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span>
-          <div>
-            <h3>15.16 · Visit specimens without a participant</h3>
-            <p>Staff could see how many primary specimens at one visit or across the study lack a participant code. Selecting the count would open those <a href="#next-no-participant">specimens without a participant</a> in the register. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1516-visit-specimens-without-a-participant">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-visit-unassigned"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </div>
-        </div>
       </div>
     </section>
 

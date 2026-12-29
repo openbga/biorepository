@@ -22,6 +22,7 @@ from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 
 from .conftest import register
+from .helpers import govern, make_study
 from .test_study_visits import plan
 
 pytestmark = pytest.mark.django_db
@@ -140,8 +141,9 @@ def test_no_study_visit_distinguishes_links_from_labels_after_retirement(
     assert client.get(api, unlinked, headers=headers).status_code == 403
 
 
-def test_no_participant_reconciles_register_with_visit_counts(client, people, dist, world):
-    manager, viewer = people["manager"], people["viewer"]
+@pytest.fixture
+def partial_visit(people, dist, world):
+    manager = people["manager"]
     visit = plan(manager, dist.study, world)
     at_visit = {"visit_id": visit.pk, "detail_revisions": {"visit_id": 1}}
     world.participant = Participant.objects.create(code="SYN-A", created_by=manager)
@@ -149,7 +151,12 @@ def test_no_participant_reconciles_register_with_visit_counts(client, people, di
     unassigned = register(manager, world, participant_id=None, **at_visit)
     (aliquot,) = derive(manager, unassigned, [child(world, "1")], "1")
     no_visit = register(manager, world, participant_id=None)
+    return visit, unassigned, aliquot, no_visit
 
+
+def test_no_participant_reconciles_register_with_visit_counts(client, people, dist, partial_visit):
+    visit, unassigned, aliquot, no_visit = partial_visit
+    viewer = people["viewer"]
     client.force_login(viewer)
     register_url = reverse("specimens:specimen-list")
     missing = {"participant_link": "none"}
@@ -186,6 +193,75 @@ def test_no_participant_reconciles_register_with_visit_counts(client, people, di
     assert client.get(register_url, {"saved": saved.pk}).status_code == 403
     assert client.get(reverse("specimens:export"), primary).status_code == 403
     assert client.get(api, primary, headers=headers).status_code == 403
+
+
+def test_unassigned_primaries_link_to_the_displayed_visits(
+    client, people, dist, world, partial_visit
+):
+    manager = people["manager"]
+    month, unassigned, _, _ = partial_visit
+    plan(manager, dist.study, world, visit_id=month.pk, is_active=False)
+    base = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
+    client.force_login(people["viewer"])
+    label = "Primary specimens without a participant"
+    link = rf'href="([^"]+)">{label}'
+    assert not re.search(link, client.get(report(dist.study, visit=base.pk)).text)
+
+    # Include a type outside the plan and keep both visits after a change of study.
+    baseline = [
+        register(
+            manager,
+            world,
+            participant_id=None,
+            specimen_type_id=kind.pk,
+            visit_id=base.pk,
+            detail_revisions={"visit_id": 1},
+        )
+        for kind in (world.plasma, world.serum)
+    ]
+    dist.study.refresh_from_db()
+    services.end_collection_link(
+        actor=manager,
+        link_id=dist.study.collection_links.get().pk,
+        expected_revision=dist.study.revision,
+        reason="Synthetic study change",
+    )
+    other = make_study(people, "SYN-OTHER")
+    govern(people, other, world.collection)
+    another_month = plan(manager, other, world)
+    register(
+        manager,
+        world,
+        participant_id=None,
+        visit_id=another_month.pk,
+        detail_revisions={"visit_id": 1},
+    )
+
+    for selection, expected in [
+        ({"visit": month.pk}, [unassigned]),
+        ({"visit": base.pk}, baseline),
+        ({}, [unassigned, *baseline]),
+    ]:
+        for filters in ({}, {"q": "SYN-ABSENT"}, {"completeness": "complete"}):
+            page = client.get(report(dist.study, **selection, **filters))
+            if filters:
+                assert not page.context["page_obj"]
+            [href] = re.findall(link, page.text)
+            assert f"{label} ({len(expected)})" in strip_tags(page.text)
+            linked = client.get(unescape(href))
+            assert set(linked.context["page_obj"]) == set(expected)
+
+    assert not re.search(link, client.get(report(dist.study, visit=another_month.pk)).text)
+    page = client.get(report(dist.study, visit=month.pk))
+    assert "1/2 Plasma" in strip_tags(page.text)
+    assert download(client.get(page.context["export_url"])) == [
+        ["Participant", "Month 6 (M6) (retired)"],
+        ["P-000123", "None · PLASMA 0/2"],
+        ["SYN-A", "Incomplete · PLASMA 1/2"],
+    ]
+    client.force_login(people["nobody"])
+    assert client.get(report(dist.study)).status_code == 403
+    assert client.get(unescape(href)).status_code == 403
 
 
 def test_invalid_link_filters_never_widen_the_search(client, people, dist, world):
