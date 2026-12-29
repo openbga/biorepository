@@ -520,10 +520,11 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
 
-To list the specimens counted at a visit across all participants, open **More filters**
-in **Specimens**. Choose the **Study visit**, set **Participant link** to **Has participant**
-and **Lineage** to **Primary specimens**, then select **Apply**. Leave **Participant code**
-blank. To cover all visits in the study, choose **Visits in study** instead of one visit.
+To check specimen IDs across all participants, choose one visit or **All visits** and
+select **Apply**. Above the table, select **Primary specimens with a participant**.
+The total includes types outside the current plan and stays the same when you search
+by participant or filter by completeness. It appears only when there are specimens
+to show. Choose **Export CSV** in **Specimens** to download their IDs.
 
 If a participant’s count looks low, check for primary specimens missing a link.
 Neither group increases the number of specimens received for a participant in the

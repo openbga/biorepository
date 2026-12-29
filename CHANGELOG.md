@@ -307,6 +307,10 @@ The same list is shown in the application under What's new.
 
   The Visits report shows a separate count of primary specimens without a participant code for one visit or the whole study. Select the count to open those records in Specimens.
 
+- **Added:** Open primary specimens for all participants together (2026-12-29, Studies)
+
+  On a study’s Visits report, select Primary specimens with a participant to see the matching records for one visit or all visits. Search and Completeness narrow the participant rows without changing the total.
+
 - **Added:** Find exact matches to a visit plan (2026-12-28, Studies)
 
   On a study’s Visits report, choose Exact match to plan under Completeness to list and export participants whose primary specimen counts match the plan for every type at every visit shown. Extra specimens of any type rule out a match.

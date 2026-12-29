@@ -181,15 +181,21 @@ def test_no_participant_reconciles_register_with_visit_counts(client, people, di
     check_saved_selection(client, viewer, primary, [unassigned])
 
 
-def test_has_participant_matches_across_codes_and_lineages(
-    client, people, dist, world, partial_visit
-):
+@pytest.fixture
+def two_participant_visit(people, world, partial_visit):
     visit, first, unassigned, _, _ = partial_visit
-    manager, viewer = people["manager"], people["viewer"]
+    manager = people["manager"]
     world.participant = Participant.objects.create(code="SYN-B", created_by=manager)
     second = register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
     (aliquot,) = derive(manager, second, [child(world, "1")], "1")
+    return visit, first, unassigned, second, aliquot
 
+
+def test_has_participant_matches_across_codes_and_lineages(
+    client, people, dist, two_participant_visit
+):
+    visit, first, unassigned, second, aliquot = two_participant_visit
+    viewer = people["viewer"]
     client.force_login(viewer)
     linked = {"participant_link": "linked"}
     month_six = {"visit": str(visit.pk)}
@@ -299,6 +305,52 @@ def test_unassigned_primaries_link_to_the_displayed_visits(
     client.force_login(people["nobody"])
     assert client.get(report(dist.study)).status_code == 403
     assert client.get(unescape(href)).status_code == 403
+
+
+def test_primary_totals_open_all_participants_in_register_and_csv(
+    client, people, dist, world, two_participant_visit
+):
+    month, first, _, second, _ = two_participant_visit
+    manager = people["manager"]
+    plan(manager, dist.study, world, visit_id=month.pk, is_active=False)
+    base = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
+    client.force_login(people["viewer"])
+    label = "Primary specimens with a participant"
+    link = rf'href="([^"]+)">{label}'
+    for visit in (base.pk, uuid4()):
+        assert not re.search(link, client.get(report(dist.study, visit=visit)).text)
+
+    serum = register(
+        manager,
+        world,
+        participant_id=first.participant_id,
+        specimen_type_id=world.serum.pk,
+        visit_id=base.pk,
+        detail_revisions={"visit_id": 1},
+    )
+    for selection, expected in [
+        ({"visit": month.pk}, [first, second]),
+        ({"visit": base.pk}, [serum]),
+        ({}, [first, second, serum]),
+    ]:
+        page = client.get(report(dist.study, **selection))
+        [href] = re.findall(link, page.text)
+        assert f"{label} ({len(expected)})" in strip_tags(page.text)
+        for filters in ({"q": "SYN-ABSENT"}, {"completeness": "complete"}):
+            empty = client.get(report(dist.study, **selection, **filters))
+            assert not empty.context["page_obj"]
+            assert re.findall(link, empty.text) == [href]
+            assert f"{label} ({len(expected)})" in strip_tags(empty.text)
+
+        linked = client.get(unescape(href))
+        assert set(linked.context["page_obj"]) == set(expected)
+        rows = download(client.get(linked.context["export_url"]))
+        assert sorted(row[0] for row in rows[1:]) == sorted(s.accession for s in expected)
+
+    client.force_login(people["nobody"])
+    assert client.get(report(dist.study)).status_code == 403
+    assert client.get(unescape(href)).status_code == 403
+    assert client.get(linked.context["export_url"]).status_code == 403
 
 
 def test_invalid_link_filters_never_widen_the_search(client, people, dist, world):
