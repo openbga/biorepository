@@ -50,7 +50,7 @@
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
     "When studies share a [[Visit label]], choose [[Visits in study]] under [[More filters]] to search just one study. Under [[Columns]], show [[Study visit]] to compare study and visit codes.",
-    "The Visits report skips specimens without a participant. To find them, open [[More filters]] and choose [[No participant]] under [[Participant link]].",
+    "In [[More filters]], choose [[No participant]] under [[Participant link]] to find specimens without a participant code, including those with no study visit.",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
   ],
@@ -117,7 +117,7 @@
         },
         {
           "label": "Participant link",
-          "description": "Any includes specimens with or without a participant. No participant finds specimens without a participant code, whether or not they have a study visit. To check one visit, choose it under Study visit and set Lineage to Primary specimens."
+          "description": "Any includes specimens with or without a participant. No participant finds specimens without a participant code, whether or not they have a study visit. The count above the Visits table sets No participant, Primary specimens and either Study visit or Visits in study."
         },
         {
           "label": "Collection",
@@ -141,7 +141,7 @@
         },
         {
           "label": "Study visit",
-          "description": "Choose the planned visit by study code, visit name or visit code. If you set Visits in study, choose a visit from that study. This matches the exact visit even after a rename or retirement. A count on the study’s Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
+          "description": "Choose the planned visit by study code, visit name or visit code. If you set Visits in study, choose a visit from that study. This matches the exact visit even after a rename or retirement. A count in a participant row on the Visits report also sets Participant code, Specimen type and Lineage to show just the matching primary specimens."
         },
         {
           "label": "Visit link",
@@ -356,6 +356,7 @@
     "static/js/grid.js",
     "e2e/test_visit_column.py",
     "distribution/models.py",
+    "distribution/governance_views.py",
     "distribution/tests/test_study_visits.py",
     "distribution/tests/test_visit_report.py"
   ]

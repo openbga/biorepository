@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-28)
+## December 2026 (2026-12-02 to 2026-12-29)
 
 ### High impact
 
@@ -296,6 +296,10 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Added:** Find visit specimens without a participant (2026-12-29, Studies)
+
+  The Visits report shows a separate count of primary specimens without a participant code for one visit or the whole study. Select the count to open those records in Specimens.
 
 - **Added:** Find exact matches to a visit plan (2026-12-28, Studies)
 

@@ -518,15 +518,15 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
 
-If the count is lower than you expected, open **Specimens**, expand **More filters** and
-set **Lineage** to **Primary specimens**. Check each of these searches separately.
+If a participant’s count looks low, check for primary specimens missing a link.
+Neither group contributes to participant counts or the Visits CSV.
 
-| Find | Filters |
+| Find | How to check |
 |---|---|
-| Specimens missing a participant, which the report skips | Choose the **Study visit**, leave **Participant code** blank and choose **No participant** under **Participant link**. |
-| Specimens missing a visit link | Leave **Study visit** at **Any study visit** and choose **No study visit** under **Visit link**. This includes blank and typed labels and excludes links to retired visits. Add **Visit label** to find a particular typed label, such as Month 6. |
+| Specimens missing a participant | On **Visits**, select **Primary specimens without a participant** above the table. This count appears when the selected visit or study has any such specimens, even if no participants match the filters. |
+| Specimens missing a visit link | In **Specimens**, open **More filters** and set **Lineage** to **Primary specimens**. Leave **Visits in study** at **Any study** and **Study visit** at **Any study visit**. Choose **No study visit** under **Visit link** and select **Apply**. This includes blank and typed labels and excludes links to retired visits. Add **Visit label** to find a particular typed label, such as Month 6. |
 
-Select **Apply**. You can save either search or export its results.
+You can save either search in **Specimens** or export its results.
 
 To find everyone missing some or all expected specimens, choose **Incomplete or none**
 under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
