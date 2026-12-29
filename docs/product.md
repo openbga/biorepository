@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, filters for complete visits, exact matches and differences from plan, specimens across visits in one study and specimens without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.16. Visit specimens without a participant | Count primary specimens without a participant code on the Visits report and link to them in Specimens | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1886,6 +1887,37 @@ Rules for every item in this milestone:
 - **Filter.** Choose **Exact match to plan** under **Completeness** on the Visits report.
   The report and CSV list a participant once if every displayed visit has exactly the
   primary specimen counts in its current plan for each type and none of any other type.
+
+#### 15.16 Visit specimens without a participant
+
+- **Who and why.** Staff checking a shortfall need to see whether any specimens at that
+  visit lack a participant code. In the [Visits report test](../distribution/tests/test_visit_report.py)
+  `test_no_participant_reconciles_register_with_visit_counts`, two primary specimens
+  belong to Month 6. Only one counts toward SYN-A’s visit. Finding the other takes
+  three filters on the Specimens register.
+- **Report.** Above the participant rows, show a single count of **Primary specimens
+  without a participant** linked to the selected visit or, for **All visits**, to any
+  visit in this study. Include retired visits and all specimen types. Select the count
+  to open the matching records in Specimens using [No participant](#1513-specimens-without-a-participant),
+  primary lineage and either **Study visit** or [Visits in study](#1514-specimens-across-visits-in-one-study).
+  Search and completeness filter only the participant rows. Keep their counts, statuses
+  and CSV unchanged.
+- **Done means.** Start with the synthetic test above. Retire Month 6 and add a Baseline
+  visit with two primary specimens without a participant. Register one more without a
+  participant at another study’s Month 6 visit. As a viewer, check the count and follow
+  its link, then repeat with a participant search that matches no rows.
+
+  | Visit | Count | Matching specimens in the register |
+  |---|---|---|
+  | Month 6 | 1 | The Month 6 primary specimen without a participant |
+  | Baseline | 2 | Both Baseline primary specimens |
+  | All visits | 3 | The same three specimens together |
+
+  Exclude the aliquot, the specimen without a visit and the other study’s specimen.
+  Clear the search and check that SYN-A still has one of two
+  expected plasma specimens at Month 6 in the report and CSV. Hide the count when
+  zero or when the filters are invalid. An account without a staff role cannot open
+  either page.
 
 ### Later: specimen data for recipients
 
