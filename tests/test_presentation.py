@@ -156,6 +156,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     for number in planned:
         section = re.search(rf"^#### {re.escape(number)} .*?(?=^#|\Z)", product, re.M | re.S)
         assert section and "**Done means.**" in section[0]
+        # Keep the examples behind a proposal reachable when test files move.
+        for source in re.findall(r"\]\((\.\./[^)#]+\.py)\)", section[0]):
+            assert (django_settings.BASE_DIR / "docs" / source).is_file(), source
 
 
 def test_roadmap_requirements_links_match_product_headings():
