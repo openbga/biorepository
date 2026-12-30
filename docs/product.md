@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens without a study visit, specimens with or without a participant, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.19. Specimens with a study visit | Find specimens linked to any planned visit across studies in one search | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1919,6 +1920,33 @@ Rules for every item in this milestone:
   [count without a participant](#1516-visit-specimens-without-a-participant), it appears
   only for valid filters and a nonzero total. Search and completeness filter only the
   participant rows. The Visits CSV contains those rows without the totals.
+
+#### 15.19 Specimens with a study visit
+
+- **Who and why.** Staff checking a collection after a change of study need one list
+  of specimens linked to visits under either study. **Visits in study** covers one
+  study at a time. In the [study visit tests](../distribution/tests/test_study_visits.py),
+  `specimens_across_studies` includes SYN-A’s Baseline specimen and four specimens
+  labelled Month 6. Three of the four link to visits across two studies and one has
+  only a typed label.
+- **Filter.** On the Specimens register, choose **Has study visit** under **Visit link**
+  in **More filters**. Match any recorded visit link, including retired visits, regardless
+  of participant or lineage. **Visits in study**, **Study visit** and **Visit label**
+  can narrow the results. Keep **Any**, [No study visit](#1510-specimens-without-a-study-visit)
+  and the Visits report unchanged.
+- **Done means.** As a viewer, use the five synthetic records above. Compare specimen IDs
+  in the register, the reopened saved search, the audited CSV and the specimen list API
+  (`visit_link=linked`). Each search starts with **Has study visit**.
+
+  | Additional filters | Expected matches |
+  |---|---|
+  | None | All four linked specimens |
+  | Visit label Month 6 | The primary and its aliquot at SYN-A’s retired M6 and the primary at SYN-B’s M6 |
+  | Visits in study SYN-A and Primary specimens | SYN-A’s Baseline and M6 primaries |
+  | Study visit SYN-B’s M6 | Only the SYN-B primary |
+
+  The typed label alone never matches. Removing the viewer’s staff role denies access
+  to the register, saved search results, export and API.
 
 ### Later: specimen data for recipients
 
