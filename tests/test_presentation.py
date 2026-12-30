@@ -152,6 +152,10 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     assert re.findall(r'class="node-num">([^<]+)', next_group) == planned
     # A proposal must not also appear among the milestones marked Built.
     assert set(built_numbers).isdisjoint(planned)
+    # Each proposal needs its own acceptance example before it moves to Built.
+    for number in planned:
+        section = re.search(rf"^#### {re.escape(number)} .*?(?=^#|\Z)", product, re.M | re.S)
+        assert section and "**Done means.**" in section[0]
 
 
 def test_roadmap_requirements_links_match_product_headings():
