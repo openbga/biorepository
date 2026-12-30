@@ -14,7 +14,7 @@ from django.utils.html import strip_tags
 
 from core.models import AuditEvent
 from distribution import governance_views, services
-from distribution.models import OutputRecord
+from distribution.models import OutputRecord, Study
 from specimens.models import Participant, SavedSearch
 from specimens.tests.conftest import child, derive
 from specimens.tests.test_api import issue
@@ -23,7 +23,7 @@ from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, va
 
 from .conftest import register
 from .helpers import govern, make_study
-from .test_study_visits import plan
+from .test_study_visits import plan, specimens_across_studies
 
 pytestmark = pytest.mark.django_db
 
@@ -164,6 +164,7 @@ def test_no_participant_reconciles_register_with_visit_counts(client, people, di
     primary = {**month_six, "lineage": "primary"}
     for filters, expected in [
         (missing, [unassigned, aliquot, no_visit]),
+        ({**missing, "visit_link": "linked"}, [unassigned, aliquot]),
         (month_six, [unassigned, aliquot]),
         (primary, [unassigned]),
     ]:
@@ -212,6 +213,21 @@ def test_has_participant_matches_across_codes_and_lineages(
     check_saved_selection(client, viewer, {**primary, **linked}, [first, second])
 
 
+@pytest.mark.parametrize("scope", ["all", "label", "study", "visit"])
+def test_has_study_visit_follows_recorded_links_across_studies(client, people, world, scope):
+    _, baseline, parent, aliquot, latest = specimens_across_studies(people, world)
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    study = str(Study.objects.get(code="SYN-A").pk)
+    extra, expected = {
+        "all": ({}, [baseline, parent, aliquot, latest]),
+        "label": ({"visit_label": "Month 6"}, [parent, aliquot, latest]),
+        "study": ({"visit_study": study, "lineage": "primary"}, [baseline, parent]),
+        "visit": ({"visit": str(latest.visit_id)}, [latest]),
+    }[scope]
+    check_saved_selection(client, viewer, {"visit_link": "linked", **extra}, expected)
+
+
 def check_saved_selection(client, viewer, filters, expected):
     register_url = reverse("specimens:specimen-list")
     page = client.get(register_url, {**filters, "sort": "accession"})
@@ -233,6 +249,7 @@ def check_saved_selection(client, viewer, filters, expected):
     assert [row["specimen_id"] for row in rows] == ids
 
     viewer.groups.clear()
+    assert client.get(register_url, filters).status_code == 403
     assert client.get(register_url, {"saved": saved.pk}).status_code == 403
     assert client.get(reverse("specimens:export"), filters).status_code == 403
     assert client.get(api, filters, headers=headers).status_code == 403

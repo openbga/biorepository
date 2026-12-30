@@ -49,7 +49,7 @@
   ],
   "good_to_know": [
     "Specimen IDs are opaque. They never contain a location, participant, study or date, and are never reused.",
-    "When studies share a [[Visit label]], choose [[Visits in study]] under [[More filters]] to search just one study. Under [[Columns]], show [[Study visit]] to compare study and visit codes.",
+    "When studies share a [[Visit label]], choose [[Has study visit]] under [[Visit link]] in [[More filters]] to exclude typed labels. Under [[Columns]], show [[Study visit]] to compare the codes.",
     "To see which specimens count toward a [[Study visit]], choose the visit, [[Has participant]] under [[Participant link]] and [[Primary specimens]] under [[Lineage]] in [[More filters]].",
     "The specimen CSV gives two registration times in UTC. Use registration_occurred_at_utc to see when registration occurred and registered_at_utc to see when the system recorded it.",
     "A Specimen flow count on Repository indicators sets [[Custody event]], its dates and [[Events up to]]. A specimen with several matching events is listed once."
@@ -145,7 +145,7 @@
         },
         {
           "label": "Visit link",
-          "description": "Any includes specimens with or without a link. Choose No study visit to find specimens without a link, including those with a blank label. This excludes specimens linked to retired visits. Leave Visits in study at Any study and Study visit at Any study visit to avoid a conflict."
+          "description": "Any includes specimens with or without a link. Has study visit finds specimens linked to a planned visit in any study, including retired visits. You can narrow the results by study, visit or label. No study visit finds specimens with only a typed label or no label at all. For that choice, leave Visits in study at Any study and Study visit at Any study visit."
         },
         {
           "label": "Visit label",

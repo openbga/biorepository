@@ -6,7 +6,7 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## December 2026 (2026-12-02 to 2026-12-29)
+## December 2026 (2026-12-02 to 2026-12-30)
 
 ### High impact
 
@@ -296,6 +296,10 @@ The same list is shown in the application under What's new.
   Technicians now start with specimens to put away or return, distribution and equipment work, and their own training due. Open a count to see its records, or select one of the five longest check-outs to read its custody history. Managers and administrators can open Bench dashboard from their usual dashboard.
 
 ### Medium impact
+
+- **Added:** Find specimens linked to any study visit (2026-12-30, Specimens)
+
+  On Specimens, open More filters and choose Has study visit under Visit link. This includes retired visits and excludes specimens with only a typed label. You can save the search, export the results or use visit_link=linked in the specimen list API.
 
 - **Added:** Find specimens with a participant code (2026-12-29, Specimens)
 

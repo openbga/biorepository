@@ -56,7 +56,6 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
-      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -84,7 +83,7 @@
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">54</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.18</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">55</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.19</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -140,11 +139,6 @@
               <li><a class="node" id="n-next-visit-unassigned" href="#next-visit-unassigned" aria-describedby="tip-next-visit-unassigned"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.16</span>Missing participant codes</span><span class="tip" id="tip-next-visit-unassigned" role="tooltip">See how many primary specimens lack a participant code and open them from the Visits report.</span></a></li>
               <li><a class="node" id="n-next-with-participant" href="#next-with-participant" aria-describedby="tip-next-with-participant"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.17</span>Has participant</span><span class="tip" id="tip-next-with-participant" role="tooltip">Find specimens linked to any participant without selecting codes one at a time.</span></a></li>
               <li><a class="node" id="n-next-visit-totals" href="#next-visit-totals" aria-describedby="tip-next-visit-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.18</span>Visit totals</span><span class="tip" id="tip-next-visit-totals" role="tooltip">Open one list of primary specimens for all participants at a visit.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-has-study-visit" href="#next-has-study-visit" aria-describedby="tip-next-has-study-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.19</span>Has study visit</span><span class="tip" id="tip-next-has-study-visit" role="tooltip">Find specimens linked to a planned visit across all studies in one search.</span></a></li>
             </ul>
           </div>
@@ -590,28 +584,15 @@
                 <a class="back-to-map" href="#n-next-visit-totals"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-has-study-visit">
+              <th scope="row">15.19 · Specimens with a study visit</th>
+              <td>
+                <p>On the Specimens register, choose Has study visit under Visit link to find and export specimens linked to any planned visit, including retired visits. Add a visit label such as Month 6 or narrow the search to <a href="#next-visits-in-study">one study</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1519-specimens-with-a-study-visit">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-has-study-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Study visits</h2>
-          </div>
-          <p>Four specimens in a collection carry the label Month 6. Three link to visits in two different studies. How can staff find those three together?</p>
-        </div>
-        <div class="next-card" id="next-has-study-visit">
-          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span>
-          <div>
-            <h3>15.19 · Specimens with a study visit</h3>
-            <p>On the Specimens register, staff could choose Has study visit under Visit link to find and export specimens linked to any planned visit, including retired visits. They could add a visit label such as Month 6 or narrow the search to <a href="#next-visits-in-study">one study</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1519-specimens-with-a-study-visit">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-has-study-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </div>
-        </div>
       </div>
     </section>
 
