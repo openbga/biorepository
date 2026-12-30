@@ -131,9 +131,10 @@ participant code. Add `participant` to narrow the results to one code. Use
 `participant_link=none` for specimens without a participant. Combining that choice with
 a `participant` code returns HTTP 400.
 
-Use `visit_study` with the study UUID from the register URL to include all its visits,
-even retired ones. Use `visit` with a visit UUID on its own or to narrow that study to
-one visit. Use `visit_link=none` for specimens without a planned visit. Sending it with
+Use `visit_link=linked` to find specimens linked to any planned visit across studies,
+including retired visits. Use `visit_study` with the study UUID from the register URL to
+search one study or `visit` with a visit UUID to search one visit. You can also use either
+UUID on its own. Use `visit_link=none` for specimens without a planned visit. Sending it with
 either UUID, or choosing a visit from a different study, returns HTTP 400. Use
 `visit_label` to match recorded text with any of these filters or on its own.
 This example uses synthetic UUIDs.
@@ -504,10 +505,11 @@ Leave both visit fields blank for child rows. If the visit or governing study ch
 before commit, check the file and validate it again. A manager can correct an individual
 specimen’s visit with a reason.
 
-To find specimens across a study’s visits, open **More filters** on **Specimens**.
-Choose **Visits in study** and select **Apply**. This includes retired visits and
-excludes specimens with only a typed label. To narrow the results, choose a **Study visit**
-from the same study.
+To find specimens linked to a planned visit across studies, open **More filters** on
+**Specimens**. Choose **Has study visit** under **Visit link** and select **Apply**.
+This includes retired visits and excludes specimens with only a typed label. Add
+**Visit label** to compare records labelled Month 6 across studies. To search one
+study, choose **Visits in study**. You can narrow it to a **Study visit** in that study.
 
 In the **Specimens** export, read `visit_study_code` and `visit_code` together to identify
 the visit. They follow the specimen’s link even if the visit is retired or the collection

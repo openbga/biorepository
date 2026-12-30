@@ -271,10 +271,11 @@ def specimen_queryset(filters, sort="accession"):
         queryset = queryset.filter(participant_id__isnull=link == "none")
     study = values.get("visit_study")
     if "visit_link" in values:
-        if values["visit_link"] != "none" or "visit" in values or study:
+        link = values["visit_link"]
+        if link not in ("linked", "none") or (link == "none" and ("visit" in values or study)):
             raise ValidationError("Invalid study visit filters.", code="invalid")
-        queryset = queryset.filter(visit_id__isnull=True)
-    elif visit := values.get("visit"):
+        queryset = queryset.filter(visit_id__isnull=link == "none")
+    if visit := values.get("visit"):
         visit_id = getattr(visit, "pk", visit)
         if study and not lookups.study_visits().filter(pk=visit_id, study=study).exists():
             raise ValidationError("Invalid study visit filters.", code="invalid")
