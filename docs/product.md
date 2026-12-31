@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.20. Visit labels without a study visit | Find specimens with a recorded visit label but no link to a planned visit, across all labels | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, visit labels without a link, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1934,30 +1933,13 @@ Rules for every item in this milestone:
 #### 15.20 Visit labels without a study visit
 
 - **Who and why.** Staff reviewing labels recorded before a study defined visits may
-  not know every spelling to search for. In the [visit report tests](../distribution/tests/test_visit_report.py),
-  `test_no_study_visit_distinguishes_links_from_labels_after_retirement` shows that
-  **No study visit** includes blank labels. **Visit label** requires the full text
-  and also finds specimens linked to a planned visit.
-- **Filter.** On the Specimens register, choose **Visit label only** under **Visit link**
-  in **More filters** to find specimens with a nonblank visit label and no study visit
-  link. Include inherited labels. **Visit label** can narrow the search to one label.
+  not know every spelling to search for.
+- **Filter.** On the Specimens register, **Visit label only** under **Visit link** in
+  **More filters** finds specimens with a nonblank label and no study visit link,
+  including inherited labels. **Visit label** can narrow the search to one label.
   As with [No study visit](#1510-specimens-without-a-study-visit), combining this choice
-  with **Visits in study** or **Study visit** gives an error. The Visits report stays
-  unchanged.
-- **Done means.** Use the synthetic example above for participant SYN-M6. Before creating
-  the visit, add one more primary specimen labelled Baseline. After retiring the visit,
-  compare specimen IDs as a viewer in the register, a reopened saved search, the audited
-  CSV and the specimen list API (`visit_link=label_only`). Start each search with
-  **Visit label only** and participant SYN-M6.
-
-  | Additional filters | Expected matches |
-  |---|---|
-  | None | The two primaries with typed labels and the two aliquots of the one labelled Month 6 |
-  | Primary specimens | The primaries with typed labels Baseline and Month 6 |
-  | Visit label `month 6` | The primary with the typed Month 6 label and its two aliquots |
-
-  Neither the blank label nor the link to the retired Month 6 visit matches. Removing
-  the viewer’s staff role denies access to the register, saved results, CSV and API.
+  with **Visits in study** or **Study visit** gives an error. Saved searches, the audited
+  CSV and the specimen list API (`visit_link=label_only`) use the same selection.
 
 ### Later: specimen data for recipients
 

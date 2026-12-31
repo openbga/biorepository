@@ -324,7 +324,11 @@ def test_visits_in_study_follow_recorded_links_across_a_study_change(client, peo
     results = client.get(api, filters, headers=headers).json()["results"]
     assert [row["specimen_id"] for row in results] == [s.accession for s in expected]
 
-    for field, value in [("visit", latest.visit_id), ("visit_link", "none")]:
+    for field, value in [
+        ("visit", latest.visit_id),
+        ("visit_link", "none"),
+        ("visit_link", "label_only"),
+    ]:
         conflict = {**filters, field: value}
         page = client.get(register_url, conflict)
         assert field in page.context["filter_form"].errors

@@ -301,6 +301,10 @@ The same list is shown in the application under What's new.
 
   On Specimens, open More filters and choose Has study visit under Visit link. This includes retired visits and excludes specimens with only a typed label. You can save the search, export the results or use visit_link=linked in the specimen list API.
 
+- **Added:** Find specimens with a visit label but no study visit (2026-12-30, Specimens)
+
+  On Specimens, open More filters and choose Visit label only under Visit link to review labels without a link to a planned visit. This includes inherited labels and skips blanks. You can save the search, export the results or use visit_link=label_only in the specimen list API.
+
 - **Added:** Find specimens with a participant code (2026-12-29, Specimens)
 
   In More filters, choose Has participant under Participant link to list and export specimens

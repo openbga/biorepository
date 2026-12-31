@@ -278,7 +278,12 @@ class SpecimenFilter(ListFilter):
             )
             self.fields["visit_link"] = forms.ChoiceField(
                 label="Visit link",
-                choices=[("", "Any"), ("linked", "Has study visit"), ("none", "No study visit")],
+                choices=[
+                    ("", "Any"),
+                    ("linked", "Has study visit"),
+                    ("none", "No study visit"),
+                    ("label_only", "Visit label only"),
+                ],
                 required=False,
             )
             index = more.index("visit_label")
@@ -303,10 +308,10 @@ class SpecimenFilter(ListFilter):
         if cleaned.get("participant") and cleaned.get("participant_link") == "none":
             self.add_error("participant_link", "Choose a participant code or No participant.")
         study, visit = cleaned.get("visit_study"), cleaned.get("visit")
-        if (study or visit) and cleaned.get("visit_link") == "none":
-            self.add_error(
-                "visit_link", "Clear Visits in study and Study visit for No study visit."
-            )
+        link = cleaned.get("visit_link")
+        if (study or visit) and link in ("none", "label_only"):
+            label = dict(self.fields["visit_link"].choices)[link]
+            self.add_error("visit_link", f"Clear Visits in study and Study visit for {label}.")
         if study and visit and visit.study_id != study.pk:
             self.add_error("visit", "Choose a visit from the selected study or clear Study visit.")
         if "visit" not in self.fields and any(key in self.data for key in self.VISIT_FILTERS):

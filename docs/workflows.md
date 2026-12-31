@@ -134,9 +134,10 @@ a `participant` code returns HTTP 400.
 Use `visit_link=linked` to find specimens linked to any planned visit across studies,
 including retired visits. Use `visit_study` with the study UUID from the register URL to
 search one study or `visit` with a visit UUID to search one visit. You can also use either
-UUID on its own. Use `visit_link=none` for specimens without a planned visit. Sending it with
-either UUID, or choosing a visit from a different study, returns HTTP 400. Use
-`visit_label` to match recorded text with any of these filters or on its own.
+UUID on its own. Use `visit_link=none` for all specimens without a planned visit or
+`visit_link=label_only` for those with a nonblank label. Combining either unlinked search
+with a study or visit UUID returns HTTP 400, as does choosing a visit from a different
+study. Use `visit_label` to match recorded text with any of these filters or on its own.
 This example uses synthetic UUIDs.
 
 ```sh
@@ -510,6 +511,11 @@ To find specimens linked to a planned visit across studies, open **More filters*
 This includes retired visits and excludes specimens with only a typed label. Add
 **Visit label** to compare records labelled Month 6 across studies. To search one
 study, choose **Visits in study**. You can narrow it to a **Study visit** in that study.
+
+To review labels recorded before a study defined its visits, choose **Visit label only**
+under **Visit link**. Leave **Visits in study** and **Study visit** unset. This finds
+specimens with a label and no link, including aliquots that inherited a label.
+Add **Visit label** to check one spelling, such as Month 6.
 
 In the **Specimens** export, read `visit_study_code` and `visit_code` together to identify
 the visit. They follow the specimen’s link even if the visit is retired or the collection
