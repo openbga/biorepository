@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -142,6 +143,12 @@
               <li><a class="node" id="n-next-has-study-visit" href="#next-has-study-visit" aria-describedby="tip-next-has-study-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.19</span>Has study visit</span><span class="tip" id="tip-next-has-study-visit" role="tooltip">Find specimens linked to a planned visit across all studies in one search.</span></a></li>
               <li><a class="node" id="n-next-visit-label-only" href="#next-visit-label-only" aria-describedby="tip-next-visit-label-only"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.20</span>Visit label only</span><span class="tip" id="tip-next-visit-label-only" role="tooltip">Find specimens with a visit label but no link to a planned visit.</span></a></li>
               <li><a class="node" id="n-next-no-visit-or-label" href="#next-no-visit-or-label" aria-describedby="tip-next-no-visit-or-label"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.21</span>No visit information</span><span class="tip" id="tip-next-no-visit-or-label" role="tooltip">Find specimens with neither a study visit link nor a visit label.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-no-primaries" href="#next-no-primaries" aria-describedby="tip-next-no-primaries"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.22</span>No primary specimens</span><span class="tip" id="tip-next-no-primaries" role="tooltip">Find participants with no primary specimens at any of the visits shown.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -609,6 +616,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>The <a href="#next-visit-report">Visits report</a> can show None for a visit with two plasma specimens if the current plan calls only for serum.</p>
+        </div>
+        <div class="next-card" id="next-no-primaries">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span>
+          <div>
+            <h3>15.22 · Participants with no primary specimens at the displayed visits</h3>
+            <p>Staff could choose No primary specimens under Completeness to find and export participants whose total across the visits shown is zero. A single primary specimen would exclude a participant, even if its <a href="#next-visit-unplanned">type falls outside the plan</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1522-participants-with-no-primary-specimens-at-the-displayed-visits">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-no-primaries"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

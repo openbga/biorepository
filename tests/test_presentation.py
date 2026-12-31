@@ -138,7 +138,10 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
             cards = re.findall(r"<h3>(\d+(?:\.\d+)*) · ([^<]+)</h3>", section[0])
             assert [number for number, _ in cards] == numbers
             for number, title in cards:
-                assert f"#### {number} {unescape(title)}" in product.splitlines()
+                title = unescape(title)
+                assert f"#### {number} {title}" in product.splitlines()
+                # Renumbering a previous proposal can leave its title in the milestone table.
+                assert f"| {number}. {title} |" in product
             # A relative /blob/... link has the right heading but breaks on the public site.
             product_url = "https://github.com/openbga/biorepository/blob/develop/docs/product.md"
             linked = re.findall(rf'href="{re.escape(product_url)}#(\d+)-', section[0])
