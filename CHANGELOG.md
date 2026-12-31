@@ -305,6 +305,10 @@ The same list is shown in the application under What's new.
 
   On Specimens, open More filters and choose No visit information under Visit link to find specimens with neither a study visit link nor a visit label. You can save the search, export the results or use visit_link=blank in the specimen list API.
 
+- **Added:** Open one participant’s primary specimens across visits (2026-12-31, Studies)
+
+  On the Visits report, select the Primary specimens count beside a participant’s code to see all their primary specimens for the visits shown. The total includes retired visits and types outside the current plan.
+
 - **Added:** Find specimens linked to any study visit (2026-12-30, Specimens)
 
   On Specimens, open More filters and choose Has study visit under Visit link. This includes retired visits and excludes specimens with only a typed label. You can save the search, export the results or use visit_link=linked in the specimen list API.

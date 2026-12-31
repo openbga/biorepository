@@ -34,7 +34,8 @@
     {
       "title": "Check a count",
       "steps": [
-        "For one participant, select the count beside a specimen type in their row.",
+        "For one participant, select the total under [[Primary specimens]] beside their code to see all types across the visits shown.",
+        "For one type at one visit, select the count beside the type in that visit’s column.",
         "For all participants together, select [[Primary specimens with a participant]] above the table. To check missing codes, select [[Primary specimens without a participant]].",
         "In [[Specimens]], select a specimen ID to check its record."
       ]
@@ -76,6 +77,10 @@
         {
           "label": "Participant",
           "description": "The coded identifier. Select the heading to switch between ascending and descending code order. The initial order is ascending."
+        },
+        {
+          "label": "Primary specimens",
+          "description": "The total for this participant across the visits shown. It includes retired visits and types outside the current plan. Select the count, even zero, to open Specimens for this exact participant and visit selection. The Visits CSV omits this column."
         },
         {
           "label": "Visit columns",

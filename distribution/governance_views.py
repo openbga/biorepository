@@ -541,12 +541,7 @@ def _visit_cell(person, visit, counts):
     }
 
 
-def _primary_totals(study, visit):
-    filters = {"lineage": "primary"}
-    if visit:
-        filters["visit"] = visit
-    else:
-        filters["visit_study"] = study.pk
+def _primary_totals(filters):
     counts = specimen_queryset(filters).aggregate(
         linked=Count("participant_id"),
         none=Count("pk", filter=Q(participant_id__isnull=True)),
@@ -572,8 +567,22 @@ def study_visits(request, pk):
         return HttpResponseBadRequest(str(exc))
     form, visits, people, counts = _visit_report(request, study, grid)
     page = Paginator(people, grid.per_page).get_page(grid.page_number)
-    for person in page:
-        person.cells = [_visit_cell(person, visit, counts) for visit in visits]
+    primary_totals = []
+    if visits and form.is_valid():
+        filters = {"lineage": "primary"}
+        if chosen := form.cleaned_data["visit"]:
+            filters["visit"] = chosen
+        else:
+            filters["visit_study"] = study.pk
+        primary_totals = _primary_totals(filters)
+        for person in page:
+            person.cells = [_visit_cell(person, visit, counts) for visit in visits]
+            person.primary_count = sum(
+                sum(counts.get((person.pk, visit.pk), {}).values()) for visit in visits
+            )
+            person.primary_url = reverse(
+                "specimens:specimen-list", query={**filters, "participant": person.code}
+            )
     active = chips(request, form) if form.is_valid() else []
     return render(
         request,
@@ -583,9 +592,7 @@ def study_visits(request, pk):
             "crumbs": study_crumbs(study, ("Visits", None)),
             "study": study,
             "visits": visits,
-            "primary_totals": _primary_totals(study, form.cleaned_data["visit"])
-            if visits and form.is_valid()
-            else [],
+            "primary_totals": primary_totals,
             "page_obj": page,
             "filter_form": form,
             "q": grid.query,

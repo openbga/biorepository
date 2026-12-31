@@ -422,6 +422,70 @@ def test_primary_totals_open_all_participants_in_register_and_csv(
     assert client.get(linked.context["export_url"]).status_code == 403
 
 
+def test_participant_totals_open_exact_primaries_at_displayed_visits(client, people, dist, world):
+    manager, viewer = people["manager"], people["viewer"]
+    first, similar, empty = [
+        Participant.objects.create(code=code, created_by=manager)
+        for code in ("SYN-A", "SYN-A1", "SYN-B")
+    ]
+    consent_for(people, dist.study, dist.form, empty, decision="refused")
+    world.participant = first
+    register(manager, world, visit_label="Month 6")
+    baseline = {"code": "BASE", "name": "Baseline", "position": 1}
+    plasma = {world.plasma.pk: 1}
+    base = plan(manager, dist.study, world, **baseline, expected={**plasma, world.serum.pk: 1})
+    month = plan(manager, dist.study, world, expected=plasma)
+    serum = register(
+        manager,
+        world,
+        specimen_type_id=world.serum.pk,
+        visit_id=base.pk,
+        detail_revisions={"visit_id": 1},
+    )
+    at_month = {"visit_id": month.pk, "detail_revisions": {"visit_id": 1}}
+    parent = register(manager, world, **at_month)
+    other = register(manager, world, participant_id=similar.pk, **at_month)
+    derive(manager, parent, [child(world, "1")], "1")
+    plan(manager, dist.study, world, **baseline, visit_id=base.pk, expected=plasma)
+    plan(manager, dist.study, world, visit_id=month.pk, expected=plasma, is_active=False)
+
+    client.force_login(viewer)
+    for selection, expected in [
+        ({"q": "SYN-"}, [[serum, parent], [other], []]),
+        ({"q": "SYN-", "visit": base.pk}, [[serum], [], []]),
+        ({"q": "SYN-", "visit": month.pk}, [[parent], [other], []]),
+        ({"q": first.code}, [[serum, parent], [other]]),
+    ]:
+        page = client.get(report(dist.study, **selection))
+        scope = (
+            {"visit": str(selection["visit"])}
+            if "visit" in selection
+            else {"visit_study": str(dist.study.pk)}
+        )
+        body = page.text.split("<tbody>")[1].split("</tbody>")[0]
+        links = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(\d+)</a>', body)
+        for person, (href, count), specimens in zip(
+            page.context["page_obj"], links, expected, strict=True
+        ):
+            assert int(count) == len(specimens)
+            linked = client.get(unescape(href))
+            assert set(linked.context["page_obj"]) == set(specimens)
+            rows = download(client.get(linked.context["export_url"]))
+            assert sorted(row[0] for row in rows[1:]) == sorted(s.accession for s in specimens)
+            audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
+            assert audit.after["filters"] == {
+                **scope,
+                "participant": str(person.pk),
+                "lineage": "primary",
+            }
+            assert audit.after["count"] == len(specimens)
+
+    viewer.groups.clear()
+    assert client.get(report(dist.study)).status_code == 403
+    assert client.get(unescape(href)).status_code == 403
+    assert client.get(linked.context["export_url"]).status_code == 403
+
+
 def test_invalid_link_filters_never_widen_the_search(client, people, dist, world):
     visit = plan(people["manager"], dist.study, world)
     viewer = people["viewer"]

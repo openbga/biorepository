@@ -535,6 +535,12 @@ plasma specimens and no buffy coat. Select **2/2 Plasma** to check the primary s
 **Specimens**, or **Export CSV** on Visits to download the filtered table. Counts include
 specimens that have since left storage. They say nothing about consent or availability.
 
+To check one participant’s specimen IDs, select the **Primary specimens** count beside
+their code, even if it is zero. **Specimens** lists all types for that participant at
+the visits shown, including retired visits and types outside the current plan.
+Select **Export CSV** there to download the IDs. The Visits CSV keeps the counts by
+visit and type and omits the participant total.
+
 To check specimen IDs across all participants, choose one visit or **All visits** and
 select **Apply**. Above the table, select **Primary specimens with a participant**.
 The total includes types outside the current plan and stays the same when you search
