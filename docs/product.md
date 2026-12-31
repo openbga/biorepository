@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for participants with no primary specimens, complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.23. Visit totals per participant | Open one participant’s primary specimens across the visits shown | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1963,6 +1964,36 @@ Rules for every item in this milestone:
   Count every primary specimen linked to that participant and a displayed visit,
   including types outside the current plan. Cell statuses and report totals stay
   the same. The audited CSV uses the same selection and order.
+
+#### 15.23 Visit totals per participant
+
+- **Who and why.** Staff checking one participant’s specimen IDs can open only
+  one visit and type at a time from that participant’s row. Searching by code
+  leaves the [total across participants](#1518-visit-totals-across-participants)
+  unchanged, as
+  [`test_primary_totals_open_all_participants_in_register_and_csv`](../distribution/tests/test_visit_report.py)
+  shows.
+- **Report.** Beside each participant code on the Visits report, show the total
+  number of primary specimens linked to that participant at the visits shown.
+  Include retired visits and types outside the current plan. Select the count,
+  even zero, to open **Specimens** for that exact participant and visit selection
+  across all types. Keep the totals above the table and the Visits CSV unchanged.
+- **Done means.** Before planning any visits, register a primary specimen for
+  SYN-A with only the typed label Month 6. Then plan plasma and serum at Baseline
+  and plasma at Month 6. Register one serum at Baseline and one plasma at Month 6
+  for SYN-A, plus one plasma at Month 6 for SYN-A1. Give SYN-B a consent record
+  only. Make an aliquot from SYN-A’s plasma linked to the Month 6 visit.
+  Remove serum from the Baseline plan and retire Month 6. As a viewer, check the
+  linked counts and the specimen IDs in both the register and its audited CSV.
+
+  | Visit | SYN-A | SYN-A1 | SYN-B |
+  |---|---|---|---|
+  | All visits | 2 (serum and plasma) | 1 (plasma) | 0 |
+  | Baseline | 1 (serum) | 0 | 0 |
+  | Month 6 | 1 (plasma) | 1 (plasma) | 0 |
+
+  Searching for SYN-A must keep the two participants’ lists separate. Removing
+  the viewer’s role denies access to the report, linked register and export.
 
 ### Later: specimen data for recipients
 
