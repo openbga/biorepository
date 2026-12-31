@@ -228,6 +228,30 @@ def test_has_study_visit_follows_recorded_links_across_studies(client, people, w
     check_saved_selection(client, viewer, {"visit_link": "linked", **extra}, expected)
 
 
+@pytest.mark.parametrize("scope", ["all", "primary", "label"])
+def test_visit_label_only_includes_inherited_labels_without_links(
+    client, people, dist, world, scope
+):
+    manager, viewer = people["manager"], people["viewer"]
+    world.participant = Participant.objects.create(code="SYN-M6", created_by=manager)
+    month = register(manager, world, visit_label="Month 6")
+    baseline = register(manager, world, visit_label="Baseline")
+    visit = plan(manager, dist.study, world)
+    register(manager, world)
+    register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    aliquots = derive(manager, month, [child(world, "0.5"), child(world, "0.5")], "1")
+    plan(manager, dist.study, world, visit_id=visit.pk, is_active=False)
+
+    client.force_login(viewer)
+    filters = {"visit_link": "label_only", "participant": world.participant.code}
+    extra, expected = {
+        "all": ({}, [month, baseline, *aliquots]),
+        "primary": ({"lineage": "primary"}, [month, baseline]),
+        "label": ({"visit_label": "month 6"}, [month, *aliquots]),
+    }[scope]
+    check_saved_selection(client, viewer, {**filters, **extra}, expected)
+
+
 def check_saved_selection(client, viewer, filters, expected):
     register_url = reverse("specimens:specimen-list")
     page = client.get(register_url, {**filters, "sort": "accession"})
@@ -242,7 +266,10 @@ def check_saved_selection(client, viewer, filters, expected):
     ids = [s.accession for s in expected]
     assert [row[0] for row in download(client.get(reopened.context["export_url"]))[1:]] == ids
     audit = AuditEvent.objects.filter(actor=viewer, action="specimens.export").last()
-    assert audit.after["filters"] == filters and audit.after["count"] == len(ids)
+    audited = filters.copy()
+    if "participant" in filters:
+        audited["participant"] = str(expected[0].participant_id)
+    assert audit.after["filters"] == audited and audit.after["count"] == len(ids)
     api = reverse("api-specimens")
     headers = {"Authorization": f"Bearer {issue(viewer)}"}
     rows = client.get(api, filters, headers=headers).json()["results"]
@@ -379,6 +406,7 @@ def test_invalid_link_filters_never_widen_the_search(client, people, dist, world
         ("visit_study", {"visit_study": [dist.study.pk, ""]}),
         ("visit_study", {"visit_study": uuid4()}),
         ("visit_link", {"visit_link": "none", "visit": visit.pk}),
+        ("visit_link", {"visit_link": "label_only", "visit": visit.pk}),
         ("visit_link", {"visit_link": ["none", ""]}),
         ("visit_link", {"visit_link": "unknown"}),
         ("participant_link", {"participant_link": "none", "participant": world.participant.code}),
