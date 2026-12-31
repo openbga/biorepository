@@ -1978,10 +1978,11 @@ Rules for every item in this milestone:
   Include retired visits and types outside the current plan. Select the count,
   even zero, to open **Specimens** for that exact participant and visit selection
   across all types. Keep the totals above the table and the Visits CSV unchanged.
-- **Done means.** Plan plasma and serum at Baseline and plasma at Month 6. Register
-  one serum at Baseline and one plasma at Month 6 for SYN-A, plus one plasma at
-  Month 6 for SYN-A1. Give SYN-B a consent record only. Add an aliquot of SYN-A’s
-  plasma and a primary specimen for SYN-A with only the typed label Month 6.
+- **Done means.** Before planning any visits, register a primary specimen for
+  SYN-A with only the typed label Month 6. Then plan plasma and serum at Baseline
+  and plasma at Month 6. Register one serum at Baseline and one plasma at Month 6
+  for SYN-A, plus one plasma at Month 6 for SYN-A1. Give SYN-B a consent record
+  only. Make an aliquot from SYN-A’s plasma linked to the Month 6 visit.
   Remove serum from the Baseline plan and retire Month 6. As a viewer, check the
   linked counts and the specimen IDs in both the register and its audited CSV.
 
