@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, visit labels without a link, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.21. Specimens with no visit information | Find specimens with neither a study visit link nor a recorded visit label | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1945,30 +1944,14 @@ Rules for every item in this milestone:
 #### 15.21 Specimens with no visit information
 
 - **Who and why.** Staff checking a collection against its source records need to find
-  specimens with no visit information. In the [visit report tests](../distribution/tests/test_visit_report.py),
-  `test_no_study_visit_distinguishes_links_from_labels_after_retirement` shows that
-  **No study visit** returns both a blank label and a typed Month 6 label.
-  [Visit label only](#1520-visit-labels-without-a-study-visit) finds just the latter.
+  specimens with no visit information. [No study visit](#1510-specimens-without-a-study-visit)
+  also includes specimens with a typed or inherited label.
 - **Filter.** On the Specimens register, choose **No visit information** under **Visit link**
   in **More filters** to find specimens with no study visit link and a blank visit label.
-  This leaves **No study visit** and the Visits report unchanged.
-- **Done means.** For participant SYN-M6, register a primary specimen labelled Month 6
-  and another with a blank label, then take one aliquot from each. Define the Month 6
-  visit, link a third primary specimen to it at registration and retire the visit.
-  As a viewer, filter by SYN-M6 and compare specimen IDs in the register, a reopened
-  saved search, the audited CSV and the specimen list API (`visit_link=blank` for
-  **No visit information**).
-
-  | Visit link | Lineage | Expected matches |
-  |---|---|---|
-  | No visit information | Any lineage | The primary with the blank label and its aliquot |
-  | No visit information | Primary specimens | Only the primary with the blank label |
-  | Visit label only | Any lineage | The primary with the typed label and its aliquot |
-  | No study visit | Any lineage | Both unlinked primaries and their aliquots |
-
   Combining **No visit information** with a specific **Visit label**, **Study visit** or
-  **Visits in study** shows a filter error, offers no export and returns HTTP 400
-  from the API. Removing the viewer’s role denies access to all four routes.
+  **Visits in study** gives a filter error and prevents export. Use **Lineage** to limit
+  the results to primary specimens. Saved searches, the audited CSV and the specimen
+  list API (`visit_link=blank`) use the same selection. Visit counts stay unchanged.
 
 ### Later: specimen data for recipients
 

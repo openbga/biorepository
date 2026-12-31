@@ -252,6 +252,31 @@ def test_visit_label_only_includes_inherited_labels_without_links(
     check_saved_selection(client, viewer, {**filters, **extra}, expected)
 
 
+@pytest.mark.parametrize("scope", ["blank", "blank_primary", "label_only", "none"])
+def test_unlinked_visit_filters_distinguish_blank_and_inherited_labels(
+    client, people, dist, world, scope
+):
+    manager, viewer = people["manager"], people["viewer"]
+    world.participant = Participant.objects.create(code="SYN-M6", created_by=manager)
+    typed = register(manager, world, visit_label="Month 6")
+    blank = register(manager, world)
+    (labelled_child,) = derive(manager, typed, [child(world, "1")], "1")
+    (blank_child,) = derive(manager, blank, [child(world, "1")], "1")
+    visit = plan(manager, dist.study, world)
+    register(manager, world, visit_id=visit.pk, detail_revisions={"visit_id": 1})
+    plan(manager, dist.study, world, visit_id=visit.pk, is_active=False)
+
+    client.force_login(viewer)
+    filters, expected = {
+        "blank": ({"visit_link": "blank"}, [blank, blank_child]),
+        "blank_primary": ({"visit_link": "blank", "lineage": "primary"}, [blank]),
+        "label_only": ({"visit_link": "label_only"}, [typed, labelled_child]),
+        "none": ({"visit_link": "none"}, [typed, blank, labelled_child, blank_child]),
+    }[scope]
+    filters["participant"] = world.participant.code
+    check_saved_selection(client, viewer, filters, expected)
+
+
 def check_saved_selection(client, viewer, filters, expected):
     register_url = reverse("specimens:specimen-list")
     page = client.get(register_url, {**filters, "sort": "accession"})

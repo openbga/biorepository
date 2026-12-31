@@ -283,6 +283,7 @@ class SpecimenFilter(ListFilter):
                     ("linked", "Has study visit"),
                     ("none", "No study visit"),
                     ("label_only", "Visit label only"),
+                    ("blank", "No visit information"),
                 ],
                 required=False,
             )
@@ -309,9 +310,11 @@ class SpecimenFilter(ListFilter):
             self.add_error("participant_link", "Choose a participant code or No participant.")
         study, visit = cleaned.get("visit_study"), cleaned.get("visit")
         link = cleaned.get("visit_link")
-        if (study or visit) and link in ("none", "label_only"):
+        if (study or visit) and link in ("none", "label_only", "blank"):
             label = dict(self.fields["visit_link"].choices)[link]
             self.add_error("visit_link", f"Clear Visits in study and Study visit for {label}.")
+        if link == "blank" and cleaned.get("visit_label"):
+            self.add_error("visit_link", "Clear Visit label for No visit information.")
         if study and visit and visit.study_id != study.pk:
             self.add_error("visit", "Choose a visit from the selected study or clear Study visit.")
         if "visit" not in self.fields and any(key in self.data for key in self.VISIT_FILTERS):

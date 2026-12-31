@@ -1,7 +1,7 @@
-"""Use the recorded study visit to select labels when every visit label is identical."""
+"""Study visit filters and columns on the Specimens register."""
 
 from django.urls import reverse
-from helpers import column_headers, column_values, sign_in
+from helpers import column_headers, column_values, field, pick, sign_in
 from playwright.sync_api import Page, expect
 
 from core.models import UserPreference
@@ -10,6 +10,24 @@ from specimens.tests import conftest as fixtures
 
 people = fixtures.people
 world = fixtures.world
+
+
+def test_no_visit_information_stays_readable_and_can_be_cleared(page: Page, sign_in_as):
+    sign_in_as("viewer")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(reverse("specimens:specimen-list"))
+    page.get_by_role("button", name="More filters").click()
+    pick(field(page, "Visit link"), label="No visit information")
+    page.get_by_role("button", name="Apply", exact=True).click()
+    expect(page.locator("#id_visit_link")).to_have_value("blank")
+    selected = page.locator("#id_visit_link + .ts-wrapper .item")
+    selected.hover()
+    clear = page.get_by_role("button", name="Clear visit link", exact=True)
+    expect(clear).to_be_visible()
+    label_box, clear_box = selected.bounding_box(), clear.bounding_box()
+    assert label_box["x"] + label_box["width"] <= clear_box["x"]
+    clear.click()
+    expect(page.locator("#id_visit_link")).to_have_value("")
 
 
 def test_select_specimens_by_recorded_visit(page: Page, people, world):

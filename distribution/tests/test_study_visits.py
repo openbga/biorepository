@@ -324,19 +324,21 @@ def test_visits_in_study_follow_recorded_links_across_a_study_change(client, peo
     results = client.get(api, filters, headers=headers).json()["results"]
     assert [row["specimen_id"] for row in results] == [s.accession for s in expected]
 
-    for field, value in [
-        ("visit", latest.visit_id),
-        ("visit_link", "none"),
-        ("visit_link", "label_only"),
+    for field, conflict in [
+        ("visit", {"visit_study": study, "visit": latest.visit_id}),
+        ("visit_link", {"visit_study": study, "visit_link": "none"}),
+        ("visit_link", {"visit_study": study, "visit_link": "label_only"}),
+        ("visit_link", {"visit_study": study, "visit_link": "blank"}),
+        ("visit_link", {"visit": parent.visit_id, "visit_link": "blank"}),
+        ("visit_link", {"visit_label": "Month 6", "visit_link": "blank"}),
     ]:
-        conflict = {**filters, field: value}
-        page = client.get(register_url, conflict)
+        page = client.get(register_url, {**conflict, "sort": "accession"})
         assert field in page.context["filter_form"].errors
         assert not page.context["page_obj"] and not page.context["export_url"]
         assert client.get(reverse("specimens:export"), conflict).status_code == 302
         assert client.get(api, conflict, headers=headers).status_code == 400
         with pytest.raises(ValidationError, match="Invalid study visit filters"):
-            exports.export_specimens(actor=viewer, filters={"visit_study": study, field: value})
+            exports.export_specimens(actor=viewer, filters=conflict)
 
     viewer.groups.clear()
     assert client.get(register_url, filters).status_code == 403
