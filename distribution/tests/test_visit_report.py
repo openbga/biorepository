@@ -22,7 +22,7 @@ from specimens.tests.test_import_export import commit
 from specimens.tests.test_import_lineage import ALIQUOT, DERIVATIVE, PRIMARY, validate
 
 from .conftest import register
-from .helpers import govern, make_study
+from .helpers import consent_for, govern, make_study
 from .test_study_visits import plan, specimens_across_studies
 
 pytestmark = pytest.mark.django_db
@@ -489,6 +489,51 @@ def test_missing_specimens_match_any_displayed_visit_once(client, people, dist, 
         ]
         record = OutputRecord.objects.get(kind="export", details__filters=filters)
         assert record.count == len(rows) and record.details["sort"] == "-participant"
+
+
+def test_no_primaries_excludes_even_types_removed_from_the_plan(client, people, dist, world):
+    manager, viewer = people["manager"], people["viewer"]
+    baseline = {"code": "BASE", "name": "Baseline", "position": 1}
+    serum = {world.serum.pk: 1}
+    first = plan(manager, dist.study, world, **baseline, expected={**serum, world.plasma.pk: 1})
+    month_six = plan(manager, dist.study, world, expected=serum)
+    for code in ("SYN-C", "SYN-B", "SYN-A"):
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        consent_for(people, dist.study, dist.form, world.participant, decision="refused")
+        if code == "SYN-B":
+            register(manager, world, visit_id=first.pk, detail_revisions={"visit_id": 1})
+        elif code == "SYN-C":
+            register(
+                manager,
+                world,
+                visit_id=month_six.pk,
+                detail_revisions={"visit_id": 1},
+                specimen_type_id=world.serum.pk,
+            )
+    plan(manager, dist.study, world, **baseline, visit_id=first.pk, expected=serum)
+
+    client.force_login(viewer)
+    for chosen, state, codes in [
+        (None, "none", ["SYN-A", "SYN-B", "SYN-C"]),
+        (None, "no_primaries", ["SYN-A"]),
+        (first, "no_primaries", ["SYN-A", "SYN-C"]),
+        (month_six, "no_primaries", ["SYN-A", "SYN-B"]),
+    ]:
+        filters = {"q": "SYN-", "completeness": state}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        url = report(dist.study, sort="participant", **filters)
+        page = client.get(url)
+        assert [p.code for p in page.context["page_obj"]] == codes
+        assert page.context["primary_totals"][0][1] == (1 if chosen else 2)
+        rows = download(client.get(page.context["export_url"]))
+        assert [row[0] for row in rows[1:]] == codes
+        record = OutputRecord.objects.get(kind="export", actor=viewer, details__filters=filters)
+        assert record.details["sort"] == "participant" and record.count == len(codes)
+
+    viewer.groups.clear()
+    assert client.get(url).status_code == 403
+    assert client.get(page.context["export_url"]).status_code == 403
 
 
 def test_complete_at_any_or_every_displayed_visit(client, people, dist, plasma_visits):

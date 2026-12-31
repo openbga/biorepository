@@ -344,8 +344,7 @@ rule" means no source read states it; it is a design choice.
 | 12. Two-dimensional labels and rack scans | Data Matrix labels for specimens and locations; storing and checking in the tubes of a scanned rack from a scan file; tube codes accepted in box audits | Built on the development branch |
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
-| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
-| 15.22. Participants with no primary specimens at the displayed visits | Find participants with zero primary specimens of any type across the visits shown | Next |
+| 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked totals for primary specimens with and without a participant, filters for participants with no primary specimens, complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1958,31 +1957,12 @@ Rules for every item in this milestone:
 
 - **Who and why.** Staff reconciling a study’s receipts need to find participants
   with no primary specimens linked to the visits shown. **None** matches if even one
-  visit has no primary specimens of the expected types. In the
-  [Visits report tests](../distribution/tests/test_visit_report.py),
-  `test_removed_types_keep_primary_counts_and_links_outside_the_plan` shows **None**
-  for SYN-A even though the visit has two plasma specimens outside the current plan.
+  visit has no primary specimens of the expected types.
 - **Filter.** On the Visits report, **No primary specimens** under **Completeness**
   includes a participant only if the total across all displayed visits is zero.
   Count every primary specimen linked to that participant and a displayed visit,
-  including types outside the current plan. The filter changes only which rows
-  appear. Cell statuses and report totals stay the same.
-- **Done means.** Give SYN-A, SYN-B and SYN-C consent records in one study. Plan one
-  serum and one plasma specimen at Baseline and one serum at Month 6. Register only
-  two primaries, plasma for SYN-B at Baseline and serum for SYN-C at Month 6. Remove
-  plasma from the Baseline plan. As a viewer, search for SYN- and sort by participant
-  code ascending. The report and audited CSV must list each matching code once in
-  this order.
-
-  | Visit | Completeness | Participant codes |
-  |---|---|---|
-  | All visits | No primary specimens | SYN-A |
-  | Baseline | No primary specimens | SYN-A, SYN-C |
-  | Month 6 | No primary specimens | SYN-A, SYN-B |
-  | All visits | None | SYN-A, SYN-B, SYN-C |
-
-  The export audit records the filters, sort and matching row count. Removing the
-  viewer’s role denies access to the report and export.
+  including types outside the current plan. Cell statuses and report totals stay
+  the same. The audited CSV uses the same selection and order.
 
 ### Later: specimen data for recipients
 

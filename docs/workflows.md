@@ -556,6 +556,11 @@ To find everyone missing some or all expected specimens, choose **Incomplete or 
 under **Completeness** and select **Apply**. With **All visits**, the table and CSV show
 each participant once, even if several visits match.
 
+Choose **No primary specimens** under **Completeness** and select **Apply** to list
+and export participants with zero primary specimens across the visits shown.
+With **All visits**, one primary specimen at any visit excludes a participant,
+even if the type falls outside the current plan and the visit shows **None**.
+
 To find participants who met the expected counts for every specimen type at every visit,
 leave **All visits** selected and choose **All displayed visits complete**. **Complete**
 matches at least one visit. If you select a single visit, both filters give the same results.

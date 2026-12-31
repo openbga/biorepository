@@ -11,8 +11,8 @@
       "title": "Find visits with missing specimens",
       "steps": [
         "Choose one [[Visit]] or leave [[All visits]] selected.",
-        "Set [[Completeness]] to [[Incomplete or none]].",
-        "Select [[Apply]] to see each participant missing some or all expected specimens."
+        "Under [[Completeness]], choose [[Incomplete or none]] for missing expected specimens or [[No primary specimens]] for a total of zero across the visits shown.",
+        "Select [[Apply]]."
       ]
     },
     {
@@ -105,6 +105,10 @@
         {
           "label": "Completeness",
           "description": "Any completeness includes all states. Complete, Incomplete and None each require at least one displayed visit in that state. Incomplete or none matches either state. All displayed visits complete requires every displayed visit to be Complete. With one visit selected, it gives the same results as Complete."
+        },
+        {
+          "label": "No primary specimens",
+          "description": "Includes a participant only if they have zero primary specimens across the visits shown. A visit marked None can still have specimens outside the current plan. Even one of those excludes the participant."
         },
         {
           "label": "Above expected",

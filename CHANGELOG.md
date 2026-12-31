@@ -297,6 +297,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find participants with no primary specimens at the selected visits (2026-12-31, Studies)
+
+  On the Visits report, choose No primary specimens under Completeness to list and export participants with zero primary specimens across the visits shown. Even one primary specimen outside the current plan excludes a participant.
+
 - **Added:** Find specimens with no visit information (2026-12-31, Specimens)
 
   On Specimens, open More filters and choose No visit information under Visit link to find specimens with neither a study visit link nor a visit label. You can save the search, export the results or use visit_link=blank in the specimen list API.
