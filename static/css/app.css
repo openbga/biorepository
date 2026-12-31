@@ -5037,6 +5037,12 @@ a.vr-boxmap-cell:focus-visible {
   padding-right: calc(var(--vr-space-8) + var(--vr-space-6));
 }
 
+/* Tom Select computes padding with !important. Reserve the clear button's space
+   in More filters when a single choice is selected, even before hover or focus. */
+.vr-grid-more .ts-wrapper.single:has(.vr-ts-clear:not([hidden])) .ts-control {
+  --ts-pr-min: calc(var(--vr-space-8) + var(--vr-space-6));
+}
+
 .ts-wrapper.vr-clearable.multi .ts-control {
   padding-right: var(--vr-space-8);
 }

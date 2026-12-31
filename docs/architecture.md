@@ -137,6 +137,9 @@ Intentional divergences from Environmental LIMS (keep this list current):
   table has no minimum width, and a field's errors in a table cell wrap, so a refused row's
   error stays in view at 390 px. `config/settings.py` sets `DATA_UPLOAD_MAX_NUMBER_FIELDS` to
   2000 so a batch form of 200 rows (`specimens.services.MAX_BATCH`) can be posted.
+- More filters (2026-12-31): `static/css/app.css` sets Tom Select's minimum end padding
+  for single selections with a clear button. This keeps long choices such as No visit
+  information readable when the button appears.
 - Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
   `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
   `history_panel` loads `history` instead of `laboratory_extras`; component wording says
