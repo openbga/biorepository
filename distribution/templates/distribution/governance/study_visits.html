@@ -24,6 +24,7 @@
     <table class="table table-hover vr-table" aria-labelledby="visits-heading">
       <thead><tr>
         {% sort_header label="Participant" asc="participant" desc="-participant" %}
+        <th scope="col" class="text-end">Primary specimens</th>
         {% for visit in visits %}
         <th scope="col">{{ visit.name }} <span class="vr-id">{{ visit.code }}</span>{% if not visit.is_active %} (retired){% endif %}</th>
         {% endfor %}
@@ -32,6 +33,9 @@
         {% for person in page_obj %}
         <tr>
           <th scope="row" class="vr-id">{{ person.code }}</th>
+          <td class="text-end">
+            <a class="vr-id d-inline-block ps-3 py-1{% if not person.primary_count %} vr-muted{% endif %}" href="{{ person.primary_url }}" aria-label="{{ person.primary_count }} primary specimen{{ person.primary_count|pluralize }} for {{ person.code }}">{{ person.primary_count }}</a>
+          </td>
           {% for cell in person.cells %}
           <td>
             {% if cell.status == "Complete" %}{% status label=cell.status tone="success" plain=True %}
