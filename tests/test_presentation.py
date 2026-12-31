@@ -2,6 +2,7 @@
 
 import json
 import re
+from html import unescape
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -108,6 +109,7 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     # A working anchor can still put a planned item in the Built group or vice versa.
     groups = re.findall(r'<div class="route-group group-(\w+)">(.*?)</div>', html, re.S)
     assert groups
+    product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
     # When Next returns to the map, it must also return to the main navigation.
     (navigation,) = re.findall(r'<nav class="site-nav".*?</nav>', html, re.S)
     assert re.findall(r'href="#([^"]+)"', navigation) == [status for status, _ in groups]
@@ -131,9 +133,12 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         if status == "next":
             # A Next link must land on its card, even if another section has a valid target.
             assert re.findall(r'class="next-card" id="([^"]+)"', section[0]) == targets
-            # A copied card can keep the previous milestone number or acceptance test.
+            # A copied card can keep the previous proposal's title even after renumbering.
             numbers = re.findall(r'class="node-num">([^<]+)', group)
-            assert re.findall(r"<h3>(\d+(?:\.\d+)*) · ", section[0]) == numbers
+            cards = re.findall(r"<h3>(\d+(?:\.\d+)*) · ([^<]+)</h3>", section[0])
+            assert [number for number, _ in cards] == numbers
+            for number, title in cards:
+                assert f"#### {number} {unescape(title)}" in product.splitlines()
             # A relative /blob/... link has the right heading but breaks on the public site.
             product_url = "https://github.com/openbga/biorepository/blob/develop/docs/product.md"
             linked = re.findall(rf'href="{re.escape(product_url)}#(\d+)-', section[0])
@@ -146,7 +151,6 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     assert f"through {built_numbers[-1]}</span>" in built
 
     # Next can disappear from both the map and its detail section while still in the plan.
-    product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
     planned = re.findall(r"^\| (\d+(?:\.\d+)*)\. .* \| Next \|$", product, re.M)
     next_group = dict(groups).get("next", "")
     assert re.findall(r'class="node-num">([^<]+)', next_group) == planned
