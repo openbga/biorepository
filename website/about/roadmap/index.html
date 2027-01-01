@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -145,6 +146,12 @@
               <li><a class="node" id="n-next-no-primaries" href="#next-no-primaries" aria-describedby="tip-next-no-primaries"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.22</span>No primary specimens</span><span class="tip" id="tip-next-no-primaries" role="tooltip">Find participants with no primary specimens at any of the visits shown.</span></a></li>
               <li><a class="node" id="n-next-participant-totals" href="#next-participant-totals" aria-describedby="tip-next-participant-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.23</span>Totals per participant</span><span class="tip" id="tip-next-participant-totals" role="tooltip">Open one participant’s primary specimens across the visits shown.</span></a></li>
               <li><a class="node" id="n-next-every-visit" href="#next-every-visit" aria-describedby="tip-next-every-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.24</span>Specimens at every visit</span><span class="tip" id="tip-next-every-visit" role="tooltip">Find participants with at least one primary specimen at each visit shown.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-some-visits" href="#next-some-visits" aria-describedby="tip-next-some-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.25</span>Specimens at some visits only</span><span class="tip" id="tip-next-some-visits" role="tooltip">Find participants with primary specimens at one or more visits and none at another.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -633,6 +640,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Gaps between study visits</h2>
+          </div>
+          <p>Staff can already find participants with <a href="#next-no-primaries">no primary specimens</a> or with specimens at <a href="#next-every-visit">every visit</a>. What if a participant has three at Baseline and none at Month 6?</p>
+        </div>
+        <div class="next-card" id="next-some-visits">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
+          <div>
+            <h3>15.25 · Primary specimens at some visits only</h3>
+            <p>Staff could filter the <a href="#next-visit-report">Visits report</a> and its CSV to find participants with primary specimens at some but not all visits shown. Retired visits and <a href="#next-visit-unplanned">types outside the current plan</a> would count. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1525-primary-specimens-at-some-visits-only">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-some-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 
