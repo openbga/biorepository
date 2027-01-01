@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -146,6 +147,12 @@
               <li><a class="node" id="n-next-participant-totals" href="#next-participant-totals" aria-describedby="tip-next-participant-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.23</span>Totals per participant</span><span class="tip" id="tip-next-participant-totals" role="tooltip">Open one participant’s primary specimens across the visits shown.</span></a></li>
               <li><a class="node" id="n-next-every-visit" href="#next-every-visit" aria-describedby="tip-next-every-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.24</span>Specimens at every visit</span><span class="tip" id="tip-next-every-visit" role="tooltip">Find participants with at least one primary specimen at each visit shown.</span></a></li>
               <li><a class="node" id="n-next-some-visits" href="#next-some-visits" aria-describedby="tip-next-some-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.25</span>Specimens at some visits only</span><span class="tip" id="tip-next-some-visits" role="tooltip">Find participants with primary specimens at one or more visits and none at another.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-two-visits" href="#next-two-visits" aria-describedby="tip-next-two-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.26</span>Two or more visits</span><span class="tip" id="tip-next-two-visits" role="tooltip">Find participants with primary specimens at two or more distinct visits.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -641,6 +648,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Comparing specimens over time</h2>
+          </div>
+          <p>In a study with three visits, one participant has three specimens from Baseline. Another has one from Baseline and one from Month 3. Both match <a href="#next-some-visits">Primary specimens at some visits only</a>, but only the second has specimens to compare over time.</p>
+        </div>
+        <div class="next-card" id="next-two-visits">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
+          <div>
+            <h3>15.26 · Primary specimens at two or more visits</h3>
+            <p>Staff could filter the <a href="#next-visit-report">Visits report</a> and its CSV to find participants with primary specimens at two or more distinct visits. Several specimens at one visit would count as one visit. Retired visits and <a href="#next-visit-unplanned">types outside the current plan</a> would count. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1526-primary-specimens-at-two-or-more-visits">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-two-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -134,6 +134,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         links = re.findall(r'<a class="node" .*?</a>', group, re.S)
         for link, tip in zip(links, tips, strict=True):
             assert re.search(rf'class="tip" id="{re.escape(tip)}"[^>]*>\s*[^\s<]', link)
+            # Narrow screens hide tooltips, so each label needs text beyond its number.
+            label = re.sub(r'<span class="node-num">[^<]+</span>', "", link)
+            assert re.search(r'class="node-label">\s*[^\s<]', label)
         if status == "next":
             # A Next link must land on its card, even if another section has a valid target.
             assert re.findall(r'class="next-card" id="([^"]+)"', section[0]) == targets
