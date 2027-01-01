@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, linked primary specimen totals for each participant, all participants and specimens without a participant, filters for participants with no primary specimens, complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.24. Primary specimens at every visit | Find participants with at least one primary specimen at each visit shown | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -1974,6 +1975,40 @@ Rules for every item in this milestone:
   and types outside the current plan. Select the count, even zero, to open
   **Specimens** for that exact participant and visit selection. The Visits CSV
   omits this column.
+
+#### 15.24 Primary specimens at every visit
+
+- **Who and why.** Staff comparing specimens over time need to find participants
+  with a specimen at each visit, even if a visit is incomplete. In
+  [`test_missing_specimens_match_any_displayed_visit_once`](../distribution/tests/test_visit_report.py),
+  SYN-B and SYN-D have the same [total](#1523-visit-totals-per-participant)
+  of three primary specimens. Only SYN-B has specimens at both visits, yet
+  [All displayed visits complete](#155-participants-with-all-visits-complete)
+  excludes both participants.
+- **Filter.** On the Visits report, **Primary specimens at every visit** under
+  **Completeness** lists a participant once if each displayed visit has at least
+  one primary specimen linked to that participant. Include retired visits and
+  types outside the current plan. Keep the existing cell statuses, counts and
+  links. The audited CSV uses the same selection and order.
+- **Done means.** Plan two plasma specimens each at Baseline and Month 6.
+  Also plan one serum specimen at Month 6. Register the primary specimens
+  below, then remove serum from the plan and retire Month 6.
+
+  | Participant | Baseline | Month 6 |
+  |---|---|---|
+  | SYN-B | 2 plasma | 1 plasma |
+  | SYN-C | 2 plasma | 2 plasma |
+  | SYN-D | 3 plasma | 0 |
+  | SYN-E | 1 plasma | 1 serum |
+  | SYN-F | 0 | 1 plasma |
+
+  As a viewer, search for SYN- and sort by descending participant code. With
+  the new filter, **All visits** returns SYN-E, SYN-C, SYN-B in the report
+  and CSV. SYN-E’s Month 6 still shows **None** with one serum outside the
+  plan. **Baseline** returns SYN-E, SYN-D, SYN-C, SYN-B. **Month 6** returns
+  SYN-F, SYN-E, SYN-C, SYN-B.
+  Check the selection, sort and row count in the export audit. Removing the
+  viewer’s role denies access to the report and export.
 
 ### Later: specimen data for recipients
 

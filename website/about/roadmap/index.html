@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -144,6 +145,12 @@
               <li><a class="node" id="n-next-no-visit-or-label" href="#next-no-visit-or-label" aria-describedby="tip-next-no-visit-or-label"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.21</span>No visit information</span><span class="tip" id="tip-next-no-visit-or-label" role="tooltip">Find specimens with neither a study visit link nor a visit label.</span></a></li>
               <li><a class="node" id="n-next-no-primaries" href="#next-no-primaries" aria-describedby="tip-next-no-primaries"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.22</span>No primary specimens</span><span class="tip" id="tip-next-no-primaries" role="tooltip">Find participants with no primary specimens at any of the visits shown.</span></a></li>
               <li><a class="node" id="n-next-participant-totals" href="#next-participant-totals" aria-describedby="tip-next-participant-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.23</span>Totals per participant</span><span class="tip" id="tip-next-participant-totals" role="tooltip">Open one participant’s primary specimens across the visits shown.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-every-visit" href="#next-every-visit" aria-describedby="tip-next-every-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.24</span>Specimens at every visit</span><span class="tip" id="tip-next-every-visit" role="tooltip">Find participants with at least one primary specimen at each visit shown.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -625,6 +632,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Study visits</h2>
+          </div>
+          <p>Two participants can have the same <a href="#next-participant-totals">total of three primary specimens</a>. One has all three at Baseline. The other has two at Baseline and one at Month 6.</p>
+        </div>
+        <div class="next-card" id="next-every-visit">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
+          <div>
+            <h3>15.24 · Primary specimens at every visit</h3>
+            <p>Staff could filter the <a href="#next-visit-report">Visits report</a> and its CSV to find participants with at least one primary specimen at every visit shown, even if a visit is incomplete. The filter would include <a href="#next-visit-unplanned">types outside the current plan</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1524-primary-specimens-at-every-visit">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-every-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

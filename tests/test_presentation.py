@@ -175,9 +175,12 @@ def test_roadmap_requirements_links_match_product_headings():
     roadmap = (PRESENTATION / "roadmap" / "index.html").read_text()
     product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
     linked_sections = set(re.findall(r'/docs/product\.md#([^"]+)', roadmap))
+    # Requirements can also point back to earlier milestones in the same document.
+    cross_references = set(re.findall(r"\]\(#([^)]+)\)", product))
     headings = re.findall(r"^#{1,6} (.+)$", product, re.M)
     anchors = {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-") for heading in headings}
     assert linked_sections and linked_sections <= anchors
+    assert cross_references <= anchors
 
 
 @pytest.mark.parametrize("path", ["/about", "/about/index.html"])
