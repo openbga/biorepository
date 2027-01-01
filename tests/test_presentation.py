@@ -130,6 +130,10 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         tips = [f"tip-{target}" for target in targets]
         assert re.findall(r'aria-describedby="([^"]+)"', group) == tips
         assert re.findall(r'class="tip" id="([^"]+)"', group) == tips
+        # The hover and focus handler reads the description inside the link itself.
+        links = re.findall(r'<a class="node" .*?</a>', group, re.S)
+        for link, tip in zip(links, tips, strict=True):
+            assert re.search(rf'class="tip" id="{re.escape(tip)}"[^>]*>\s*[^\s<]', link)
         if status == "next":
             # A Next link must land on its card, even if another section has a valid target.
             assert re.findall(r'class="next-card" id="([^"]+)"', section[0]) == targets
