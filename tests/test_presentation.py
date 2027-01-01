@@ -119,6 +119,9 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         nodes = re.findall(r'class="node" id="([^"]+)"', group)
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
         assert section and nodes
+        # A copied status badge can still say Built above a planned feature.
+        (badge,) = re.findall(r'<p class="status [^"]+">(.*?)</p>', section[0], re.S)
+        assert re.sub(r"<[^>]+>", "", badge).strip() == status.capitalize()
         # A copied section can still announce the previous group's heading.
         (heading,) = re.findall(r'<h2 id="([^"]+)"', section[0])
         assert f'aria-labelledby="{heading}"' in section[0].partition(">")[0]
