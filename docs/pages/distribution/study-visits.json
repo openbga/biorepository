@@ -12,6 +12,7 @@
       "steps": [
         "Choose one [[Visit]] or leave [[All visits]] selected.",
         "Under [[Completeness]], choose [[Incomplete or none]] for missing expected specimens or [[No primary specimens]] for a total of zero across the visits shown.",
+        "To find gaps between visits, use [[All visits]] and choose [[Primary specimens at some visits only]].",
         "Select [[Apply]]."
       ]
     },
@@ -115,6 +116,10 @@
         {
           "label": "No primary specimens",
           "description": "Includes a participant only if they have zero primary specimens across the visits shown. A visit marked None can still have specimens outside the current plan. Even one of those excludes the participant."
+        },
+        {
+          "label": "Primary specimens at some visits only",
+          "description": "Includes a participant if they have at least one primary specimen at one visit and none at another. Retired visits and types outside the current plan count, even when a visit shows None. With only one visit shown, nobody matches."
         },
         {
           "label": "Primary specimens at every visit",

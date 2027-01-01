@@ -10,6 +10,10 @@ The same list is shown in the application under What's new.
 
 ### Medium impact
 
+- **Added:** Find gaps between study visits (2027-01-01, Studies)
+
+  On the Visits report, choose Primary specimens at some visits only under Completeness to list and export participants with primary specimens at one or more visits and none at another. Retired visits and types outside the current plan count.
+
 - **Added:** Find participants with primary specimens at every visit (2027-01-01, Studies)
 
   On the Visits report, choose Primary specimens at every visit under Completeness to list and export participants with at least one primary specimen at each visit shown. Retired visits and specimen types outside the current plan count.
