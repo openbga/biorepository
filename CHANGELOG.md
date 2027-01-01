@@ -18,6 +18,10 @@ The same list is shown in the application under What's new.
 
   On the Visits report, choose Primary specimens at every visit under Completeness to list and export participants with at least one primary specimen at each visit shown. Retired visits and specimen types outside the current plan count.
 
+- **Added:** Find participants with specimens from multiple visits (2027-01-01, Studies)
+
+  On the Visits report, choose Primary specimens at two or more visits under Completeness to list and export participants with specimens to compare over time. Each visit counts once, even if several specimens came from that visit.
+
 ## December 2026 (2026-12-02 to 2026-12-31)
 
 ### High impact

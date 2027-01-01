@@ -651,7 +651,14 @@ def test_primaries_at_every_visit_include_types_outside_the_plan(client, people,
     assert client.get(page.context["export_url"]).status_code == 403
 
 
-def test_primaries_at_some_visits_only_require_a_gap(client, people, dist, world):
+@pytest.mark.parametrize(
+    ("state", "matches"),
+    [
+        ("primaries_some_visits", ["SYN-F", "SYN-E", "SYN-D", "SYN-B"]),
+        ("primaries_two_or_more_visits", ["SYN-E", "SYN-D", "SYN-C"]),
+    ],
+)
+def test_primaries_count_distinct_displayed_visits(client, people, dist, world, state, matches):
     manager, viewer = people["manager"], people["viewer"]
     plasma = {world.plasma.pk: 1}
     baseline = plan(
@@ -663,9 +670,10 @@ def test_primaries_at_some_visits_only_require_a_gap(client, people, dist, world
         ("SYN-A", []),
         ("SYN-B", [baseline] * 3),
         ("SYN-C", [baseline, month_three, month_six]),
-        ("SYN-D", [month_six]),
+        ("SYN-D", [baseline, month_six]),
         ("SYN-E", [baseline, month_three]),
-        ("OTHER", [baseline]),
+        ("SYN-F", [month_six]),
+        ("OTHER", [baseline, month_three]),
     ]:
         world.participant = Participant.objects.create(code=code, created_by=manager)
         consent_for(people, dist.study, dist.form, world.participant, decision="refused")
@@ -689,10 +697,10 @@ def test_primaries_at_some_visits_only_require_a_gap(client, people, dist, world
 
     client.force_login(viewer)
     for chosen in (baseline, month_three, month_six, None):
-        filters = {"q": "SYN-", "completeness": "primaries_some_visits"}
+        filters = {"q": "SYN-", "completeness": state}
         if chosen:
             filters["visit"] = str(chosen.pk)
-        codes = [] if chosen else ["SYN-E", "SYN-D", "SYN-B"]
+        codes = [] if chosen else matches
         url = report(dist.study, sort="-participant", **filters)
         page = client.get(url)
         assert page.context["filter_form"].is_valid()
@@ -705,8 +713,9 @@ def test_primaries_at_some_visits_only_require_a_gap(client, people, dist, world
             assert rows[0][0] == "Participant" and len(rows[0]) == 2
         else:
             assert rows[0][-1] == "Month 6 (M6) (retired)"
-            assert rows[2][-1] == "None · PLASMA 0/1 · Outside current plan · SERUM 1"
-            assert page.context["page_obj"][1].cells[-1]["status"] == "None"
+            index = codes.index("SYN-D")
+            assert rows[index + 1][-1] == "None · PLASMA 0/1 · Outside current plan · SERUM 1"
+            assert page.context["page_obj"][index].cells[-1]["status"] == "None"
 
     viewer.groups.clear()
     assert client.get(url).status_code == 403
@@ -1059,7 +1068,13 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
-    for state in ("all_complete", "exact", "primaries_every_visit", "primaries_some_visits"):
+    for state in (
+        "all_complete",
+        "exact",
+        "primaries_every_visit",
+        "primaries_some_visits",
+        "primaries_two_or_more_visits",
+    ):
         empty = client.get(url, {"completeness": state})
         assert "No visits to report" in empty.text and export not in empty.text
         assert client.get(export, {"completeness": state}).status_code == 400
