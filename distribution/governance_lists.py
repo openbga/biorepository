@@ -114,6 +114,7 @@ class VisitFilter(ListFilter):
             ("incomplete", "Incomplete"),
             ("none", "None"),
             ("no_primaries", "No primary specimens"),
+            ("primaries_every_visit", "Primary specimens at every visit"),
             ("missing", "Incomplete or none"),
             ("above_expected", "Above expected"),
             ("outside_plan", "Outside current plan"),
@@ -371,6 +372,10 @@ def visit_rows(study, visits, cleaned):
         if state == "no_primaries":
             # Even a visit marked None can have primary specimens outside the current plan.
             return people.exclude(pk__in={participant for participant, _ in counts}), counts
+        if state == "primaries_every_visit":
+            # Each key represents one visit with a primary specimen of any type.
+            covered = Counter(participant for participant, _ in counts)
+            return people.filter(pk__in=[p for p, n in covered.items() if n == len(visits)]), counts
         if state in {"difference", "exact"}:
             plans = {
                 v.pk: {item.specimen_type_id: item.count for item in v.expected} for v in visits

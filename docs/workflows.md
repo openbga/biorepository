@@ -567,6 +567,11 @@ and export participants with zero primary specimens across the visits shown.
 With **All visits**, one primary specimen at any visit excludes a participant,
 even if the type falls outside the current plan and the visit shows **None**.
 
+To compare specimens over time, leave **All visits** selected, choose **Primary specimens
+at every visit** under **Completeness** and select **Apply**. The report and CSV include
+participants with at least one primary specimen of any type at each visit shown, including
+retired visits. Three specimens at Baseline cannot make up for an empty Month 6.
+
 To find participants who met the expected counts for every specimen type at every visit,
 leave **All visits** selected and choose **All displayed visits complete**. **Complete**
 matches at least one visit. If you select a single visit, both filters give the same results.
