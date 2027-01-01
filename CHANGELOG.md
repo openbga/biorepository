@@ -6,6 +6,14 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
+## January 2027 (2027-01-01)
+
+### Medium impact
+
+- **Added:** Find participants with primary specimens at every visit (2027-01-01, Studies)
+
+  On the Visits report, choose Primary specimens at every visit under Completeness to list and export participants with at least one primary specimen at each visit shown. Retired visits and specimen types outside the current plan count.
+
 ## December 2026 (2026-12-02 to 2026-12-31)
 
 ### High impact

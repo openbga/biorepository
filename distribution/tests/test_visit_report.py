@@ -600,6 +600,57 @@ def test_no_primaries_excludes_even_types_removed_from_the_plan(client, people, 
     assert client.get(page.context["export_url"]).status_code == 403
 
 
+def test_primaries_at_every_visit_include_types_outside_the_plan(client, people, dist, world):
+    manager, viewer = people["manager"], people["viewer"]
+    baseline = plan(manager, dist.study, world, code="BASE", name="Baseline", position=1)
+    expected = {world.plasma.pk: 2, world.serum.pk: 1}
+    month_six = plan(manager, dist.study, world, expected=expected)
+    for code, first, second in [
+        ("SYN-B", 2, [world.plasma]),
+        ("SYN-C", 2, [world.plasma, world.plasma]),
+        ("SYN-D", 3, []),
+        ("SYN-E", 1, [world.serum]),
+        ("SYN-F", 0, [world.plasma]),
+        ("OTHER", 1, [world.plasma]),
+    ]:
+        world.participant = Participant.objects.create(code=code, created_by=manager)
+        for visit, kinds in [(baseline, [world.plasma] * first), (month_six, second)]:
+            for kind in kinds:
+                register(
+                    manager,
+                    world,
+                    visit_id=visit.pk,
+                    detail_revisions={"visit_id": 1},
+                    specimen_type_id=kind.pk,
+                )
+    plan(manager, dist.study, world, visit_id=month_six.pk, is_active=False)
+
+    client.force_login(viewer)
+    for chosen, codes in [
+        (baseline, ["SYN-E", "SYN-D", "SYN-C", "SYN-B"]),
+        (month_six, ["SYN-F", "SYN-E", "SYN-C", "SYN-B"]),
+        (None, ["SYN-E", "SYN-C", "SYN-B"]),
+    ]:
+        filters = {"q": "SYN-", "completeness": "primaries_every_visit"}
+        if chosen:
+            filters["visit"] = str(chosen.pk)
+        url = report(dist.study, sort="-participant", **filters)
+        page = client.get(url)
+        assert [p.code for p in page.context["page_obj"]] == codes
+        rows = download(client.get(page.context["export_url"]))
+        assert [row[0] for row in rows[1:]] == codes
+        record = OutputRecord.objects.get(kind="export", actor=viewer, details__filters=filters)
+        assert record.details["sort"] == "-participant" and record.count == len(codes)
+        if chosen is None:
+            assert rows[0][-1] == "Month 6 (M6) (retired)"
+            assert rows[1][-1] == "None · PLASMA 0/2 · Outside current plan · SERUM 1"
+            assert page.context["page_obj"][0].cells[-1]["status"] == "None"
+
+    viewer.groups.clear()
+    assert client.get(url).status_code == 403
+    assert client.get(page.context["export_url"]).status_code == 403
+
+
 def test_complete_at_any_or_every_displayed_visit(client, people, dist, plasma_visits):
     baseline, month_six = plasma_visits
     client.force_login(people["viewer"])
@@ -946,7 +997,7 @@ def test_report_refuses_unauthorized_invalid_or_oversize_exports(
     client.force_login(people["technician"])
     assert "No visits to report" in client.get(url).text
     assert client.get(export).status_code == 400
-    for state in ("all_complete", "exact"):
+    for state in ("all_complete", "exact", "primaries_every_visit"):
         empty = client.get(url, {"completeness": state})
         assert "No visits to report" in empty.text and export not in empty.text
         assert client.get(export, {"completeness": state}).status_code == 400

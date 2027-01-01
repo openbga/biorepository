@@ -56,7 +56,6 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
-      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -79,12 +78,12 @@
           <div class="hero-description">
             <p>OpenBGA Biorepository is a free, open-source biorepository management system. Trace an aliquot from its freezer position to a research team’s shipment, including the consent checks along the way.</p>
             <p>On the development branch, staff can <a href="#next-intake">check incoming shipments</a>, <a href="#next-checks">verify storage locations</a>, <a href="#next-qc">review quality control results</a> and <a href="#next-identifiers">find specimens by the barcode already on the tube</a>. The <a href="#next-indicators">monthly reports</a> show how quickly requests are decided and how often box contents match the inventory.</p>
-            <p class="project-status">Reviewed December 2026 · In development</p>
+            <p class="project-status">Reviewed January 2027 · In development</p>
           </div>
         </div>
         <nav class="route" aria-label="Roadmap at a glance" data-route>
           <div class="route-group group-built">
-            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">59</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.23</span></p>
+            <p class="zone"><a class="status status-built" id="z-built" href="#built"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check-circle-fill"/></svg>Built <span class="zone-count">60</span></a><span class="zone-note">Milestones 0 through 6 and 8 through 15.24</span></p>
             <ul>
               <li><a class="node" id="n-built-platform" href="#built-platform" aria-describedby="tip-built-platform"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg></span><span class="node-label"><span class="node-num">0</span>Staff access and audit trail</span><span class="tip" id="tip-built-platform" role="tooltip">Check who changed a record, what changed and why.</span></a></li>
               <li><a class="node" id="n-built-storage" href="#built-storage" aria-describedby="tip-built-storage"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-archive"/></svg></span><span class="node-label"><span class="node-num">1</span>Freezer inventory</span><span class="tip" id="tip-built-storage" role="tooltip">Find a free position or see what moved with a box or rack.</span></a></li>
@@ -145,11 +144,6 @@
               <li><a class="node" id="n-next-no-visit-or-label" href="#next-no-visit-or-label" aria-describedby="tip-next-no-visit-or-label"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.21</span>No visit information</span><span class="tip" id="tip-next-no-visit-or-label" role="tooltip">Find specimens with neither a study visit link nor a visit label.</span></a></li>
               <li><a class="node" id="n-next-no-primaries" href="#next-no-primaries" aria-describedby="tip-next-no-primaries"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-list-check"/></svg></span><span class="node-label"><span class="node-num">15.22</span>No primary specimens</span><span class="tip" id="tip-next-no-primaries" role="tooltip">Find participants with no primary specimens at any of the visits shown.</span></a></li>
               <li><a class="node" id="n-next-participant-totals" href="#next-participant-totals" aria-describedby="tip-next-participant-totals"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-people"/></svg></span><span class="node-label"><span class="node-num">15.23</span>Totals per participant</span><span class="tip" id="tip-next-participant-totals" role="tooltip">Open one participant’s primary specimens across the visits shown.</span></a></li>
-            </ul>
-          </div>
-          <div class="route-group group-next">
-            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
-            <ul>
               <li><a class="node" id="n-next-every-visit" href="#next-every-visit" aria-describedby="tip-next-every-visit"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.24</span>Specimens at every visit</span><span class="tip" id="tip-next-every-visit" role="tooltip">Find participants with at least one primary specimen at each visit shown.</span></a></li>
             </ul>
           </div>
@@ -630,28 +624,15 @@
                 <a class="back-to-map" href="#n-next-participant-totals"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
               </td>
             </tr>
+            <tr id="next-every-visit">
+              <th scope="row">15.24 · Primary specimens at every visit</th>
+              <td>
+                <p>On the <a href="#next-visit-report">Visits report</a>, choose Primary specimens at every visit under Completeness to list and export participants with at least one primary specimen at each visit shown. Retired visits and <a href="#next-visit-unplanned">types outside the current plan</a> count even if a visit is incomplete. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1524-primary-specimens-at-every-visit">Read the requirements</a>.</p>
+                <a class="back-to-map" href="#n-next-every-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+              </td>
+            </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-    <section class="section" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <div class="section-intro">
-          <div>
-            <p class="status status-next">Next</p>
-            <h2 id="next-title">Study visits</h2>
-          </div>
-          <p>Two participants can have the same <a href="#next-participant-totals">total of three primary specimens</a>. One has all three at Baseline. The other has two at Baseline and one at Month 6.</p>
-        </div>
-        <div class="next-card" id="next-every-visit">
-          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
-          <div>
-            <h3>15.24 · Primary specimens at every visit</h3>
-            <p>Staff could filter the <a href="#next-visit-report">Visits report</a> and its CSV to find participants with at least one primary specimen at every visit shown, even if a visit is incomplete. The filter would include <a href="#next-visit-unplanned">types outside the current plan</a>. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1524-primary-specimens-at-every-visit">Read the requirements</a>.</p>
-            <a class="back-to-map" href="#n-next-every-visit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
-          </div>
-        </div>
       </div>
     </section>
 
