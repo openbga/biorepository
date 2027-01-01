@@ -17,10 +17,10 @@
       ]
     },
     {
-      "title": "Find participants with specimens at every visit",
+      "title": "Find participants with specimens across visits",
       "steps": [
         "Set [[Visit]] to [[All visits]].",
-        "Under [[Completeness]], choose [[Primary specimens at every visit]] to include participants even when some expected specimens are missing.",
+        "Under [[Completeness]], choose [[Primary specimens at two or more visits]] to compare specimens over time or [[Primary specimens at every visit]] to require a specimen at each visit.",
         "To require all expected specimens, choose [[All displayed visits complete]] to allow extras or [[Exact match to plan]] to exclude them.",
         "Select [[Apply]]."
       ]
@@ -120,6 +120,10 @@
         {
           "label": "Primary specimens at some visits only",
           "description": "Includes a participant if they have at least one primary specimen at one visit and none at another. Retired visits and types outside the current plan count, even when a visit shows None. With only one visit shown, nobody matches."
+        },
+        {
+          "label": "Primary specimens at two or more visits",
+          "description": "Includes participants with primary specimens at two or more distinct visits, even with gaps between them. Several specimens at one visit count as one visit. Retired visits and types outside the current plan count. With one visit shown, nobody matches."
         },
         {
           "label": "Primary specimens at every visit",
