@@ -11,7 +11,8 @@
       "title": "See what is in a position",
       "steps": [
         "Hover over a filled well, or select it to open the specimen record.",
-        "Select a positive [[Blocked]] count to read the reasons positions are out of use. Select a position label in that list to locate its well."
+        "Select a positive [[Blocked]] count to read the reasons positions are out of use. Select a position label in that list to locate its well.",
+        "For an active box, select [[Storage map]] to see the box in its slot with the surrounding layout."
       ]
     },
     {
@@ -78,6 +79,10 @@
         {
           "label": "Unit conditions",
           "description": "Technology and the unit's stated nominal temperature; a set point, not a measurement."
+        },
+        {
+          "label": "Storage map",
+          "description": "Opens this active box in its rack or shelf. The map shows the same positions and lets you find the first free well in fill order."
         }
       ]
     },
@@ -198,6 +203,10 @@
     "storage/templates/storage/free_position_list.html",
     "specimens/templates/specimens/location_label_preview.html",
     "specimens/labels.py",
-    "specimens/views.py"
+    "specimens/views.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py",
+    "storage/templates/storage/_box_grid.html",
+    "storage/templates/storage/_attach_specimens.html"
   ]
 }

@@ -14,6 +14,12 @@
       ]
     },
     {
+      "title": "Explore the layout of a unit",
+      "steps": [
+        "Select [[Map]] in the unit’s row to browse its racks, shelves, boxes and wells."
+      ]
+    },
+    {
       "title": "Check a recent box or rack move",
       "steps": [
         "Under Recent box and rack moves, select the box or rack to open its page and moves."
@@ -89,6 +95,10 @@
         {
           "label": "Free",
           "description": "Links to the Free positions list filtered to that unit. A unit whose positions are all taken shows Full; a unit with no boxes yet shows No positions."
+        },
+        {
+          "label": "Storage map",
+          "description": "Map opens this unit in the storage map. A unit with no installed positions can still have empty racks or shelves."
         }
       ]
     },
@@ -131,6 +141,8 @@
     "storage/lists.py",
     "storage/queries.py",
     "storage/templates/storage/overview.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py"
   ]
 }

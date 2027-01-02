@@ -18,6 +18,7 @@
 {% if not node.is_active %}{% notice tone="neutral" label="Retired" %}Retired <time datetime="{{ node.retired_at|date:'c' }}">{{ node.retired_at|date:"Y-m-d H:i" }}</time> by {{ node.retired_by.get_full_name|default:node.retired_by.get_username }}: {{ node.retirement_reason }}{% endnotice %}{% endif %}
 {% panel heading_id="node-facts" class="mb-3" %}{% fill title %}{{ node.get_kind_display }}{% endfill %}
 {% fill actions %}
+  {% if node.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:map' %}?node={{ node.pk }}">Storage map</a>{% endif %}
   <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-list' %}?node={{ node.pk }}&amp;status=all">Boxes in this location</a>
   {% if "specimens"|app_installed %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'specimens:specimen-list' %}?node={{ node.pk }}">Specimens in this location</a>{% endif %}
 {% endfill %}

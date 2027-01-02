@@ -408,6 +408,7 @@ def test_current_location_links_follow_the_specimen_between_boxes(client, people
         reverse("specimens:specimen-list", query={"q": specimen.accession}),
         reverse("specimens:specimen-detail", args=[specimen.pk]),
     )
+    map_url = reverse("storage:map", query={"item": specimen.occupancy_id})
 
     def assert_location(position=None):
         expected = []
@@ -415,8 +416,20 @@ def test_current_location_links_follow_the_specimen_between_boxes(client, people
             box_url = reverse("storage:box-detail", args=[position.box_id])
             expected = [f"{box_url}#position-{position.pk}"]
         for url in pages:
-            links = re.findall(r'href="([^"]+#position-[^"]+)"', html(client.get(url)))
+            page = html(client.get(url))
+            links = re.findall(r'href="([^"]+#position-[^"]+)"', page)
             assert links == expected, url
+            if url == pages[1]:
+                assert (f'href="{map_url}#map-box"' in page) == bool(position)
+        mapped = client.get(map_url)
+        if position:
+            assert mapped.context["mapped_position"] == position
+            assert mapped.context["box"].pk == position.box_id
+            assert 'aria-current="location"' in mapped.text
+            assert f'data-specimen="{specimen.accession}"' in mapped.text
+        else:
+            assert "No current position" in mapped.text
+            assert "vr-boxmap-cell" not in mapped.text
 
     assert_location()
     place(tech, specimen, first)

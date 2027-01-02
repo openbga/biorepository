@@ -98,6 +98,10 @@ Acceptance outcomes:
    When adding a box, the manager can choose an active location with a free box slot.
    A rack or shelf can go at the top level of the unit or inside a location with a free node slot
    in the first three levels. Creating either record rechecks the slot before saving.
+   Administrators and managers can change the number of slots of the existing kind, from 1 to
+   100, with a reason. Adding slots extends the range. Only unused slots at the end can be
+   removed. A concurrent addition and a reduction must never leave a box or child outside its
+   parent's range. The change preserves assigned slots, box grids and movement history.
    A manager can save an active layout as a template and apply it to a new unit.
    Within the template size limits, all four levels, top-level slot numbers and box grid versions
    carry over. The manager can review and edit the unique code suffixes before saving.
@@ -116,7 +120,12 @@ Acceptance outcomes:
    units created from that version. CSV exports respect the selected version and status.
 2. Occupancy is visible per unit, rack and box. From a storage list or a location record, staff
    can select a positive Free count to see available positions in that room, unit, rack, shelf or
-   box. On Free positions, staff can search active racks, shelves and boxes by code, name,
+   box. The storage map groups units by site and room. Staff can find an active box, browse
+   its branch in 3D or flat slot order, and follow a well to its record. The grid preserves
+   recorded coordinates, labels and fill order. Empty slots and free wells are distinct.
+   Administrators and managers can enter Edit layout to add locations and boxes at specific
+   slots or change slot counts. Browsing, including finding the first free well, reserves nothing.
+   On Free positions, staff can search active racks, shelves and boxes by code, name,
    path within the unit or storage unit code. The location pickers load matches in pages.
    Selecting a position opens its cell in the box grid. On an active box, staff can follow the
    Blocked count to read the recorded reasons in grid order and locate each affected well.
@@ -149,6 +158,8 @@ Acceptance outcomes:
 5. A specimen is placed in a free position. Two people cannot store into the same position.
    On the Specimens register and the specimen record, the current storage path opens the box grid
    at the occupied well. After check-out the link disappears. On check-in it points to the new position.
+   The specimen record also opens the storage map at that well. A saved map link follows the
+   specimen to its current position or reports that it has none.
 6. A checked-out specimen is split into aliquots or derivatives. Each child is a specimen with a
    parent link and its own ID, amount and position. The parent’s ledger records the debit in
    the parent’s unit and preserves the quantity entered for the split, including trailing zeros.
@@ -347,7 +358,7 @@ rule" means no source read states it; it is a design choice.
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, sortable visit counts per participant, linked primary specimen totals for each participant, all participants and specimens without a participant, filters for primary specimens at none, some, at least two or all of the visits shown, complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
 | 15.29. Sort participants by primary specimen count | Find participants with the most or fewest primary specimens across the visits shown | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
-| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
+| Exploring | Standards exports (SPREC, MIABIS), electronic signatures, building and floor plans, instrument file formats and automated stores, collection kits | Not committed |
 
 Later and exploring items depend on a demonstrated repository need or the dependencies
 described below.
@@ -2079,6 +2090,13 @@ choose, within what the agreement's data level allows and frozen like the manife
 it. It waits for the project owner's decision on what data leaves with a shipment.
 
 ### Future research: spatial storage maps
+
+The storage map draws the recorded hierarchy in slot order. Depth distinguishes a selected
+box from its neighbours. Keeping the wells flat and the numbers upright makes it possible to
+read a precise address without rotating the rack. This is a design choice informed by
+[Tory et al. on combined 2D and 3D displays](https://pubmed.ncbi.nlm.nih.gov/16382603/)
+(reviewed 2027-01-02). The study concerns spatial tasks in general. The diagram conveys
+neither measured distances nor physical orientation in the room.
 
 Explore a visual way to find stored material through buildings, floors and rooms, with cabinets,
 freezers and tanks placed in their physical layout. Drill down to the existing internal storage

@@ -8,20 +8,59 @@ from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 
 from core.form_fields import RepositoryDateTimeField
+from core.lookups import RemoteSelect
 
 from .models import (
     ABSOLUTE_ZERO,
     MAX_DEPTH,
+    Box,
     ContainerType,
     LayoutNode,
+    Occupancy,
     Room,
     Site,
     StorageClass,
     StorageUnit,
 )
-from .recipes import CHILD_KINDS, MAX_TOP_LEVEL_SLOT
+from .recipes import CHILD_KINDS, MAX_SLOTS, MAX_TOP_LEVEL_SLOT
 
 TIMEZONES = sorted(zoneinfo.available_timezones())
+
+
+class StorageMapForm(forms.Form):
+    """Jump to a box, or follow a map link to one active unit or branch."""
+
+    unit = forms.ModelChoiceField(
+        queryset=StorageUnit.objects.filter(is_active=True), required=False
+    )
+    node = forms.ModelChoiceField(
+        queryset=LayoutNode.objects.filter(is_active=True, unit__is_active=True), required=False
+    )
+    item = forms.ModelChoiceField(
+        queryset=Occupancy.objects.filter(
+            position__box__is_active=True,
+            position__box__node__is_active=True,
+            position__box__node__unit__is_active=True,
+        ).select_related("position__box__node"),
+        required=False,
+    )
+    box = forms.ModelChoiceField(
+        label="Find a box",
+        empty_label="Code, name or rack path",
+        queryset=Box.objects.filter(
+            is_active=True, node__is_active=True, node__unit__is_active=True
+        ).select_related("node"),
+        widget=RemoteSelect("active-storage-boxes"),
+        required=False,
+    )
+
+    def clean(self):
+        data = super().clean()
+        if sum(len(self.data.getlist(key)) for key in self.fields) > 1:
+            raise forms.ValidationError("Choose one location at a time.")
+        if any(key in self.data and not self.data[key] for key in self.fields):
+            raise forms.ValidationError("Choose an active location.")
+        return data
 
 
 def apply_errors(form, error):
@@ -213,18 +252,18 @@ class NodeForm(DefinitionForm):
     child_slots = forms.IntegerField(
         label="Node slots",
         min_value=0,
-        max_value=100,
+        max_value=MAX_SLOTS,
         initial=0,
         help_text="How many shelves or racks it holds. Give node slots or box slots, not both.",
     )
     box_slots = forms.IntegerField(
         label="Box slots",
         min_value=0,
-        max_value=100,
+        max_value=MAX_SLOTS,
         initial=0,
         help_text="How many boxes it holds directly.",
     )
-    create_only = ("unit", "parent", "kind", "code", "slot", "child_slots", "box_slots")
+    create_only = ("unit", "parent", "kind", "code", "slot")
     groups = (
         ("Where", ["unit", "parent", "slot"]),
         ("Rack or shelf", ["kind", "code", "name"]),
@@ -232,12 +271,27 @@ class NodeForm(DefinitionForm):
         ("Change", ["reason"]),
     )
 
+    def __init__(self, *args, instance=None, **kwargs):
+        super().__init__(*args, instance=instance, **kwargs)
+        if instance is not None:
+            field = "box_slots" if instance.box_slots else "child_slots"
+            self.fields.pop("child_slots" if instance.box_slots else "box_slots")
+            self.fields[field] = forms.IntegerField(
+                label=self.fields[field].label,
+                min_value=1,
+                max_value=MAX_SLOTS,
+                help_text=(
+                    f"Enter the new total from 1 to {MAX_SLOTS}. "
+                    "Only empty slots at the end can be removed."
+                ),
+            )
+
     def clean(self):
         data = super().clean()
         unit, parent = data.get("unit"), data.get("parent")
         if unit and parent and parent.unit_id != unit.pk:
             self.add_error("parent", "Choose a rack or shelf in the same storage unit.")
-        if "child_slots" in self.fields:
+        if self.instance is None:
             nodes, boxes = data.get("child_slots") or 0, data.get("box_slots") or 0
             if (nodes > 0) == (boxes > 0):
                 self.add_error("box_slots", "Give node slots or box slots: one of them, not both.")

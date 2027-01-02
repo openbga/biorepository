@@ -71,6 +71,11 @@ Every page is one of these. The type fixes its header, layout and navigation beh
    where the thing is, from the site down to the position, with the storage unit's nominal
    temperature; the current level carries `aria-current="location"`. Pages without a storage
    context have no bar. It is wayfinding, not a list of destinations.
+9. Staff pages use the available width inside the shell gutters. Give a wide table or a box
+   grid its own scrolling area when it cannot fit. Keep short forms and dialogs sized to their
+   contents. The storage map uses the same well labels and states as the box record. Keyboard
+   users enter the [grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) once and move between
+   wells with the arrow keys.
 
 ## 4. Page header
 

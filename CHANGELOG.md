@@ -8,11 +8,25 @@ The same list is shown in the application under What's new.
 
 ## January 2027 (2027-01-01 to 2027-01-02)
 
+### High impact
+
+- **Added:** Add shelves and adjust slot counts from the map (2027-01-02, Storage map)
+
+  Administrators and managers can select Edit layout to add racks, shelves and boxes. Edit slots changes the total with a recorded reason. Only empty slots at the end can be removed.
+
+- **Added:** Find a box or a stored specimen on the storage map (2027-01-02, Storage map)
+
+  Open Storage map under Storage to browse a unit in 3D or flat view, find a box and inspect its wells. Open the map from a stored specimen to highlight its current position.
+
 ### Medium impact
 
 - **Added:** Sort participants by visit count (2027-01-02, Studies)
 
   On the Visits report, select Visits with primary specimens to see participants with specimens from the fewest or most visits first. The CSV follows the same order across all pages.
+
+- **Changed:** Use the full screen width for staff pages (2027-01-02)
+
+  On wide screens, registers, records and the storage map now use the space between the page margins. Forms and dialogs keep their existing widths.
 
 - **Added:** Find gaps between study visits (2027-01-01, Studies)
 

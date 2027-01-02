@@ -17,6 +17,7 @@
     {
       "title": "Locate a box in the unit",
       "steps": [
+        "For an active unit, select [[Storage map]] to browse by slot or find a box by code.",
         "Find the box code in [[Boxes]]. Follow [[Rack or shelf]] from the first code to the last to trace its location.",
         "Select the path to open the rack or shelf holding that box.",
         "For a retired box or one beyond the first 100, select [[Boxes in this unit]] and search by code or name."
@@ -95,6 +96,10 @@
         {
           "label": "Specimens in this unit",
           "description": "Available when Specimens is installed. Opens the register with Storage unit set to this freezer or tank, including every rack and box. An empty or retired unit has no current specimens."
+        },
+        {
+          "label": "Storage map",
+          "description": "Opens the active unit in slot order, including any empty box slots. Administrators and managers can select Edit layout there to add a rack or shelf."
         }
       ]
     },
@@ -229,6 +234,8 @@
     "specimens/templates/specimens/location_label_preview.html",
     "specimens/labels.py",
     "storage/transfers.py",
-    "storage/tests/test_transfers.py"
+    "storage/tests/test_transfers.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py"
   ]
 }

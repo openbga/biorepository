@@ -120,6 +120,7 @@ STAFF_NAV = (
         "layers",
         ("specimens:location-matches", "specimens:location-label-preview"),
     ),
+    NavItem("storage-map", "Storage map", "storage:map", "diagram-3"),
     NavItem(
         "storage-units",
         "Storage units",

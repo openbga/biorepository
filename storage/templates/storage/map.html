@@ -1,0 +1,163 @@
+{% extends "base.html" %}{% load static ui storage_labels %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/storage-map.css' %}">{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">{% if editing %}Add locations and boxes or change slot counts.{% else %}Explore active storage by slot, from unit to well.{% endif %}</p>{% endblock %}
+{% block page_actions %}
+{% if can_edit_layout and units %}
+  {% if editing %}
+    <a class="btn btn-outline-secondary" href="{% querystring edit=None %}">Done editing</a>
+  {% else %}
+    <a class="btn btn-outline-secondary" href="{% querystring edit='1' %}">Edit layout</a>
+  {% endif %}
+{% endif %}
+{% if units or finder.errors %}
+{# form: filter #}
+<form method="get" action="{% url 'storage:map' %}#map-box" class="vr-map-find" novalidate>
+  {% field field=finder.box %}
+  {% if projection == "flat" %}<input type="hidden" name="view" value="flat">{% endif %}
+  {% if editing %}<input type="hidden" name="edit" value="1">{% endif %}
+  <button type="submit" class="btn btn-primary">Locate</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if storage_changed %}
+  {% empty_state kind="error" title="Storage changed while the map was loading" body="Reload to see the current locations." action_url=request.get_full_path action_label="Reload map" %}
+{% elif finder.errors %}
+  {% url 'storage:map' as reset_url %}
+  {% if request.GET.item %}
+    {% empty_state kind="error" title="No current position" body="Check the specimen record for its latest location." action_url=reset_url action_label="Reset map" %}
+  {% else %}
+    {% empty_state kind="error" title="Location unavailable" body="Choose one active location. It may have been retired." action_url=reset_url action_label="Reset map" %}
+  {% endif %}
+{% elif not units %}
+  {% empty_state title="No active storage units" body="The map will appear when a storage unit has been set up." action_url=new_unit_url action_label="New storage unit" %}
+{% else %}
+<div class="vr-storage-map">
+  {% panel title="Storage units" count=units|length class="vr-map-units" %}
+    {% fill actions %}<button class="btn btn-sm btn-outline-secondary vr-map-choose" type="button" data-bs-toggle="collapse" data-bs-target="#map-units" aria-controls="map-units" aria-expanded="false">Change {% icon name="chevron-down" %}</button>{% endfill %}
+    <nav id="map-units" class="collapse" aria-label="Units by site and room">
+      {% regroup units by room as rooms %}
+      {% for room in rooms %}
+        <h3>{{ room.grouper.name }}<span class="d-block vr-id">{{ room.grouper.site.code }} / {{ room.grouper.code }}</span></h3>
+        {% for item in room.list %}
+          <a href="{% querystring unit=item.pk node=None box=None item=None %}#map-layout" class="vr-map-unit"{% if item == unit %} aria-current="true"{% endif %}>
+            <strong class="vr-id">{{ item.code }}{% if item == unit %} {% icon name="check-circle-fill" %}{% endif %}</strong>
+            <span class="vr-id vr-cold">{{ item.temperature }}</span>
+            <span>{{ item.free|floatformat:"0g" }} free of {{ item.installed|floatformat:"0g" }}</span>
+            {% if item.excursion %}{% status label="Excursion open" tone="danger" plain=True %}{% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+      {% if editing %}<a class="btn btn-sm btn-outline-secondary" href="{{ new_unit_url }}">{% icon name="plus-lg" %}New storage unit</a>{% endif %}
+    </nav>
+  {% endpanel %}
+  {% panel class="vr-map-layout" heading_id="layout-heading" id="map-layout" %}
+    {% fill title %}<a href="{% url 'storage:unit-detail' unit.pk %}" class="vr-id">{{ unit.code }}</a> {{ unit.storage_class.name }}{% endfill %}
+    {% fill count %}{{ unit.temperature }} nominal{% endfill %}
+    {% fill actions %}{% if tiers %}
+      <div class="btn-group" role="group" aria-label="Rack view">
+        <a class="btn btn-sm btn-outline-secondary" href="{% querystring view='3d' %}#map-layout"{% if projection == "3d" %} aria-current="true"{% endif %}>3D</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% querystring view='flat' %}#map-layout"{% if projection == "flat" %} aria-current="true"{% endif %}>Flat</a>
+      </div>
+    {% endif %}{% endfill %}
+    {% if unit.excursion %}{% status label="Excursion open" tone="danger" %}{% endif %}
+    {% if editing %}
+      <div class="vr-map-tools">
+        <strong>Top level of {{ unit.code }}</strong>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:unit-edit' unit.pk %}?from_map={{ projection }}">Edit unit</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:node-create' %}?unit={{ unit.pk }}&amp;from_map={{ projection }}">{% icon name="plus-lg" %}Add rack or shelf</a>
+      </div>
+    {% endif %}
+    {% for siblings, current in branches %}
+      <div class="vr-map-branches">
+        {% for location in siblings %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% querystring node=location.pk unit=None box=None item=None %}#map-layout"{% if location == current %} aria-current="true"{% endif %}>{{ location.get_kind_display }} <span class="vr-id">{{ location.code }}</span> · Slot {{ location.slot }}</a>
+        {% endfor %}
+      </div>
+      {% if editing and current.child_slots %}
+        <div class="vr-map-tools">
+          <strong class="vr-id">{{ current.code }}</strong>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:node-edit' current.pk %}?from_map={{ projection }}">Edit slots<span class="visually-hidden"> for {{ current.code }}</span></a>
+          {% if current.free_slot and not forloop.last or current.free_slot and not tiers %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:node-create' %}?parent={{ current.pk }}&amp;slot={{ current.free_slot }}&amp;from_map={{ projection }}">{% icon name="plus-lg" %}Add {{ current.child_kind }}<span class="visually-hidden"> to {{ current.code }} in slot {{ current.free_slot }}</span></a>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    {% if tiers %}
+    <div class="vr-map-stage{% if projection == '3d' %} is-3d{% endif %}">
+      <div class="vr-map-rack">
+        {% for number, shelf, slots in tiers %}
+        <div class="vr-map-row">
+          {% if shelf %}
+          <div class="vr-map-label">{{ shelf.get_kind_display }} · Slot {{ number }}
+            <a href="{% url 'storage:node-detail' shelf.pk %}" class="vr-id"{% if node == shelf and not box %} aria-current="true"{% endif %}>{{ shelf.code }}</a>
+            {% if editing %}<a class="vr-map-edit" href="{% url 'storage:node-edit' shelf.pk %}?from_map={{ projection }}">Edit slots<span class="visually-hidden"> for {{ shelf.code }}</span></a>{% endif %}
+          </div>
+          <div class="vr-map-slots">
+            {% for slot, item in slots %}
+              {% if item %}
+                <a href="{% querystring box=item.pk node=None unit=None item=None %}#map-box" class="vr-map-slot"{% if item == box %} aria-current="true"{% endif %}>
+                  <span class="vr-map-slot-no">Slot {{ slot }}{% if item == box %} {% icon name="check-circle-fill" %}{% endif %}</span>
+                  <strong class="vr-id">{{ item.code }}</strong>
+                  <span>{{ item.free }} free of {{ item.installed }}</span>
+                  <progress value="{{ item.free }}" max="{{ item.installed }}" aria-hidden="true"></progress>
+                </a>
+              {% elif editing %}
+                <a class="vr-map-slot is-empty" href="{% url 'storage:box-create' %}?node={{ shelf.pk }}&amp;slot={{ slot }}&amp;from_map={{ projection }}"><span>Slot {{ slot }}</span><span>Add box<span class="visually-hidden"> to {{ shelf.code }}</span></span></a>
+              {% else %}
+                <span class="vr-map-slot is-empty"><span>Slot {{ slot }}</span>No box</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="vr-map-label">Slot {{ number }}</div>
+          <div class="vr-map-slots">
+            {% if editing and tier_parent.child_kind %}
+              <a class="vr-map-slot is-empty" href="{% url 'storage:node-create' %}?parent={{ tier_parent.pk }}&amp;slot={{ number }}&amp;from_map={{ projection }}">Add {{ tier_parent.child_kind }}<span class="visually-hidden"> to {{ tier_parent.code }} in slot {{ number }}</span></a>
+            {% else %}
+              <span class="vr-map-slot is-empty">No rack or shelf</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% elif branches %}
+      {% empty_state title="Choose a branch" body="Select a location above to see its contents." %}
+    {% else %}
+      {% empty_state title="No racks or shelves yet" body="Only active locations appear on the map." %}
+    {% endif %}
+    <dl class="vr-facts vr-map-counts">
+      {% fact label="Unit positions" value=unit.installed class="vr-id" %}
+      {% fact label="Occupied" value=unit.occupied class="vr-id" %}
+      {% fact label="Free" class="vr-id" %}{% include "storage/_free_count.html" with count=unit.free scope="unit" location=unit only %}{% endfact %}
+      {% fact label="Blocked" value=unit.blocked_count class="vr-id" %}
+    </dl>
+    <p class="vr-muted">Box bars show free space. Slot order is schematic.</p>
+  {% endpanel %}
+  {% panel title="Box positions" class="vr-map-positions" heading_id="positions-heading" id="map-box" %}
+    {% url 'storage:box-detail' box.pk as box_url %}
+    {% fill title %}{% if box %}<a href="{{ box_url }}" class="vr-id">{{ box.code }}</a> {{ box.name }}{% endif %}{% endfill %}
+    {% fill count %}{% if box %}{{ box.container_type.rows }} × {{ box.container_type.columns }}{% endif %}{% endfill %}
+    {% fill actions %}{% if box and editing %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:box-edit' box.pk %}?from_map={{ projection }}">Edit box</a>{% endif %}{% endfill %}
+    {% if box %}
+      {% include "storage/_box_grid.html" %}
+      <div class="vr-map-reading" hidden>
+        <strong class="vr-id" data-well-label></strong>
+        <span data-well-state></span>
+        <span class="vr-id" data-well-specimen></span>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if first_free %}<a class="btn btn-sm btn-outline-secondary" data-first-free href="#position-{{ first_free.pk }}">First free <span class="vr-id">{{ first_free.label }}</span></a>{% endif %}
+        <span class="vr-muted">{{ box.container_type.get_fill_order_display }} from {{ grid_rows.0.1.0.label }}</span>
+      </div>
+    {% else %}
+      {% empty_state title="No box selected" body="Select a box on the map or find one by code." %}
+    {% endif %}
+  {% endpanel %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/storage-map.js' %}" defer></script>{% endblock %}

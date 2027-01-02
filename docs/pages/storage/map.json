@@ -1,0 +1,160 @@
+{
+  "id": "storage-map",
+  "routes": [
+    "storage:map"
+  ],
+  "title": "Storage map",
+  "purpose": "Locate a box or a stored specimen in the active storage layout and see which positions are free.",
+  "summary": "Find a box by code or follow the slots from a storage unit to a well. Administrators and managers can also add storage and change slot counts.",
+  "tasks": [
+    {
+      "title": "Find a box",
+      "steps": [
+        "In [[Find a box]], type part of the box code, name, rack path or unit code.",
+        "Choose a match and select [[Locate]]. The map highlights the box and shows its wells."
+      ]
+    },
+    {
+      "title": "Explore a unit",
+      "steps": [
+        "Under [[Storage units]], select the unit. On a small screen, select [[Change]] to see the list.",
+        "Choose a tower, canister, rack or shelf if the unit branches. Switch between [[3D]] and [[Flat]] to compare slots.",
+        "Select a box in a slot to see its grid. Select the code above the grid to open the box record."
+      ]
+    },
+    {
+      "title": "Check a well",
+      "steps": [
+        "Point to a well or tab into the grid and use the arrow keys. The line below the grid gives the position and its status.",
+        "Select an occupied well to open the specimen. A blocked well opens the recorded reason on the box.",
+        "Select [[First free]] to find the next available position in the box’s fill order."
+      ]
+    },
+    {
+      "title": "Add a shelf or a box",
+      "steps": [
+        "As an administrator or manager, select [[Edit layout]].",
+        "Choose [[Add rack or shelf]] for the top level. Inside a branch, use the Add link in an empty slot, such as [[Add shelf]] or [[Add box]].",
+        "Check the location and slot in the form, enter the details and save. The map reopens at the new record.",
+        "Select [[Done editing]] to hide the editing controls."
+      ]
+    },
+    {
+      "title": "Change how many slots a location holds",
+      "steps": [
+        "In [[Edit layout]], select [[Edit slots]] beside the location code.",
+        "Enter the new total in [[Node slots]] or [[Box slots]]. Only empty slots at the end can be removed.",
+        "Give the [[Reason for the change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Slot numbers show the recorded order. The drawing does not show distances or the orientation of a unit in the room.",
+    "An empty slot has room for a box or another location. A free well is a position inside a box. Looking at either reserves nothing.",
+    "The [[On hold]] count is part of [[Occupied]]. A held specimen still takes up a position.",
+    "Open [[Storage map]] on a stored specimen to highlight its current well. If the specimen has left storage, the link cannot show a current position."
+  ],
+  "sections": [
+    {
+      "title": "Choosing a location",
+      "paragraphs": [
+        "All staff roles can inspect active storage. The map opens on the unit with the most installed positions unless a link specifies a location. Ties follow the unit list. A unit or branch opens its first active box by rack path and then box slot. If there is none, choose another branch or search for a box.",
+        "The path bar traces the selection. The unit code, shelf or rack code beside a row and box code above the grid open their records. Links from a stored specimen follow its current position, even after a move."
+      ],
+      "items": [
+        {
+          "label": "Storage units / Change",
+          "description": "Active units appear by site code, room code and unit code. Each room shows its name and the site and room codes. Each unit shows its code, nominal temperature and free and installed positions. Change opens or closes this list when space is limited."
+        },
+        {
+          "label": "Find a box / Locate",
+          "description": "Search across active boxes in all units. Each word must match part of a box code, box name, rack path or unit code, in any combination. Case is ignored. The search uses up to 512 characters and loads 20 matches at a time in code order. Choose one box. If there is no match, shorten the search or check the code."
+        },
+        {
+          "label": "3D / Flat",
+          "description": "Both views use the same slot numbers. In 3D the selected box projects forward. A check mark identifies the selection in either view. Larger groups open one branch at a time. The view follows you as you choose another box or unit."
+        },
+        {
+          "label": "Nominal / Excursion open",
+          "description": "The unit heading gives its code, storage class and configured temperature in °C. Check equipment records for measurements and any open temperature excursion."
+        }
+      ]
+    },
+    {
+      "title": "Slots and positions",
+      "paragraphs": [
+        "The unit totals cover all its active boxes. Unit positions include occupied, free and blocked wells. The bar on a box shows the fraction of its positions that are free. No box and No rack or shelf mark unused slots. Top-level locations show their actual slot numbers, which can have gaps.",
+        "The grid shows the selected box code, name and dimensions in rows by columns. Read it from the labelled top left. Scroll within a large grid to see the other wells. With the keyboard, Home and End go to the ends of a row. Ctrl+Home and Ctrl+End go to the first and last cells. Enter opens the focused link."
+      ],
+      "items": [
+        {
+          "label": "Occupied / On hold",
+          "description": "A filled well has an item. The detail line shows its label and state, plus the specimen type and ID when available. The well opens that specimen or, when there is no linked specimen, the box position. A double outline marks the well reached from a specimen."
+        },
+        {
+          "label": "Free / First free",
+          "description": "Free counts open the available positions in the selected unit or box. An empty circle opens its position on the box record. First free highlights the first unoccupied, unblocked position across rows or down columns as shown. It disappears when none are free."
+        },
+        {
+          "label": "Blocked",
+          "description": "Striped wells are out of use. A positive count opens the box’s list of blocked positions. A striped well opens its own reason."
+        }
+      ]
+    },
+    {
+      "title": "Editing a layout",
+      "paragraphs": [
+        "Only administrators and managers see Edit layout. Each form saves separately. Cancel leaves that form’s changes unsaved. Done editing hides the tools and keeps everything already saved. Open a record to review its history, move it or retire it with the usual permissions."
+      ],
+      "items": [
+        {
+          "label": "New storage unit / Edit unit",
+          "description": "New storage unit opens the form to add a freezer, tank or other unit to a room. For the selected unit, Edit unit changes the name, storage class or nominal temperature with a reason."
+        },
+        {
+          "label": "Add rack or shelf / Add shelf / Add rack",
+          "description": "Add a top-level rack, shelf, tower or canister, or choose an unused slot in a parent that holds other locations. Shelves hold racks. Racks, towers and canisters hold shelves. Layouts can be four levels deep. Check the proposed slot before saving."
+        },
+        {
+          "label": "Edit slots",
+          "description": "Change the name or the total number of slots of the current kind, from 1 to 100. Enter a reason for the history. A change cannot renumber a slot, move its contents or convert box slots to node slots."
+        },
+        {
+          "label": "Add box / Edit box",
+          "description": "Add box selects that location and slot. Choose the container type that matches the physical grid. Edit box changes the selected box’s name with a reason. Its grid stays fixed."
+        }
+      ]
+    },
+    {
+      "title": "If a location is missing or changes",
+      "paragraphs": [
+        "With no active units, the map is empty until an administrator or manager sets one up. A unit without a layout can take its first rack or shelf in Edit layout. Retired locations remain on their records.",
+        "If a link is invalid or the location is no longer active, select Reset map. For No current position, check the specimen record. If storage changes repeatedly while the drawing loads, select Reload map.",
+        "Opening a form does not reserve a slot. If a slot has been taken, choose another available slot. If the record changed while you were editing, reopen it and check the new values before trying again."
+      ]
+    }
+  ],
+  "sources": [
+    "storage/urls.py",
+    "storage/views.py",
+    "storage/map_layout.py",
+    "storage/forms.py",
+    "storage/lists.py",
+    "storage/models.py",
+    "storage/pathbar.py",
+    "storage/queries.py",
+    "storage/services.py",
+    "storage/recipes.py",
+    "core/lookups.py",
+    "storage/templates/storage/map.html",
+    "storage/templates/storage/_box_grid.html",
+    "storage/templates/storage/_free_count.html",
+    "storage/templates/storage/_attach_specimens.html",
+    "specimens/templatetags/specimen_wells.py",
+    "static/css/storage-map.css",
+    "static/js/storage-map.js",
+    "storage/tests/test_map.py",
+    "storage/tests/test_definitions.py",
+    "e2e/test_storage_map.py"
+  ]
+}

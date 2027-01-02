@@ -127,6 +127,40 @@ def test_two_boxes_cannot_take_the_same_slot(tree, people, monkeypatch):
     assert not Position.objects.filter(box__code="BOX-B").exists()
 
 
+@pytest.mark.parametrize("resize_first", [True, False])
+def test_box_creation_and_slot_reduction_are_serialized(tree, people, monkeypatch, resize_first):
+    shelf = tree.shelf2
+
+    def create():
+        return services.create_box(
+            actor=people["manager"],
+            node_id=shelf.pk,
+            code="TEST-LAST-BOX",
+            name="",
+            slot=2,
+            container_type_id=tree.grid.pk,
+        )
+
+    def resize():
+        return services.edit_storage_definition(
+            actor=people["manager"],
+            kind="node",
+            object_id=shelf.pk,
+            expected_revision=shelf.revision,
+            values={"box_slots": 1},
+            reason="Shorten the example shelf",
+        )
+
+    operations = (resize, create) if resize_first else (create, resize)
+    before = gate_revision()
+    _, rejected = race(Hold(monkeypatch), *operations)
+    assert codes(rejected) == ({"invalid"} if resize_first else {"occupied"})
+    shelf.refresh_from_db()
+    assert shelf.box_slots == (1 if resize_first else 2)
+    assert shelf.boxes.filter(slot=2).exists() == (not resize_first)
+    assert gate_revision() == before + 1
+
+
 def test_a_move_after_a_concurrent_change_is_stale(tree, people, monkeypatch):
     t = people["technician"]
     item = new_item(t, ago(60))

@@ -17,6 +17,7 @@
     {
       "title": "Find boxes or specimens here",
       "steps": [
+        "For an active location, select [[Storage map]] to see the slots and the boxes they hold.",
         "Select [[Boxes in this location]] to see active and retired boxes at this location and in its nested racks or shelves.",
         "If Specimens is installed, choose [[Specimens in this location]] on the rack or shelf to list the specimens currently stored there.",
         "Use [[Export CSV]] on either list to download the matching records."
@@ -25,7 +26,8 @@
     {
       "title": "Add a box or shelf in a free slot",
       "steps": [
-        "Admin and manager: select the Add button in the slots section, for example [[Add box]]."
+        "As an administrator or manager, select [[Storage map]] and then [[Edit layout]]. Select [[Edit slots]] if you need to increase the number of slots.",
+        "Use the Add link at the empty slot. You can also start from this record with a button such as [[Add box]]."
       ]
     },
     {
@@ -86,6 +88,10 @@
         {
           "label": "Specimens in this location",
           "description": "Available when Specimens is installed. Opens the list of specimens currently in boxes held here or in nested locations. An empty or retired location can still be opened and exported."
+        },
+        {
+          "label": "Storage map",
+          "description": "Opens the active location and its branch. On the map, administrators and managers can add a rack, shelf or box where there is room or edit the number of slots."
         }
       ]
     },
@@ -127,7 +133,7 @@
       "items": [
         {
           "label": "Edit",
-          "description": "Admin and manager roles, active node. Opens the form to change the name."
+          "description": "Administrators and managers can change the name or total slots of this active location with a reason. Only empty slots at the end can be removed. The kind of slot and all contents stay in place."
         },
         {
           "label": "Move rack / shelf / tower / canister",
@@ -186,6 +192,9 @@
     "specimens/labels.py",
     "specimens/views.py",
     "storage/transfers.py",
-    "storage/tests/test_transfers.py"
+    "storage/tests/test_transfers.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py",
+    "storage/forms.py"
   ]
 }

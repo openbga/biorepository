@@ -75,6 +75,12 @@ Names fixed before the first migration and deployment:
 
 Intentional divergences from Environmental LIMS (keep this list current):
 
+- The staff workspace uses the available width between the shell gutters. Wide registers and
+  the storage map can use the whole screen while dialogs and short forms keep their own widths.
+- The storage map is a projection of existing active locations and positions. Layout edits use
+  the same authorized forms and storage operations as the records. A slot count change takes the
+  storage gate, rechecks the highest occupied slot and advances the topology revision. Drawing
+  the map reads that revision on both sides of the location and grid queries to detect moves.
 - `accounts.User` has no client link; there is no portal. Portal layout, portal navigation,
   client announcements (`show_to_clients`) and client checks in roles, setup and admin are gone.
 - The immutability trigger function `prevent_record_mutation()` lives in `core` (migration 0002,

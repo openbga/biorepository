@@ -305,6 +305,86 @@ def test_definition_changes_raise_the_gate_revision_once(tree, people):
     assert gate_revision() == before + 1  # a rename is not a topology change
 
 
+def test_slot_changes_are_audited_without_moving_contents(tree, people):
+    manager = people["manager"]
+    before = gate_revision()
+    shelf = services.edit_storage_definition(
+        actor=manager,
+        kind="node",
+        object_id=tree.shelf1.pk,
+        expected_revision=1,
+        values={"box_slots": 5},
+        reason="Fitted a wider synthetic shelf",
+    )
+    event = audits(shelf)[-1]
+    assert event.action == "storage.node_updated"
+    assert event.before["box_slots"] == 2 and event.after["box_slots"] == 5
+    assert event.reason == "Fitted a wider synthetic shelf" and event.actor == manager
+    assert shelf.revision == 2 and gate_revision() == before + 1
+    tree.box.refresh_from_db()
+    assert (tree.box.node, tree.box.slot, tree.box.revision) == (shelf, 1, 1)
+    with pytest.raises(ValidationError) as stale:
+        services.edit_storage_definition(
+            actor=manager,
+            kind="node",
+            object_id=shelf.pk,
+            expected_revision=1,
+            values={"box_slots": 6},
+            reason="Older edit",
+        )
+    assert codes(stale.value) == {"stale_revision"}
+    # A box added after opening Edit occupies a high slot. Counting boxes would miss it.
+    services.create_box(
+        actor=manager,
+        node_id=shelf.pk,
+        slot=5,
+        code="TEST-HIGH",
+        name="Example",
+        container_type_id=tree.grid.pk,
+    )
+    with pytest.raises(ValidationError) as occupied:
+        services.edit_storage_definition(
+            actor=manager,
+            kind="node",
+            object_id=shelf.pk,
+            expected_revision=2,
+            values={"name": "Rejected rename", "box_slots": 3},
+            reason="Narrower shelf",
+        )
+    assert codes(occupied.value) == {"occupied"}
+    shelf.refresh_from_db()
+    assert shelf.box_slots == 5 and shelf.name == tree.shelf1.name
+    assert audits(shelf)[-1] == event and gate_revision() == before + 2
+
+
+def test_child_capacity_protects_active_shelves_and_the_kind_of_slot(tree, people):
+    def resize(**values):
+        return services.edit_storage_definition(
+            actor=people["manager"],
+            kind="node",
+            object_id=tree.tower.pk,
+            expected_revision=1,
+            values=values,
+            reason="Reconfigure synthetic tower",
+        )
+
+    before = gate_revision()
+    with pytest.raises(ValidationError) as occupied:
+        resize(child_slots=1)
+    assert codes(occupied.value) == {"occupied"}
+    for invalid in (0, 101, 2.5, True):
+        with pytest.raises(ValidationError):
+            resize(child_slots=invalid)
+    with pytest.raises(ValidationError):
+        resize(box_slots=4)
+    with pytest.raises(ValidationError):
+        resize(child_slots=0, box_slots=4)
+    assert gate_revision() == before
+    tower = resize(child_slots=2)
+    assert tower.child_slots == 2 and tower.box_slots == 0
+    assert gate_revision() == before + 1
+
+
 def test_container_type_geometry_is_frozen_after_use_and_versions_instead(tree, people):
     m = people["manager"]
     with pytest.raises(ValidationError) as exc:
