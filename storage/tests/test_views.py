@@ -67,6 +67,7 @@ def page_urls(tree, template):
     position = cell(tree.box, "A1")
     return [
         reverse("storage:overview"),
+        reverse("storage:map"),
         reverse("storage:unit-list"),
         reverse("storage:node-list"),
         reverse("storage:box-list"),

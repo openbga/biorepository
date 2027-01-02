@@ -10,7 +10,7 @@
     {
       "title": "Take it out of storage and put it back",
       "steps": [
-        "Select the path under [[Location]] to find the well in the box grid. Select the occupied well to return to the specimen record.",
+        "Select [[Storage map]] to see the current well in its rack or shelf, or select the path under [[Location]] to open the box grid.",
         "Select [[Record check-out]] while it is in a position.",
         "When it comes back, select [[Record check-in]] and choose a free position."
       ]
@@ -183,6 +183,10 @@
         {
           "label": "End of use",
           "description": "Under Distribution, follow the shipment number to the recipient’s answer or a recorded return. An applicable destruction confirmation links to the withdrawal follow-up. A recipient report leaves the specimen status unchanged."
+        },
+        {
+          "label": "Storage map",
+          "description": "Available while the specimen occupies a position. Opens the active layout with that well marked. The link follows a stored specimen when it moves. If it has left storage, a saved link reports that it has no current position."
         }
       ]
     },
@@ -270,6 +274,9 @@
     "quality/templates/quality/_specimen_results.html",
     "specimens/record_links.py",
     "specimens/models.py",
-    "specimens/tests/test_specimen_fields.py"
+    "specimens/tests/test_specimen_fields.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py",
+    "storage/views.py"
   ]
 }

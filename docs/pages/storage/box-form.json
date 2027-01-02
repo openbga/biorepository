@@ -42,7 +42,7 @@
         },
         {
           "label": "Box slot",
-          "description": "Create only. Enter a free slot number from 1 to the location's number of box slots. Retiring a box makes its slot available again. Opening the form from an available location selects the first free slot."
+          "description": "Create only. Enter a free slot number from 1 to the location’s number of box slots. Retiring a box releases its slot. Opening from a location suggests the first free slot. Opening from the map selects the chosen slot or warns if it is no longer available."
         },
         {
           "label": "Container type",
@@ -72,7 +72,7 @@
       "items": [
         {
           "label": "Create box / Save changes",
-          "description": "Creating saves the box and all its positions together and reports the number created, then opens the box."
+          "description": "Creating saves the box and all its positions together and reports the number created. Saving opens the box record or, when started from the map, returns to the box in Edit layout in the same view."
         },
         {
           "label": "Cancel",
@@ -90,6 +90,9 @@
     "storage/forms.py",
     "storage/services.py",
     "storage/templates/storage/form.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py",
+    "storage/tests/test_map.py"
   ]
 }

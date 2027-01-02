@@ -58,6 +58,7 @@ A distributed specimen has no custodian and no position: both read "Outside the 
 {% endif %}
 
 {% panel title="Specimen" heading_id="facts-heading" class="mb-3" %}
+{% fill actions %}{% if location %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'storage:map' %}?item={{ specimen.occupancy_id }}#map-box">Storage map</a>{% endif %}{% endfill %}
 <dl class="vr-facts">
     {% fact label="Specimen ID" class="vr-id" %}{{ specimen.accession }}{% endfact %}
     {% fact label="Status" %}{% specimen_status specimen plain=True %}{% if specimen.held %} {% status label="On hold" tone="hold" plain=True %}{% endif %}{% endfact %}

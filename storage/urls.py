@@ -6,6 +6,7 @@ app_name = "storage"
 
 urlpatterns = [
     path("", views.overview, name="overview"),
+    path("map/", views.storage_map, name="map"),
     path("units/", views.unit_list, name="unit-list"),
     path("units/new/", views.unit_edit, name="unit-create"),
     path("units/<uuid:pk>/", views.unit_detail, name="unit-detail"),

@@ -255,7 +255,6 @@
   --vr-pathbar-height: 3.5rem;
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
-  --vr-content-max: 1600px;
   --vr-form-width: 48rem;
   --vr-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --vr-z-topbar: 1030; /* above the help drawer (1020), so section menus open over it */
@@ -1895,8 +1894,6 @@ a.vr-path-seg:hover {
 
 .vr-main {
   min-width: 0;
-  max-width: var(--vr-content-max);
-  margin: 0 auto;
   padding: var(--vr-content-pad-y) var(--vr-content-pad-x) 3rem;
 }
 
@@ -4050,7 +4047,6 @@ time.vr-timeline-meta {
   }
 
   .vr-main {
-    max-width: none;
     padding: 0;
   }
 

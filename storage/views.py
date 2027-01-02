@@ -34,6 +34,7 @@ from .forms import (
     RetireForm,
     RoomForm,
     SiteForm,
+    StorageMapForm,
     TemplateApplyForm,
     TemplateForm,
     TransferDestinationForm,
@@ -41,13 +42,13 @@ from .forms import (
     UnitForm,
     apply_errors,
 )
+from .map_layout import map_layout, slots
 from .models import (
     MAX_DEPTH,
     Box,
     ContainerType,
     LayoutNode,
     MoveEvent,
-    Occupancy,
     Position,
     Room,
     Site,
@@ -310,6 +311,55 @@ def overview(request):
             **flags(request.user),
         },
     )
+
+
+@staff_role_required(*READ)
+@require_GET
+def storage_map(request):
+    # Read without taking the storage lock. Never mix paths, counts and wells
+    # from opposite sides of a concurrent move. Re-resolve the link once.
+    revisions = StorageGate.objects.filter(pk=1).values_list("revision", flat=True)
+    for _ in range(2):
+        before = revisions.first()
+        form = StorageMapForm(request.GET)
+        data = {}
+        if not form.is_valid():
+            break
+        data = map_layout(actor=request.user, **form.cleaned_data)
+        if box := data.get("box"):
+            data.update(_box_grid(box))
+            data["first_free"] = min(
+                (p for _, row in data["grid_rows"] for p in row if not p.blocked and not p.claim),
+                key=lambda p: p.ordinal,
+                default=None,
+            )
+        if before == revisions.first():
+            break
+    else:
+        data = {"storage_changed": True}
+    can_edit = has_role(request.user, *MANAGE)
+    projection = "flat" if request.GET.get("view") == "flat" else "3d"
+    if can_edit:
+        data["new_unit_url"] = reverse("storage:unit-create", query={"from_map": projection})
+    return render(
+        request,
+        "storage/map.html",
+        {
+            "page_title": "Storage map",
+            "finder": form,
+            "can_edit_layout": can_edit,
+            "editing": can_edit and request.GET.get("edit") == "1",
+            "projection": projection,
+            **data,
+        },
+    )
+
+
+def _return_to_map(request, **location):
+    """Return to the changed location, allowing only the map's two display modes."""
+    mode = request.GET.get("from_map")
+    if mode in ("flat", "3d"):
+        return reverse("storage:map", query={"edit": 1, "view": mode, **location})
 
 
 # --- shared form page -----------------------------------------------------------------------
@@ -576,6 +626,7 @@ def unit_detail(request, pk):
 @require_http_methods(["GET", "POST"])
 def unit_edit(request, pk=None):
     unit = get_object_or_404(StorageUnit, pk=pk) if pk else None
+    back_map = _return_to_map(request, unit=unit.pk) if unit else _return_to_map(request)
     initial = {"room": request.GET.get("room")} if not unit and request.GET.get("room") else None
     form = UnitForm(request.POST or None, instance=unit, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -588,7 +639,7 @@ def unit_edit(request, pk=None):
                 obj=unit,
                 form=form,
                 values=values,
-                success_url=reverse("storage:unit-detail", args=[unit.pk]),
+                success_url=back_map or reverse("storage:unit-detail", args=[unit.pk]),
             )
             if done:
                 return done
@@ -608,14 +659,17 @@ def unit_edit(request, pk=None):
                 apply_errors(form, exc)
             else:
                 messages.success(request, f"Created storage unit {created.code}.")
-                return redirect("storage:unit-detail", pk=created.pk)
+                return redirect(
+                    _return_to_map(request, unit=created.pk)
+                    or reverse("storage:unit-detail", args=[created.pk])
+                )
     back = reverse("storage:unit-detail", args=[unit.pk]) if unit else reverse("storage:unit-list")
     title = f"Edit {unit.code}" if unit else "New storage unit"
     return form_page(
         request,
         form,
         title=title,
-        back_url=back,
+        back_url=back_map or back,
         submit="Save changes" if unit else "Create storage unit",
         crumbs=_unit_crumbs(unit, (title, None)),
         notes=["Nominal temperature is the unit's stated set point; it is not a measurement."],
@@ -631,12 +685,6 @@ def _node_crumbs(node=None, *rest):
     if node:
         trail.append((node.code, reverse("storage:node-detail", args=[node.pk])))
     return [*trail, *rest]
-
-
-def _slots(capacity, used):
-    """[(slot, occupant or None)] for 1..capacity, plus occupants above capacity."""
-    by_slot = {item.slot: item for item in used}
-    return [(slot, by_slot.get(slot)) for slot in range(1, capacity + 1)]
 
 
 @staff_role_required(*READ)
@@ -660,8 +708,8 @@ def node_detail(request, pk):
             "can_add_child": node.is_active
             and node.depth < MAX_DEPTH
             and len(children) < node.child_slots,
-            "slots": _slots(node.child_slots, children) if node.child_slots else [],
-            "box_slots": _slots(node.box_slots, node_boxes) if node.box_slots else [],
+            "slots": slots(node.child_slots, children) if node.child_slots else [],
+            "box_slots": slots(node.box_slots, node_boxes) if node.box_slots else [],
             "status_label": label,
             "status_tone": tone,
             "retire_blocked": retire_blocked,
@@ -673,24 +721,48 @@ def node_detail(request, pk):
     )
 
 
+def _creation_slot(request, contents, capacity):
+    """Honour a specific empty slot. Never silently substitute another one."""
+    used = set(contents.filter(is_active=True).values_list("slot", flat=True))
+    if "slot" in request.GET:
+        raw = request.GET["slot"]
+        if raw.isdecimal() and len(raw) <= 7 and 1 <= int(raw) <= capacity and int(raw) not in used:
+            return int(raw)
+        return None
+    return next((i for i in range(1, capacity + 1) if i not in used), None)
+
+
 @staff_role_required(*MANAGE)
 @require_http_methods(["GET", "POST"])
 def node_edit(request, pk=None):
     node = get_object_or_404(LayoutNode, pk=pk) if pk else None
     form = NodeForm(request.POST or None, instance=node)
+    back_map = _return_to_map(request, node=node.pk) if node else _return_to_map(request)
     if not node and request.method == "GET":
         if "parent" in request.GET:
             parent, available = _creation_parent(request.GET["parent"], form.fields["parent"])
+            back_map = _return_to_map(request, node=parent.pk)
             if not available:
                 messages.warning(request, "This location cannot hold another rack or shelf.")
-                return redirect("storage:node-detail", pk=parent.pk)
+                return redirect(back_map or reverse("storage:node-detail", args=[parent.pk]))
             form.initial.update(
                 parent=parent.pk,
                 unit=parent.unit_id,
                 kind=sorted(services.CHILD_KINDS[parent.kind])[0],
             )
+            if back_map:
+                form.initial["slot"] = _creation_slot(request, parent.children, parent.child_slots)
         elif _uuid(request.GET.get("unit")):
             form.initial["unit"] = request.GET["unit"]
+            if back_map:
+                unit = get_object_or_404(StorageUnit, pk=request.GET["unit"], is_active=True)
+                back_map = _return_to_map(request, unit=unit.pk)
+                form.initial["slot"] = _creation_slot(
+                    request, unit.nodes.filter(parent=None), recipes.MAX_TOP_LEVEL_SLOT
+                )
+        if back_map and form.initial.get("slot") is None:
+            messages.warning(request, "This slot is unavailable. Choose a free slot on the map.")
+            return redirect(back_map)
     if request.method == "POST" and form.is_valid():
         if node:
             done = _edit(
@@ -698,8 +770,8 @@ def node_edit(request, pk=None):
                 kind="node",
                 obj=node,
                 form=form,
-                values=_cleaned(form, "name"),
-                success_url=reverse("storage:node-detail", args=[node.pk]),
+                values=_cleaned(form, "name", "child_slots", "box_slots"),
+                success_url=back_map or reverse("storage:node-detail", args=[node.pk]),
             )
             if done:
                 return done
@@ -723,7 +795,10 @@ def node_edit(request, pk=None):
                 messages.success(
                     request, f"Created {created.get_kind_display().lower()} {created.code}."
                 )
-                return redirect("storage:node-detail", pk=created.pk)
+                return redirect(
+                    _return_to_map(request, node=created.pk)
+                    or reverse("storage:node-detail", args=[created.pk])
+                )
     if not node:
         form.retain_selected_parent()
     back = reverse("storage:node-detail", args=[node.pk]) if node else reverse("storage:node-list")
@@ -732,7 +807,7 @@ def node_edit(request, pk=None):
         request,
         form,
         title=title,
-        back_url=back,
+        back_url=back_map or back,
         submit="Save changes" if node else "Create rack or shelf",
         crumbs=_node_crumbs(node, (title, None)),
         status=_invalid(request, form),
@@ -764,21 +839,30 @@ def _box_crumbs(box=None, *rest):
     return [*trail, *rest]
 
 
+def _box_grid(box):
+    """Use the recorded coordinates and current claims for both views of a box."""
+    positions = (
+        Position.objects.filter(box=box).select_related("occupancy").order_by("row", "column")
+    )
+    rows = []
+    for position in positions:
+        position.claim = getattr(position, "occupancy", None)
+        if not rows or rows[-1][0] != position.row:
+            rows.append((position.row, []))
+        rows[-1][1].append(position)
+    return {
+        "grid_rows": rows,
+        "columns": range(1, box.container_type.columns + 1),
+        "occupied": [p for p in positions if p.claim],
+        "blocked_positions": [p for p in positions if p.blocked],
+    }
+
+
 @staff_role_required(*READ)
 def box_detail(request, pk):
     box = get_object_or_404(lists.boxes().select_related("node__unit__room__site"), pk=pk)
     chain = services.node_chain(box.node)
-    positions = list(Position.objects.filter(box=box).order_by("row", "column"))
-    claims = {
-        o.position_id: o
-        for o in Occupancy.objects.filter(position__box=box).only("id", "position_id", "revision")
-    }
-    rows = []
-    for position in positions:
-        position.claim = claims.get(position.pk)
-        if not rows or rows[-1][0] != position.row:
-            rows.append((position.row, []))
-        rows[-1][1].append(position)
+    grid = _box_grid(box)
     label, tone = _status(box)
     return render(
         request,
@@ -788,13 +872,12 @@ def box_detail(request, pk):
             "page_title": box.code,
             "box": box,
             "chain": chain,
-            "grid_rows": rows,
-            "columns": range(1, box.container_type.columns + 1),
-            "occupied": [p for p in positions if p.claim],
-            "blocked_positions": [p for p in positions if p.blocked],
+            **grid,
             "status_label": label,
             "status_tone": tone,
-            "retire_blocked": "Move or dispose of the items in it first." if claims else "",
+            "retire_blocked": "Move or dispose of the items in it first."
+            if grid["occupied"]
+            else "",
             "correctable": correctable_move(box),
             "moves": _move_page(request, box),
             "history": history_page(box, request.GET.get("history_page")),
@@ -808,13 +891,17 @@ def box_detail(request, pk):
 def box_edit(request, pk=None):
     box = get_object_or_404(Box, pk=pk) if pk else None
     form = BoxForm(request.POST or None, instance=box)
+    back_map = _return_to_map(request, box=box.pk) if box else _return_to_map(request)
     if not box and request.method == "GET" and "node" in request.GET:
         node, available = _creation_parent(request.GET["node"], form.fields["node"])
+        back_map = _return_to_map(request, node=node.pk)
         if not available:
             messages.warning(request, "This location has no available box slot.")
-            return redirect("storage:node-detail", pk=node.pk)
-        used = set(Box.objects.filter(node=node, is_active=True).values_list("slot", flat=True))
-        free = next((s for s in range(1, node.box_slots + 1) if s not in used), None)
+            return redirect(back_map or reverse("storage:node-detail", args=[node.pk]))
+        free = _creation_slot(request, node.boxes, node.box_slots)
+        if free is None:
+            messages.warning(request, "This slot is unavailable. Choose a free box slot.")
+            return redirect(back_map or reverse("storage:node-detail", args=[node.pk]))
         form.initial.update(node=node.pk, slot=free)
     if request.method == "POST" and form.is_valid():
         if box:
@@ -824,7 +911,7 @@ def box_edit(request, pk=None):
                 obj=box,
                 form=form,
                 values=_cleaned(form, "name"),
-                success_url=reverse("storage:box-detail", args=[box.pk]),
+                success_url=back_map or reverse("storage:box-detail", args=[box.pk]),
             )
             if done:
                 return done
@@ -846,14 +933,17 @@ def box_edit(request, pk=None):
                     request,
                     f"Created box {created.code} with {created.container_type.capacity} positions.",
                 )
-                return redirect("storage:box-detail", pk=created.pk)
+                return redirect(
+                    _return_to_map(request, box=created.pk)
+                    or reverse("storage:box-detail", args=[created.pk])
+                )
     back = reverse("storage:box-detail", args=[box.pk]) if box else reverse("storage:box-list")
     title = f"Edit {box.code}" if box else "New box"
     return form_page(
         request,
         form,
         title=title,
-        back_url=back,
+        back_url=back_map or back,
         submit="Save changes" if box else "Create box",
         crumbs=_box_crumbs(box, (title, None)),
         notes=[] if box else ["Confirm the physical box matches the container type's grid."],

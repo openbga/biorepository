@@ -820,16 +820,41 @@ DEFINITIONS = {
     "site": (Site, SITE_FIELDS, {"name", "timezone"}),
     "room": (Room, ROOM_FIELDS, {"name"}),
     "unit": (StorageUnit, UNIT_FIELDS, {"name", "storage_class_id", "nominal_temperature"}),
-    "node": (LayoutNode, NODE_FIELDS, {"name"}),
+    "node": (LayoutNode, NODE_FIELDS, {"name", "child_slots", "box_slots"}),
     "box": (Box, BOX_FIELDS, {"name"}),
 }
 
 
+def _resize_node(node, values):
+    """Change only the end of the existing slot range, under the storage gate."""
+    field = "box_slots" if node.box_slots else "child_slots"
+    _unknown_keys(values, {"name", field})
+    if field not in values:
+        return
+    label = "Box slots" if node.box_slots else "Node slots"
+    size = _whole(values[field], field, low=1, high=MAX_SLOTS, label=label)
+    old_size = getattr(node, field)
+    if size == old_size:
+        return
+    if size < old_size:
+        contents = node.boxes if node.box_slots else node.children
+        highest = contents.filter(is_active=True).aggregate(last=Max("slot"))["last"]
+        if highest and size < highest:
+            raise _error(
+                f"Slot {highest} is in use. Keep at least {highest} slots "
+                "or move its contents first.",
+                "occupied",
+                field,
+            )
+    setattr(node, field, size)
+    _bump_gate()
+
+
 @operation()
 def edit_storage_definition(*, actor, kind, object_id, expected_revision, values, reason):
-    """Edit names, a site's time zone, a unit's storage class or nominal temperature.
+    """Edit names, a site's time zone, a unit's class or temperature, or a node's capacity.
 
-    Codes, parents, slots and grids never change here: moves have their own service.
+    Codes, parents, assigned slots and grids never change here. Moves have their own service.
     """
     require_role(actor, *MANAGE_ROLES)
     if kind not in DEFINITIONS:
@@ -858,6 +883,8 @@ def edit_storage_definition(*, actor, kind, object_id, expected_revision, values
         obj.storage_class = storage_class
     if "nominal_temperature" in values:
         obj.nominal_temperature = _temperature(values["nominal_temperature"])
+    if kind == "node":
+        _resize_node(obj, values)
     after = state(obj, fields)
     if after == before:
         raise _error("Nothing to save: the values are unchanged.", "invalid_transition")

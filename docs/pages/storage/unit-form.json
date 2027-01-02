@@ -73,7 +73,7 @@
       "items": [
         {
           "label": "Create storage unit / Save changes",
-          "description": "Saves and opens the unit. A new unit has no racks yet; add them from its page."
+          "description": "Saves and opens the unit. In Edit layout on the storage map, saving returns to the unit on the map. A new unit starts empty. Select Add rack or shelf to build its layout."
         },
         {
           "label": "Cancel",
@@ -90,6 +90,7 @@
     "storage/forms.py",
     "storage/services.py",
     "storage/templates/storage/form.html",
+    "storage/templates/storage/map.html",
     "storage/tests/test_views.py"
   ]
 }

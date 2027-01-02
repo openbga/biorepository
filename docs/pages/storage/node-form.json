@@ -5,8 +5,8 @@
     "storage:node-edit"
   ],
   "title": "Rack or shelf form",
-  "purpose": "Add a rack, tower, shelf or canister to a unit, or change the name of an existing one.",
-  "summary": "Add a rack, tower, shelf or canister to a unit, or change the name of an existing one.",
+  "purpose": "Add a rack, tower, shelf or canister, or change its name or number of slots.",
+  "summary": "Add a rack, tower, shelf or canister, or change its name or number of slots.",
   "tasks": [
     {
       "title": "Add a rack or shelf",
@@ -21,10 +21,17 @@
       "steps": [
         "Change the [[Name]], give the [[Reason for the change]] and select [[Save changes]]."
       ]
+    },
+    {
+      "title": "Change the number of slots",
+      "steps": [
+        "Set [[Node slots]] or [[Box slots]] to the new total. The form shows the kind this location already holds.",
+        "Enter the [[Reason for the change]] and select [[Save changes]]."
+      ]
     }
   ],
   "good_to_know": [
-    "Only the name can be changed later. Use Move to relocate it.",
+    "You can add slots or remove empty ones from the end. Use Move on the record to relocate it.",
     "Choose Top level of the unit in [[Inside]] to start a new branch. For a nested rack or shelf, look for a location with a free node slot in the first three levels.",
     "A shelf holds racks; a rack, tower or canister holds shelves.",
     "Codes are stored in capitals and never reused."
@@ -34,7 +41,8 @@
       "title": "Fields",
       "paragraphs": [
         "Only the admin and manager roles can open or submit this form.",
-        "Use Move on the record to relocate it. Opening the form from a unit preselects that unit. Opening it from an available parent also selects that parent and the kind it can hold. If the parent in an Add link has become unavailable, the link returns you to its record with a warning."
+        "Use Move on the record to relocate it. Opening the form from a unit preselects that unit. Opening it from an available parent also selects that parent and the kind it can hold. If the parent in an Add link has become unavailable, the link returns you to its record with a warning.",
+        "From Edit layout on the storage map, the form suggests the chosen slot or the first available one for a new top-level location. Check it before saving. If the chosen slot is no longer free, the map reopens with a warning."
       ],
       "items": [
         {
@@ -63,11 +71,11 @@
         },
         {
           "label": "Node slots",
-          "description": "Create only. 0 to 100: how many shelves or racks it holds."
+          "description": "Total places for child shelves or racks. When creating, enter 1 to 100 here and 0 for Box slots if this location holds other locations. When editing, keep at least one slot and the highest slot in use."
         },
         {
           "label": "Box slots",
-          "description": "Create only. 0 to 100: how many boxes it holds directly. Give node slots or box slots, one of them and not both."
+          "description": "Total places for boxes. When creating, enter 1 to 100 here and 0 for Node slots if this location holds boxes directly. When editing, keep at least one slot and the highest slot in use."
         },
         {
           "label": "Reason for the change",
@@ -78,13 +86,14 @@
     {
       "title": "Saving",
       "paragraphs": [
+        "A slot count change extends or shortens the existing range at the end. The maximum is 100. You cannot switch the kind of slot or remove a slot that is in use. Move its contents first. Existing boxes, positions and history stay in place.",
         "If someone takes the last node slot before you save, choose another parent and a slot there, or choose Top level of the unit. If the parent still has a free slot, you can change the slot number. The form keeps your other entries.",
         "Editing needs a reason (up to 2000 characters), which is kept in the history with the values before and after. Creating records the setup without asking for a reason. If the record changed since you opened the form, the save is refused with a message to reload; your entries stay on the page, but check the current values before saving again. A save with nothing changed is refused."
       ],
       "items": [
         {
           "label": "Create rack or shelf / Save changes",
-          "description": "Saves and opens the node."
+          "description": "Saves and opens the location. When started from the map, returns to that location in Edit layout in the same view."
         },
         {
           "label": "Cancel",
@@ -102,6 +111,10 @@
     "storage/forms.py",
     "storage/services.py",
     "storage/templates/storage/form.html",
-    "storage/tests/test_views.py"
+    "storage/tests/test_views.py",
+    "storage/templates/storage/map.html",
+    "storage/map_layout.py",
+    "storage/tests/test_definitions.py",
+    "storage/tests/test_map.py"
   ]
 }

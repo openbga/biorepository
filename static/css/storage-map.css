@@ -1,0 +1,584 @@
+/* Active storage seen by slot, with one box open at a time. */
+.vr-map-find {
+  display: flex;
+  gap: var(--vr-space-3);
+  align-items: end;
+  width: min(27rem, 100%);
+}
+
+.vr-map-find .vr-field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (min-width: 992px) {
+  .vr-page-actions:has(.vr-map-find) {
+    align-items: end;
+    width: 27rem;
+  }
+  .vr-page-actions:has(.btn + .vr-map-find) {
+    width: 37rem;
+  }
+  .vr-map-find {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.vr-main:has(.vr-storage-map) {
+  container: storage / inline-size;
+}
+
+.vr-storage-map {
+  display: grid;
+  gap: var(--vr-stack);
+  grid-template-columns: minmax(15rem, 18%) minmax(0, 1.15fr) minmax(0, 1fr);
+  font-size: var(--vr-font-size-2);
+}
+
+.vr-storage-map .card, .vr-path-code {
+  overflow-wrap: anywhere;
+}
+
+.vr-trail > li, .vr-path-seg, .vr-map-branches .btn {
+  max-width: 100%;
+}
+
+.vr-path-kind, .vr-path-temp {
+  flex: none;
+}
+
+.vr-storage-map .vr-id, .vr-map-branches .btn, .vr-path-code {
+  white-space: normal;
+}
+
+.vr-map-branches .btn {
+  display: inline-block;
+}
+
+.vr-map-units h3 {
+  margin: var(--vr-space-4) 0 var(--vr-space-1);
+  font-size: var(--vr-font-size-1);
+  color: var(--vr-text-muted);
+}
+
+.vr-map-units h3:first-child {
+  margin-top: 0;
+}
+
+#map-units > .btn {
+  margin-top: var(--vr-stack);
+}
+
+.vr-map-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--vr-space-1);
+  padding: var(--vr-space-2) var(--vr-space-3);
+  color: var(--vr-text);
+  text-decoration: none;
+  border-radius: var(--vr-radius);
+}
+
+.vr-map-unit > :nth-child(n+3) {
+  grid-column: 1/-1;
+  font-size: var(--vr-font-size-1);
+}
+
+.vr-map-unit:hover {
+  background: var(--vr-surface-hover);
+}
+
+.vr-storage-map :is(.vr-map-unit,.btn)[aria-current] {
+  background: var(--vr-cold-bg);
+  color: var(--vr-cold-text);
+  border-color: var(--vr-ink);
+  box-shadow: inset 0 0 0 var(--vr-border-width) var(--vr-ink);
+}
+
+.vr-map-branches, .vr-facts.vr-map-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-2);
+}
+
+.vr-facts.vr-map-counts {
+  justify-content: space-between;
+}
+
+.vr-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-2);
+  align-items: center;
+  border-radius: var(--vr-radius);
+  background: var(--vr-cold-bg);
+  padding: var(--vr-space-2) var(--vr-space-3);
+}
+
+.vr-map-tools strong {
+  margin-right: auto;
+}
+
+.vr-map-label a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--vr-space-6);
+}
+
+.vr-map-label [aria-current] {
+  font-weight: var(--vr-font-weight-bold);
+  text-decoration-thickness: var(--vr-border-width-md);
+}
+
+.vr-map-edit {
+  font-weight: var(--vr-font-weight-semibold);
+}
+
+.vr-map-layout, .vr-map-positions {
+  container-type: inline-size;
+}
+
+.vr-map-stage {
+  --rail: color-mix(in srgb, var(--vr-text-muted), var(--vr-border) 40%);
+  --depth: calc(var(--vr-space-10) + var(--vr-space-2-5));
+  --pull: var(--vr-space-5);
+  border-radius: var(--vr-radius-lg);
+  background: radial-gradient(circle var(--vr-border-width), var(--vr-border) 80%, transparent)
+    0 0 / var(--vr-stack) var(--vr-stack) var(--vr-surface-2);
+  padding: var(--vr-space-4);
+}
+
+.vr-map-row {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr);
+  align-items: center;
+}
+
+.vr-map-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex-wrap: wrap;
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-1);
+  padding-right: var(--vr-space-2);
+}
+
+.vr-map-slots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.2rem, 100%), 1fr));
+  gap: var(--vr-space-3);
+  padding: var(--vr-space-3);
+  border-bottom: var(--vr-space-1-5) solid var(--rail);
+}
+
+.vr-map-slots:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.vr-map-slot {
+  --face: var(--vr-surface);
+  --edge: var(--vr-neutral-border);
+  --lid: var(--vr-border);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vr-space-0-5);
+  padding: var(--vr-space-1-5) var(--vr-space-3) var(--vr-space-2);
+  color: var(--vr-text);
+  background: var(--face);
+  border: var(--vr-border-width) solid var(--edge);
+  border-top: var(--vr-space-1-5) solid var(--edge);
+  border-radius: var(--vr-radius-xs);
+  text-decoration: none;
+  font-size: var(--vr-font-size-1);
+}
+
+.vr-map-slot .vr-id {
+  font-size: var(--vr-font-size-3);
+}
+
+.vr-map-slot-no {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vr-map-slot progress {
+  width: 100%;
+  height: var(--vr-space-1);
+  margin-top: var(--vr-space-1);
+  border: 0;
+  border-radius: var(--vr-radius-pill);
+  appearance: none;
+  background: var(--vr-border);
+  color: var(--vr-ink);
+}
+
+.vr-map-slot[href]:not([aria-current]):hover {
+  --face: var(--vr-cold-bg);
+  --lid: var(--vr-cold-bg-strong);
+  --edge: var(--vr-ink);
+}
+
+.vr-map-slot[aria-current] {
+  --face: var(--vr-ink);
+  --lid: var(--vr-cold-bg-strong);
+  --edge: var(--vr-ink);
+  color: var(--vr-on-ink);
+}
+
+.vr-map-slot[aria-current] progress {
+  background: color-mix(in srgb, var(--vr-on-ink) 30%, transparent);
+  color: var(--vr-on-ink);
+}
+
+.vr-map-slot progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.vr-map-slot progress::-webkit-progress-value {
+  border-radius: var(--vr-radius-pill);
+  background: currentColor;
+}
+
+.vr-map-slot progress::-moz-progress-bar {
+  border-radius: var(--vr-radius-pill);
+  background: currentColor;
+}
+
+.vr-map-slot.is-empty {
+  color: var(--vr-text-muted);
+  align-content: center;
+  border: var(--vr-border-width) dashed var(--rail);
+  background: var(--vr-surface-2);
+}
+
+.vr-map-slot.is-empty[href] {
+  background: var(--vr-cold-bg);
+  color: var(--vr-cold-text);
+  border-color: var(--vr-ink);
+  text-decoration: underline;
+}
+
+.vr-map-slot.is-empty[href]:hover {
+  background: var(--vr-cold-bg-strong);
+}
+
+.is-3d.vr-map-stage {
+  padding: var(--vr-space-6) var(--vr-space-5) var(--vr-space-10) var(--vr-space-4);
+}
+
+.is-3d .vr-map-rack {
+  /* Oblique projection. Each 10px of depth projects 4px left and 3px
+     down. Text on the front stays level and at its original size. */
+  isolation: isolate;
+  --projection: matrix3d(1,0,0,0, 0,1,0,0, -.4,.3,1,0, 0,0,0,1);
+}
+
+.is-3d .vr-map-slots {
+  padding: var(--vr-space-3) var(--vr-space-3) var(--vr-space-2);
+  row-gap: var(--vr-space-6);
+  margin-left: var(--vr-space-6);
+  background: var(--vr-border);
+  border-inline: var(--vr-space-1-5) solid var(--rail);
+  box-shadow: inset 0 var(--vr-space-3) var(--vr-space-5) color-mix(in srgb, var(--vr-text) 14%, transparent);
+}
+
+.is-3d .vr-map-slots::before,
+.is-3d .vr-map-slot:not(.is-empty)::before,
+.is-3d .vr-map-slot:not(.is-empty)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.is-3d .vr-map-slots::before {
+  z-index: var(--vr-z-raised);
+  inset: auto 0 0;
+  height: calc(var(--depth) + var(--vr-space-5));
+  background: linear-gradient(var(--vr-border), var(--vr-neutral-border));
+  border-bottom: var(--vr-space-1-5) solid var(--rail);
+  transform-origin: bottom;
+  transform: var(--projection) rotateX(-90deg);
+}
+
+.is-3d .vr-map-slot {
+  z-index: var(--vr-z-sticky);
+  transform: var(--projection) translateZ(var(--depth));
+}
+
+.is-3d .vr-map-slot:not(.is-empty)::before {
+  inset: calc(-1 * var(--vr-space-1-5)) 0 auto;
+  height: var(--depth);
+  background: linear-gradient(var(--face), var(--lid));
+  border: var(--vr-border-width) solid var(--edge);
+  transform-origin: top;
+  transform: var(--projection) rotateX(-90deg);
+}
+
+.is-3d .vr-map-slot:not(.is-empty)::after {
+  inset: calc(-1 * var(--vr-space-1-5)) auto 0 100%;
+  width: var(--depth);
+  background: linear-gradient(90deg, var(--edge), var(--lid));
+  border-top: var(--vr-space-1-5) solid var(--edge);
+  transform-origin: left;
+  transform: var(--projection) rotateY(90deg);
+}
+
+.is-3d .vr-map-slot[aria-current] {
+  transform: var(--projection) translateZ(calc(var(--depth) + var(--pull)));
+}
+
+.vr-map-positions .vr-boxmap-wrap {
+  container-type: inline-size;
+  max-height: min(65vh, 42rem);
+  scroll-padding: var(--vr-control-height);
+}
+
+.vr-map-positions .vr-boxmap {
+  --spacing: var(--vr-space-1);
+  --min-well: calc(var(--vr-space-6) + var(--vr-border-width));
+  --max-well: calc(var(--vr-control-height) + var(--vr-space-1));
+  --vr-well: clamp(var(--min-well), (100cqi - 2 * var(--vr-stack)) / var(--vr-columns, 9) - var(--spacing), var(--max-well));
+  border-spacing: var(--spacing);
+}
+
+/* Leave room for multi-letter rows and longer numeric labels on large grids. */
+.vr-map-positions .vr-boxmap:has(thead th:nth-child(15), tbody tr:nth-child(27)) {
+  --min-well: var(--vr-control-height);
+}
+
+.vr-map-positions .vr-boxmap th,
+.vr-map-positions .vr-boxmap thead td {
+  position: sticky;
+  z-index: var(--vr-z-raised);
+  white-space: nowrap;
+  background: var(--vr-surface-2);
+  box-shadow: 0 0 0 var(--spacing) var(--vr-surface-2);
+}
+
+.vr-map-positions .vr-boxmap thead td {
+  inset: 0 auto auto 0;
+  z-index: var(--vr-z-sticky);
+}
+
+.vr-map-positions .vr-boxmap thead th {
+  top: 0;
+}
+
+.vr-map-positions .vr-boxmap tbody th {
+  left: 0;
+}
+
+.vr-map-positions .vr-boxmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-2);
+  justify-content: space-between;
+}
+
+.vr-map-positions .vr-boxmap-legend > div {
+  gap: var(--vr-space-1);
+}
+
+.vr-map-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vr-space-2);
+  align-items: center;
+  background: var(--vr-cold-bg);
+  border-radius: var(--vr-radius);
+  padding: var(--vr-space-3);
+}
+
+.vr-map-reading [data-well-specimen] {
+  margin-left: auto;
+}
+
+.vr-map-positions td:is(.is-current,[aria-current]) > .vr-boxmap-cell {
+  outline: var(--vr-space-0-5) solid var(--vr-text);
+  outline-offset: var(--vr-border-width);
+}
+
+.vr-map-positions td[aria-current] > .vr-boxmap-cell {
+  outline-style: double;
+  outline-width: var(--vr-space-1);
+}
+
+.vr-map-positions td > .vr-boxmap-cell:focus-visible {
+  outline-color: var(--vr-focus);
+  outline-width: var(--vr-focus-width);
+}
+
+.vr-map-positions td.is-current .vr-boxmap-label {
+  opacity: 1;
+}
+
+.vr-map-positions [data-state="free"].is-current > .vr-boxmap-cell {
+  color: var(--vr-text);
+}
+
+.vr-map-positions [data-state="held"] > .vr-boxmap-cell,
+.vr-map-positions .vr-boxmap-swatch[data-state="held"] {
+  border: var(--vr-border-width-md) dashed var(--vr-hold-text);
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 var(--vr-space-0-5) var(--vr-hold-bg);
+}
+
+.vr-map-choose {
+  display: none;
+}
+#map-units.collapse {
+  display: block;
+}
+
+/* On wide screens both panels are already beside the title and search.
+   When stacked, let the fragment take the reader straight to the chosen panel. */
+@container storage (width >= 60rem) {
+  #map-layout, #map-box {
+    scroll-margin-top: 16rem;
+  }
+}
+
+@container storage (width < 75rem) {
+  .vr-storage-map {
+    grid-template-columns: repeat(2,minmax(0, 1fr));
+  }
+  .vr-map-units {
+    grid-column: 1/-1;
+  }
+  .vr-map-units .card-header {
+    padding-block: var(--vr-space-3);
+    align-items: center;
+    column-gap: var(--vr-space-2);
+  }
+  .vr-map-units .vr-panel-body:has(#map-units.collapse:not(.show)) {
+    padding-block: 0;
+  }
+  @media (scripting: enabled) {
+    .vr-map-choose {
+      display: inline-flex;
+    }
+    #map-units.collapse:not(.show) {
+      display: none;
+    }
+  }
+}
+
+@container storage (width < 60rem) {
+  .vr-storage-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (width < 48rem) {
+  .vr-map-slots:has(> :nth-child(3)) {
+    column-gap: var(--vr-space-1-5);
+    padding-inline: var(--vr-space-1);
+  }
+  .vr-map-slots:has(> :nth-child(3)) .vr-map-slot {
+    padding-inline: var(--vr-space-1);
+  }
+  .vr-map-slots:has(> :nth-child(3)) .vr-id {
+    font-size: var(--vr-font-size-2);
+  }
+}
+
+@container (width < 40rem) {
+  .vr-map-row:has(.vr-map-slot:nth-child(3)) {
+    display: block;
+  }
+  .vr-map-row:has(.vr-map-slot:nth-child(3)) .vr-map-label {
+    display: flex;
+    gap: var(--vr-space-2);
+    padding-block: var(--vr-space-3);
+  }
+}
+
+@container (width < 32rem) {
+  .vr-map-stage.is-3d {
+    --depth: calc(var(--vr-space-5) + var(--vr-space-2-5));
+    --pull: var(--vr-space-2-5);
+    padding: var(--vr-space-2) var(--vr-space-2) var(--vr-space-6);
+  }
+  .is-3d .vr-map-slots {
+    margin-left: var(--vr-space-3);
+    padding: var(--vr-space-2) var(--vr-space-1);
+    border-inline-width: var(--vr-space-1);
+  }
+  .vr-map-row {
+    display: block;
+  }
+  .vr-map-label {
+    display: flex;
+    gap: var(--vr-space-2);
+    padding-block: var(--vr-space-3);
+  }
+  .vr-map-positions .vr-boxmap {
+    --spacing: var(--vr-space-0-5);
+  }
+  .vr-map-positions .vr-boxmap-wrap {
+    padding: var(--vr-space-1);
+  }
+  .vr-map-slots {
+    gap: var(--vr-space-1-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr));
+  }
+  .vr-map-slot {
+    padding: var(--vr-space-1);
+    font-size: var(--vr-font-size-1-phone);
+  }
+  .vr-map-slot .vr-id {
+    font-size: var(--vr-font-size-2);
+  }
+}
+
+@container (width < 30rem) {
+  .vr-map-slots:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width < 22rem) {
+  .vr-map-positions .vr-boxmap-label {
+    font-size: var(--vr-font-size-1-phone);
+  }
+  .vr-map-positions [data-state="occupied"] > .vr-boxmap-cell {
+    box-shadow: inset 0 0 0 var(--vr-space-0-5) var(--vr-cold-bg-strong);
+  }
+}
+
+@media (scripting: none) {
+  .vr-map-find {
+    display: none;
+  }
+}
+
+/* Forced colors remove the fills, stripes and inset shadows that draw wells. */
+@media (forced-colors: active) {
+  .vr-storage-map .btn[aria-current] {
+    text-decoration: underline;
+  }
+  .vr-map-slot progress {
+    appearance: auto;
+  }
+  .vr-map-positions :is(.vr-boxmap-cell, .vr-boxmap-swatch) {
+    border: var(--vr-border-width) solid currentColor;
+  }
+  .vr-map-positions [data-state="occupied"] > .vr-boxmap-cell,
+  .vr-map-positions .vr-boxmap-swatch[data-state="occupied"] {
+    border: var(--vr-space-1) double currentColor;
+  }
+  .vr-map-positions [data-state="held"] > .vr-boxmap-cell,
+  .vr-map-positions .vr-boxmap-swatch[data-state="held"] {
+    border: var(--vr-space-0-5) dashed currentColor;
+  }
+  .vr-map-positions [data-state="blocked"] > .vr-boxmap-cell,
+  .vr-map-positions .vr-boxmap-swatch[data-state="blocked"] {
+    border: var(--vr-space-0-5) dotted currentColor;
+    border-radius: var(--vr-radius-xs);
+  }
+}
