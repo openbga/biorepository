@@ -25,7 +25,7 @@
         {% if not count_only %}
         <td>
           {% if queue.due_on %}
-          <time datetime="{{ queue.due_on|date:'Y-m-d' }}">{{ queue.due_on|date:"Y-m-d" }}</time>
+          <time class="vr-nowrap" datetime="{{ queue.due_on|date:'Y-m-d' }}">{{ queue.due_on|date:"Y-m-d" }}</time>
           {% elif queue.oldest_at %}
             {% with age=queue.oldest_at|timesince:calculated_at %}
             <time datetime="{{ queue.oldest_at|date:'c' }}" title="{{ queue.oldest_at|date:'Y-m-d H:i T' }}">{% if age|first == "0" %}just now{% else %}{{ age }} ago{% endif %}</time>

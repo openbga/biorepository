@@ -38,7 +38,8 @@
       "title": "Reading the page",
       "paragraphs": [
         "People with the viewer role can open Repository status, including administrators. If you also have the manager or technician role, the links under the title open the dashboards for those roles.",
-        "Figures calculated shows the repository date, time and time zone for this visit. Queue and Waiting both open the filtered register, even when the count is zero. Later changes can appear in the register before you refresh the dashboard.",
+        "Figures calculated shows the repository date, time and time zone for this visit. Later changes can appear in the register before you refresh the dashboard.",
+        "The cards sit side by side when space allows and stack in the same order on smaller screens. Select a queue label or its Waiting count to open the same filtered register, even when the count is zero.",
         "A section with all zero counts says Nothing waiting. If a calculation fails, the section gives an error and you can reload the page to try again. Sections appear for the modules available to your repository.",
         "Current staff announcements appear above the queues. The storage bar lists active units with their nominal temperatures, occupancy and open excursion flags. Select a unit there to open its record."
       ]
@@ -87,7 +88,7 @@
   "sources": [
     "config/urls.py", "core/views.py", "core/dashboards.py", "accounts/roles.py", "core/announcements.py",
     "templates/core/role_dashboard.html", "templates/core/_dashboard_queues.html", "templates/core/_dashboard_capacity.html",
-    "templates/includes/storage_path.html",
+    "templates/includes/storage_path.html", "static/css/app.css",
     "specimens/dashboard.py", "specimens/queries.py", "specimens/services.py", "distribution/dashboard.py", "distribution/request_lists.py",
     "distribution/governance_lists.py", "equipment/dashboard.py", "equipment/queries.py", "quality/dashboard.py",
     "quality/deviation_lists.py", "quality/training_lists.py", "quality/training_services.py", "storage/dashboard.py",

@@ -16,8 +16,9 @@
 {% notice tone="danger" %}The storage census could not be calculated. Reload the page to try again.{% endnotice %}
 {% endif %}
 {% if toc|length >= 4 %}{% page_toc items=toc %}{% endif %}
+<div class="vr-dashboard-cards mb-3">
 {% for section in sections %}
-  {% panel title=section.title heading_id=section.key table=True flush=True class="vr-bench-queues mb-3" %}
+  {% panel title=section.title heading_id=section.key table=True flush=True class="vr-bench-queues" %}
     {% if section.error %}
     {% panel_section %}
       {% notice tone="danger" %}These queues could not be calculated. Reload the page to try again.{% endnotice %}
@@ -34,6 +35,7 @@
   {% endpanel %}
 {% endfor %}
 {% if show_capacity %}{% include "core/_dashboard_capacity.html" with capacity=capacity capacity_error=capacity_error only %}{% endif %}
+</div>
 {% include "core/_dashboard_journey.html" with journey=journey journey_error=journey_error only %}
 {% if show_recent %}{% include "core/_dashboard_recent.html" with recently_stored=recently_stored recent_error=recent_error only %}{% endif %}
 {% endblock %}
