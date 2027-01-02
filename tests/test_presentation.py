@@ -110,9 +110,11 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
     groups = re.findall(r'<div class="route-group group-(\w+)">(.*?)</div>', html, re.S)
     assert groups
     product = (django_settings.BASE_DIR / "docs" / "product.md").read_text()
-    # When Next returns to the map, it must also return to the main navigation.
+    # A restored Next link can still carry the copied label of another section.
     (navigation,) = re.findall(r'<nav class="site-nav".*?</nav>', html, re.S)
-    assert re.findall(r'href="#([^"]+)"', navigation) == [status for status, _ in groups]
+    assert re.findall(r'href="#([^"]+)"[^>]*>(.*?)</a>', navigation, re.S) == [
+        (status, status.capitalize()) for status, _ in groups
+    ]
     for status, group in groups:
         # The map's Next link could jump to Later even when the main navigation is correct.
         assert re.findall(r'<a class="status [^>]*href="#([^"]+)"', group) == [status]
