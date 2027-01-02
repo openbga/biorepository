@@ -2044,10 +2044,13 @@ Rules for every item in this milestone:
   | Month 6 (retired) | SYN-A, SYN-B, SYN-E, SYN-C, SYN-D, SYN-F | SYN-C, SYN-D, SYN-F, SYN-A, SYN-B, SYN-E |
 
   At Month 6 the serum specimens count even though the current plan calls
-  only for plasma. Add 20 participants with codes SYN-Z01 through SYN-Z20,
-  each with a consent record and no specimens. With **All visits**, 25 rows
-  per page and fewest first, SYN-C is alone on page two and last in the
-  26-row export. Switch to most first and SYN-C leads both lists.
+  only for plasma.
+
+  For the pagination check, extend the test fixture with 20 participants
+  coded SYN-Z01 through SYN-Z20, each with a study consent record and no
+  specimens. As the viewer, repeat the SYN- search with **All visits** and
+  25 rows per page. With fewest first, SYN-C is alone on page two and last
+  in the 26-row export. Switch to most first and SYN-C leads both lists.
 
 ### Later: specimen data for recipients
 
