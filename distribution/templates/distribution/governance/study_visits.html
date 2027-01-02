@@ -25,7 +25,7 @@
       <thead><tr>
         {% sort_header label="Participant" asc="participant" desc="-participant" %}
         <th scope="col" class="text-end">Primary specimens</th>
-        <th scope="col" class="text-end">Visits with primary specimens</th>
+        {% sort_header label="Visits with primary specimens" asc="visit_count" desc="-visit_count" class="text-end" %}
         {% for visit in visits %}
         <th scope="col">{{ visit.name }} <span class="vr-id">{{ visit.code }}</span>{% if not visit.is_active %} (retired){% endif %}</th>
         {% endfor %}

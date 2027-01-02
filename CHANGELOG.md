@@ -6,9 +6,13 @@ What was added or changed in OpenBGA Biorepository, newest first. Changes are
 grouped by the calendar month they were merged in and ranked from high to low impact.
 The same list is shown in the application under What's new.
 
-## January 2027 (2027-01-01)
+## January 2027 (2027-01-01 to 2027-01-02)
 
 ### Medium impact
+
+- **Added:** Sort participants by visit count (2027-01-02, Studies)
+
+  On the Visits report, select Visits with primary specimens to see participants with specimens from the fewest or most visits first. The CSV follows the same order across all pages.
 
 - **Added:** Find gaps between study visits (2027-01-01, Studies)
 

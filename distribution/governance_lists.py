@@ -6,7 +6,7 @@ queue's count equals the rows its link shows. An invalid filter returns no rows,
 """
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -433,6 +433,21 @@ def visit_rows(study, visits, cleaned):
         else:
             people = people.filter(pk__in={p for (p, _), s in statuses.items() if s == state})
     return people, counts
+
+
+def order_by_visit_count(people, counts, *, descending):
+    # Reuse the displayed counts, with one CASE branch per distinct visit total.
+    # Participants missing from the sparse counts all tie at zero.
+    if not counts:
+        return people.order_by("code")
+    covered = Counter(participant for participant, _ in counts)
+    by_total = defaultdict(list)
+    for participant, total in covered.items():
+        by_total[total].append(participant)
+    visit_count = Case(
+        *(When(pk__in=ids, then=total) for total, ids in by_total.items()), default=0
+    )
+    return people.order_by(visit_count.desc() if descending else visit_count, "code")
 
 
 def consent_rows(cleaned, user):
