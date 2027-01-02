@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -148,6 +149,12 @@
               <li><a class="node" id="n-next-some-visits" href="#next-some-visits" aria-describedby="tip-next-some-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.25</span>Specimens at some visits only</span><span class="tip" id="tip-next-some-visits" role="tooltip">Find participants with primary specimens at one or more visits and none at another.</span></a></li>
               <li><a class="node" id="n-next-two-visits" href="#next-two-visits" aria-describedby="tip-next-two-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.26</span>Two or more visits</span><span class="tip" id="tip-next-two-visits" role="tooltip">Find participants with primary specimens at two or more distinct visits.</span></a></li>
               <li><a class="node" id="n-next-visit-counts" href="#next-visit-counts" aria-describedby="tip-next-visit-counts"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.27</span>Visits per participant</span><span class="tip" id="tip-next-visit-counts" role="tooltip">See how many visits each participant’s primary specimens came from.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-sort-visits" href="#next-sort-visits" aria-describedby="tip-next-sort-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.28</span>Sort by visit count</span><span class="tip" id="tip-next-sort-visits" role="tooltip">See participants with primary specimens from the most or fewest visits first.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -657,6 +664,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Who has specimens from the most visits?</h2>
+          </div>
+          <p>The <a href="#next-visit-report">Visits report</a> shows <a href="#next-visit-counts">how many visits</a> each participant’s primary specimens came from. Today, staff can sort the rows only by participant code.</p>
+        </div>
+        <div class="next-card" id="next-sort-visits">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
+          <div>
+            <h3>15.28 · Sort participants by visit count</h3>
+            <p>Staff could select the Visits with primary specimens heading to sort the report in either direction. With the most visits first, one specimen from each of three visits would put a participant ahead of someone with three specimens from a single visit. The CSV would follow the same order. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1528-sort-participants-by-visit-count">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-sort-visits"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 
