@@ -5,7 +5,7 @@
   ],
   "title": "Visits",
   "purpose": "Compare the primary specimens registered for each participant with the study’s current plan.",
-  "summary": "Check which specimens have arrived for each participant at each study visit. Select a count to see the matching primary specimens.",
+  "summary": "Check which specimens have arrived for each participant and how many visits they came from. Select a specimen count to see the matching primary specimens.",
   "tasks": [
     {
       "title": "Find visits with missing specimens",
@@ -22,7 +22,7 @@
         "Set [[Visit]] to [[All visits]].",
         "Under [[Completeness]], choose [[Primary specimens at two or more visits]] to compare specimens over time or [[Primary specimens at every visit]] to require a specimen at each visit.",
         "To require all expected specimens, choose [[All displayed visits complete]] to allow extras or [[Exact match to plan]] to exclude them.",
-        "Select [[Apply]]."
+        "Select [[Apply]]. Check [[Visits with primary specimens]] to see how many visits each participant’s total represents."
       ]
     },
     {
@@ -83,6 +83,10 @@
         {
           "label": "Primary specimens",
           "description": "The total for this participant across the visits shown. It includes retired visits and types outside the current plan. Select the count, even zero, to open Specimens for this exact participant and visit selection. The Visits CSV omits this column."
+        },
+        {
+          "label": "Visits with primary specimens",
+          "description": "Each visit shown counts once if this participant has at least one primary specimen there. Retired visits and types outside the current plan count, even when the status is None. Zero means no primary specimens at any visit shown. The Visits CSV omits this column."
         },
         {
           "label": "Visit columns",

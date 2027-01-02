@@ -538,8 +538,12 @@ specimens that have since left storage. They say nothing about consent or availa
 To check one participant’s specimen IDs, select the **Primary specimens** count beside
 their code, even if it is zero. **Specimens** lists all types for that participant at
 the visits shown, including retired visits and types outside the current plan.
-Select **Export CSV** there to download the IDs. The Visits CSV keeps the counts by
-visit and type and omits the participant total.
+Select **Export CSV** there to download the IDs.
+
+**Visits with primary specimens** shows how many of the displayed visits account for
+that participant’s total. Three specimens at Baseline count as one visit. One each at
+Baseline, Month 3 and Month 6 count as three visits. The Visits CSV keeps the counts
+by visit and type and omits both participant totals.
 
 To check specimen IDs across all participants, choose one visit or **All visits** and
 select **Apply**. Above the table, select **Primary specimens with a participant**.

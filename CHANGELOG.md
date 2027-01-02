@@ -22,6 +22,10 @@ The same list is shown in the application under What's new.
 
   On the Visits report, choose Primary specimens at two or more visits under Completeness to list and export participants with specimens to compare over time. Each visit counts once, even if several specimens came from that visit.
 
+- **Added:** See how many visits each participant’s specimens came from (2027-01-01, Studies)
+
+  On the Visits report, each participant’s primary specimen total now appears beside the number of visits those specimens came from. Several specimens from the same visit count as one visit.
+
 ## December 2026 (2026-12-02 to 2026-12-31)
 
 ### High impact
