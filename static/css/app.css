@@ -2708,18 +2708,14 @@ a.vr-path-seg:hover {
 
 /* One compact row above the table: search, everyday filters, more filters, then Columns. */
 .vr-grid-toolbar {
+  --vr-field-label-height: calc(var(--vr-font-size-2) * 1.5 + 0.3rem);
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--vr-space-3);
   padding: var(--vr-space-2) var(--vr-panel-inset) var(--vr-space-4);
   border-bottom: 0;
   background: transparent;
-}
-
-.vr-grid-toolbar {
-  --vr-field-label-height: calc(var(--vr-font-size-2) * 1.5 + 0.3rem);
-  align-items: flex-start;
 }
 
 .vr-grid-toolbar .vr-field {
@@ -2728,10 +2724,17 @@ a.vr-path-seg:hover {
   flex: 0 1 12rem;
 }
 
-/* Every field's control sits on the same line whatever is under it (help text, an error); the
-   buttons line up with the controls by skipping the label's height. */
-.vr-grid-toolbar > :is(.vr-filter-actions, .vr-grid-tools) {
-  margin-top: var(--vr-field-label-height);
+/* Only side-by-side controls need space for the labels above neighbouring fields.
+   Hints and errors below the inputs do not affect alignment. */
+@media (min-width: 576px) {
+  .vr-grid-toolbar:has(> .vr-field > .form-label) > :is(.form-check, .vr-filter-actions, .vr-grid-tools) {
+    margin-top: var(--vr-field-label-height);
+  }
+
+  /* Centre the checkbox's first line in the same height as a text input. */
+  .vr-grid-toolbar > .form-check {
+    padding-block: calc((var(--vr-control-height) - 1lh) / 2);
+  }
 }
 
 .vr-grid-toolbar .vr-field > .form-label {

@@ -44,6 +44,13 @@ The same list is shown in the application under What's new.
 
   On the Visits report, each participant’s primary specimen total now appears beside the number of visits those specimens came from. Several specimens from the same visit count as one visit.
 
+### Low impact
+
+- **Fixed:** Checkbox filters line up with other controls (2027-01-02)
+
+  Checkboxes such as Requested by me now line up with the search field and Apply button.
+  On phones, the filter buttons and Columns sit closer to the fields above them.
+
 ## December 2026 (2026-12-02 to 2026-12-31)
 
 ### High impact

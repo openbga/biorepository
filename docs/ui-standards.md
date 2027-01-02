@@ -105,6 +105,8 @@ hides and reorders columns. One list is one `section.card.vr-table-card`.
    everyday filters, `More filters` (a Bootstrap collapse, open when one of its filters is
    active), `Apply`, `Clear all` when anything is active, then `Columns` at the right. Active
    filters show as removable chips under the toolbar. A default value is not an active filter.
+   Centre inline checkboxes and buttons alongside the inputs. Keep hints and errors below their
+   fields. On phones, use the normal row gap before the actions and `Columns`.
 2. Columns. Every grid has a `Columns` button. Identifier first
    and locked; status next to the identifier in queues; numbers right-aligned with the unit in
    the header; dates as `YYYY-MM-DD HH:MM` in a `<time>` element; actions last and locked.
