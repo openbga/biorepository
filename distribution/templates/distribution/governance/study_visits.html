@@ -25,6 +25,7 @@
       <thead><tr>
         {% sort_header label="Participant" asc="participant" desc="-participant" %}
         <th scope="col" class="text-end">Primary specimens</th>
+        <th scope="col" class="text-end">Visits with primary specimens</th>
         {% for visit in visits %}
         <th scope="col">{{ visit.name }} <span class="vr-id">{{ visit.code }}</span>{% if not visit.is_active %} (retired){% endif %}</th>
         {% endfor %}
@@ -36,6 +37,7 @@
           <td class="text-end">
             <a class="vr-id d-inline-block ps-3 py-1{% if not person.primary_count %} vr-muted{% endif %}" href="{{ person.primary_url }}" aria-label="{{ person.primary_count }} primary specimen{{ person.primary_count|pluralize }} for {{ person.code }}">{{ person.primary_count }}</a>
           </td>
+          <td class="text-end vr-id{% if not person.visit_count %} vr-muted{% endif %}">{{ person.visit_count }}</td>
           {% for cell in person.cells %}
           <td>
             {% if cell.status == "Complete" %}{% status label=cell.status tone="success" plain=True %}

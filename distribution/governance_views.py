@@ -577,9 +577,9 @@ def study_visits(request, pk):
         primary_totals = _primary_totals(filters)
         for person in page:
             person.cells = [_visit_cell(person, visit, counts) for visit in visits]
-            person.primary_count = sum(
-                sum(counts.get((person.pk, visit.pk), {}).values()) for visit in visits
-            )
+            per_visit = [sum(counts.get((person.pk, visit.pk), {}).values()) for visit in visits]
+            person.primary_count = sum(per_visit)
+            person.visit_count = sum(total > 0 for total in per_visit)
             person.primary_url = reverse(
                 "specimens:specimen-list", query={**filters, "participant": person.code}
             )

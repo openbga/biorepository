@@ -651,15 +651,9 @@ def test_primaries_at_every_visit_include_types_outside_the_plan(client, people,
     assert client.get(page.context["export_url"]).status_code == 403
 
 
-@pytest.mark.parametrize(
-    ("state", "matches"),
-    [
-        ("primaries_some_visits", ["SYN-F", "SYN-E", "SYN-D", "SYN-B"]),
-        ("primaries_two_or_more_visits", ["SYN-E", "SYN-D", "SYN-C"]),
-    ],
-)
-def test_primaries_count_distinct_displayed_visits(client, people, dist, world, state, matches):
-    manager, viewer = people["manager"], people["viewer"]
+@pytest.fixture
+def three_visits(people, dist, world):
+    manager = people["manager"]
     plasma = {world.plasma.pk: 1}
     baseline = plan(
         manager, dist.study, world, code="BASE", name="Baseline", position=1, expected=plasma
@@ -694,9 +688,33 @@ def test_primaries_count_distinct_displayed_visits(client, people, dist, world, 
         expected=plasma,
         is_active=False,
     )
+    return baseline, month_three, month_six
 
+
+def test_participant_totals_count_each_displayed_visit_once(client, people, dist, three_visits):
+    client.force_login(people["viewer"])
+    for filters, expected in [
+        ({}, [(0, 0), (3, 1), (3, 3), (2, 2), (2, 2), (1, 1)]),
+        ({"visit": three_visits[-1].pk}, [(0, 0), (0, 0), (1, 1), (1, 1), (0, 0), (1, 1)]),
+        ({"completeness": "primaries_two_or_more_visits"}, [(3, 3), (2, 2), (2, 2)]),
+    ]:
+        page = client.get(report(dist.study, q="SYN-", **filters))
+        assert [(p.primary_count, p.visit_count) for p in page.context["page_obj"]] == expected
+
+
+@pytest.mark.parametrize(
+    ("state", "matches"),
+    [
+        ("primaries_some_visits", ["SYN-F", "SYN-E", "SYN-D", "SYN-B"]),
+        ("primaries_two_or_more_visits", ["SYN-E", "SYN-D", "SYN-C"]),
+    ],
+)
+def test_primaries_count_distinct_displayed_visits(
+    client, people, dist, three_visits, state, matches
+):
+    viewer = people["viewer"]
     client.force_login(viewer)
-    for chosen in (baseline, month_three, month_six, None):
+    for chosen in (*three_visits, None):
         filters = {"q": "SYN-", "completeness": state}
         if chosen:
             filters["visit"] = str(chosen.pk)
