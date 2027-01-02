@@ -56,6 +56,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="../">Overview</a>
       <a href="#built">Built</a>
+      <a href="#next">Next</a>
       <a href="#later">Later</a>
       <a href="#exploring">Exploring</a>
     </nav>
@@ -149,6 +150,12 @@
               <li><a class="node" id="n-next-two-visits" href="#next-two-visits" aria-describedby="tip-next-two-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.26</span>Two or more visits</span><span class="tip" id="tip-next-two-visits" role="tooltip">Find participants with primary specimens at two or more distinct visits.</span></a></li>
               <li><a class="node" id="n-next-visit-counts" href="#next-visit-counts" aria-describedby="tip-next-visit-counts"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.27</span>Visits per participant</span><span class="tip" id="tip-next-visit-counts" role="tooltip">See how many visits each participant’s primary specimens came from.</span></a></li>
               <li><a class="node" id="n-next-sort-visits" href="#next-sort-visits" aria-describedby="tip-next-sort-visits"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.28</span>Sort by visit count</span><span class="tip" id="tip-next-sort-visits" role="tooltip">See participants with primary specimens from the most or fewest visits first.</span></a></li>
+            </ul>
+          </div>
+          <div class="route-group group-next">
+            <p class="zone"><a class="status status-next" id="z-next" href="#next">Next</a></p>
+            <ul>
+              <li><a class="node" id="n-next-sort-primaries" href="#next-sort-primaries" aria-describedby="tip-next-sort-primaries"><span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span><span class="node-label"><span class="node-num">15.29</span>Sort by specimen count</span><span class="tip" id="tip-next-sort-primaries" role="tooltip">See participants with the most or fewest primary specimens across the visits shown.</span></a></li>
             </ul>
           </div>
           <div class="route-group group-later">
@@ -665,6 +672,26 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="wrap">
+        <div class="section-intro">
+          <div>
+            <p class="status status-next">Next</p>
+            <h2 id="next-title">Who has the most primary specimens?</h2>
+          </div>
+          <p>One participant has three primary specimens from a single visit. Another has one from each of two visits. The first has the higher <a href="#next-participant-totals">specimen total</a>. The second has the higher <a href="#next-sort-visits">visit count</a>.</p>
+        </div>
+        <div class="next-card" id="next-sort-primaries">
+          <span class="node-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-journal-text"/></svg></span>
+          <div>
+            <h3>15.29 · Sort participants by primary specimen count</h3>
+            <p>Staff could select the Primary specimens heading on the <a href="#next-visit-report">Visits report</a> to see the fewest or most specimens first. Choosing a single visit would rank participants by their totals for that visit. The CSV would follow the same order. <a href="https://github.com/openbga/biorepository/blob/develop/docs/product.md#1529-sort-participants-by-primary-specimen-count">Read the requirements</a>.</p>
+            <a class="back-to-map" href="#n-next-sort-primaries"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg>Back to the roadmap</a>
+          </div>
+        </div>
       </div>
     </section>
 

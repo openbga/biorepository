@@ -116,9 +116,14 @@ def test_roadmap_page_is_linked_served_and_self_consistent(client):
         (status, status.capitalize()) for status, _ in groups
     ]
     for status, group in groups:
-        # The map's Next link could jump to Later even when the main navigation is correct.
-        assert re.findall(r'<a class="status [^>]*href="#([^"]+)"', group) == [status]
         nodes = re.findall(r'class="node" id="([^"]+)"', group)
+        # A copied map link can still say Built after its destination changes to Next.
+        ((target, label),) = re.findall(
+            r'<a class="status [^>]*href="#([^"]+)"[^>]*>(.*?)</a>', group, re.S
+        )
+        assert target == status
+        expected = f"Built {len(nodes)}" if status == "built" else status.capitalize()
+        assert re.sub(r"<[^>]+>", "", label).strip() == expected
         section = re.search(rf'<section [^>]*id="{status}".*?</section>', html, re.S)
         assert section and nodes
         # A copied status badge can still say Built above a planned feature.
