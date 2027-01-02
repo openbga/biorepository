@@ -345,6 +345,7 @@ rule" means no source read states it; it is a design choice.
 | 13. Fields the repository defines | Staff record repository-defined fields at registration or on the specimen record (13.1), import values, filter the register and export matches (13.2). | Built on the development branch |
 | 14. Connecting other systems and people | Personal access tokens and a read-only specimen look-up; read-only specimen and box lists with a published description; sign-in through an institution's OpenID Connect provider; an optional daily email of waiting work | Built on the development branch |
 | 15. Saved searches and study visits | Saved and shared searches on the Specimens register, planned visits at registration and import, expected and received counts by participant and visit, sortable visit counts per participant, linked primary specimen totals for each participant, all participants and specimens without a participant, filters for primary specimens at none, some, at least two or all of the visits shown, complete visits, exact matches and differences from plan, specimens across visits in one study, specimens with or without a study visit or participant, unlinked specimens with or without a visit label, and study and visit codes on the register and in its CSV | Built on the development branch |
+| 15.29. Sort participants by primary specimen count | Find participants with the most or fewest primary specimens across the visits shown | Next |
 | Later | Monitoring ingest and alarms, requester accounts, billing, site-scoped permissions; multiple languages; specimen data for recipients | Later. Monitoring and access items each when a repository needs it; languages planned without a date; specimen data for recipients after the project owner decides what data leaves with a shipment |
 | Exploring | Standards exports (SPREC, MIABIS), electronic signatures, spatial storage maps, instrument file formats and automated stores, collection kits | Not committed |
 
@@ -2031,6 +2032,36 @@ Rules for every item in this milestone:
   Break ties by participant code in ascending order in both directions.
   Keep participant code as the default sort. The audited CSV follows the
   selected order and keeps its existing columns.
+
+#### 15.29 Sort participants by primary specimen count
+
+- **Who and why.** Staff checking the largest specimen totals can already
+  [sort by visit count](#1528-sort-participants-by-visit-count). That puts
+  SYN-D (two primary specimens from two visits) ahead of SYN-B (three from
+  Baseline alone) when showing the most visits first. See
+  [`test_participant_totals_count_each_displayed_visit_once`](../distribution/tests/test_visit_report.py).
+- **Sort.** Select **Primary specimens** on the Visits report to switch
+  between fewest and most first. Use each participant’s [displayed total](#1523-visit-totals-per-participant)
+  across the selected visits, including zero. Sort all matching participants
+  before pagination, breaking ties by ascending participant code in both
+  directions. Keep the default code order and the links to specimens.
+  The audited CSV follows the selected order and keeps its existing columns.
+- **Done means.** As a viewer in the study above, search for SYN- and check
+  these orders in both the report and the CSV.
+
+  | Visits shown | Fewest first | Most first |
+  |---|---|---|
+  | All visits | SYN-A, SYN-F, SYN-D, SYN-E, SYN-B, SYN-C | SYN-B, SYN-C, SYN-D, SYN-E, SYN-F, SYN-A |
+  | Baseline | SYN-A, SYN-F, SYN-C, SYN-D, SYN-E, SYN-B | SYN-B, SYN-C, SYN-D, SYN-E, SYN-A, SYN-F |
+
+  With all visits shown, SYN-B and SYN-C tie at three. SYN-C’s serum
+  specimen at the retired Month 6 visit counts even though the current
+  plan calls only for plasma.
+
+  Add SYN-Z01 through SYN-Z20, each with a study consent record and no
+  specimens. Repeat the search across all visits with 25 rows per page.
+  With fewest first, SYN-C is alone on page two and last in the 26-row CSV.
+  With most first, SYN-B and SYN-C lead both the report and the CSV.
 
 ### Later: specimen data for recipients
 
