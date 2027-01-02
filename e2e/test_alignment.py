@@ -1,4 +1,4 @@
-"""Labels sit centred in their box (docs/ui-standards.md section 12).
+"""Filter alignment and centred labels (docs/ui-standards.md sections 5 and 12).
 
 Buttons, top-bar section menus and status capsules centre their label against the box and the
 icon. The check measures ink, not layout boxes: the icon is hidden and the label set in capitals
@@ -68,3 +68,33 @@ def test_labels_are_centred_in_their_box(page: Page, demo, theme):
         if abs(top - bottom) > 2:
             off.append((selector, top, bottom))
     assert not off, off
+
+
+def test_inline_checkbox_lines_up_with_apply(page: Page, demo):
+    """The checkbox and Apply share a row even when both wrap below the search field."""
+    sign_in(page, "demo_admin", demo.password)
+    page.goto("/specimens/disposals/")
+    toolbar = page.locator(".vr-grid-toolbar")
+    for width in (1440, 820):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.evaluate("document.fonts.ready")
+        checkbox = toolbar.get_by_role("checkbox", name="Requested by me").bounding_box()
+        apply = toolbar.get_by_role("button", name="Apply", exact=True).bounding_box()
+        assert checkbox and apply
+        centre = checkbox["y"] + checkbox["height"] / 2
+        assert centre == pytest.approx(apply["y"] + apply["height"] / 2, abs=2), width
+
+
+def test_stacked_toolbar_buttons_use_the_normal_row_gap(page: Page, demo):
+    page.set_viewport_size({"width": 390, "height": 844})
+    sign_in(page, "demo_admin", demo.password)
+    page.goto("/storage/units/")
+    page.evaluate("document.fonts.ready")
+    toolbar = page.locator(".vr-grid-toolbar")
+    gap = toolbar.evaluate("el => parseFloat(getComputedStyle(el).rowGap)")
+    for selector in (".vr-filter-actions", ".vr-grid-tools"):
+        space = toolbar.locator(selector).evaluate(
+            """el => el.getBoundingClientRect().top
+                - el.previousElementSibling.getBoundingClientRect().bottom"""
+        )
+        assert space == pytest.approx(gap, abs=1), selector

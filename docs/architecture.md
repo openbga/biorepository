@@ -146,6 +146,8 @@ Intentional divergences from Environmental LIMS (keep this list current):
 - More filters (2026-12-31): `static/css/app.css` sets Tom Select's minimum end padding
   for single selections with a clear button. This keeps long choices such as No visit
   information readable when the button appears.
+- List toolbar (2027-01-02). In `static/css/app.css`, inline checkboxes use the shared control
+  height. Checkboxes and buttons reserve a label line only on wider screens with labelled fields.
 - Component registry (`core/templatetags/ui.py`, 2026-11-18): no `matrix_tag` (domain);
   `grid_toolbar` derives its errors and chips so it also runs on pages without a filter form;
   `history_panel` loads `history` instead of `laboratory_extras`; component wording says

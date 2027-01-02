@@ -77,7 +77,7 @@
       "items": [
         {
           "label": "Search and filters",
-          "description": "Apply narrows the server query, not only visible rows. The page-specific sections describe the searchable fields and implicit exclusions. Removing a filter chip clears that filter; Clear all resets the filter selection."
+          "description": "Apply filters the full list across all pages. Each page’s guide explains what you can search and which records it excludes. Where available, More filters shows extra fields. Look below each field for hints and errors. On narrow screens, the buttons may wrap below the filters. Remove a chip to clear one filter or choose Clear all to reset the selection."
         },
         {
           "label": "Sort and pages",
@@ -107,6 +107,7 @@
     "templates/includes/form_dialog.html",
     "templates/includes/more_actions.html",
     "templates/includes/pagination.html",
+    "templates/includes/grid_toolbar.html",
     "static/css/app.css",
     "e2e/test_keyboard_focus.py",
     "templates/includes/user_menu.html",
