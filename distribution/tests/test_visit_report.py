@@ -702,6 +702,50 @@ def test_participant_totals_count_each_displayed_visit_once(client, people, dist
         assert [(p.primary_count, p.visit_count) for p in page.context["page_obj"]] == expected
 
 
+def test_visit_count_sort_keeps_code_order_for_ties_in_report_and_csv(
+    client, people, dist, three_visits
+):
+    viewer = people["viewer"]
+    client.force_login(viewer)
+    for selection, fewest, most in [
+        ({}, ["A", "B", "F", "D", "E", "C"], ["C", "D", "E", "B", "F", "A"]),
+        (
+            {"visit": str(three_visits[-1].pk)},
+            ["A", "B", "E", "C", "D", "F"],
+            ["C", "D", "F", "A", "B", "E"],
+        ),
+    ]:
+        filters = {"q": "SYN-", **selection}
+        for sort, suffixes in [("visit_count", fewest), ("-visit_count", most)]:
+            expected = [f"SYN-{suffix}" for suffix in suffixes]
+            page = client.get(report(dist.study, sort=sort, **filters))
+            assert [p.code for p in page.context["page_obj"]] == expected
+            header, *rows = download(client.get(page.context["export_url"]))
+            assert len(header) == 1 + len(page.context["visits"])
+            assert [row[0] for row in rows] == expected
+            record = OutputRecord.objects.get(
+                kind="export", actor=viewer, details__filters=filters, details__sort=sort
+            )
+            assert record.count == len(expected)
+
+
+def test_visit_count_sort_precedes_pagination(client, people, dist, three_visits):
+    for i in range(1, 21):
+        participant = Participant.objects.create(code=f"SYN-Z{i:02}", created_by=people["manager"])
+        consent_for(people, dist.study, dist.form, participant, decision="refused")
+    client.force_login(people["viewer"])
+    for sort, number, index in [("visit_count", 2, -1), ("-visit_count", 1, 0)]:
+        page = client.get(report(dist.study, q="SYN-", sort=sort, per_page=25, page=number))
+        participants = page.context["page_obj"]
+        assert len(participants) == (1 if number == 2 else 25)
+        assert participants[0].code == "SYN-C"
+        _, *rows = download(client.get(page.context["export_url"]))
+        assert len(rows) == 26 and rows[index][0] == "SYN-C"
+
+    zeros = client.get(report(dist.study, q="SYN-Z", sort="-visit_count"))
+    assert [p.code for p in zeros.context["page_obj"]] == [f"SYN-Z{i:02}" for i in range(1, 21)]
+
+
 @pytest.mark.parametrize(
     ("state", "matches"),
     [

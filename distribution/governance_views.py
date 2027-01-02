@@ -510,7 +510,7 @@ def study_detail(request, pk):
     )
 
 
-VISIT_SORTS = {"participant": "code"}
+VISIT_SORTS = {"participant": "code", "visit_count": "visit_count"}
 
 
 def _visit_report(request, study, grid):
@@ -521,7 +521,11 @@ def _visit_report(request, study, grid):
     if chosen := form.cleaned_data["visit"]:
         visits = [v for v in visits if str(v.pk) == chosen]
     people, counts = lists.visit_rows(study, visits, form.cleaned_data)
-    return form, visits, grid.ordered(people, VISIT_SORTS), counts
+    if grid.sort.removeprefix("-") == "visit_count":
+        people = lists.order_by_visit_count(people, counts, descending=grid.sort.startswith("-"))
+    else:
+        people = grid.ordered(people, VISIT_SORTS)
+    return form, visits, people, counts
 
 
 def _visit_cell(person, visit, counts):

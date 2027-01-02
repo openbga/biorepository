@@ -45,7 +45,9 @@
     {
       "title": "Download the table",
       "steps": [
-        "Apply the filters you want and select [[Export CSV]]."
+        "Apply the filters you want.",
+        "Select [[Visits with primary specimens]] to switch between fewest and most visits first.",
+        "Select [[Export CSV]] to download all matching rows in that order."
       ]
     }
   ],
@@ -86,7 +88,7 @@
         },
         {
           "label": "Visits with primary specimens",
-          "description": "Each visit shown counts once if this participant has at least one primary specimen there. Retired visits and types outside the current plan count, even when the status is None. Zero means no primary specimens at any visit shown. The Visits CSV omits this column."
+          "description": "Each visit shown counts once if this participant has at least one primary specimen there. Retired visits and types outside the current plan count, even when the status is None. Zero means no primary specimens at any visit shown. Select the heading to switch between fewest and most visits first across all pages. Ties always follow ascending participant code. The Visits CSV keeps the order and omits this column."
         },
         {
           "label": "Visit columns",
@@ -172,6 +174,7 @@
     "distribution/templates/distribution/governance/study_visits.html",
     "distribution/templates/distribution/governance/_list_actions.html",
     "templates/includes/grid_toolbar.html",
+    "templates/includes/sort_header.html",
     "templates/includes/list_results.html",
     "distribution/exports.py",
     "distribution/tests/test_visit_report.py",
