@@ -51,6 +51,10 @@ The same list is shown in the application under What's new.
   Checkboxes such as Requested by me now line up with the search field and Apply button.
   On phones, the filter buttons and Columns sit closer to the fields above them.
 
+- **Fixed:** Keep dashboard counts close to their queue labels (2027-01-02, Dashboard)
+
+  On the manager and bench dashboards and Repository status, cards now sit side by side on wide screens and stack on smaller screens. Long waiting times and storage paths wrap so you can read the counts alongside their labels.
+
 ## December 2026 (2026-12-02 to 2026-12-31)
 
 ### High impact

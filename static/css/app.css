@@ -256,6 +256,7 @@
   --vr-content-pad-x: 1rem;
   --vr-content-pad-y: 1rem;
   --vr-form-width: 48rem;
+  --vr-dashboard-card-max: 50rem;
   --vr-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --vr-z-topbar: 1030; /* above the help drawer (1020), so section menus open over it */
   --vr-z-pathbar: 1010;
@@ -4589,14 +4590,67 @@ a.vr-boxmap-cell:focus-visible {
   font-stretch: normal;
 }
 
+/* Size queues to the space left beside Help. Wider tables and the journey keep their own row. */
+.vr-main:has(> .vr-dashboard-cards) {
+  container: dashboard / inline-size;
+}
+
+.vr-dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--vr-dashboard-columns, 1), minmax(0, var(--vr-dashboard-card-max))
+  );
+  gap: var(--vr-stack);
+  align-items: start;
+}
+
+@container dashboard (width >= 47rem) {
+  .vr-dashboard-cards {
+    --vr-dashboard-columns: 2;
+  }
+
+  /* The bench's specimen card can contain a second table of current check-outs. */
+  .vr-dashboard-cards > :has(.vr-bench-subheading) {
+    grid-row: span 2;
+  }
+}
+
+/* Keep four cards in pairs until all four fit side by side. */
+@container dashboard (width >= 82rem) {
+  .vr-dashboard-cards:not(:has(> :nth-child(4):last-child)) {
+    --vr-dashboard-columns: 3;
+  }
+}
+
+@container dashboard (width >= 110rem) {
+  .vr-dashboard-cards:has(> :nth-child(4):last-child) {
+    --vr-dashboard-columns: 4;
+  }
+}
+
+.vr-bench-queues {
+  container: dashboard-card / inline-size;
+}
+
+.vr-bench-queues > .vr-table-wrap:last-child {
+  padding-bottom: var(--vr-space-3);
+}
+
 .vr-bench-queues .vr-table > thead > tr > th,
 .vr-bench-queues .vr-table > tbody > tr > :is(.vr-wrap, :last-child) {
   min-width: 0;
   white-space: normal;
 }
 
-.vr-bench-queues .vr-table time:not([title]) {
-  white-space: nowrap;
+.vr-bench-queues .vr-wrap {
+  overflow-wrap: anywhere;
+}
+
+/* Prefer breaks between codes. A single long code must also fit the sticky first column. */
+.vr-bench-queues .vr-path-part {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .vr-bench-queues .vr-queue-idle > * {
@@ -4606,6 +4660,42 @@ a.vr-boxmap-cell:focus-visible {
 .vr-bench-queues .vr-bench-subheading {
   margin-top: var(--vr-space-3);
   font-size: var(--vr-font-size-3);
+}
+
+/* A card can be as narrow in a grid as it is on a phone. */
+@container dashboard-card (width < 26rem) {
+  .vr-bench-queues > :is(.card-header, p, h3) {
+    padding-inline: var(--vr-space-3);
+  }
+
+  .vr-bench-queues .vr-table-wrap {
+    padding-inline: var(--vr-space-2);
+  }
+
+  .vr-bench-queues .vr-clock,
+  .card.vr-bench-queues .vr-table > :is(thead, tbody) > tr > * {
+    padding-inline: var(--vr-space-1);
+  }
+
+  .vr-bench-queues .vr-table > thead > tr > th,
+  .vr-bench-queues .vr-clock {
+    font-size: var(--vr-font-size-1-phone);
+  }
+}
+
+/* Leave room for the complete checkout clock alongside the ID and staff name. */
+@container dashboard-card (width < 22rem) {
+  .vr-bench-queues .vr-table-wrap:has(.vr-clock) {
+    padding-inline: var(--vr-space-1);
+  }
+
+  .card.vr-bench-queues .vr-table:has(.vr-clock) :is(th, td) {
+    padding-inline: var(--vr-space-0-5);
+  }
+
+  .vr-bench-queues td.vr-wrap {
+    font-size: var(--vr-font-size-1-phone);
+  }
 }
 
 /* The journey as a temperature profile (templates/core/_dashboard_journey.html; .local/mockups/cryo/
@@ -4804,7 +4894,8 @@ a.vr-boxmap-cell:focus-visible {
 }
 
 .vr-journey-queue {
-  margin: 0;
+  max-width: 42ch;
+  margin: 0 auto;
   padding: 0;
   list-style: none;
 }
@@ -4873,7 +4964,7 @@ a.vr-boxmap-cell:focus-visible {
   box-shadow: inset 0 0 0 1px var(--vr-danger-border);
 }
 
-@media (max-width: 1199.98px) {
+@container dashboard (width < 82rem) {
   .vr-journey-stations {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4883,12 +4974,7 @@ a.vr-boxmap-cell:focus-visible {
   }
 }
 
-@media (max-width: 575.98px) {
-  .vr-bench-queues .vr-table-wrap,
-  .card.vr-bench-queues .vr-table > :is(thead, tbody) > tr > * {
-    padding-inline: var(--vr-space-2);
-  }
-
+@container dashboard (width < 34rem) {
   .vr-journey-stations {
     grid-template-columns: minmax(0, 1fr);
   }
